@@ -234,8 +234,8 @@ void main() {
     expect(find.byType(Checkbox), findsNWidgets(3));
     // The key is on this device, so no custody hint.
     expect(
-        find.text("Card request links are created with your Stripe key, "
-            "and it isn't connected here."),
+        find.text('For song requests by card, this device needs your key '
+            'from Stripe.'),
         findsNothing);
   });
 
@@ -248,8 +248,8 @@ void main() {
 
     expect(find.text('Card'), findsOneWidget);
     expect(
-        find.text("Card request links are created with your Stripe key, "
-            "and it isn't connected here."),
+        find.text('For song requests by card, this device needs your key '
+            'from Stripe.'),
         findsOneWidget);
     // The checkbox itself is still tickable: the choice belongs to the
     // band, and a device that does hold the key will honour it.
@@ -280,9 +280,8 @@ void main() {
     final (store: store, backend: backend) = await _pump(tester);
 
     const warning =
-        "Revolut, MobilePay and Monzo payments are unverified — the app "
-        "can't confirm a fan actually paid. Verify each request yourself "
-        "during the set.";
+        'live.tips cannot see whether money sent with Revolut, MobilePay or '
+        'Monzo arrived. Check each request in that app during the set.';
     expect(find.text(warning), findsNothing);
 
     // The first checkbox is Revolut (offered order: revolut, mobilepay).

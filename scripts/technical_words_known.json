@@ -54,9 +54,6 @@
   "onboarding.method_select.relay_bullet_server": [
    "server"
   ],
-  "provider_terms.personal_account": [
-   "provider"
-  ],
   "settings.account.move_profiles_subtitle": [
    "sync"
   ],
@@ -81,9 +78,6 @@
   "settings.notifications.test_unreachable": [
    "push",
    "registration"
-  ],
-  "settings.stripe_key.error_format": [
-   "rk_"
   ]
  },
  "app/assets/i18n/es.json": {

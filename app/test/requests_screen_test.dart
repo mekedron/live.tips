@@ -226,23 +226,23 @@ void main() {
     ]);
     await tester.pump();
 
-    expect(find.text('1 unverified'), findsOneWidget);
-    expect(find.text('Mark verified'), findsNothing,
+    expect(find.text('1 to check'), findsOneWidget);
+    expect(find.text('Money arrived'), findsNothing,
         reason: 'per-tip actions live behind the expand');
 
     await tester.tap(find.text('Wonderwall'));
     await tester.pump();
     expect(find.text('Maya'), findsOneWidget);
-    expect(find.text('Mark verified'), findsOneWidget);
+    expect(find.text('Money arrived'), findsOneWidget);
 
-    await tester.tap(find.text('Mark verified'));
+    await tester.tap(find.text('Money arrived'));
     await tester.pump();
 
     final session = container.read(liveSessionProvider)!.session;
     expect(
         session.tips.firstWhere((t) => t.id == 'relay_1').verified, isTrue);
-    expect(find.text('Mark verified'), findsNothing);
-    expect(find.text('1 unverified'), findsNothing);
+    expect(find.text('Money arrived'), findsNothing);
+    expect(find.text('1 to check'), findsNothing);
   });
 
   testWidgets('Played sinks the card below the queue; Restore lifts it back',

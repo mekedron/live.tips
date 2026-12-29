@@ -147,14 +147,14 @@ void main() {
       await tester.tap(find.text('MobilePay'));
       await tester.pump();
 
-      expect(find.textContaining('Reported by fans on your tip page'), findsOneWidget);
+      expect(find.textContaining('cannot see whether the money arrived'), findsOneWidget);
       final tile = find.byType(TipTile);
       expect(tile, findsOneWidget);
       expect(find.text('Maya'), findsOneWidget);
       expect(find.text('Encore!'), findsOneWidget);
       // The MobilePay tab label plus the tile's own method badge.
       expect(find.text('MobilePay'), findsNWidgets(2));
-      expect(find.text('unverified'), findsOneWidget);
+      expect(find.text('check it'), findsOneWidget);
       // No Stripe transaction behind it → the row must be inert.
       expect(
         find.descendant(of: tile, matching: find.byType(InkWell)),

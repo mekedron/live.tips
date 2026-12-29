@@ -23,7 +23,7 @@ enum AppThemeMode {
 /// the connected-mode fan page that offers every configured method
 /// (card via Stripe, MobilePay, Revolut).
 enum QrMode {
-  stripe('stripe', 'Stripe only'),
+  stripe('stripe', 'Cards only'),
   connected('connected', 'All methods');
 
   const QrMode(this.wire, this.label);

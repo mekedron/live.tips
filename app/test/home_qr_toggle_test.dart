@@ -57,26 +57,22 @@ void main() {
     // Both modes exist → the toggle renders; the default mode is connected,
     // so the caption explains the tip page instead of showing the raw URL.
     expect(find.text('All methods'), findsOneWidget);
-    expect(find.text('Stripe only'), findsOneWidget);
+    expect(find.text('Cards only'), findsOneWidget);
     expect(
-      find.text(
-        'Fans pick Stripe, Revolut, MobilePay or Monzo on your tip page.',
-      ),
+      find.text('Fans pay you on your tip page.'),
       findsOneWidget,
     );
 
-    await tester.ensureVisible(find.text('Stripe only'));
+    await tester.ensureVisible(find.text('Cards only'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Stripe only'));
+    await tester.tap(find.text('Cards only'));
     await tester.pumpAndSettle();
 
     // The switch is persisted into the band's settings, the caption yields
     // to the Stripe URL.
     expect(localStore.readBandSettings(kTestAccountId).qrMode, QrMode.stripe);
     expect(
-      find.text(
-        'Fans pick Stripe, Revolut, MobilePay or Monzo on your tip page.',
-      ),
+      find.text('Fans pay you on your tip page.'),
       findsNothing,
     );
     expect(find.textContaining('buy.stripe.com'), findsOneWidget);
@@ -108,7 +104,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('All methods'), findsNothing);
-    expect(find.text('Stripe only'), findsNothing);
+    expect(find.text('Cards only'), findsNothing);
   });
 
   testWidgets(
@@ -162,6 +158,6 @@ void main() {
     // The nav tab opens the queue screen.
     await tester.tap(find.text('Requests'));
     await tester.pumpAndSettle();
-    expect(find.text('No live set right now'), findsOneWidget);
+    expect(find.text('No set right now'), findsOneWidget);
   });
 }

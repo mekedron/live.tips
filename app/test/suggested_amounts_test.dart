@@ -376,13 +376,13 @@ void main() {
       expect(t.store.readBandSettings(kTestAccountId).suggestedAmounts, _own);
     });
 
-    testWidgets('a page behind "Stripe only": says where to switch',
+    testWidgets('a page behind "Cards only": says where to switch',
         (tester) async {
       await _pump(tester,
           page: _page(),
           link: _link,
           band: const BandSettings(qrMode: QrMode.stripe));
-      expect(find.textContaining('is set to “Stripe only”'), findsOneWidget);
+      expect(find.textContaining('is set to “Cards only”'), findsOneWidget);
       expect(find.textContaining('choose “All methods”'), findsOneWidget);
     });
 
