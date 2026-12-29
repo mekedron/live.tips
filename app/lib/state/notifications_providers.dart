@@ -161,6 +161,36 @@ final thisDevicePushEnabledProvider = Provider<bool>((ref) {
   return info.pushEnabled ?? (info.fcmToken != null);
 });
 
+/// What the entry of this device says about its push token.
+enum PushTokenState {
+  /// The notifications are off here, or the entry is not known yet.
+  notWanted,
+
+  /// They are on, and nothing can arrive without a token.
+  missing,
+
+  there,
+}
+
+/// [PushTokenState] of the open account. While another account's list is
+/// loading, the list still holds the entries of the one before.
+final pushTokenStateProvider =
+    Provider<({String? uid, PushTokenState state})>((ref) {
+  final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
+  final loading = ref.watch(devicesProvider.select((list) => list.isLoading));
+  final info = ref.watch(thisDeviceInfoProvider);
+  return (
+    uid: uid,
+    state: loading || info == null || info.revoked
+        ? PushTokenState.notWanted
+        : info.fcmToken != null
+            ? PushTokenState.there
+            : info.pushEnabled == true
+                ? PushTokenState.missing
+                : PushTokenState.notWanted,
+  );
+});
+
 /// Push is not offered to a guest (anonymous) account: the terms and the
 /// privacy policy say it gets none, and the server sends it none. The nudge
 /// stands down; the settings page says how to get it.
@@ -302,8 +332,11 @@ enum TestPushOutcome {
 /// The callable's raw verdict, pre-repair.
 enum _TestCallResult { sent, noToken, deadToken, failed }
 
-final pushRegistrationProvider =
-    Provider<PushRegistration>((ref) => PushRegistration(ref));
+final pushRegistrationProvider = Provider<PushRegistration>((ref) {
+  final registration = PushRegistration(ref);
+  ref.onDispose(registration.dispose);
+  return registration;
+});
 
 /// The push state's lifecycle against `users/{uid}/devices/{deviceId}` —
 /// two fields with two owners. `pushEnabled` is INTENT and belongs to the
@@ -353,7 +386,23 @@ class PushRegistration {
     final uid = ref.read(authControllerProvider).user?.uid;
     final doc = _ownDoc(uid ?? '');
     if (uid == null || doc == null) return PushEnableOutcome.failed;
-    final current = _sameSession(uid);
+    final current = _enabling[uid] = _sameSession(uid);
+    try {
+      return await _enable(uid, doc, current);
+    } finally {
+      if (identical(_enabling[uid], current)) _enabling.remove(uid);
+    }
+  }
+
+  /// The accounts [enableThisDevice] is asking a token for, each with its
+  /// [_sameSession].
+  final _enabling = <String, bool Function()>{};
+
+  Future<PushEnableOutcome> _enable(
+    String uid,
+    DocumentReference<Map<String, dynamic>> doc,
+    bool Function() current,
+  ) async {
     final service = ref.read(pushServiceProvider);
     final permission = await service.requestPermission();
     if (permission == PushPermission.denied) return PushEnableOutcome.denied;
@@ -384,6 +433,7 @@ class PushRegistration {
           : PushEnableOutcome.failed;
     } catch (e) {
       debugPrint('push enable failed: $e');
+      _tryLater(uid, e, current);
       return PushEnableOutcome.failed;
     }
   }
@@ -396,6 +446,7 @@ class PushRegistration {
     final uid = ref.read(authControllerProvider).user?.uid;
     final doc = _ownDoc(uid ?? '');
     if (uid == null || doc == null) return;
+    _forgetTries(uid);
     try {
       await doc.update({
         'pushEnabled': false,
@@ -426,20 +477,41 @@ class PushRegistration {
   /// For the open account, or for [account]: one whose sign-out failed can
   /// still be signed in here while another one is open.
   ///
-  /// [restored]: a transaction has just switched the notifications on. A read
-  /// can still answer with the copy from before, so only [_storeToken] looks.
+  /// [missing]: the entry is known to say "on" without a token. A read can still
+  /// answer with an older copy, so only [_storeToken] looks.
   ///
   /// A venue tablet never gets a token, whatever its entry says.
-  Future<void> maintain([String? account, bool restored = false]) async {
+  Future<void> maintain([String? account, bool missing = false]) async {
     final uid = account ?? ref.read(authControllerProvider).user?.uid;
     if (uid == null) return;
-    _toMaintain[uid] = restored || (_toMaintain[uid] ?? false);
+    _forgetTries(uid);
+    await _maintain(uid, missing);
+  }
+
+  /// The entry has come to say "on" without a token ([PushTokenState.missing]).
+  /// The switch in Settings writes that, too, and then sees to the token itself.
+  Future<void> tokenMissing(String uid) async {
+    if (_enabling[uid]?.call() ?? false) return;
+    await maintain(uid, true);
+  }
+
+  /// The notifications of an account came back after a sign-out that failed
+  /// ([DeviceRegistry.onPushRestored]). The entry of the open account is watched
+  /// ([tokenMissing]), the others are not.
+  Future<void> restored(String uid) async {
+    if (ref.read(authControllerProvider).user?.uid != uid) {
+      await maintain(uid, true);
+    }
+  }
+
+  Future<void> _maintain(String uid, bool missing) async {
+    _toMaintain[uid] = missing || (_toMaintain[uid] ?? false);
     if (_maintaining) return;
     _maintaining = true;
     try {
       while (_toMaintain.isNotEmpty) {
         final next = _toMaintain.keys.first;
-        await _maintainOnce(next, restored: _toMaintain.remove(next)!);
+        await _maintainOnce(next, missing: _toMaintain.remove(next)!);
       }
     } finally {
       _maintaining = false;
@@ -448,20 +520,20 @@ class PushRegistration {
 
   bool _maintaining = false;
 
-  /// The accounts that wait for a pass, and whether [maintain] was told that
-  /// their notifications were restored.
+  /// The accounts that wait for a pass, and whether their token is known to be
+  /// missing.
   final _toMaintain = <String, bool>{};
 
-  Future<void> _maintainOnce(String uid, {required bool restored}) async {
+  Future<void> _maintainOnce(String uid, {required bool missing}) async {
     try {
       if (ref.read(pushDeviceIsVenueProvider)) return;
       final doc = _ownDoc(uid);
       if (doc == null) return;
       final current = _sameSession(uid);
-      final data = restored ? null : (await doc.get()).data();
+      final data = missing ? null : (await doc.get()).data();
       final stored = data?['fcmToken'] as String?;
       final intent = data?['pushEnabled'] as bool?;
-      if (!restored &&
+      if (!missing &&
           (data?['revoked'] == true || !(intent ?? stored != null))) {
         return;
       }
@@ -474,9 +546,47 @@ class PushRegistration {
           intent != null) {
         return;
       }
-      await _storeToken(doc, token, current);
+      try {
+        await _storeToken(doc, token, current);
+        _forgetTries(uid);
+      } catch (e) {
+        _tryLater(uid, e, current);
+        rethrow;
+      }
     } catch (e) {
       debugPrint('push token maintenance failed: $e');
+    }
+  }
+
+  /// After that the next start or return to the front has to do it.
+  static const _pauses = [
+    Duration(seconds: 2),
+    Duration(seconds: 10),
+    Duration(minutes: 1),
+  ];
+
+  /// How often a token was tried again for an account, and the next time.
+  final _tries = <String, ({int count, Timer next})>{};
+
+  /// A token that was not stored because of the connection leaves the entry as
+  /// it is, so nothing else would start another request.
+  void _tryLater(String uid, Object error, bool Function() current) {
+    final count = _tries[uid]?.count ?? 0;
+    if (!isConnectionTrouble(error) || count == _pauses.length) return;
+    _tries[uid]?.next.cancel();
+    _tries[uid] = (
+      count: count + 1,
+      next: Timer(_pauses[count], () {
+        if (current()) unawaited(_maintain(uid, true));
+      }),
+    );
+  }
+
+  void _forgetTries(String uid) => _tries.remove(uid)?.next.cancel();
+
+  void dispose() {
+    for (final uid in [..._tries.keys]) {
+      _forgetTries(uid);
     }
   }
 
@@ -563,6 +673,11 @@ class PushRegistration {
             data['revoked'] == true ||
             !(intent ?? data['fcmToken'] != null)) {
           return false;
+        }
+        if (intent != null &&
+            data['fcmToken'] == token &&
+            data['locale'] == _localeCode()) {
+          return true;
         }
         tx.update(doc, {
           'fcmToken': token,

@@ -353,8 +353,8 @@ class DeviceRegistry {
 
   final ReturningAccounts _returning;
 
-  /// Called when the notifications are on again after a sign-out: the device
-  /// needs a new push token.
+  /// Called when the notifications are on again after a sign-out, or may be: the
+  /// device needs a new push token.
   final void Function(String uid)? onPushRestored;
 
   /// The creation of this device's entry that is under way.
@@ -436,19 +436,24 @@ class DeviceRegistry {
     if (!_returning.contains(uid)) return;
     var restored = false;
     if (entry?[pushAfterSignIn] == true) {
-      await transact<void>(_db!, [ref], (tx, docs) {
-        final now = docs.single.data();
-        restored = now?[pushAfterSignIn] == true && now?['revoked'] != true;
-        if (!restored) return;
-        tx.update(ref, {
-          'pushEnabled': true,
-          pushAfterSignIn: FieldValue.delete(),
-        });
-      }, wanted: () => !_leaving(uid), attempts: 5);
+      try {
+        await transact<void>(_db!, [ref], (tx, docs) {
+          final now = docs.single.data();
+          if (now?[pushAfterSignIn] != true || now?['revoked'] == true) return;
+          // For good: if the server's answer gets lost, the next attempt finds
+          // the choice restored, or there is none.
+          restored = true;
+          tx.update(ref, {
+            'pushEnabled': true,
+            pushAfterSignIn: FieldValue.delete(),
+          });
+        }, wanted: () => !_leaving(uid), attempts: 5);
+      } finally {
+        if (restored) onPushRestored?.call(uid);
+      }
     }
     // A sign-out that began meanwhile may fail and needs its turn then.
     if (!_leaving(uid)) _returning.settle(uid);
-    if (restored) onPushRestored?.call(uid);
   }
 
   /// [register], for callers that only need to know whether the entry is there.

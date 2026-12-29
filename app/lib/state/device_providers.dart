@@ -98,7 +98,7 @@ DeviceRegistry Function(FirebaseFirestore? db) _registries(Ref ref) {
         },
         leaving: leaving.contains,
         returning: returning,
-        onPushRestored: (uid) => unawaited(push.maintain(uid, true)),
+        onPushRestored: (uid) => unawaited(push.restored(uid)),
       );
 }
 

@@ -49,6 +49,14 @@ class _PhoneFirestore extends Fake implements FirebaseFirestore {
   bool behind = false;
   DocumentSnapshot<Map<String, dynamic>>? _copy;
 
+  /// The next transaction reaches the server and its answer gets lost. Firestore
+  /// runs it once more.
+  bool losesAnswer = false;
+
+  /// So many transactions on an entry that says "on" do not reach the server:
+  /// those that store a token.
+  int tokensNotStored = 0;
+
   /// The connection was closed with the session.
   bool closed = false;
   int askedClosed = 0;
@@ -67,6 +75,15 @@ class _PhoneFirestore extends Fake implements FirebaseFirestore {
           int maxAttempts = 5}) async {
     if (closed) askedClosed++;
     if (behind) _copy = await server.doc(_path).get();
+    if (losesAnswer) {
+      losesAnswer = false;
+      await server.runTransaction(handler);
+    }
+    if (tokensNotStored > 0 &&
+        (await server.doc(_path).get()).data()?['pushEnabled'] == true) {
+      tokensNotStored--;
+      throw FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
+    }
     return server.runTransaction(handler);
   }
 }
@@ -639,6 +656,200 @@ void main() {
       db.behind = true;
       await signIn(tester, container);
       await expectOn();
+      await close(tester, container);
+    });
+
+    testWidgets('also when the answer to the switch back on gets lost',
+        (tester) async {
+      await had(on);
+      final (container, db) = await start(tester);
+      await signOutFully(tester, container);
+      db.losesAnswer = true;
+      await signIn(tester, container);
+      expect(db.losesAnswer, isFalse);
+      await expectOn();
+      await close(tester, container);
+    });
+
+    testWidgets('and for an account that is not open', (tester) async {
+      store = _BrokenStore(await SharedPreferences.getInstance());
+      await had(on);
+      final db = _PhoneFirestore(server);
+      final sessions = await signedIn([_uid, 'uid_2'], db: db);
+      final (container, _) = await start(tester, sessions: sessions);
+      await stopASet();
+      signOut(container);
+      await pass(tester, 1);
+      await container
+          .read(accountsDirectoryProvider.notifier)
+          .setActive('uid_2');
+      await tester.pumpAndSettle();
+      db.losesAnswer = true;
+      await pass(tester, 6);
+      expect(db.losesAnswer, isFalse);
+      expect(container.read(authControllerProvider).user?.uid, 'uid_2');
+      await expectOn();
+      await close(tester, container);
+    });
+
+    testWidgets('and when another tab was closed before it had a token',
+        (tester) async {
+      await had({'pushEnabled': false});
+      final (container, _) = await start(tester);
+      await server.doc(_path).update({'pushEnabled': true});
+      await tester.pumpAndSettle();
+      await expectOn();
+      await close(tester, container);
+    });
+
+    for (final (times, seconds) in [(1, 2), (2, 12), (3, 72)]) {
+      testWidgets(
+          'a token that could not be stored $times times is there after '
+          '$seconds seconds', (tester) async {
+        await had(on);
+        final (container, db) = await start(tester);
+        await signOutFully(tester, container);
+        db.tokensNotStored = times;
+        await signIn(tester, container);
+        await tester.pump(Duration(milliseconds: seconds * 1000 - 500));
+        expect(await entry(), isNot(contains('fcmToken')));
+        await tester.pump(const Duration(seconds: 1));
+        await expectOn();
+        final asked = push.asked;
+        await pass(tester, 600);
+        expect(push.asked, asked);
+        await close(tester, container);
+      });
+    }
+
+    testWidgets('it stops trying to store it until the app comes to the front',
+        (tester) async {
+      await had(on);
+      final (container, db) = await start(tester);
+      await signOutFully(tester, container);
+      db.tokensNotStored = 5;
+      await signIn(tester, container);
+      final asked = push.asked;
+      await pass(tester, 600);
+      expect(push.asked, asked + 3);
+      expect(db.tokensNotStored, 1);
+      await toTheFront(tester);
+      await pass(tester, 2);
+      await expectOn();
+      await close(tester, container);
+    });
+
+    testWidgets('a sign-out ends the tries', (tester) async {
+      await had(on);
+      final (container, db) = await start(tester);
+      await signOutFully(tester, container);
+      db.tokensNotStored = 5;
+      await signIn(tester, container);
+      final asked = push.asked;
+      await signOutFully(tester, container);
+      await pass(tester, 600);
+      expect(push.asked, asked);
+      await expectSilent();
+      await close(tester, container);
+    });
+
+    testWidgets('the phone is asked once when it has no token', (tester) async {
+      await had(on);
+      final (container, _) = await start(tester);
+      await signOutFully(tester, container);
+      push.token = null;
+      await signIn(tester, container);
+      final asked = push.asked;
+      await pass(tester, 600);
+      expect(push.asked, asked);
+      expect(await entry(), containsPair('pushEnabled', true));
+
+      push.token = 'tok_phone';
+      await toTheFront(tester);
+      await expectOn();
+      await close(tester, container);
+    });
+
+    testWidgets('a token that the server removes is not asked for at once',
+        (tester) async {
+      await had(on);
+      final (container, _) = await start(tester);
+      final asked = push.asked;
+      await server.doc(_path).update({'fcmToken': FieldValue.delete()});
+      await pass(tester, 600);
+      expect(push.asked, asked);
+      expect(await entry(), isNot(contains('fcmToken')));
+
+      await toTheFront(tester);
+      expect(push.asked, asked + 1);
+      await expectOn();
+      await close(tester, container);
+    });
+
+    for (final (name, before) in [
+      ('the switch', {'pushEnabled': false}),
+      // What "Send test notification" leaves when the token was dead.
+      ('a repair', {'pushEnabled': true, 'fcmToken': 'tok_dead'}),
+    ]) {
+      for (final token in ['tok_new', null]) {
+        testWidgets(
+            '$name asks for the token alone, and '
+            '${token == null ? 'is off without one' : 'stores it'}',
+            (tester) async {
+          push.token = before['fcmToken'] as String?;
+          await had(before);
+          final (container, _) = await start(tester);
+          if (before['pushEnabled'] == true) {
+            await server.doc(_path).update({'fcmToken': FieldValue.delete()});
+            await tester.pumpAndSettle();
+          }
+          push
+            ..token = token
+            ..slow = Completer();
+          final asked = push.asked;
+          final asking =
+              container.read(pushRegistrationProvider).enableThisDevice();
+          await pass(tester, 5);
+          expect(await entry(), containsPair('pushEnabled', true));
+          expect(push.asked, asked + 1);
+          push.slow!.complete();
+          expect(
+              await asking,
+              token == null
+                  ? PushEnableOutcome.noRegistration
+                  : PushEnableOutcome.enabled);
+          await pass(tester, 600);
+          // Without a token the switch itself asks a second time.
+          expect(push.asked, asked + (token == null ? 2 : 1));
+          expect(await entry(), containsPair('pushEnabled', token != null));
+          expect((await entry())['fcmToken'], token);
+          await close(tester, container);
+        });
+      }
+    }
+
+    testWidgets('the switch tries again when its token could not be stored',
+        (tester) async {
+      await had({'pushEnabled': false});
+      final (container, db) = await start(tester);
+      db.tokensNotStored = 1;
+      expect(await container.read(pushRegistrationProvider).enableThisDevice(),
+          PushEnableOutcome.failed);
+      await pass(tester, 2);
+      await expectOn();
+      await close(tester, container);
+    });
+
+    testWidgets('"off" ends the tries', (tester) async {
+      await had({'pushEnabled': false});
+      final (container, db) = await start(tester);
+      db.tokensNotStored = 1;
+      await container.read(pushRegistrationProvider).enableThisDevice();
+      final asked = push.asked;
+      await container.read(pushRegistrationProvider).disableThisDevice();
+      await pass(tester, 600);
+      expect(push.asked, asked);
+      await expectSilent();
       await close(tester, container);
     });
 

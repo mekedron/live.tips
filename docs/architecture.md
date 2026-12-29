@@ -577,8 +577,12 @@ list.
 The same write switches the notifications off (`pushEnabled: false`), deletes the
 push token and remembers in `pushAfterSignIn` that they were on. The server does not
 read that field. The registration after the next sign-in, at a start of the app or
-after a sign-out that failed puts the choice back, removes the field and asks for a
-new token. A tab that was open all the time does not (`ReturningAccounts`): it cannot
+after a sign-out that failed puts the choice back and removes the field. The app
+watches its row (`PushTokenGuard`): when that comes to say "on" without a token, the
+app asks for one, whatever brought the row there. It does not when the server has just
+removed a dead token, because the phone may hand out the same one again. That waits
+for the next start or return to the front, and so does a token that could not be
+stored after three more tries. A tab that was open all the time does not (`ReturningAccounts`): it cannot
 know that another tab is signing out. Neither does a device that was signed out from
 another one (`revoked`). The switch in Settings removes the field, too. An entry from
 before `pushEnabled` counts as on when it has a token. A venue device remembers no
