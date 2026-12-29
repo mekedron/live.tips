@@ -940,7 +940,6 @@ class _Scene {
     final device = await w.device(id: id, also: [
       relayClientProvider.overrideWithValue(
           RelayClient(auth: FakeRelayAuth(), invoke: _callPage)),
-      relayLinkNoticeProvider.overrideWith(_NoNotice.new),
     ]);
     await device.secure.writeRelaySecret(StripeWorld.band, 'secret');
     await device.secure.writeDeviceKey(StripeWorld.band, key);
@@ -966,7 +965,6 @@ class _Scene {
     phone = await w.device(restarts: restarts, also: [
       relayClientProvider.overrideWithValue(
           RelayClient(auth: FakeRelayAuth(), invoke: _callPage)),
-      relayLinkNoticeProvider.overrideWith(_NoNotice.new),
       if (pause case final pause?)
         oldLinksPauseProvider.overrideWithValue(pause),
       // Off this device at once.
@@ -1133,12 +1131,4 @@ class _FanPage {
       };
     }
   }
-}
-
-class _NoNotice extends RelayLinkNoticeNotifier {
-  @override
-  String? build() => null;
-
-  @override
-  void refresh() {}
 }

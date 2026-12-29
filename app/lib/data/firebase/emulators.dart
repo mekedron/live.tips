@@ -32,8 +32,27 @@ FirebaseOptions emulatorOptions(FirebaseOptions options) => kEmulatorHost == nul
 Future<void> useEmulators(FirebaseAuth auth, FirebaseFirestore db) async {
   const host = kEmulatorHost;
   if (host == null) return;
-  await auth.useAuthEmulator(host, 9099 + _kPortOffset);
+  await useAuthEmulatorOnce(auth, host, 9099 + _kPortOffset);
   db.useFirestoreEmulator(host, 8080 + _kPortOffset);
+}
+
+final _androidKeysOnEmulator = <String>{};
+
+/// Android keeps the emulator's address per API key, for every app of the
+/// process with that key, also for those opened later. Setting it again goes
+/// through all apps opened before and throws "FirebaseApp was deleted" for one
+/// that a sign-out closed. So there it is set once per key; iPhone and web keep
+/// it per app and need the call each time.
+@visibleForTesting
+Future<void> useAuthEmulatorOnce(FirebaseAuth auth, String host, int port) async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+    return auth.useAuthEmulator(host, port);
+  }
+  final key = auth.app.options.apiKey;
+  if (_androidKeysOnEmulator.contains(key)) return;
+  await auth.useAuthEmulator(host, port);
+  // Only now: after a failed call the next account has to try again.
+  _androidKeysOnEmulator.add(key);
 }
 
 /// Where Firestore's server answers [path] over plain HTTP.

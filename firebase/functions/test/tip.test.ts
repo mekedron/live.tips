@@ -516,8 +516,8 @@ describe("GET /t/:jarId: the page tells the fan where THIS jar's tips go", () =>
     const { profile } = plainJar();
     const url = "https://buy.stripe.com/abc";
     const jar = { profile: { ...profile, currency: "eur", methods: { ...profile.methods, stripeUrl: url } } };
-    expect(await pageOf({ ...jar, stripeLink: { url, currency: "eur" } })).toContain("&quot;cardMin&quot;:100");
-    expect(await pageOf(jar)).toContain("&quot;cardMin&quot;:null");
+    expect(await pageOf({ ...jar, stripeLink: { url, currency: "eur" } })).toContain("&quot;cardRange&quot;:[100,900000]");
+    expect(await pageOf(jar)).toContain("&quot;cardRange&quot;:null");
   });
 
   it("anything less is the queue: no owner, an owner without a band, a jar from before bandId", async () => {
