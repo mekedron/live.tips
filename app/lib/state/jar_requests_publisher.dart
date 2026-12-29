@@ -72,8 +72,8 @@ class JarRequestsLine {
 ///  * A lost connection and a server in trouble are repeated, a refusal is
 ///    not: it would be refused again. The next change tries anew.
 ///  * A late word that is no longer true is corrected by the one who said it.
-///  * A change goes out at once. Before a repeat, [whereIsSet] asks the
-///    account whether this device still leads the set. Another one may have
+///  * A change goes out at once. Before a repeat, and before the first word to
+///    a new page of the band, [whereIsSet] asks the account whether this device still leads the set. Another one may have
 ///    taken it over or stopped it meanwhile, and then this one has nothing
 ///    more to say.
 ///
@@ -178,6 +178,17 @@ class JarRequestsPublisher {
     _latest = session;
     _due = _openDue = _fresh = true;
     _resetDue = _resetDue || resetQueue;
+    unawaited(_publish());
+  }
+
+  /// The band has another page now, and it knows nothing of the running set:
+  /// it gets everything at once. It takes the whole queue of a set only once.
+  /// So [whereIsSet] is asked first, as before a repeat: this device may have
+  /// lost the lead, and with it some tips, without having heard of it yet.
+  void onNewPage(LiveSession session) {
+    if (_disposed) return;
+    _latest = session;
+    _due = _openDue = _resetDue = true;
     unawaited(_publish());
   }
 

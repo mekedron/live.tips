@@ -334,6 +334,27 @@ void main() {
       });
     }
 
+    test('is asked before the first word to a new page', () async {
+      final page = _FanPage();
+      var answer = Completer<SetInAccount>();
+      final publisher = _publisher(page, whereIsSet: (_) => answer.future);
+      final set = _set('ses_1')..addTip(_request('a', 500));
+      publisher.onNewPage(set);
+      await _wait();
+      expect(page.tries, 0);
+      answer.complete(SetInAccount.ledElsewhere);
+      await _wait();
+      expect(page.tries, 0);
+
+      answer = Completer()..complete(SetInAccount.ledHere);
+      publisher.onNewPage(set);
+      await _wait();
+      expect(page.open, isTrue);
+      expect(page.resetBy, 'ses_1');
+      expect(page.songs.keys, ['sng_1']);
+      expect(page.heard, hasLength(1));
+    });
+
     test('an account that does not answer is asked again', () async {
       final page = _FanPage()..offline = true;
       var reachable = false;
