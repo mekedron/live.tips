@@ -64,6 +64,9 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
   /// that they failed.
   int loseAnswers = 0;
 
+  /// The same for transactions that take the lead.
+  int loseLeads = 0;
+
   /// Transactions wait until this completes.
   Completer<void>? silence;
 
@@ -94,6 +97,7 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
   Future<void> Function()? beforeTransaction;
 
   int transactions = 0;
+  DocumentSnapshot<Map<String, dynamic>>? _heard;
   final _live = <StreamController<DocumentSnapshot<Map<String, dynamic>>>>[];
 
   static const _livePath = 'users/$uid/live/current';
@@ -121,12 +125,14 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
     }
     final T result;
     var sized = false;
+    var led = false;
     try {
       result = await inner.runTransaction<T>((tx) async {
         try {
           final mine = _Tx(tx, this);
           final answer = await transactionHandler(mine);
           sized = mine.sized;
+          led = mine.led;
           return answer;
         } catch (_) {
           throw const JsError();
@@ -137,6 +143,10 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
     }
     if (sized && loseAnswers > 0) {
       loseAnswers--;
+      throw firestoreError('unavailable');
+    }
+    if (led && loseLeads > 0) {
+      loseLeads--;
       throw firestoreError('unavailable');
     }
     return result;
@@ -219,6 +229,7 @@ class _Tx extends Fake implements Transaction {
   final Transaction inner;
   final DeviceFirestore db;
   bool sized = false;
+  bool led = false;
 
   static DocumentReference<T> _real<T>(DocumentReference<T> ref) =>
       switch (ref) {
@@ -246,6 +257,7 @@ class _Tx extends Fake implements Transaction {
   Transaction update(
       DocumentReference documentReference, Map<Object, Object?> data) {
     if (data.containsKey('capacityMinor')) sized = true;
+    if (data.containsKey('leaderDeviceId')) led = true;
     inner.update(_real(documentReference), data);
     return this;
   }
@@ -350,6 +362,7 @@ class _LiveRef extends Fake implements DocumentReference<Map<String, dynamic>> {
       onListen: () => sub = inner.snapshots().listen((snap) {
         // Offline, nothing new comes in.
         if (db.refuse == null && db.silence == null && !db.deaf) {
+          db._heard = snap;
           out.add(_Snap(snap, false));
         }
       }),
@@ -364,6 +377,11 @@ class _LiveRef extends Fake implements DocumentReference<Map<String, dynamic>> {
       [GetOptions? options]) async {
     if (options?.source == Source.server) {
       if (db.refuse case final refuse?) throw refuse;
+      // The real one asks its listener first. Seen behind a proxy that stopped
+      // passing anything on.
+      if (db.silence != null) {
+        return db._heard ?? await db.silence!.future.then((_) => inner.get());
+      }
     }
     return inner.get(options);
   }

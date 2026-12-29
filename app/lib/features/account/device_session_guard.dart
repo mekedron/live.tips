@@ -101,6 +101,7 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final uid = ref.read(authControllerProvider).user?.uid;
       if (uid != null) unawaited(_register(uid));
+      _undoLeaves();
       _lookForDeleted();
       unawaited(ref.read(setSettlerProvider).run());
     });
@@ -123,6 +124,8 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     _onHeartbeat();
+    // Without internet the check at the start failed.
+    _undoLeaves();
     unawaited(ref.read(setSettlerProvider).run());
   }
 
@@ -139,6 +142,14 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
       unawaited(ref.read(deviceRegistryProvider).touch(uid));
     } else {
       unawaited(_register(uid));
+    }
+  }
+
+  /// A sign-out that failed, or was cut short when the app was closed, can leave
+  /// an account signed in here, open or not, that does not list this device.
+  void _undoLeaves() {
+    for (final uid in ref.read(accountSessionsProvider).liveUids) {
+      unawaited(ref.read(accountRegistryProvider)(uid).undoLeave(uid));
     }
   }
 

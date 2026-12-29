@@ -661,7 +661,7 @@ describe("setJarRequests close of one set", () => {
   const send = (data: object) =>
     setJarRequestsHandler(signedIn(OWNER, { jarId: JAR_ID, open: false, ...data }, nowSec()));
 
-  it("leaves the page of another set alone", async () => {
+  it("leaves the page of a newer set alone", async () => {
     seed("ses_2");
     const before = structuredClone(live());
 
@@ -674,6 +674,21 @@ describe("setJarRequests close of one set", () => {
     for (const resetBy of ["ses_1", undefined]) {
       seed(resetBy);
       await send({ closeOf: "ses_1" });
+      expect(live()!["openUntilMs"]).toBe(0);
+    }
+  });
+
+  it("closes a set without a name of its own, although an older one left its name", async () => {
+    // Tonight's set began with requests off, so last week's name is still there.
+    seed("ses_mk0a1b2c");
+    await send({ closeOf: "ses_mkb3d4e5" });
+    expect(live()!["openUntilMs"]).toBe(0);
+  });
+
+  it("closes when a name does not say when its set began", async () => {
+    for (const [resetBy, closeOf] of [["tonight", "ses_1"], ["ses_2-x", "ses_1"], ["ses_2", "tonight"]]) {
+      seed(resetBy);
+      await send({ closeOf });
       expect(live()!["openUntilMs"]).toBe(0);
     }
   });

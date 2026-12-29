@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/firebase/firestore_redialer.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/jar_requests_publisher.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
@@ -492,6 +493,28 @@ void main() {
       await w.wait(const Duration(seconds: 30));
     }
 
+    offlineTest('over a dead connection nobody can say who leads', (w) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final set = a.stage!.session.id;
+      Future<Object> ask() async {
+        Object? answer;
+        unawaited(whereSetIs(a.firestore, uid, set, deviceId: 'dev_a').then(
+            (where) => answer = where,
+            onError: (Object e) => answer = e));
+        await w.wait(const Duration(seconds: 6));
+        return answer!;
+      }
+
+      expect(await ask(), SetInAccount.ledHere);
+      a.firestore.silence = Completer<void>();
+      await w.live.update({'leaderDeviceId': 'dev_b'});
+      expect(await ask(), isA<TimeoutException>());
+      a.firestore.silence!.complete();
+      a.firestore.silence = null;
+      expect(await ask(), SetInAccount.ledElsewhere);
+    });
+
     offlineTest('a former leader does not renew the lease of the new one',
         (w) async {
       final a = await cutOff(w);
@@ -527,6 +550,60 @@ void main() {
       expect(a.saidOpen, [true, false]);
       expect(a.settled.length, settled + 1,
           reason: 'nobody led for a while: once, not with every renewal');
+    });
+
+    offlineTest(
+        'a former leader tells the fan page of its own presses, not of those on '
+        'the new one', (w) async {
+      final a = await cutOff(w);
+      await back(w, a);
+      final live = await w.liveData();
+      a.saidOpen.clear();
+
+      Future<void> pressOnB(bool open) async {
+        await w.live.update({
+          'requests': {...live['requests'] as Map, 'open': open},
+        });
+        await w.wait();
+        expect(a.stage!.session.requestsOpen, open);
+      }
+
+      await pressOnB(true);
+      await pressOnB(false);
+      await w.wait(const Duration(seconds: 20));
+      expect(a.saidOpen, isEmpty);
+
+      a.controller.setRequestsOpen(true);
+      await w.wait();
+      expect(a.saidOpen, [true]);
+      expect((await w.liveData())['leaderDeviceId'], 'dev_b');
+
+      // It leads again, and passes on what it hears.
+      await w.live.update({
+        'leaderLeaseUntilMs': inFuture(-const Duration(minutes: 3)),
+      });
+      await w.wait(const Duration(seconds: 20));
+      a.saidOpen.clear();
+      await pressOnB(false);
+      expect(a.saidOpen, [false]);
+    });
+
+    offlineTest(
+        'a former leader that leads again without hearing of it tells the fan '
+        'page with the next renewal', (w) async {
+      final a = await cutOff(w);
+      await back(w, a);
+      a.firestore.loseLeads = 1;
+      await w.live.update({
+        'leaderLeaseUntilMs': inFuture(-const Duration(minutes: 3)),
+      });
+      await w.wait(const Duration(seconds: 40));
+
+      expect(a.firestore.loseLeads, 0);
+      expect((await w.liveData())['leaderDeviceId'], 'dev_a');
+      expect(a.saidOpen, [true, false]);
+      await w.wait(const Duration(minutes: 1));
+      expect(a.saidOpen, [true, false], reason: 'once');
     });
 
     offlineTest('so does a set started without internet, until it ends',

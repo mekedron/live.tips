@@ -33,9 +33,9 @@ class JarRequestsLine {
 
   void _track(Future<void> call) {
     late final Future<void> answer;
-    answer = call
-        .then((_) {}, onError: (_) {})
-        .whenComplete(() => _unanswered.remove(answer));
+    // First of all that wait for [call]: none of them may still find it here.
+    void settled(Object? _) => _unanswered.remove(answer);
+    answer = call.then(settled, onError: settled);
     _unanswered.add(answer);
   }
 }
@@ -71,8 +71,9 @@ class JarRequestsLine {
 ///    current state is said again, and the newest word stays the last one.
 ///  * A lost connection and a server in trouble are repeated, a refusal is
 ///    not: it would be refused again. The next change tries anew.
-///  * A change goes out at once. Before a repeat, [whereIsSet] asks the
-///    account whether this device still leads the set. Another one may have
+///  * A late word that is no longer true is corrected by the one who said it.
+///  * A change goes out at once. Before a repeat, and before the first word to
+///    a new page of the band, [whereIsSet] asks the account whether this device still leads the set. Another one may have
 ///    taken it over or stopped it meanwhile, and then this one has nothing
 ///    more to say.
 ///
@@ -180,6 +181,17 @@ class JarRequestsPublisher {
     unawaited(_publish());
   }
 
+  /// The band has another page now, and it knows nothing of the running set:
+  /// it gets everything at once. It takes the whole queue of a set only once.
+  /// So [whereIsSet] is asked first, as before a repeat: this device may have
+  /// lost the lead, and with it some tips, without having heard of it yet.
+  void onNewPage(LiveSession session) {
+    if (_disposed) return;
+    _latest = session;
+    _due = _openDue = _resetDue = true;
+    unawaited(_publish());
+  }
+
   /// The session ended here — best-effort `{open: false}` so the fan page
   /// stops selling requests now instead of when the 12h window lapses. It does
   /// not wait for a message that is still on its way, because the app may be
@@ -238,6 +250,8 @@ class JarRequestsPublisher {
     if (_sending || _disposed || !_due || session == null) return;
     if (_jar == null || _secret == null) return;
     if (!_fresh && !await _mayRepeat(session)) return;
+    // Another call may have sent it during the wait.
+    if (_sending || _disposed || !_due) return;
     _timer?.cancel();
     _timer = null;
     _sending = true;
@@ -322,6 +336,10 @@ class JarRequestsPublisher {
     _line
       .._speaker = this
       .._track(call);
+    if (open) {
+      final said = session.requestsOpen;
+      unawaited(call.then((_) => _correct(said), onError: (_) {}));
+    }
     if (older != null) unawaited(older.then((_) => _sayAgain()));
     return call.timeout(patience);
   }
@@ -332,6 +350,20 @@ class JarRequestsPublisher {
     if (_disposed || _line._speaker != this) return;
     _due = _openDue = true;
     if (_timer == null) unawaited(_publish());
+  }
+
+  /// The server has only now taken in that requests are open, or not, and it is
+  /// the other way round by then. A press on another device is passed on by the
+  /// leader, who does not know of a late word from here: so whoever said it
+  /// corrects it, leader or not.
+  void _correct(bool said) {
+    if (_disposed ||
+        _line._speaker != this ||
+        _latest?.requestsOpen == said) {
+      return;
+    }
+    _due = _openDue = _fresh = true;
+    unawaited(_publish());
   }
 
   void _close(RelayClient client, {String? closeOf}) {

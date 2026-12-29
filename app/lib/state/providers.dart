@@ -2172,19 +2172,21 @@ final jarRequestsPublisherFactoryProvider =
 
 /// Where the account says the set [sessionId] stands. Throws when the server
 /// does not answer: this device's copy can be older than a stop elsewhere.
+///
+/// In a transaction, because the set listens to the same document. A plain read
+/// with `Source.server` is answered with what the listener heard last, also
+/// over a connection that is dead without anybody knowing.
 Future<SetInAccount> whereSetIs(
     FirebaseFirestore db, String uid, String sessionId,
-    {required String deviceId}) async {
-  final snap = await db
-      .doc('users/$uid/live/current')
-      .get(const GetOptions(source: Source.server))
-      .timeout(kTransactionPatience);
-  final data = snap.data();
-  if (data?['active'] != true) return SetInAccount.over;
-  if (data?['sessionId'] != sessionId) return SetInAccount.replaced;
-  return data?['leaderDeviceId'] == deviceId
-      ? SetInAccount.ledHere
-      : SetInAccount.ledElsewhere;
+    {required String deviceId}) {
+  return transact(db, [db.doc('users/$uid/live/current')], (tx, docs) {
+    final data = docs.single.data();
+    if (data?['active'] != true) return SetInAccount.over;
+    if (data?['sessionId'] != sessionId) return SetInAccount.replaced;
+    return data?['leaderDeviceId'] == deviceId
+        ? SetInAccount.ledHere
+        : SetInAccount.ledElsewhere;
+  });
 }
 
 /// Stable per-device id for multi-device session coordination (who leads,

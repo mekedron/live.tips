@@ -281,6 +281,12 @@ abstract interface class SessionCoordinator {
   /// one voice per session.
   bool get publishesRequests;
 
+  /// Whether it also publishes what it hears from others: a press on another
+  /// device, a new tip. A leader that was away and has lost the lead does not,
+  /// because the new one does. Its own presses still go out at once, or they
+  /// would wait until it leads again.
+  bool get passesOnRequests;
+
   /// Whether the SERVER computes the fan-page queue totals for this session
   /// (#71 Phase 3). On a cloud session the jar is routed — the claim installs
   /// ownerUid+bandId on every attach — and each accepted request tip bumps
@@ -484,6 +490,9 @@ class LocalSessionCoordinator implements SessionCoordinator {
 
   @override
   bool get publishesRequests => true;
+
+  @override
+  bool get passesOnRequests => true;
 
   @override
   bool get serverComputesRequestTotals => false;

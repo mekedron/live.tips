@@ -64,6 +64,8 @@ class _FanPage {
 
   late final client = RelayClient(auth: FakeRelayAuth(), invoke: _call);
 
+  static int _start(String set) => int.parse(set.substring(4), radix: 36);
+
   Future<Map<String, dynamic>> _call(
       String name, Map<String, dynamic> args) async {
     tries++;
@@ -79,7 +81,7 @@ class _FanPage {
     if (knowsCloseOf &&
         closeOf != null &&
         resetBy != null &&
-        closeOf != resetBy) {
+        _start(resetBy!) > _start(closeOf)) {
       return const {};
     }
     final queue = args['queue'] as Map<String, dynamic>?;
@@ -332,6 +334,27 @@ void main() {
       });
     }
 
+    test('is asked before the first word to a new page', () async {
+      final page = _FanPage();
+      var answer = Completer<SetInAccount>();
+      final publisher = _publisher(page, whereIsSet: (_) => answer.future);
+      final set = _set('ses_1')..addTip(_request('a', 500));
+      publisher.onNewPage(set);
+      await _wait();
+      expect(page.tries, 0);
+      answer.complete(SetInAccount.ledElsewhere);
+      await _wait();
+      expect(page.tries, 0);
+
+      answer = Completer()..complete(SetInAccount.ledHere);
+      publisher.onNewPage(set);
+      await _wait();
+      expect(page.open, isTrue);
+      expect(page.resetBy, 'ses_1');
+      expect(page.songs.keys, ['sng_1']);
+      expect(page.heard, hasLength(1));
+    });
+
     test('an account that does not answer is asked again', () async {
       final page = _FanPage()..offline = true;
       var reachable = false;
@@ -411,6 +434,28 @@ void main() {
       expect(page.heard, isEmpty);
     });
 
+    for (final beats in [1, 6]) {
+      test('a late press from here is corrected when another device has '
+          'pressed since, after $beats beats', () async {
+        final page = _FanPage()..holds = true;
+        final publisher = _publisher(page,
+            whereIsSet: (_) async => SetInAccount.ledElsewhere);
+        final set = _set('ses_1')..requestsOpen = false;
+        publisher.onOpenChanged(set);
+        await _wait(beats);
+        page.holds = false;
+        // The leader has passed it on already.
+        set.requestsOpen = true;
+        page.open = true;
+
+        page.held.single.complete();
+        await _wait();
+        expect([for (final message in page.heard) message['open']],
+            [false, true]);
+        expect(page.open, isTrue);
+      });
+    }
+
     test('a press during a message without an answer goes out right after it',
         () async {
       final page = _FanPage()..holds = true;
@@ -459,6 +504,23 @@ void main() {
         expect(page.open, knows);
       });
     }
+
+    test('stopped a set that took requests only later on, while an older one '
+        'has left its name on the page', () async {
+      final page = _FanPage()
+        ..resetBy = 'ses_1'
+        ..holds = true;
+      final publisher =
+          _publisher(page, whereIsSet: (_) async => SetInAccount.over);
+      publisher.onOpenChanged(_set('ses_2'));
+      await _wait(1);
+      page.holds = false;
+      publisher.onStop();
+      page.held.single.complete();
+      await _wait();
+      expect(page.heard.last['closeOf'], 'ses_2');
+      expect(page.open, isFalse);
+    });
 
     test('runs a new set: this one does not close it', () async {
       final page = _FanPage();

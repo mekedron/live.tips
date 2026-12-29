@@ -309,9 +309,11 @@ export const REQUESTS_OPEN_MS = 12 * 3_600_000;
  * paid for songs since. In a transaction, so that no tip and no second copy of
  * the call falls between the look at the jar and the write.
  *
- * `closeOf` names the set that a late close is for. It is ignored when another
- * set has reset the page since: that one may just have opened. A close without
- * it, as from Stop and from older apps, always closes.
+ * `closeOf` names the set that a late close is for. It is ignored when a newer
+ * set has reset the page: that one may just have opened. The name of an older
+ * set says nothing, because a set that takes requests only later on leaves it
+ * there. A close without `closeOf`, as from Stop and from older apps, always
+ * closes.
  */
 export async function setJarRequestsHandler(request: CallableRequest): Promise<{ ok: true }> {
   const uid = requireUid(request);
@@ -369,6 +371,10 @@ export async function setJarRequestsHandler(request: CallableRequest): Promise<{
 /** What a set's id looks like (`ses_<base36>`), as loose as a band's. */
 const isValidSetId = isValidBandId;
 
+/** When a set began, in ms, as its id says. NaN when the id does not say it. */
+const setStart = (id: unknown): number =>
+  typeof id === "string" && /^ses_[0-9a-z]+$/.test(id) ? parseInt(id.slice(4), 36) : NaN;
+
 /** The fields one setJarRequests call changes on [jar]. */
 function requestsUpdate(data: Record<string, unknown>, jar: JarDoc, now: number): Record<string, unknown> {
   const configRaw = data["config"];
@@ -379,8 +385,8 @@ function requestsUpdate(data: Record<string, unknown>, jar: JarDoc, now: number)
 
   const update: Record<string, unknown> = {};
 
-  const runs = jar.requestsLive?.resetBy;
-  if (data["closeOf"] !== undefined && runs !== undefined && runs !== data["closeOf"]) return update;
+  // Not true with a time that cannot be read, so the page closes then.
+  if (setStart(jar.requestsLive?.resetBy) > setStart(data["closeOf"])) return update;
 
   if (configRaw !== undefined) {
     if (typeof configRaw !== "object" || configRaw === null || Array.isArray(configRaw)) {

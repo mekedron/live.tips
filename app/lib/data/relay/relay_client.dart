@@ -264,9 +264,12 @@ class RelayClient {
   /// [suggestedAmounts] travel beside the profile, where a server that does
   /// not know them yet ignores them. Left out, the page keeps what it has; one
   /// that returns null takes the page back to the usual amounts.
+  ///
+  /// Without a [secret] the server does it only for the account that owns the
+  /// jar.
   Future<void> updateJar({
     required RelayJar jar,
-    required String secret,
+    required String? secret,
     required String artistName,
     String? message,
     TipJar? stripeLink,
@@ -274,7 +277,7 @@ class RelayClient {
   }) async {
     await _send('updateJarProfile', {
       'jarId': jar.jarId,
-      'secret': secret,
+      'secret': ?secret,
       'profile': _profile(
         artistName: _clampName(artistName),
         message: _clampMessage(message),
@@ -290,11 +293,13 @@ class RelayClient {
     });
   }
 
+  /// Without a [secret] the server does it only for the account that owns the
+  /// jar.
   Future<void> deleteJar({
     required String jarId,
-    required String secret,
+    required String? secret,
   }) async {
-    await _send('deleteJar', {'jarId': jarId, 'secret': secret});
+    await _send('deleteJar', {'jarId': jarId, 'secret': ?secret});
   }
 
   /// Publishes the jar's song-request state so the server-rendered fan page
@@ -311,7 +316,7 @@ class RelayClient {
   /// The server does that once per set; a repeat brings only its verdicts.
   ///
   /// [closeOf], with [open] false, is the id of the set that is over. The
-  /// server ignores the close when another set has reset the page since.
+  /// server ignores the close when a newer set has reset the page.
   Future<void> setJarRequests({
     required RelayJar jar,
     required String secret,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,12 +23,13 @@ import 'package:live_tips/state/session_coordinator.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
 
 import 'helpers.dart';
+import 'offline_world.dart' show DeviceFirestore, uid;
 
 /// TIP-78: "New tip page link" while a set runs. The new page takes requests
 /// like the old one did, and shows what fans have asked for so far.
 
 const _maya = AuthUser(
-    uid: 'uid_maya', kind: AccountKind.google, providers: [AccountKind.google]);
+    uid: uid, kind: AccountKind.google, providers: [AccountKind.google]);
 const _band = 'band_1';
 const _songs = SongRequestSettings(
   enabled: true,
@@ -57,6 +60,17 @@ class _Server {
 
   /// Who spoke about the window or the queue of which page.
   final voices = <(String device, String jarId)>[];
+
+  /// Messages about the requests of this page stay on their way.
+  final held = <String, Completer<void>>{};
+
+  Future<Map<String, dynamic>> call(
+      String device, String name, Map<String, dynamic> args) async {
+    if (name == 'setJarRequests' && !args.containsKey('config')) {
+      await held[args['jarId']]?.future;
+    }
+    return answer(device, name, args);
+  }
 
   Map<String, dynamic> answer(
       String device, String name, Map<String, dynamic> args) {
@@ -102,7 +116,8 @@ void main() {
   late LocalStore store;
   late _Server server;
 
-  Future<ProviderContainer> device(String id, {bool account = true}) async {
+  Future<ProviderContainer> device(String id,
+      {bool account = true, FirebaseFirestore? firestore}) async {
     final container = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(store),
       secureStoreProvider.overrideWithValue(FakeSecureStore(
@@ -110,7 +125,7 @@ void main() {
            '${SecureStore.kRelaySecretBase}_$kTestAccountId': 'sec_jar_1'})),
       initialRelaySecretProvider.overrideWithValue('sec_jar_1'),
       if (account) ...[
-        firestoreProvider.overrideWithValue(db),
+        firestoreProvider.overrideWithValue(firestore ?? db),
         authServiceProvider.overrideWithValue(FakeAuthService(user: _maya)),
       ],
       deviceIdProvider.overrideWithValue(id),
@@ -120,7 +135,7 @@ void main() {
           ({required demo, required jar, required secret}) => null),
       relayClientProvider.overrideWithValue(RelayClient(
           auth: FakeRelayAuth(owned: account),
-          invoke: (name, args) async => server.answer(id, name, args))),
+          invoke: (name, args) => server.call(id, name, args))),
     ]);
     addTearDown(container.dispose);
     container.read(appStateProvider);
@@ -250,6 +265,116 @@ void main() {
     }, SetOptions(merge: true));
     await _settle();
     expectSameRequests();
+  });
+
+  group('after another device has taken the lead', () {
+    late ProviderContainer a, b;
+    late DeviceFirestore ofA;
+
+    /// Device A led the set, and B leads it now. A fan has asked for a song.
+    /// While A is [deaf], it has heard of neither.
+    Future<void> takeover({bool deaf = false}) async {
+      ofA = DeviceFirestore(db)..missesTips = true;
+      a = await device('dev_a', firestore: ofA);
+      await a.read(liveSessionProvider.notifier).start(goalMinor: 10000);
+      await _settle();
+      b = await device('dev_b');
+      await join(b);
+      ofA.deaf = deaf;
+      await live().set({
+        'leaderLeaseUntilMs': DateTime.now().millisecondsSinceEpoch -
+            CloudSessionCoordinator.staleMs -
+            60000,
+      }, SetOptions(merge: true));
+      await _settle();
+      expect((await live().get()).data()!['leaderDeviceId'], 'dev_b');
+      await request('jar_1');
+      server.voices.clear();
+    }
+
+    Set<String> voicesOf(String page) => {
+          for (final (device, jarId) in server.voices)
+            if (jarId == page) device,
+        };
+
+    test('a new link on the former leader: the new one tells the page, and a '
+        'pause on either device reaches it', () async {
+      await takeover();
+      await newLink(a);
+      expectSameRequests();
+      expect(voicesOf('jar_2'), {'dev_b'});
+      final sessionId = (await live().get()).data()!['sessionId'];
+      expect(server.pages['jar_2']!.resetBy, sessionId);
+
+      a.read(liveSessionProvider.notifier).setRequestsOpen(false);
+      await _settle();
+      expect(server.pages['jar_2']!.open, isFalse);
+      expect(b.read(liveSessionProvider)!.session.requestsOpen, isFalse);
+      server.voices.clear();
+
+      b.read(liveSessionProvider.notifier).setRequestsOpen(true);
+      await _settle();
+      expectSameRequests();
+      expect(voicesOf('jar_2'), {'dev_b'}, reason: 'pressed on B');
+    });
+
+    test('a new link on the new leader: the former one is silent until '
+        'somebody presses there', () async {
+      await takeover();
+      await newLink(b);
+      expectSameRequests();
+      expect(voicesOf('jar_2'), {'dev_b'});
+
+      a.read(liveSessionProvider.notifier).setRequestsOpen(false);
+      await _settle();
+      expect(voicesOf('jar_2'), contains('dev_a'));
+      expect(server.pages['jar_2']!.open, isFalse);
+      a.read(liveSessionProvider.notifier).setRequestsOpen(true);
+      await _settle();
+      expectSameRequests();
+    });
+
+    test('a former leader that has not heard of it does not give the new page '
+        'its old queue', () async {
+      await takeover(deaf: true);
+      expect(a.read(liveSessionProvider)!.session.tips, isEmpty);
+      await newLink(a);
+      expectSameRequests();
+      expect(voicesOf('jar_2'), {'dev_b'});
+    });
+
+    test('the new leader is gone before it tells the new page: a pause on the '
+        'former one leaves the queue to whoever leads next', () async {
+      await takeover();
+      b.dispose();
+      await newLink(a);
+      expect(voicesOf('jar_2'), isEmpty);
+      final set = a.read(liveSessionProvider.notifier);
+      set.setRequestsOpen(false);
+      await _settle();
+      expect(voicesOf('jar_2'), {'dev_a'});
+      expect(server.pages['jar_2']!.resetBy, isNull);
+    });
+  });
+
+  test('a message to the old page that is still on its way holds nothing back '
+      'and changes nothing on the new page', () async {
+    final a = await device('dev_a');
+    final set = a.read(liveSessionProvider.notifier);
+    await set.start(goalMinor: 10000);
+    await _settle();
+    await request('jar_1');
+    final way = server.held['jar_1'] = Completer<void>();
+    set.setRequestsOpen(false);
+    set.setRequestsOpen(true);
+    await newLink(a);
+    expectSameRequests();
+    final said = server.voices.length;
+
+    way.complete();
+    await _settle();
+    expectSameRequests();
+    expect(server.voices, hasLength(said), reason: 'the old page is gone');
   });
 
   test('while the requests are paused: the new page stays closed', () async {
