@@ -301,14 +301,12 @@ class _RequestCard extends StatelessWidget {
   final ValueChanged<String?> onSetStatus;
   final ValueChanged<String> onMarkVerified;
 
-  /// Below the width it has on a phone of 360, the money goes under the title
-  /// and the button of a tip under the tip, and long texts take more lines.
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-      builder: (context, box) => _card(context, narrow: box.maxWidth < 320));
-
-  Widget _card(BuildContext context, {required bool narrow}) {
+  Widget build(BuildContext context) {
     final c = context.lt;
+    // On a phone the money goes under the title and the button of a tip under
+    // the tip, and long texts take more lines.
+    final phone = MediaQuery.sizeOf(context).shortestSide < 600;
     final sunk = !entry.active;
     final money = [
       Text(
@@ -337,8 +335,8 @@ class _RequestCard extends StatelessWidget {
                     children: [
                       Text(
                         entry.title,
-                        maxLines: narrow ? null : 1,
-                        overflow: narrow ? null : TextOverflow.ellipsis,
+                        maxLines: phone ? null : 1,
+                        overflow: phone ? null : TextOverflow.ellipsis,
                         style: outfitStyle(15, c.text, weight: FontWeight.w700),
                       ),
                       Text(
@@ -349,19 +347,19 @@ class _RequestCard extends StatelessWidget {
                               : context.s.t('requests.count',
                                   {'n': entry.requesterCount}),
                         ].join(' · '),
-                        maxLines: narrow ? null : 1,
-                        overflow: narrow ? null : TextOverflow.ellipsis,
+                        maxLines: phone ? null : 1,
+                        overflow: phone ? null : TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: kFontBody,
                           fontSize: 12.5,
                           color: c.textSecondary,
                         ),
                       ),
-                      if (narrow) Wrap(spacing: 8, children: money),
+                      if (phone) Wrap(spacing: 8, children: money),
                     ],
                   ),
                 ),
-                if (!narrow) ...[
+                if (!phone) ...[
                   const SizedBox(width: 12),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -387,8 +385,8 @@ class _RequestCard extends StatelessWidget {
             Divider(height: 1, color: c.divider),
             for (final tip in entry.tips)
               if (tip.verified)
-                TipTile(tip: tip, wrap: narrow)
-              else if (narrow) ...[
+                TipTile(tip: tip, wrap: phone)
+              else if (phone) ...[
                 TipTile(tip: tip, wrap: true),
                 Align(
                   alignment: AlignmentDirectional.centerEnd,

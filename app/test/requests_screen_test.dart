@@ -155,83 +155,79 @@ void main() {
     }
   });
 
-  testWidgets('long texts of a request take more lines on a phone of 320',
-      (tester) async {
-    const song = 'Midnight Train to Budapest and Back Again';
-    const fan = 'Anna from the front row';
-    const wish = 'Please play this one for my sister, it is her birthday!';
-    for (final verified in [false, true]) {
-      for (final width in [320.0, 360.0]) {
-        await tester.pumpWidget(const SizedBox());
-        await tester.binding.setSurfaceSize(Size(width, 900));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        await pumpRequests(tester, texts: texts['en']);
-        await container
-            .read(liveSessionProvider.notifier)
-            .start(goalMinor: 10000);
-        events.onTips([
-          request('r', 1200000,
-              currency: 'huf',
-              songTitle: song,
-              verified: verified,
-              name: fan,
-              message: wish),
-        ]);
-        await tester.pump();
-        await tester.tap(find.text(song));
-        await tester.pump();
-        for (final text in [song, fan, wish]) {
-          final box = tester.renderObject<RenderParagraph>(find.descendant(
-              of: find.text(text), matching: find.byType(RichText)));
-          expect(box.maxLines, width == 320 ? null : 1,
-              reason: '$width $text, as before from 360 on');
-          expect(box.didExceedMaxLines && width == 320, isFalse);
-        }
-      }
-    }
-  });
-
+  // Upright, sideways, and from 600 on tablets.
+  const screens = [
+    Size(320, 693),
+    Size(360, 740),
+    Size(390, 844),
+    Size(430, 932),
+    Size(844, 390),
+    Size(600, 960),
+    Size(744, 1133),
+  ];
   for (final language in ['en', 'de', 'fi']) {
-    for (final (currency, amount) in [('eur', 1500), ('huf', 1200000)]) {
-      testWidgets('all of a request can be read on a phone of 320: '
+    for (final (currency, amount) in [('eur', 1500), ('huf', 12000000)]) {
+      testWidgets('all of a request can be read on every phone: '
           '$language, $currency', (tester) async {
-        for (final width in [320.0, 360.0]) {
+        const song = 'Midnight Train to Budapest and Back Again';
+        const fan = 'Maximiliane von Hohenstein-Rautenberg';
+        const wish = 'Please play this one for my sister, it is her birthday '
+            'tonight and she loves you!';
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final cut = <String>[];
+        for (final screen in screens) {
           await tester.pumpWidget(const SizedBox());
-          await tester.binding.setSurfaceSize(Size(width, 900));
-          addTearDown(() => tester.binding.setSurfaceSize(null));
+          tester.view.physicalSize = screen;
           await pumpRequests(tester, texts: texts[language]);
           await container
               .read(liveSessionProvider.notifier)
               .start(goalMinor: 10000);
-          events.onTips([
-            request('r', amount,
-                currency: currency,
-                method: TipMethod.revolut,
-                verified: false,
-                name: 'Maya',
-                message: 'For Anna'),
-          ]);
-          await tester.pump();
-          await tester.tap(find.text('Wonderwall'));
-          await tester.pump();
-
-          final screen = Offset.zero & Size(width, 900);
-          for (final text in [
-            if (width == 320) ...['Wonderwall', 'Maya', 'For Anna', 'Revolut'],
-          ]) {
-            final box = tester.renderObject<RenderParagraph>(find.descendant(
-                of: find.text(text), matching: find.byType(RichText)));
-            expect(box.didExceedMaxLines, isFalse, reason: '$width $text');
-            expect(box.size.height, lessThan(26), reason: '$width $text');
-            expect(box.size.width, greaterThan(20), reason: '$width $text');
+          for (final verified in [false, true]) {
+            events.onTips([
+              request('$verified', amount,
+                  songId: 'sng_$verified',
+                  currency: currency,
+                  songTitle: '$song $verified',
+                  method: TipMethod.revolut,
+                  verified: verified,
+                  name: '$fan $verified',
+                  message: '$wish $verified'),
+            ]);
           }
-          expect(screen.contains(tester.getBottomRight(find.byType(Switch))),
-              isTrue);
-          final button = tester.getRect(find.byType(TextButton).first);
-          final message = tester.getRect(find.text('For Anna'));
-          expect(button.top >= message.bottom, width == 320,
-              reason: 'as before from 360 on');
+          await tester.pump();
+          for (final verified in [false, true]) {
+            await tester.ensureVisible(find.text('$song $verified'));
+            await tester.pump();
+            await tester.tap(find.text('$song $verified'));
+            await tester.pump();
+          }
+
+          final phone = screen.shortestSide < 600;
+          for (final verified in [false, true]) {
+            for (final text in [song, fan, wish]) {
+              final box = tester.renderObject<RenderParagraph>(find.descendant(
+                  of: find.text('$text $verified'),
+                  matching: find.byType(RichText)));
+              if (box.didExceedMaxLines) cut.add('$screen $text $verified');
+              expect(box.maxLines, phone ? null : 1, reason: '$screen $text');
+            }
+          }
+          for (final badge in find.text('Revolut').evaluate()) {
+            if (badge.size!.height > 26) cut.add('$screen Revolut');
+          }
+          expect(tester.getRect(find.byType(Switch)).right,
+              lessThanOrEqualTo(screen.width));
+          final button = tester.getRect(
+              find.text(texts[language]!.t('requests.mark_verified')));
+          expect(
+              button.top >= tester.getRect(find.text('$wish false')).bottom,
+              phone,
+              reason: '$screen: tablets keep the button next to the tip');
+          expect(tester.takeException(), isNull, reason: '$screen');
         }
+        expect(cut.where((c) => !c.contains('(600') && !c.contains('(744')),
+            isEmpty);
       });
     }
   }
