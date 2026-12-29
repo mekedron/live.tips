@@ -83,6 +83,7 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
   let poll: (() => void) | undefined;
   const location = {
     pathname: PATH,
+    reload() { world.went.push("reload"); },
     set href(url: string) { world.went.push(`same tab: ${url}`); },
   };
   const onWindow: Record<string, (e: unknown) => void> = {};
@@ -512,6 +513,123 @@ describe("song requests that open while the page is open", () => {
     await p.pay("req-continue");
     expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1"]);
     expect(p.world.errors).toEqual([]);
+  });
+});
+
+it("a change of the methods does not rename the app a song is being paid with", async () => {
+  const p = await openPage();
+  p.click(p.id("tab-requests"));
+  p.chooseSong("s1");
+  p.click(p.reqMethod("revolut"));
+  await p.pay("req-continue");
+  delete jar!.profile.methods.monzoUsername;
+  await p.poll();
+  await p.submit();
+  await p.comeBack();
+  expect(p.text("success-app")).toBe("Revolut");
+});
+
+describe("a page opened with card alone", () => {
+  const closeRequests = () => { jar!.requestsLive!.openUntilMs = 1; };
+  const openRequests = () => { jar!.requestsLive!.openUntilMs = Date.now() + 3_600_000; };
+  const RELOAD = "Card is no longer available here. Please reload this page to see how you can pay.";
+  beforeEach(() => {
+    jar!.profile.methods = { stripeUrl: LINK };
+    closeRequests();
+  });
+
+  it("shows the amounts and the button, and Stripe gets the chosen amount", async () => {
+    const p = await openPage();
+    expect(p.step()).toBe("s-tip");
+    expect(p.text("f-chips")).toBe("2\u00a0€5\u00a0€10\u00a0€Other");
+    p.click(p.id("f-chips").children[2]!);
+    expect(p.text("tip-cta")).toBe("Pay 10\u00a0€ with card →");
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${LINK}?prefilled_amount=1000`]);
+    expect(p.world.errors).toEqual([]);
+  });
+
+  it("has no form, and does not load what only the form needs", async () => {
+    const { body } = await ask(PATH);
+    for (const part of ['id="s-details"', 'id="success"', "challenges.cloudflare.com"]) {
+      expect(body).not.toContain(part);
+    }
+  });
+
+  it("does not offer a new method that needs the form, and follows a new price and link", async () => {
+    const p = await openPage();
+    p.type("f-amount", "8");
+    jar!.profile.methods.revolutUsername = "ana";
+    await p.comeBack();
+    expect(p.method("revolut")).toBeNull();
+    expect([p.text("tip-cta"), p.text("tip-error")]).toEqual(["Pay 8\u00a0€ with card →", null]);
+    toKronor();
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([]);
+    expect(p.text("tip-error")).toBe("The currency is now SEK. The amount changed to 50\u00a0kr.");
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${NEW_LINK}?prefilled_amount=5000`]);
+    expect(p.world.errors).toEqual([]);
+  });
+
+  it.each([["when the fan returns", false], ["during the question before the payment", true]])(
+    "offers to reload when Revolut replaces the card %s", async (_, paying) => {
+      const p = await openPage();
+      jar!.profile.methods = { revolutUsername: "ana" };
+      if (paying) await p.pay("tip-cta");
+      else await p.comeBack();
+      expect(p.went).toEqual([]); // not to the card link that is off
+      expect([p.text("tip-error"), p.text("tip-cta")]).toEqual([RELOAD, "Reload this page"]);
+      p.type("f-amount", "8");
+      p.click(p.id("f-chips").firstElementChild);
+      expect([p.text("tip-error"), p.text("tip-cta")]).toEqual([RELOAD, "Reload this page"]);
+      await p.pay("tip-cta", true); // a double tap
+      expect(p.went).toEqual([]);
+      await p.pay("tip-cta");
+      expect(p.went).toEqual(["reload"]);
+      expect(p.world.errors).toEqual([]);
+    });
+
+  it("goes on when the card comes back", async () => {
+    const p = await openPage();
+    p.type("f-amount", "8");
+    jar!.profile.methods = { revolutUsername: "ana" };
+    await p.comeBack();
+    jar!.profile.methods.stripeUrl = NEW_LINK;
+    jar!.stripeLink = { url: NEW_LINK, currency: "eur" };
+    await p.comeBack();
+    expect([p.text("tip-error"), p.text("tip-cta")]).toEqual([null, "Pay 8\u00a0€ with card →"]);
+    expect(p.method("card")!.classList.contains("selected")).toBe(true);
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${NEW_LINK}?prefilled_amount=800`]);
+  });
+
+  it("song requests: closed, open later, closed again", async () => {
+    const p = await openPage();
+    expect(p.text("tab-requests")).toBeNull();
+    openRequests();
+    await p.comeBack();
+    p.world.clock += 1000;
+    expect(p.step()).toBe("s-tip");
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    expect(p.text("req-continue")).toBe("Pay 5\u00a0€ with card →");
+    closeRequests();
+    await p.pay("req-continue");
+    expect(p.went).toEqual([]);
+    expect(p.step()).toBe("s-tip");
+    expect(p.text("tip-error")).toBe("Song requests just closed. You can still send a regular tip.");
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${LINK}?prefilled_amount=500`]);
+    expect(p.world.errors).toEqual([]);
+  });
+
+  it("a song that only the form could pay for says that a reload helps", async () => {
+    openRequests();
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s2");
+    expect(p.text("req-error")).toBe("This song cannot be paid for right now. Please pick another one or reload this page.");
   });
 });
 

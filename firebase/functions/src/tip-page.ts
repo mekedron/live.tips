@@ -98,6 +98,9 @@ const INLINE_SCRIPT = `(function () {
     else { el.textContent = text; show(el); }
     noticed(el);
   }
+  // The artist took the card off a page that has no form for anything else.
+  // Only a new page can offer what there is now.
+  function outdated() { return !!currentKey && !methods[currentKey]; }
   function noticed(el) {
     if (!visible(el)) return;
     told = true;
@@ -114,7 +117,8 @@ const INLINE_SCRIPT = `(function () {
     Object.keys(changes.gone).forEach(function (k) {
       if (!methods[k]) text.push(changes.gone[k] + ' is no longer available here.');
     });
-    if (text.length && !changes.currency) text.push('Check how you pay before you continue.');
+    if (outdated()) text.push('Please reload this page to see how you can pay.');
+    else if (text.length && !changes.currency) text.push('Check how you pay before you continue.');
     if (changes.closed) text.push('Song requests just closed. You can still send a regular tip.');
     if (changes.currency) text.push('The currency is now ' + current.code + '.');
     if (changes.reset) text.push('The amount changed to ' + money(readAmount(), current) + '.');
@@ -253,6 +257,7 @@ const INLINE_SCRIPT = `(function () {
   function updateCta() {
     if (!current) return;
     paintChanges();
+    if (outdated()) { ctaEl.textContent = 'Reload this page'; return; }
     var a = isCard ? cardAmount() : parseAmount();
     if (isCard) {
       ctaEl.textContent = a !== null ? 'Pay ' + money(a, current) + ' with card →' : 'Pay with card →';
@@ -336,17 +341,23 @@ const INLINE_SCRIPT = `(function () {
 
   // ------------------------------------------------- what the artist changes
   var methodsApplied = JSON.stringify(methods);
-  function applyMethods(next) {
+  // Every method but the card needs the form, which a page that was opened with
+  // card alone does not have.
+  function payableHere(key) { return hasDetails || key === 'card' || key === 'stripe'; }
+  function applyMethods(offered) {
+    var next = {};
+    Object.keys(offered).forEach(function (k) { if (payableHere(k)) next[k] = offered[k]; });
     var text = JSON.stringify(next);
-    if (!methodListEl || text === methodsApplied) return;
+    if (text === methodsApplied) return;
     var code = current.code;
     var promised = isCard ? cardAmount() : null; // the button says 'Pay 8 €'
+    var wasOutdated = outdated();
     methods = next;
     var keys = Object.keys(methods);
     syncMethodRows(methodListEl, 'data-method', keys.map(function (k) {
       return { key: k, name: methods[k].name, label: methods[k].label, sub: methods[k].sub };
     }), selectMethod);
-    fallbackEl.textContent = '';
+    if (fallbackEl) fallbackEl.textContent = '';
     keys.forEach(function (k) {
       if (k === 'card') return;
       var a = document.createElement('a');
@@ -357,10 +368,10 @@ const INLINE_SCRIPT = `(function () {
     });
 
     var gone = methods[currentKey] ? '' : currentLabel;
-    if (gone) {
-      changes.gone[currentKey] = gone;
-      switchMethod(methodListEl.querySelector('.method'));
-    } else usePricing(methods[currentKey]);
+    if (gone) changes.gone[currentKey] = gone;
+    var first = methodListEl.querySelector('.method');
+    if (first && (gone || wasOutdated)) switchMethod(first);
+    else if (!gone) usePricing(methods[currentKey]);
     var stop = gone || code !== current.code;
     var dropped = !stop && promised !== null && cardAmount() === null;
     if (dropped) changes.card = true;
@@ -454,6 +465,7 @@ const INLINE_SCRIPT = `(function () {
     amountEl.addEventListener('input', amountChanged);
     ctaEl.addEventListener('click', function () {
       if (unread()) return;
+      if (outdated()) { location.reload(); return; }
       changes = { gone: {} };
       paintChanges();
       // An empty field may go to Stripe, which asks for the amount.
@@ -462,7 +474,7 @@ const INLINE_SCRIPT = `(function () {
         var promised = cardAmount();
         payByCard(ctaEl, tipErrEl, updateCta, function () {
           return [flow, stepIdx, currentKey, amountEl.value];
-        }, function () { return [current.code, promised !== null && cardAmount() === null]; }, function () {
+        }, function () { return [current.code, outdated(), promised !== null && cardAmount() === null]; }, function () {
           // Stripe fills the amount in; the fan can still change it there.
           var a = cardAmount();
           return current.href + (a !== null ? '?prefilled_amount=' + a : '');
@@ -594,7 +606,8 @@ const INLINE_SCRIPT = `(function () {
     var groupUpTitle = id('grp-up-title');
     var groupRestTitle = id('grp-rest-title');
     var reqChoice = null;
-    var NOT_PAYABLE = 'This song cannot be paid for right now. Please pick another one or try again in a minute.';
+    var NOT_PAYABLE = 'This song cannot be paid for right now. Please pick another one or ' +
+      (hasDetails ? 'try again in a minute.' : 'reload this page.');
 
     // Takes over the song list of the server and gives every song its card.
     function setSongs(next) {
@@ -880,11 +893,7 @@ const INLINE_SCRIPT = `(function () {
       var was = reqSong && { key: reqKey(), price: songPrice(reqSong), currency: req.currency };
       if (was && reqChoice) was.label = reqChoice.getAttribute('data-label');
       setSongs(next);
-      syncMethodRows(reqMethodListEl, 'data-reqmethod', req.rows.filter(function (row) {
-        // Every method but the card needs the form, which a page that was
-        // opened with card alone does not have.
-        return hasDetails || row.key === 'stripe';
-      }), pickReqMethod);
+      syncMethodRows(reqMethodListEl, 'data-reqmethod', req.rows.filter(function (row) { return payableHere(row.key); }), pickReqMethod);
       renderSongs();
       if (!reqSong) return;
 
@@ -1382,6 +1391,7 @@ export function renderTipPage(
   const relayed = offered.filter((m) => m.key !== "card");
   const fallbackLinks = relayed.map((m) => html`<a href="${m.href}" rel="noopener">Open ${m.name}</a>`);
 
+  // A card payment goes straight to Stripe, so it needs no form.
   const hasForm = relayed.length > 0;
 
   // ------------------------------------------------------ song requests (#64)
@@ -1473,7 +1483,7 @@ export function renderTipPage(
   </div>`;
 
   // ---------------------------------------------------------------- tip step
-  const tipStep = hasForm
+  const tipStep = offered.length > 0
     ? html`
   <section id="s-tip" class="step">
     <div class="amt-row">
