@@ -121,6 +121,33 @@ beforeEach(async () => {
   });
 });
 
+describe("case 1: a fan pays through the old page around a new link", () => {
+  it("after the new page got its list: the song is there once a device has heard of it", async () => {
+    page(OLD_PAGE, { ...lastNight(), resetBy: SET, songs: {} });
+    page(PAGE);
+    await names();
+    await fanPays("s1", OLD_PAGE);
+    expect(votes()).toEqual({});
+
+    await names({ s1: queued(300, 1) }, null);
+    expect(votes()).toEqual({ s1: queued(300, 1) });
+  });
+
+  it("a song with too few votes gets the missing one, and a repeat changes nothing", async () => {
+    page(OLD_PAGE, { ...lastNight(), resetBy: SET, songs: {} });
+    page(PAGE);
+    await names();
+    await fanPays("s1", OLD_PAGE);
+    await fanPays("s1", PAGE);
+    expect(votes()["s1"]!.c).toBe(1);
+
+    for (let i = 0; i < 2; i++) {
+      await names({ s1: played(600, 2) }, null);
+      expect(votes()).toEqual({ s1: played(600, 2) });
+    }
+  });
+});
+
 describe("cases 2 and 4: the first list comes from a device that lacks tips", () => {
   for (const named of [undefined, LAST_NIGHT]) {
     it(`the page gets the songs of the set, not of the message (${named ?? "a new page"})`, async () => {

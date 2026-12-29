@@ -1329,8 +1329,8 @@ class CloudSessionCoordinator implements SessionCoordinator {
 
   /// Cloud sessions run on a ROUTED jar (the claim installs the route on
   /// every attach, [JarClaimer]) — the server bumps the fan-page totals at
-  /// tip-accept time (#71 Phase 3), and this device's publisher must speak
-  /// verdicts only.
+  /// tip-accept time (#71 Phase 3), and takes only the verdicts from this
+  /// device's publisher.
   @override
   bool get serverComputesRequestTotals => true;
 

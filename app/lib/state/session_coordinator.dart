@@ -289,9 +289,9 @@ abstract interface class SessionCoordinator {
   /// Whether the SERVER computes the fan-page queue totals for this session
   /// (#71 Phase 3). On a cloud session the jar is routed — the claim installs
   /// ownerUid+bandId on every attach — and each accepted request tip bumps
-  /// requestsLive.songs inside the tip POST's own transaction; the publisher
-  /// must then send verdicts only, because a wholesale queue push could
-  /// clobber a bump that raced it. Local sessions keep publishing the whole
+  /// requestsLive.songs inside the tip POST's own transaction; the publisher's
+  /// queue then has to name its set, and the server takes only the verdicts
+  /// from it. Local sessions keep publishing the whole
   /// queue: their tips flow through pendingTips, which the server never
   /// aggregates — the leader's mirror IS the fan page's only source.
   bool get serverComputesRequestTotals;

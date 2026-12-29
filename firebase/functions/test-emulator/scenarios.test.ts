@@ -444,6 +444,17 @@ describe("the votes of a set on the fan page", () => {
     expect((await live())["songs"]).not.toHaveProperty("old");
   });
 
+  it("a request paid through the old page comes over once a device has heard of it", async () => {
+    await says({}, { open: true });
+    await fanPays("1", "s1", false);
+    await says({});
+    expect((await live())["songs"]).toEqual({});
+    for (let i = 0; i < 2; i++) {
+      await says({ s1: { t: 300, c: 1, s: "q" } });
+      expect((await live())["songs"]).toEqual({ s1: { t: 300, c: 1, s: "q" } });
+    }
+  });
+
   it("card tips, fans' tips and messages at the same moment: every request counts once", async () => {
     const hook = await connect(A);
     const cards = Array.from({ length: 6 }, (_, i) => `cs_song${i}`);

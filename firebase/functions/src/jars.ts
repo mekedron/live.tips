@@ -309,7 +309,9 @@ export const REQUESTS_OPEN_MS = 12 * 3_600_000;
  * takes only the verdicts from it: a device can lack tips, or have heard of one
  * before the server. The numbers are the server's own. When the page belongs to
  * another set so far, that one's songs go, and this set's are counted from its
- * stored tips. In a transaction, so that no tip and no second copy of the call falls between the
+ * stored tips. The same happens when `queue` has more requests for a song than
+ * the page: a fan paid through a page that the band has no more. In a
+ * transaction, so that no tip and no second copy of the call falls between the
  * look at the jar and the write.
  *
  * `closeOf` names the set that a late close is for. It is ignored when a newer
@@ -396,7 +398,8 @@ function queueOf(data: Record<string, unknown>): Songs | undefined {
 
 /**
  * The stored requests of the set that the message names, when the page needs
- * them: it belongs to another set so far. Null when it does not, or when the server does not have
+ * them: it belongs to another set so far, or the app has heard of more requests
+ * than the page counts. Null when it does not, or when the server does not have
  * the tips of this page. "over" when the message is from a set that does not run
  * any more, while the page's own does.
  */
@@ -411,7 +414,8 @@ async function storedRequests(
   const { ownerUid, bandId, requestsLive: live } = jar;
   if (queue === undefined || set === undefined || ownerUid == null || bandId == null) return null;
   if (live?.resetBy === set) {
-    return null;
+    const lacks = Object.entries(queue).some(([id, song]) => song.c > (live.songs?.[id]?.c ?? 0));
+    if (!lacks) return null;
   } else if (live?.resetBy !== undefined) {
     const current = (await tx.get(liveCurrentRef(db(), ownerUid))).data();
     if (liveSessionId(current, bandId, now) === live.resetBy) return "over";

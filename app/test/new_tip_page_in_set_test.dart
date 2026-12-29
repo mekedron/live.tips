@@ -245,6 +245,27 @@ void main() {
     expect(server.pages['jar_2']!.open, isFalse);
   });
 
+  test('a fan pays through the old page while the new one gets its list: the '
+      'vote comes over, once', () async {
+    final a = await device('dev_a');
+    await a.read(liveSessionProvider.notifier).start(goalMinor: 10000);
+    await _settle();
+    await newLink(a);
+    expect(server.pages['jar_2']!.songs, isEmpty);
+    await request(null);
+    // The queue goes out at most every five seconds.
+    await Future<void>.delayed(const Duration(milliseconds: 5100));
+    await _settle();
+    expectSameRequests();
+
+    await request('jar_2', id: 'fan_2');
+    await Future<void>.delayed(const Duration(milliseconds: 5100));
+    await _settle();
+    expect(server.pages['jar_2']!.songs, {
+      'sng_1': {'t': 1400, 'c': 2, 's': 'q'},
+    });
+  });
+
   test('on another device: the leader tells the new page, and its stage shows '
       'the new code', () async {
     final a = await device('dev_a');
