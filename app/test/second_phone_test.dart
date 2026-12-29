@@ -466,6 +466,16 @@ void main() {
       await creates();
     });
 
+    testWidgets('a tablet sideways: the way on is in sight below the camera',
+        (tester) async {
+      final (_, _, second) = await two(tester);
+      shape(tester, const Size(1180, 820), 0.6);
+      await showOn(tester, second, const StripeGetKeyScreen());
+      await tap(tester, 'Scan with this phone instead');
+      expect(tester.getRect(find.text('Create a new key at Stripe')).bottom,
+          lessThan(820));
+    });
+
     testWidgets('goes from the first phone to the second', (tester) async {
       final (w, first, second) = await two(tester);
       shape(tester, const Size(1000, 1600));

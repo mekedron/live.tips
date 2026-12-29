@@ -902,6 +902,7 @@ void main() {
           await tester.runAsync(() => w.db
               .doc('users/$_uid/devices/tablet')
               .update(DeviceRegistry.stripeKeyFields({_band: tail})));
+          w.stripe.keys.remove(key);
           phone.container
               .read(appStateProvider.notifier)
               .stripeKeyRefused(phone.app.keyInUse);

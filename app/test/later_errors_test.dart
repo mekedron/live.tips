@@ -19,6 +19,7 @@ import 'package:live_tips/features/live/live_screen.dart';
 import 'package:live_tips/features/live/stage/stage_chrome.dart';
 import 'package:live_tips/features/live/stage/stage_resolver.dart';
 import 'package:live_tips/features/settings/relay_method_screen.dart';
+import 'package:live_tips/features/shell/app_shell.dart';
 import 'package:live_tips/features/stripe/stripe_move_card.dart';
 import 'package:live_tips/features/stripe/stripe_settings_view.dart';
 import 'package:live_tips/l10n/en_strings.g.dart';
@@ -267,6 +268,7 @@ void main() {
       await phone.stripe.connect(key, draft: StripeDevice.draft);
       await phone.stripe.testConnection();
       await pumpEventQueue();
+      w.stripe.keys.remove(key);
       phone.container
           .read(appStateProvider.notifier)
           .stripeKeyRefused(phone.app.keyInUse);
@@ -286,6 +288,29 @@ void main() {
     expect(tester.getRect(find.text('Disconnect Stripe')).bottom,
         greaterThan(780));
   });
+
+  for (final size in [const Size(390, 844), const Size(1180, 820)]) {
+    testWidgets('Home itself says so, ${size.width.round()} wide',
+        (tester) async {
+      late StripeDevice phone;
+      await tester.runAsync(() async {
+        final w = StripeWorld()..stripe.allow(key);
+        await w.addBand();
+        phone = await w.device(also: [
+          newFlowReleaseProvider.overrideWithValue(NewFlow.everyone),
+          stageCapabilityProvider.overrideWithValue(false),
+        ]);
+        await phone.stripe.connect(key, draft: StripeDevice.draft);
+        await phone.stripe.testConnection();
+        await pumpEventQueue();
+        w.stripe.keys.remove(key);
+        await phone.stripe.testConnection();
+      });
+      await show(tester, phone.container, const AppShell(), size: size);
+      expect(find.text('Card tips may not show here'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 
   for (final on in [true, false]) {
     testWidgets('a key Stripe refuses, on Home, flow ${on ? 'on' : 'off'}',

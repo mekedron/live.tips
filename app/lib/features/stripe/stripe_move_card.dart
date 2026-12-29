@@ -140,13 +140,14 @@ class _StripeHomeCardState extends ConsumerState<StripeHomeCard>
           app.stripeReports,
           app.artist,
         )));
+    final newFlow = ref.watch(newFlowProvider);
     StripeProblem? problem;
-    if (!reports || _cameBack) {
+    // On a small phone the list of tips is out of sight and does not ask.
+    if (newFlow || !reports || _cameBack) {
       final latest = ref.watch(recentTipsProvider);
       // Another band or another key: the old answer says nothing about it.
       if (!latest.isReloading) problem = latest.value?.problem;
     }
-    final newFlow = ref.watch(newFlowProvider);
     final Widget card;
     if (ref.watch(appStateProvider.select((app) => app.tipLinkOff))) {
       card = const StripeDisconnectCard();

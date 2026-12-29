@@ -360,7 +360,13 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
             expiresAt: _expiresAt,
             left: 'start.add_phone.left',
           )
-        : CodeScanner(onCode: _onCode, onUnavailable: _noCamera);
+        // On a tablet held sideways the way on stays in sight below it.
+        : Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: CodeScanner(onCode: _onCode, onUnavailable: _noCamera),
+            ),
+          );
     final links = [
       if (showing && ref.watch(scannerAvailableProvider))
         StartTextButton(label: s.t('start.key.use_camera'), onPressed: _scan),
