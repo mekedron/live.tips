@@ -42,9 +42,9 @@ reality is "I play music and people tip me."
 - If you *are* also raising money for a cause, keep it separate from your tip
   jar and talk to Stripe about it first.
 
-live.tips is built around this: the app names the Stripe Product it creates after
-your act, describes it as tips for a live performance, and does not use Stripe's
-"donate" checkout mode. The account itself, though, is yours — Stripe asks *you*
+live.tips is built around this: what the app creates in your Stripe account has the
+name of your act, is described as tips for a live performance, and never uses Stripe's
+own setting for donations. The account itself, though, is yours — Stripe asks *you*
 what you do, and only you can answer.
 
 ## The honest caveat
