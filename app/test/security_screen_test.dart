@@ -13,6 +13,7 @@ import 'package:live_tips/data/firebase/link_codes.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/features/account/device_session_guard.dart';
 import 'package:live_tips/features/settings/scan_device_screen.dart';
@@ -22,6 +23,7 @@ import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/device_providers.dart';
 import 'package:live_tips/state/cloud_session_coordinator.dart';
+import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -277,6 +279,19 @@ class _SetEntry extends Fake
   }
 }
 
+class _Live extends LiveSessionController {
+  @override
+  LiveState? build() => null;
+
+  void play() => state = LiveState(
+          session: LiveSession(
+        id: 'ses_here',
+        startedAt: DateTime.now(),
+        currency: 'eur',
+        goalMinor: 1000,
+      ));
+}
+
 class _DeleteHarness {
   _DeleteHarness(this.store, this.secure, this.account);
 
@@ -339,6 +354,7 @@ Future<_DeleteHarness> _pumpDelete(
         if (running != null)
           activeSessionProvider.overrideWith((ref) => running),
         if (server != null) firestoreProvider.overrideWithValue(server),
+        liveSessionProvider.overrideWith(_Live.new),
       ],
       child: MaterialApp(
         localizationsDelegates: kTestL10nDelegates,
@@ -972,5 +988,75 @@ void main() {
       expect(harness.account.calls, 0);
       await close(tester);
     });
+
+    /// Back to the first page, as an artist who does not want to wait.
+    Future<ProviderContainer> leavePage(WidgetTester tester) async {
+      final page = tester.element(find.byType(SecurityScreen));
+      final container = ProviderScope.containerOf(page);
+      Navigator.of(page).pop();
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      expect(find.byType(SecurityScreen), findsNothing);
+      return container;
+    }
+
+    for (final before in [true, false]) {
+      final when = before ? 'before' : 'while';
+      Future<(_DeleteHarness, ProviderContainer, Completer<Map<String, dynamic>?>)>
+          deleteAndLeave(WidgetTester tester) async {
+        final answer = Completer<Map<String, dynamic>?>();
+        final server = _ServerWithSet(answer.future);
+        if (!before) {
+          final harness = await deleteAfterOldNews(tester, server);
+          return (harness, await leavePage(tester), answer);
+        }
+        final harness = await _pumpDelete(tester,
+            running: running.stream, server: server);
+        await hear(tester, null);
+        await tapDelete(tester);
+        final gate = harness.store.gate = Completer<void>();
+        await confirm(tester);
+        await tester.pump();
+        final container = await leavePage(tester);
+        gate.complete();
+        await tester.pump();
+        await tester.pump();
+        expect(server.asked, 1);
+        return (harness, container, answer);
+      }
+
+      testWidgets('the page is closed $when the server is asked, and a set '
+          'starts on this phone', (tester) async {
+        final (harness, container, answer) = await deleteAndLeave(tester);
+        // The server's word is from before the set.
+        (container.read(liveSessionProvider.notifier) as _Live).play();
+        answer.complete(null);
+        await tester.pumpAndSettle();
+        expect(harness.account.calls, 0);
+        expect(refusal, findsOneWidget);
+        expect(harness.store.readStripeLeftovers(), isEmpty);
+        await close(tester);
+      });
+
+      testWidgets('the page is closed $when the server is asked, and no set '
+          'runs', (tester) async {
+        final (harness, _, answer) = await deleteAndLeave(tester);
+        answer.complete(null);
+        await tester.pumpAndSettle();
+        expect(harness.account.calls, 1);
+        await close(tester);
+      });
+
+      testWidgets('the page is closed $when the server is asked, and it knows '
+          'of a set', (tester) async {
+        final (harness, _, answer) = await deleteAndLeave(tester);
+        answer.complete(_entryOfSet());
+        await tester.pumpAndSettle();
+        expect(harness.account.calls, 0);
+        expect(refusal, findsOneWidget);
+        await close(tester);
+      });
+    }
   });
 }

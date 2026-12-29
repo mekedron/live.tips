@@ -240,7 +240,10 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     bool allowed() => accountActionAllowed(context, ref,
         sessionKey: 'settings.sign_in_methods.stop_session_delete');
     if (!allowed()) return;
-    String? openUid() => ref.read(authControllerProvider).user?.uid;
+    // Taken now: they answer also when this page is closed.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final app = ref.read(appStateProvider.notifier);
+    String? openUid() => container.read(authControllerProvider).user?.uid;
     final uid = openUid();
     // Asked again after every wait: the page stays for a moment when another
     // account opens, and a set may start on another device.
@@ -299,16 +302,31 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
         of: deletion.uid);
     // Who left the page while the webhook was looked up has confirmed the
     // deletion all the same, of this account. Whoever is still here can stop
-    // it: with another account, or with a set.
-    final here = mounted && sameAccount();
-    bool mayGo() => !here || mounted && sameAccount() && allowed();
+    // it with another account, and anybody with a set, from any page.
+    bool onPage() => mounted && sameAccount();
+    final here = onPage();
+    bool mayGo() {
+      if (onPage()) return allowed();
+      if (sameAccount()) {
+        final block = app.accountActionBlock;
+        if (block == null) return true;
+        tell(block == AccountActionBlock.switching
+            ? 'settings.sign_in_methods.delete_failed'
+            : 'settings.sign_in_methods.stop_session_delete');
+        return false;
+      }
+      if (here) tell('settings.sign_in_methods.delete_failed');
+      return !here;
+    }
+
     var go = mayGo();
     // Allowed, so this set looks over. It may only look so from here. And from
     // another page nobody can tell.
     if (go &&
-        (!here || (ref.read(activeSessionProvider).value?.active ?? false))) {
+        (!here || (container.read(activeSessionProvider).value?.active ?? false))) {
       final refusal = await _setOnServerRefuses(setOnServer, deletion.uid);
-      if (refusal != null && (!here || mounted && sameAccount())) tell(refusal);
+      if (refusal != null) tell(refusal);
+      // Asked last of all: a set can have started here during the wait.
       go = refusal == null && mayGo();
     }
     // Nobody was asked to delete anything yet.
