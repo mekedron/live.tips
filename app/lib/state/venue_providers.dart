@@ -7,6 +7,7 @@ import '../data/local_store.dart';
 import '../data/venue_boot.dart';
 import '../domain/device_kind.dart';
 import 'auth_providers.dart';
+import 'device_providers.dart';
 import 'live_session_controller.dart';
 import 'new_flow.dart';
 import 'news.dart';
@@ -79,8 +80,26 @@ class DeviceKindNotifier extends Notifier<DeviceKind?> {
 
   /// The settings-row kind change: EVERYTHING goes. Every account signed
   /// out, every local profile and cached secret wiped, the kind itself
-  /// cleared — the device returns to onboarding and chooses again.
+  /// cleared — the device returns to onboarding and chooses again. It also
+  /// leaves the device list of every account that was signed in here.
   Future<void> wipeDevice() async {
+    final sessions = ref.read(accountSessionsProvider);
+    final uids = sessions.liveUids;
+    // Until the end nothing may register this device again.
+    final leaving = ref.read(leavingAccountsProvider)..addAll(uids);
+    try {
+      // Changes the server does not have yet, before the mark becomes one of
+      // them: without internet the two waits must not add up.
+      final sent = Future.wait(uids.map(sessions.flush));
+      await ref.read(leaveDeviceListsProvider)(uids);
+      await sent;
+      await _wipe();
+    } finally {
+      leaving.removeAll(uids);
+    }
+  }
+
+  Future<void> _wipe() async {
     final local = ref.read(localStoreProvider);
     final secure = ref.read(secureStoreProvider);
     await ref.read(accountSessionsProvider).removeAll();
