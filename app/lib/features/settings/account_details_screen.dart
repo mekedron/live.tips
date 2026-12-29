@@ -144,8 +144,12 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     // Deleting takes the account's copy along only when "Save your profile" put
     // it there. One that an earlier move left behind stays in the account.
     final inAccount = cloud || copy == AccountCopy.there;
+    // A profile that "Save your profile" sent was looked up just now, so an
+    // older note about it does not count.
+    final local = ref.read(localStoreProvider);
     final accountKeeps = !inAccount &&
-        ref.read(localStoreProvider).accountKeeps(app.accountId);
+        local.readSentProfile(app.accountId) == null &&
+        local.accountKeeps(app.accountId);
     // Gathered now: the key goes with the profile.
     final keys = ref.read(stripeKeyProvider.notifier);
     var cleanUp = await keys.cleanUpFor(app.accountId);

@@ -806,7 +806,10 @@ void main() {
 
   group('a profile that is in the account already is deleted on the phone', () {
     Future<_App> details(WidgetTester tester,
-        {bool signedIn = true, Object? broken, bool answered = true}) async {
+        {bool signedIn = true,
+        Object? broken,
+        bool answered = true,
+        bool deletedThere = false}) async {
       final cloud = _Cloud()..brokenAfter = _error('unavailable');
       if (!answered) cloud.lostAnswer = _error('unavailable');
       final app = await _start(tester,
@@ -815,6 +818,12 @@ void main() {
       await cloud.inner
           .doc('users/$_uid/bands/$_luna/sessions/s1')
           .set({'id': 's1'});
+      if (deletedThere) {
+        // From an earlier "Move profiles" that was cut off.
+        await app.local.noteInAccount(_uid, _luna,
+            history: app.local.historyMark(_luna));
+        await cloud.inner.doc('users/$_uid/bands/$_luna').delete();
+      }
       if (!signedIn) app.auth.user = null;
       cloud.broken = broken;
       unawaited(tester.state<NavigatorState>(find.byType(Navigator).first).push(
@@ -844,6 +853,30 @@ void main() {
           .get();
       expect(sets.docs, isEmpty);
       expect(app.local.bandsWorthKeeping(), isEmpty);
+    });
+
+    testWidgets('a copy that is gone from the account is not promised',
+        (tester) async {
+      final app = await details(tester, deletedThere: true);
+      expect(app.local.readSentProfile(_luna), isNotNull);
+      expect(app.local.accountKeeps(_luna), isTrue, reason: 'the old note');
+      expect(find.widgetWithText(FilledButton, 'Delete'), findsOneWidget);
+      expect(find.textContaining('is in your account, too'), findsNothing);
+      expect(find.textContaining('there is no other copy'), findsOneWidget);
+      await _close(tester, app);
+    });
+
+    testWidgets('nor after the profile is no longer on its way there',
+        (tester) async {
+      final app = await _start(tester);
+      await app.local.saveSentProfile(_luna, SentProfile(uid: _uid));
+      await app.local.noteInAccount(_uid, _luna,
+          history: app.local.historyMark(_luna));
+      await _saved(app.cloud, 'band_other', 'Other');
+      await _save(tester);
+      expect(app.local.readSentProfile(_luna), isNull);
+      expect(app.local.accountKeeps(_luna), isFalse);
+      await _close(tester, app);
     });
 
     testWidgets('without the internet nothing is deleted', (tester) async {

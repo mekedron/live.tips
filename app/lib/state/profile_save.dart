@@ -321,6 +321,7 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
     for (final id in own) {
       if (_local.readSentProfile(id)?.uid == uid &&
           !bands.docs.any((doc) => doc.id == id)) {
+        await _local.forgetInAccount(uid, id);
         await _local.clearSentProfile(id);
       }
     }
