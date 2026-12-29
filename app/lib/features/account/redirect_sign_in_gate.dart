@@ -5,6 +5,7 @@ import '../../state/auth_providers.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
+import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
 import '../onboarding/account_name_screen.dart';
 import '../onboarding/profile_pick_screen.dart';
@@ -86,6 +87,12 @@ class _RedirectSignInGateState extends ConsumerState<RedirectSignInGate> {
     }
     final user = resume.user;
     if (user == null) return; // cancelled on the provider's page — stay put
+    // The artist had signed this device out from another one, and the app has
+    // left the account again or is leaving it: the next steps are about nobody.
+    if (ref.read(authControllerProvider).user?.uid != user.uid ||
+        ref.read(stripeKeyProvider.notifier).isLeaving(user.uid)) {
+      return;
+    }
 
     switch (record.origin) {
       case RedirectOrigin.onboarding:
