@@ -2061,16 +2061,55 @@ typedef JarRequestsPublisherFactory = JarRequestsPublisher Function(
     {required bool serverComputesTotals});
 
 final jarRequestsPublisherFactoryProvider =
-    Provider<JarRequestsPublisherFactory>(
-        (ref) => ({required serverComputesTotals}) {
-          final app = ref.read(appStateProvider);
-          return JarRequestsPublisher(
-            client: ref.read(relayClientProvider),
-            jar: app.demo ? null : app.relayJar,
-            secret: app.demo ? null : app.relaySecret,
-            serverComputesTotals: serverComputesTotals,
-          );
-        });
+    Provider<JarRequestsPublisherFactory>((ref) {
+  final lines = <String, JarRequestsLine>{};
+  return ({required serverComputesTotals}) {
+    final app = ref.read(appStateProvider);
+    final client = ref.read(relayClientProvider);
+    final uid = ref.read(authControllerProvider).user?.uid;
+    // Only a cloud set has its totals counted by the server, and only such a
+    // set can have other devices in it. Asked for only then: a device gets its
+    // id when it is first needed.
+    final deviceId = serverComputesTotals ? ref.read(deviceIdProvider) : null;
+    final settler = serverComputesTotals ? ref.read(setSettlerProvider) : null;
+    return JarRequestsPublisher(
+      client: client,
+      clientNow: () => ref.mounted ? ref.read(relayClientProvider) : client,
+      jar: app.demo ? null : app.relayJar,
+      secret: app.demo ? null : app.relaySecret,
+      serverComputesTotals: serverComputesTotals,
+      whereIsSet: deviceId != null && settler != null && uid != null
+          ? (id) async {
+              // Looked up right before the question: the set may be over and
+              // the account signed out by now.
+              final db = settler.databaseOf(uid);
+              if (db == null) throw StateError('signed out');
+              return whereSetIs(db, uid, id, deviceId: deviceId);
+            }
+          : null,
+      line: lines[app.relayJar?.jarId ?? ''] ??= JarRequestsLine(),
+    );
+  };
+});
+
+/// Where the account says the set [sessionId] stands. Throws when the server
+/// does not answer: this device's copy can be older than a stop elsewhere.
+///
+/// In a transaction, because the set listens to the same document. A plain read
+/// with `Source.server` is answered with what the listener heard last, also
+/// over a connection that is dead without anybody knowing.
+Future<SetInAccount> whereSetIs(
+    FirebaseFirestore db, String uid, String sessionId,
+    {required String deviceId}) {
+  return transact(db, [db.doc('users/$uid/live/current')], (tx, docs) {
+    final data = docs.single.data();
+    if (data?['active'] != true) return SetInAccount.over;
+    if (data?['sessionId'] != sessionId) return SetInAccount.replaced;
+    return data?['leaderDeviceId'] == deviceId
+        ? SetInAccount.ledHere
+        : SetInAccount.ledElsewhere;
+  });
+}
 
 /// Stable per-device id for multi-device session coordination (who leads,
 /// whose lease it is). A provider so two "devices" in one test process can

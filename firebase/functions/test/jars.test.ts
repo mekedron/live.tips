@@ -594,6 +594,120 @@ describe("setJarRequests partial-write semantics", () => {
   });
 });
 
+describe("setJarRequests reset of a fresh set", () => {
+  const lastNight = () => ({
+    openUntilMs: 0, updatedAtMs: 1, currency: "eur", resetBy: "ses_1",
+    songs: { old: { t: 900, c: 3, s: "q" } },
+  });
+  const reset = (queue: Record<string, unknown> = {}, resetBy: unknown = "ses_2") =>
+    setJarRequestsHandler(signedIn(OWNER, { jarId: JAR_ID, open: true, queue, resetBy }, nowSec()));
+
+  it("clears last night's songs", async () => {
+    seedOwnedJar({ requestsLive: lastNight() });
+
+    await reset();
+
+    expect(live()).toMatchObject({ songs: {}, resetBy: "ses_2" });
+    expect(live()!["openUntilMs"] as number).toBeGreaterThan(Date.now());
+  });
+
+  it("a repeat keeps what fans paid for since, opens, and brings the verdicts", async () => {
+    seedOwnedJar({ requestsLive: lastNight() });
+    await reset();
+    live()!["songs"] = { s1: { t: 500, c: 1, s: "q" }, s2: { t: 300, c: 1, s: "q" } };
+    live()!["openUntilMs"] = 0;
+
+    await reset({ s1: { t: 1, c: 1, s: "p" } });
+
+    expect(live()!["songs"]).toEqual({ s1: { t: 500, c: 1, s: "p" }, s2: { t: 300, c: 1, s: "q" } });
+    expect(live()!["openUntilMs"] as number).toBeGreaterThan(Date.now());
+  });
+
+  it("a repeat that arrives first replaces last night with what the app knows", async () => {
+    seedOwnedJar({ requestsLive: lastNight() });
+
+    await reset({ s1: { t: 500, c: 1, s: "q" } });
+
+    expect(live()!["songs"]).toEqual({ s1: { t: 500, c: 1, s: "q" } });
+  });
+
+  it("an app that names no set replaces the queue as before", async () => {
+    seedOwnedJar({ requestsLive: { ...lastNight(), resetBy: "ses_2" } });
+
+    await setJarRequestsHandler(signedIn(OWNER, { jarId: JAR_ID, open: true, queue: {} }, nowSec()));
+
+    expect(live()!["songs"]).toEqual({});
+  });
+
+  it("refuses a bad id and an id without a queue", async () => {
+    seedOwnedJar({ requestsLive: lastNight() });
+
+    await expect(reset({}, "a.b")).rejects.toMatchObject({ code: "invalid-argument" });
+    await expect(
+      setJarRequestsHandler(signedIn(OWNER, { jarId: JAR_ID, open: true, resetBy: "ses_2" }, nowSec())),
+    ).rejects.toMatchObject({ code: "invalid-argument" });
+    expect(live()).toEqual(lastNight());
+  });
+});
+
+describe("setJarRequests close of one set", () => {
+  const seed = (resetBy?: string) =>
+    seedOwnedJar({
+      requestsLive: {
+        openUntilMs: Date.now() + 3_600_000, updatedAtMs: 1, currency: "eur", songs: {},
+        ...(resetBy !== undefined && { resetBy }),
+      },
+    });
+  const send = (data: object) =>
+    setJarRequestsHandler(signedIn(OWNER, { jarId: JAR_ID, open: false, ...data }, nowSec()));
+
+  it("leaves the page of a newer set alone", async () => {
+    seed("ses_2");
+    const before = structuredClone(live());
+
+    await send({ closeOf: "ses_1" });
+
+    expect(live()).toEqual(before);
+  });
+
+  it("closes its own set, and one that nobody named", async () => {
+    for (const resetBy of ["ses_1", undefined]) {
+      seed(resetBy);
+      await send({ closeOf: "ses_1" });
+      expect(live()!["openUntilMs"]).toBe(0);
+    }
+  });
+
+  it("closes a set without a name of its own, although an older one left its name", async () => {
+    // Tonight's set began with requests off, so last week's name is still there.
+    seed("ses_mk0a1b2c");
+    await send({ closeOf: "ses_mkb3d4e5" });
+    expect(live()!["openUntilMs"]).toBe(0);
+  });
+
+  it("closes when a name does not say when its set began", async () => {
+    for (const [resetBy, closeOf] of [["tonight", "ses_1"], ["ses_2-x", "ses_1"], ["ses_2", "tonight"]]) {
+      seed(resetBy);
+      await send({ closeOf });
+      expect(live()!["openUntilMs"]).toBe(0);
+    }
+  });
+
+  it("the plain close of Stop and of older apps closes any set", async () => {
+    seed("ses_2");
+    await send({});
+    expect(live()!["openUntilMs"]).toBe(0);
+  });
+
+  it("refuses a bad id and anything but a plain close beside it", async () => {
+    seed("ses_1");
+    for (const bad of [{ closeOf: "a.b" }, { closeOf: "ses_1", open: true }, { closeOf: "ses_1", queue: {} }]) {
+      await expect(send(bad)).rejects.toMatchObject({ code: "invalid-argument" });
+    }
+    expect(live()!["openUntilMs"] as number).toBeGreaterThan(Date.now());
+  });
+});
+
 // ---------------------------------------------------------------------------
 // The statuses-only publish (#71 Phase 3): on a routed jar the server computes
 // t/c at tip-accept time (tip.test.ts), and the leader's queue publish shrinks
