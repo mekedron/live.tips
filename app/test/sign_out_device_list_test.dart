@@ -833,8 +833,12 @@ void main() {
       await had({'pushEnabled': false});
       final (container, db) = await start(tester);
       db.tokensNotStored = 1;
-      expect(await container.read(pushRegistrationProvider).enableThisDevice(),
-          PushEnableOutcome.failed);
+      push.slow = Completer();
+      final asking = container.read(pushRegistrationProvider).enableThisDevice();
+      await pass(tester, 1);
+      push.slow!.complete();
+      expect(await asking, PushEnableOutcome.failed);
+      expect(await entry(), isNot(contains('fcmToken')));
       await pass(tester, 2);
       await expectOn();
       await close(tester, container);

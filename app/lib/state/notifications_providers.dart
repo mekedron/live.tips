@@ -433,7 +433,7 @@ class PushRegistration {
           : PushEnableOutcome.failed;
     } catch (e) {
       debugPrint('push enable failed: $e');
-      _tryLater(uid, e, current);
+      _tryLater(uid, e);
       return PushEnableOutcome.failed;
     }
   }
@@ -550,7 +550,7 @@ class PushRegistration {
         await _storeToken(doc, token, current);
         _forgetTries(uid);
       } catch (e) {
-        _tryLater(uid, e, current);
+        _tryLater(uid, e);
         rethrow;
       }
     } catch (e) {
@@ -570,15 +570,13 @@ class PushRegistration {
 
   /// A token that was not stored because of the connection leaves the entry as
   /// it is, so nothing else would start another request.
-  void _tryLater(String uid, Object error, bool Function() current) {
+  void _tryLater(String uid, Object error) {
     final count = _tries[uid]?.count ?? 0;
     if (!isConnectionTrouble(error) || count == _pauses.length) return;
     _tries[uid]?.next.cancel();
     _tries[uid] = (
       count: count + 1,
-      next: Timer(_pauses[count], () {
-        if (current()) unawaited(_maintain(uid, true));
-      }),
+      next: Timer(_pauses[count], () => unawaited(_maintain(uid, true))),
     );
   }
 
