@@ -26,7 +26,8 @@ void main() {
 
   /// A phone with a profile that takes cards. It is signed in, and nothing has
   /// moved. With [other] the account has that profile, and it is open.
-  Future<StripeDevice> phone(StripeWorld w, {String? other}) async {
+  Future<StripeDevice> phone(StripeWorld w,
+      {String? other, bool signedIn = true}) async {
     w.stripe.allow(key);
     final local = await seededStore(accountId: band, bandName: 'Neon Foxes');
     await local.saveTipJar(band, w.jar(w.stripe.addLink()));
@@ -37,7 +38,8 @@ void main() {
     ], activeAccountId: other == null ? kLocalAccountId : uid));
     final secure = FakeSecureStore();
     await secure.writeApiKey(band, key);
-    return w.device(local: local, stored: secure.values, also: [flow]);
+    return w.device(
+        local: local, stored: secure.values, signedIn: signedIn, also: [flow]);
   }
 
   Future<void> settle() => pumpEventQueue(times: 400);
@@ -87,46 +89,60 @@ void main() {
     });
   }
 
-  testWidgets('a profile deleted during the move takes no more cards',
-      (tester) async {
-    final w = StripeWorld();
-    Future<void> wait() async {
-      for (var i = 0; i < 4; i++) {
-        await tester.runAsync(() => pumpEventQueue(times: 40));
-        await tester.pumpAndSettle();
+  for (final signedIn in [true, false]) {
+    testWidgets(
+        signedIn
+            ? 'a profile deleted during the move takes no more cards'
+            : 'it takes cards on when nobody knows what the account has',
+        (tester) async {
+      final w = StripeWorld();
+      Future<void> wait() async {
+        for (var i = 0; i < 4; i++) {
+          await tester.runAsync(() => pumpEventQueue(times: 40));
+          await tester.pumpAndSettle();
+        }
       }
-    }
 
-    final device = (await tester.runAsync(() async {
-      final device = await phone(w);
-      await device.local.saveProfileSave(const ProfileSaveRecord(
-          uid: uid, step: SaveStep.move, sent: [band]));
-      await device.local.saveSentProfile(
-          band, const SentProfile(uid: uid).confirmed());
-      await w.addBand(link: w.stripe.links.keys.single);
-      return device;
-    }))!;
-    tester.view.physicalSize = const Size(800, 2400);
-    tester.view.devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = 0.6;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(UncontrolledProviderScope(
-      container: device.container,
-      child: MaterialApp(
-        localizationsDelegates: kTestL10nDelegates,
-        theme: buildLightTheme(),
-        home: const StripeLeftoversHost(child: AccountDetailsScreen()),
-      ),
-    ));
-    await wait();
-    await tester.tap(find.text('Delete this profile'));
-    await wait();
-    await tester.enterText(find.byType(TextField).last, 'DELETE');
-    await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
-    await wait();
-    expect((await w.bandDoc().get()).exists, isFalse);
-    expect(w.stripe.links.values.single['active'], isFalse);
-  });
+      final device = (await tester.runAsync(() async {
+        final device = await phone(w, signedIn: signedIn);
+        await device.local.saveProfileSave(const ProfileSaveRecord(
+            uid: uid, step: SaveStep.move, sent: [band]));
+        final sent = const SentProfile(uid: uid).sending({'name': 'x'});
+        await device.local
+            .saveSentProfile(band, signedIn ? sent.confirmed() : sent);
+        await w.addBand(link: w.stripe.links.keys.single);
+        return device;
+      }))!;
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 0.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: device.container,
+        child: MaterialApp(
+          localizationsDelegates: kTestL10nDelegates,
+          theme: buildLightTheme(),
+          home: const StripeLeftoversHost(child: AccountDetailsScreen()),
+        ),
+      ));
+      await wait();
+      await tester.tap(find.text('Delete this profile'));
+      await wait();
+      if (!signedIn) {
+        expect(find.widgetWithText(FilledButton, 'Delete'), findsNothing);
+        expect(find.textContaining('may also be in your account'),
+            findsOneWidget);
+        expect(device.app.accounts, hasLength(1));
+        expect(w.stripe.links.values.single['active'], isTrue);
+        return;
+      }
+      await tester.enterText(find.byType(TextField).last, 'DELETE');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+      await wait();
+      expect((await w.bandDoc().get()).exists, isFalse);
+      expect(w.stripe.links.values.single['active'], isFalse);
+    });
+  }
 }

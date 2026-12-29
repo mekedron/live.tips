@@ -989,7 +989,7 @@ const Map<String, String> kEnStrings = {
   "start.save.action": "Save it",
   "start.save.card_cards": "It is only on this phone now. Save it, and you see your tips on every phone you use.",
   "start.save.card_ways": "It is only on this phone now. Save it, and you also see tips that come when you are not live.",
-  "start.save.delete_signed_out": "This profile is also in your account. Sign in to that account again, then you can delete it. Nothing was deleted.",
+  "start.save.delete_signed_out": "This profile may also be in your account. Sign in to that account again, then you can delete it. Nothing was deleted.",
   "start.save.failed": "Something went wrong on our side. Please try again.",
   "start.save.in_use": "**You already have a profile with this account.** To open it, go to Settings, tap “Switch account”, then “Sign in to another account”. This profile stays on this phone.",
   "start.save.offline": "Check your internet, then try again.",

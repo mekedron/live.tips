@@ -16,8 +16,11 @@ import 'saved_profiles_screen.dart';
 Future<void> saveProfile(BuildContext context, WidgetRef ref,
     {bool again = false}) async {
   final guest = ref.read(artistKindProvider) == ArtistKind.guest;
-  if (!again) ref.read(authControllerProvider.notifier).forgetError();
+  final auth = ref.read(authControllerProvider.notifier);
+  if (!again) auth.forgetError();
   final user = await showSaveSheet(context, link: guest);
+  // The sheet has said it. The next one starts without it.
+  auth.forgetError();
   if (user == null || !context.mounted) return;
   await profileSignedIn(context, ref, guest: guest);
 }

@@ -99,7 +99,8 @@ enum AccountCopy {
   /// Our server did not answer.
   unknown,
 
-  /// It got one, and nobody is signed in to that account any more.
+  /// It may have one: the answer can have got lost. Nobody is signed in to that
+  /// account any more.
   signedOut,
 }
 
@@ -524,10 +525,7 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
     final account = user?.email ?? user?.displayName ?? '';
     final db = _dbOf(sent.uid);
     if (user == null || db == null) {
-      return (
-        copy: sent.arrived ? AccountCopy.signedOut : AccountCopy.none,
-        account: account,
-      );
+      return (copy: AccountCopy.signedOut, account: account);
     }
     try {
       final doc = await db

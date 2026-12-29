@@ -830,7 +830,7 @@ class LocalStore {
   bool accountHasToo(String bandId) =>
       (readCloudUploadPending()?.bandIds.contains(bandId) ?? false) ||
       (readProfileSave()?.sent.contains(bandId) ?? false) ||
-      (readSentProfile(bandId)?.arrived ?? false) ||
+      readSentProfile(bandId) != null ||
       readStripeKeyAccounts()
           .any((uid) => readStripeKeyBands(uid).contains(bandId));
 

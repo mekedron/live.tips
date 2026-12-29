@@ -62,6 +62,10 @@ class _Cloud extends Fake implements FirebaseFirestore {
   /// Thrown once the profiles have arrived, before the app hears of it.
   Object? brokenAfter;
 
+  /// A transaction does not reach the server, or its answer gets lost.
+  Object? lostRequest;
+  Object? lostAnswer;
+
   /// Writes are not confirmed until this completes. Firestore throws nothing
   /// then.
   Completer<void>? silence;
@@ -92,8 +96,13 @@ class _Cloud extends Fake implements FirebaseFirestore {
   @override
   Future<T> runTransaction<T>(TransactionHandler<T> transactionHandler,
           {Duration timeout = const Duration(seconds: 30),
-          int maxAttempts = 5}) =>
-      inner.runTransaction((tx) => transactionHandler(_Transaction(tx)));
+          int maxAttempts = 5}) async {
+    if (lostRequest case final error?) throw error;
+    final result = await inner
+        .runTransaction((tx) => transactionHandler(_Transaction(tx)));
+    if (lostAnswer case final error?) throw error;
+    return result;
+  }
 
   @override
   Future<void> waitForPendingWrites() async {
@@ -116,6 +125,16 @@ class _Cloud extends Fake implements FirebaseFirestore {
         for (final doc in (await inner.collection('users/$_uid/bands').get()).docs)
           doc.id,
       ];
+}
+
+/// A phone whose app is closed at the moment the note about a sent profile goes.
+class _ClosedStore extends LocalStore {
+  _ClosedStore(super.prefs);
+  @override
+  Future<void> clearSentProfile(String bandId) async {
+    await super.clearSentProfile(bandId);
+    await Completer<void>().future;
+  }
 }
 
 /// The fake merges a map into the one that is there. Firestore's `update` puts
@@ -655,6 +674,41 @@ void main() {
           containsPair('revolutUsername', 'tablet'));
     });
 
+    testWidgets('also when it goes back to a value this phone had sent',
+        (tester) async {
+      final app = await cutOff(tester);
+      await app.local
+          .saveRelayJar(_luna, _page(_luna, 'Luna Ray', revolut: 'two'));
+      await _wait(tester, 12);
+      expect((await app.cloud.band())['relayJar'],
+          containsPair('revolutUsername', 'two'));
+      await app.cloud.elsewhere(renamed('lunaray'));
+      app.cloud.brokenAfter = null;
+      await _wait(tester, 12);
+      await _expectSaved(app);
+      expect((await app.cloud.band())['relayJar'],
+          containsPair('revolutUsername', 'lunaray'));
+    });
+
+    testWidgets('also when the app is closed right before the phone is cleared',
+        (tester) async {
+      final cloud = _Cloud();
+      await _phone();
+      final auth = FakeAuthService(nextUser: _casey);
+      final prefs = await SharedPreferences.getInstance();
+      final app = await _start(tester,
+          cloud: cloud, auth: auth, local: _ClosedStore(prefs));
+      await _save(tester);
+      _expectOnPhone(app);
+      await cloud.elsewhere(renamed('tablet'));
+      await _close(tester, app);
+      final again = await _start(tester,
+          cloud: cloud, auth: auth, local: LocalStore(prefs));
+      await _expectSaved(again);
+      expect((await cloud.band())['relayJar'],
+          containsPair('revolutUsername', 'tablet'));
+    });
+
     testWidgets('it stays also when this phone changed something else',
         (tester) async {
       final app = await cutOff(tester);
@@ -700,10 +754,46 @@ void main() {
     });
   });
 
+  group('the account has an old copy, and this phone knows nothing about it',
+      () {
+    for (final failure in ['nothing', 'the way there', 'the way back']) {
+      testWidgets('the corrected name goes to the account: $failure fails',
+          (tester) async {
+        final cloud = _Cloud();
+        await _saved(cloud, _luna, 'Luna Ray', more: {
+          'relayJar': _page(_luna, 'Luna Ray', revolut: 'old').toJson(),
+          'thankYouMessage': 'Thanks',
+          'updatedAtMs': DateTime.now().millisecondsSinceEpoch + 60000,
+        });
+        final app = await _start(tester, cloud: cloud);
+        if (failure == 'the way there') {
+          cloud.lostRequest = _error('unavailable');
+        } else if (failure == 'the way back') {
+          cloud.lostAnswer = _error('unavailable');
+        }
+        await _save(tester);
+        if (failure != 'nothing') {
+          _expectOnPhone(app);
+          expect(app.local.readSentProfile(_luna)?.arrived, isFalse);
+          cloud
+            ..lostRequest = null
+            ..lostAnswer = null;
+          await _wait(tester, 12);
+        }
+        await _expectSaved(app);
+        final band = await cloud.band();
+        expect(band['relayJar'], containsPair('revolutUsername', 'lunaray'));
+        expect(band['thankYouMessage'], 'Thanks',
+            reason: 'what the phone never had is not removed');
+      });
+    }
+  });
+
   group('a profile that is in the account already is deleted on the phone', () {
     Future<_App> details(WidgetTester tester,
-        {bool signedIn = true, Object? broken}) async {
+        {bool signedIn = true, Object? broken, bool answered = true}) async {
       final cloud = _Cloud()..brokenAfter = _error('unavailable');
+      if (!answered) cloud.lostAnswer = _error('unavailable');
       final app = await _start(tester,
           cloud: cloud, size: const Size(800, 2400), textScale: 0.6);
       await _save(tester);
@@ -751,16 +841,21 @@ void main() {
       await _close(tester, app);
     });
 
-    testWidgets('after the sign-in has ended nothing is deleted',
-        (tester) async {
-      final app = await details(tester, signedIn: false);
-      expect(find.widgetWithText(FilledButton, 'Delete'), findsNothing);
-      expect(find.textContaining('Sign in to that account again'),
-          findsOneWidget);
-      _expectOnPhone(app);
-      expect(await app.cloud.bands(), [_luna]);
-      await _close(tester, app);
-    });
+    for (final answered in [true, false]) {
+      testWidgets(
+          'after the sign-in has ended nothing is deleted'
+          '${answered ? '' : ', also when the answer got lost'}',
+          (tester) async {
+        final app =
+            await details(tester, signedIn: false, answered: answered);
+        expect(find.widgetWithText(FilledButton, 'Delete'), findsNothing);
+        expect(find.textContaining('Sign in to that account again'),
+            findsOneWidget);
+        _expectOnPhone(app);
+        expect(await app.cloud.bands(), [_luna]);
+        await _close(tester, app);
+      });
+    }
   });
 
   testWidgets('the sign-in ends before the phone is cleared', (tester) async {
@@ -1098,6 +1193,8 @@ void main() {
       expect(app.container.read(appStateProvider).accountId, _luna);
       await _tap(tester, 'Not now');
       expect(find.text('Save it'), findsOneWidget);
+      expect(app.container.read(authControllerProvider).error, isNull,
+          reason: '"Switch account" shows what is there');
     });
   });
 

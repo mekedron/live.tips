@@ -323,12 +323,14 @@ class CloudMigrator {
     final moved = [for (final b in chosen()) if (sent.contains(b.id)) b];
     final ids = {for (final b in moved) b.id};
     // From here on the phone's copies are no word about the profiles any more.
-    for (final id in {...ids, ...gone}) {
-      await _local.clearSentProfile(id);
-    }
+    // The step goes first: without the notes, a restart that still sends would
+    // take everything for the first contact.
     await _local.saveProfileSave(current().copyWith(
         step: SaveStep.clear,
         sent: [for (final id in sent) if (!gone.contains(id)) id]));
+    for (final id in {...ids, ...gone}) {
+      await _local.clearSentProfile(id);
+    }
     if (moved.isNotEmpty) {
       await open(ids.contains(registry.activeId)
           ? registry.activeId
@@ -429,10 +431,11 @@ class CloudMigrator {
       bool send(String key) {
         final server = SentProfile.mark(data[key]);
         if (server == marks[key]) return false;
-        // The first contact: nobody knows who changed what.
-        if (before.fields.isEmpty || server.isEmpty && !before.fields.containsKey(key)) {
-          return true;
-        }
+        // Until the account has answered once, this is the first contact, and
+        // nobody knows who changed what: what the artist has in hand goes.
+        if (!before.arrived && fields[key] != null) return true;
+        // New on this phone, and the account has nothing like it.
+        if (server.isEmpty && !before.fields.containsKey(key)) return true;
         return (before.fields[key]?.contains(server) ?? false) ||
             (before.changedAt[key] ?? 0) > theirs;
       }

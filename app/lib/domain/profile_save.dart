@@ -138,8 +138,12 @@ class SentProfile {
           ].reversed.take(_kept).toList().reversed.toList(),
       });
 
-  SentProfile confirmed([Iterable<String> more = const []]) =>
-      _with(arrived: true, items: {...items, ...more});
+  /// The older values go: whoever sets one of them again now is another phone.
+  SentProfile confirmed([Iterable<String> more = const []]) => _with(
+        arrived: true,
+        fields: fields.map((key, marks) => MapEntry(key, [marks.last])),
+        items: {...items, ...more},
+      );
 
   SentProfile changed(Iterable<String> names, int nowMs) => _with(
       changedAt: {...changedAt, for (final name in names) name: nowMs});
