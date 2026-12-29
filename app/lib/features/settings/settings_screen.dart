@@ -39,6 +39,7 @@ import 'notification_settings_screen.dart';
 import 'relay_method_screen.dart';
 import 'security_screen.dart';
 import 'song_requests_screen.dart';
+import '../stripe/card_tips.dart';
 import '../stripe/stripe_leaving.dart';
 import 'stripe_key_screen.dart';
 import 'suggested_amounts_screen.dart';
@@ -368,10 +369,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               LtRow(
                 leading: _MethodStatusDot(
                   icon: Icons.credit_card_rounded,
-                  connected: app.hasStripe,
+                  connected: newFlow
+                      ? CardTips.of(app) == CardTips.arrive
+                      : app.hasStripe,
                 ),
                 title: app.hasStripe ? 'Stripe' : s.t('settings.main.add_stripe'),
-                subtitle: app.hasStripe
+                subtitle: newFlow
+                    ? s.t(CardTips.of(app).title)
+                    : app.hasStripe
                     ? s.t('settings.main.stripe_connected_subtitle', {
                         'key': app.maskedStripeKey,
                       })

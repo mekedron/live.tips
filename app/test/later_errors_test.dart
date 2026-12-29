@@ -19,6 +19,9 @@ import 'package:live_tips/features/live/live_screen.dart';
 import 'package:live_tips/features/live/stage/stage_chrome.dart';
 import 'package:live_tips/features/live/stage/stage_resolver.dart';
 import 'package:live_tips/features/settings/relay_method_screen.dart';
+import 'package:live_tips/features/settings/settings_screen.dart';
+import 'package:live_tips/features/settings/stripe_key_screen.dart';
+import 'package:live_tips/features/stripe/card_tips.dart';
 import 'package:live_tips/features/shell/app_shell.dart';
 import 'package:live_tips/features/stripe/stripe_move_card.dart';
 import 'package:live_tips/features/stripe/stripe_settings_view.dart';
@@ -29,6 +32,7 @@ import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/set_settler.dart' show askFirestoreProvider;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:live_tips/widgets/lt_ui.dart';
 
 import 'cache_first_firestore.dart';
 import 'helpers.dart';
@@ -288,6 +292,174 @@ void main() {
     expect(tester.getRect(find.text('Disconnect Stripe')).bottom,
         greaterThan(780));
   });
+
+  group('the row "Stripe" in Settings', () {
+    /// A phone with the key, or the second one of the account without it.
+    Future<StripeDevice> phoneOf(
+      WidgetTester tester, {
+      bool on = true,
+      bool here = true,
+      bool told = true,
+      bool refused = false,
+    }) async {
+      late StripeDevice phone;
+      await tester.runAsync(() async {
+        final w = StripeWorld()..stripe.allow(key);
+        await w.addBand();
+        final also = [
+          newFlowReleaseProvider
+              .overrideWithValue(on ? NewFlow.everyone : NewFlow.off),
+        ];
+        phone = await w.device(also: also);
+        await phone.stripe.connect(key, draft: StripeDevice.draft);
+        if (told) await phone.stripe.testConnection();
+        await pumpEventQueue();
+        if (!here) phone = await w.device(id: 'second', also: also);
+        if (refused) {
+          w.stripe.keys.remove(key);
+          phone.container
+              .read(appStateProvider.notifier)
+              .stripeKeyRefused(phone.app.keyInUse);
+        }
+      });
+      expect(phone.app.stripeReports, told);
+      return phone;
+    }
+
+    final row = find.ancestor(
+        of: find.text('Stripe'), matching: find.byType(LtRow));
+
+    Future<void> list(WidgetTester tester, StripeDevice phone) async {
+      await show(tester, phone.container, const SettingsScreen(),
+          size: const Size(390, 2400));
+      expect(row, findsOneWidget);
+    }
+
+    void says(WidgetTester tester, String line, {required bool dot}) {
+      expect(find.descendant(of: row, matching: find.text(line)),
+          findsOneWidget);
+      final green = tester
+          .widgetList<Container>(
+              find.descendant(of: row, matching: find.byType(Container)))
+          .map((box) => box.decoration)
+          .whereType<BoxDecoration>()
+          .where((box) => box.color == LtColors.light.success);
+      expect(green, hasLength(dot ? 1 : 0));
+    }
+
+    for (final (what, here, told, refused, line, dot) in [
+      ('tips arrive, key here', true, true, false,
+          'Card tips work on this phone', true),
+      ('tips arrive, no key here', false, true, false,
+          'Card tips work on this phone', true),
+      ('refused key, nobody knows', true, true, true,
+          'Card tips may not show here', false),
+      ('refused key, tips never arrived', true, false, true,
+          "Card tips don't show here now", false),
+      ('no key here, tips never arrived', false, false, false,
+          "Card tips don't show here now", false),
+      ('key here, no word from Stripe yet', true, false, false,
+          'Stripe has not reached us yet', false),
+    ]) {
+      testWidgets(what, (tester) async {
+        final phone =
+            await phoneOf(tester, here: here, told: told, refused: refused);
+        await list(tester, phone);
+        says(tester, line, dot: dot);
+        expect(find.descendant(of: row, matching: find.textContaining('abcd')),
+            findsNothing);
+        await tester.pumpWidget(const SizedBox());
+        // The page behind it never says something else.
+        await show(tester, phone.container, const StripeSettingsView(),
+            size: const Size(390, 2400));
+        for (final other in CardTips.values) {
+          final text = find.text(kEnStrings[other.title]!);
+          if (kEnStrings[other.title] != line) {
+            expect(text, findsNothing);
+          } else if (!(here && other == CardTips.arrive)) {
+            // With a key that works the page has no need to say so.
+            expect(text, findsOneWidget);
+          }
+        }
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+
+    testWidgets('with the switch off it stays', (tester) async {
+      final phone = await phoneOf(tester, on: false, refused: true);
+      await list(tester, phone);
+      expect(find.textContaining('Card tips'), findsNothing);
+      says(
+          tester,
+          kEnStrings['settings.main.stripe_connected_subtitle']!
+              .replaceAll('{key}', phone.app.maskedStripeKey),
+          dot: true);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a profile without an account, refused key: row and page agree',
+        (tester) async {
+      final container = await local(tester, cards: true);
+      final app = container.read(appStateProvider.notifier);
+      app.stripeKeyRefused(container.read(appStateProvider).keyInUse);
+      await show(tester, container, const SettingsScreen(),
+          size: const Size(390, 2400));
+      says(tester, "Card tips don't show here now", dot: false);
+      await tester.pumpWidget(const SizedBox());
+      await show(tester, container, const StripeKeyScreen());
+      expect(find.text("Card tips don't show here now"), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  for (final account in [true, false]) {
+    testWidgets('the same key again, ${account ? 'with' : 'without'} an '
+        'account: Home is quiet at once', (tester) async {
+      late StripeDevice phone;
+      late StripeWorld w;
+      await tester.runAsync(() async {
+        w = StripeWorld()..stripe.allow(key);
+        final also = [
+          newFlowReleaseProvider.overrideWithValue(NewFlow.everyone),
+          stageCapabilityProvider.overrideWithValue(false),
+        ];
+        if (account) {
+          await w.addBand();
+          phone = await w.device(also: also);
+          await phone.stripe.connect(key, draft: StripeDevice.draft);
+          await phone.stripe.testConnection();
+        } else {
+          final link = w.stripe.addLink();
+          final store = await seededStore();
+          await store.saveTipJar(kTestAccountId, w.jar(link));
+          phone = await w.device(
+              local: store, stored: {}, signedIn: false, also: also);
+          await phone.stripe.connectHere(key, draft: StripeDevice.draft);
+        }
+        await pumpEventQueue();
+        w.stripe.keys.remove(key);
+      });
+      await show(tester, phone.container, const AppShell());
+      final card = find.text(account
+          ? 'Card tips may not show here'
+          : "Card tips don't show here now");
+      expect(card, findsOneWidget);
+      await tester.runAsync(() async {
+        w.stripe.allow(key);
+        await (account
+            ? phone.stripe.connect(key, draft: StripeDevice.draft)
+            : phone.stripe.connectHere(key, draft: StripeDevice.draft));
+      });
+      await settle(tester);
+      for (final title in [
+        'Card tips may not show here',
+        "Card tips don't show here now",
+      ]) {
+        expect(find.text(title), findsNothing);
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 
   for (final size in [const Size(390, 844), const Size(1180, 820)]) {
     testWidgets('Home itself says so, ${size.width.round()} wide',

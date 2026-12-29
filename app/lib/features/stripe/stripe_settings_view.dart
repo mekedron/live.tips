@@ -12,6 +12,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
 import '../first_start/start_widgets.dart';
+import 'card_tips.dart';
 import 'new_key_button.dart';
 import 'stripe_connected_view.dart';
 import 'stripe_get_key_screen.dart';
@@ -149,14 +150,16 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
     final guest = app.artist == ArtistKind.guest;
     final works = app.canChangeStripe;
     final idle = app.stripeKeyIdle;
+    final newFlow = ref.watch(newFlowProvider);
     // The band has moved, or was connected before there was a server for it.
     final moved = app.hasStripe && !app.stripeUnmoved;
     final late = !venue &&
-        !guest &&
-        app.stripeMoved &&
-        !app.stripeConnection!.verified;
+        (newFlow
+            ? CardTips.of(app) == CardTips.late
+            : !guest &&
+                app.stripeMoved &&
+                !app.stripeConnection!.verified);
     final moving = StripeMoveCard.shows(ref) && !venue;
-    final newFlow = ref.watch(newFlowProvider);
     // The new flow offers both ways to a key where this device has none.
     if (newFlow && moved && !works && !venue) {
       return _keyNeeded(app);
@@ -281,8 +284,8 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
   List<Widget> _keyNeeded(AppState app) {
     final c = context.lt;
     final s = context.s;
-    final refused = app.stripeKeyTrouble == StripeKeyTrouble.dead;
-    final arrive = app.stripeReports && !refused;
+    final tips = CardTips.of(app);
+    final arrive = tips == CardTips.arrive;
     return [
       if (arrive) ...[
         Container(
@@ -297,7 +300,7 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
               const SizedBox(width: 14),
               Expanded(
                 child: Text(
-                  s.t('start.key.works'),
+                  s.t(tips.title),
                   style: outfitStyle(15, c.text, weight: FontWeight.w700),
                 ),
               ),
@@ -307,15 +310,11 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
         const SizedBox(height: 20),
       ],
       Text(
-        s.t(arrive
-            ? 'start.key.why'
-            : app.stripeReports
-                ? 'start.trouble.maybe_title'
-                : 'start.trouble.title'),
+        s.t(arrive ? 'start.key.why' : tips.title),
         style: outfitStyle(20, c.text, weight: FontWeight.w700),
       ),
       StartLead(s.t(!arrive
-          ? app.stripeReports
+          ? tips == CardTips.maybe
               ? 'start.key.maybe_missing'
               : 'start.key.missing'
           : app.apiKey == null
