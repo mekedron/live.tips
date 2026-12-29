@@ -36,7 +36,7 @@ Future<({List<String> stranded, bool wasOpen})> runAccountDelete(WidgetRef ref,
   // Taken now: the change of the account closes the screen [ref] belongs to.
   final leave = ref.read(leaveAccountProvider);
   final deletedAccounts = ref.read(deletedAccountsProvider);
-  final service = ref.read(accountServiceProvider);
+  final service = ref.read(accountServiceProvider)(user.uid);
   return deletedAccounts.exceptWhile(user.uid, () async {
     final stranded = await service.deleteAccount();
     await onDeleted?.call();

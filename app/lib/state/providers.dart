@@ -2126,6 +2126,24 @@ final activeSessionProvider = StreamProvider<ActiveSessionInfo?>((ref) {
       .map((snap) => ActiveSessionInfo.fromData(snap.data()));
 });
 
+/// How long the deletion of an account waits for [setOnServerProvider].
+const kSetOnServerPatience = Duration(seconds: 10);
+
+/// What the server says about the running set of account [uid] right now. For
+/// an entry that says "active" but looks too old: either the set died, or this
+/// device was offline and has not heard of it since. Throws without an answer.
+final setOnServerProvider =
+    Provider<Future<ActiveSessionInfo?> Function(String uid)>(
+        (ref) => (uid) async {
+              final db = ref.read(firestoreProvider);
+              if (db == null) throw StateError('no database');
+              final entry = await db
+                  .doc('users/$uid/live/current')
+                  .get(const GetOptions(source: Source.server))
+                  .timeout(kSetOnServerPatience);
+              return ActiveSessionInfo.fromData(entry.data());
+            });
+
 /// The band the signed-in account is LIVE on right now — on any device — or
 /// null when it isn't. ONE definition of "the account is live", shared by
 /// the remote half of the account-action guard and by every surface that

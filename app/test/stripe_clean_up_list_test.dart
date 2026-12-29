@@ -287,7 +287,7 @@ void main() {
       await phone.stripe.connect(key, draft: StripeDevice.draft);
       await pumpEventQueue();
       tablet = await w.device(id: 'tablet', also: [
-        accountServiceProvider.overrideWithValue(_Account()),
+        accountServiceProvider.overrideWithValue((_) => _Account()),
       ]);
     });
     return (w, phone, tablet);

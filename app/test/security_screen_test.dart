@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -201,14 +203,66 @@ class _SlowStore extends LocalStore {
 
 /// A set on another device. Its lease runs out at [leaseUntilMs].
 ActiveSessionInfo _setElsewhere({int? leaseUntilMs}) =>
-    ActiveSessionInfo.fromData({
+    ActiveSessionInfo.fromData(_entryOfSet(leaseUntilMs: leaseUntilMs))!;
+
+Map<String, dynamic> _entryOfSet({int? leaseUntilMs}) => {
       'active': true,
       'bandId': 'band_1',
       'sessionId': 'ses_1',
       'leaderLeaseUntilMs': leaseUntilMs ??
           DateTime.now().millisecondsSinceEpoch +
               CloudSessionCoordinator.leaseMs,
-    })!;
+    };
+
+/// A lease of a set that counts as over.
+int get _longAgo =>
+    DateTime.now().millisecondsSinceEpoch -
+    CloudSessionCoordinator.staleMs -
+    60 * 1000;
+
+/// The server's word about the set of uid_1, which this device may not have
+/// heard yet. Everything else is an ordinary database.
+class _ServerWithSet extends Fake implements FirebaseFirestore {
+  _ServerWithSet(this.set);
+
+  /// Its entry, null when there is none. Never completes: no answer.
+  final Future<Map<String, dynamic>?> set;
+  final _rest = FakeFirebaseFirestore();
+  int asked = 0;
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc(String path) =>
+      path == 'users/uid_1/live/current' ? _SetEntry(this) : _rest.doc(path);
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      _rest.collection(path);
+
+  @override
+  Future<T> runTransaction<T>(TransactionHandler<T> handler,
+          {Duration timeout = const Duration(seconds: 30),
+          int maxAttempts = 5}) =>
+      _rest.runTransaction(handler);
+}
+
+// ignore: subtype_of_sealed_class
+class _SetEntry extends Fake
+    implements DocumentReference<Map<String, dynamic>> {
+  _SetEntry(this.server);
+
+  final _ServerWithSet server;
+
+  @override
+  Future<DocumentSnapshot<Map<String, dynamic>>> get(
+      [GetOptions? options]) async {
+    expect(options?.source, Source.server);
+    server.asked++;
+    final data = await server.set;
+    final entry = FakeFirebaseFirestore().doc('users/uid_1/live/current');
+    if (data != null) await entry.set(data);
+    return entry.get();
+  }
+}
 
 class _DeleteHarness {
   _DeleteHarness(this.store, this.secure, this.account);
@@ -229,6 +283,7 @@ Future<_DeleteHarness> _pumpDelete(
   WidgetTester tester, {
   FakeAccountService? account,
   Stream<ActiveSessionInfo?>? running,
+  FirebaseFirestore? server,
 }) async {
   await tester.binding.setSurfaceSize(const Size(600, 1600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -266,10 +321,11 @@ Future<_DeleteHarness> _pumpDelete(
         authServiceProvider.overrideWithValue(FakeAuthService(
             user: user,
             nextUser: const AuthUser(uid: 'uid_2', kind: AccountKind.google))),
-        accountServiceProvider.overrideWithValue(service),
+        accountServiceProvider.overrideWithValue((_) => service),
         devicesProvider.overrideWith((ref) => Stream.value(const <DeviceInfo>[])),
         if (running != null)
           activeSessionProvider.overrideWith((ref) => running),
+        if (server != null) firestoreProvider.overrideWithValue(server),
       ],
       child: MaterialApp(
         localizationsDelegates: kTestL10nDelegates,
@@ -801,6 +857,93 @@ void main() {
           .signInWithCustomToken('token');
       expect(container.read(authControllerProvider).user?.uid, 'uid_2');
       gate.complete();
+      await tester.pumpAndSettle();
+      expect(harness.account.calls, 0);
+      await close(tester);
+    });
+
+    /// Confirms the deletion while this device last heard of a set long ago.
+    Future<_DeleteHarness> deleteAfterOldNews(
+        WidgetTester tester, _ServerWithSet server) async {
+      final harness = await _pumpDelete(tester,
+          running: running.stream, server: server);
+      await hear(tester, _setElsewhere(leaseUntilMs: _longAgo));
+      await tapDelete(tester);
+      expect(question, findsOneWidget);
+      expect(server.asked, 0);
+      await confirm(tester);
+      // Not until it settles: the page is busy while it waits for the answer.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(server.asked, 1);
+      return harness;
+    }
+
+    testWidgets('it only looked over here: the server knows that it runs',
+        (tester) async {
+      final harness = await deleteAfterOldNews(
+          tester, _ServerWithSet(Future.value(_entryOfSet())));
+      await tester.pumpAndSettle();
+      expectRefused(tester, harness);
+      await close(tester);
+    });
+
+    for (final (how, entry) in [
+      ('its browser was closed', _entryOfSet(leaseUntilMs: _longAgo)),
+      ('it was stopped', {..._entryOfSet(), 'active': false}),
+      ('its entry is gone', null),
+    ]) {
+      testWidgets('it is over on the server, too: $how', (tester) async {
+        final harness = await deleteAfterOldNews(
+            tester, _ServerWithSet(Future.value(entry)));
+        expect(harness.account.calls, 1);
+        expect(refusal, findsNothing);
+        await close(tester);
+      });
+    }
+
+    testWidgets('the server does not say whether it runs', (tester) async {
+      final harness = await deleteAfterOldNews(
+          tester, _ServerWithSet(Completer<Never>().future));
+      expect(harness.account.calls, 0);
+      await tester.pump(kSetOnServerPatience);
+      await tester.pumpAndSettle();
+      expect(refusal, findsNothing);
+      expect(find.textContaining('We could not check whether your account'),
+          findsOneWidget);
+      await tester.pump(const Duration(seconds: 11));
+      await tester.pumpAndSettle();
+      expect(harness.account.calls, 0);
+      expect(harness.store.readStripeLeftovers(), isEmpty);
+      await tapDelete(tester);
+      expect(question, findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('another one starts while the server is asked',
+        (tester) async {
+      final answer = Completer<Map<String, dynamic>?>();
+      final harness =
+          await deleteAfterOldNews(tester, _ServerWithSet(answer.future));
+      running.add(_setElsewhere());
+      await tester.pump();
+      answer.complete(null);
+      await tester.pumpAndSettle();
+      expectRefused(tester, harness);
+      await close(tester);
+    });
+
+    testWidgets('another account opens while the server is asked',
+        (tester) async {
+      final answer = Completer<Map<String, dynamic>?>();
+      final harness =
+          await deleteAfterOldNews(tester, _ServerWithSet(answer.future));
+      await ProviderScope.containerOf(
+              tester.element(find.byType(SecurityScreen)))
+          .read(authControllerProvider.notifier)
+          .signInWithCustomToken('token');
+      answer.complete(null);
       await tester.pumpAndSettle();
       expect(harness.account.calls, 0);
       await close(tester);

@@ -265,8 +265,16 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           duration: const Duration(seconds: 10),
         ));
     final attempt = await leftovers.begin(StripeLeaving.account, cleanUps);
-    // Nobody was asked yet.
-    if (!mounted || !sameAccount() || !allowed()) {
+    bool mayGo() => mounted && sameAccount() && allowed();
+    var go = mayGo();
+    // Allowed, so this set looks over. It may only look so from here.
+    if (go && (ref.read(activeSessionProvider).value?.active ?? false)) {
+      final refusal = await _setOnServerRefuses(uid!);
+      if (refusal != null && mounted && sameAccount()) tell(refusal);
+      go = refusal == null && mayGo();
+    }
+    // Nobody was asked to delete anything yet.
+    if (!go) {
       if (mounted) setState(() => _busy = false);
       return leftovers.refused(attempt);
     }
@@ -301,6 +309,20 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       tell('settings.sign_in_methods.deleted_snack');
     }
     await leftovers.cleanUp(cleanUps);
+  }
+
+  /// Why the server's word about the set of account [uid] forbids the deletion,
+  /// or null.
+  Future<String?> _setOnServerRefuses(String uid) async {
+    try {
+      final set = await ref.read(setOnServerProvider)(uid);
+      return liveBandId(set) == null
+          ? null
+          : 'settings.sign_in_methods.stop_session_delete';
+    } catch (e) {
+      debugPrint('running set not read: ${e.runtimeType}');
+      return 'settings.sign_in_methods.delete_failed';
+    }
   }
 
   /// Whether the server still holds a Stripe key of this account.

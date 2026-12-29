@@ -120,22 +120,23 @@ final linkTokenMinterProvider = Provider<Future<String> Function()>((ref) {
   };
 });
 
-/// The account-level callables (deleteAccount today), resolved against the
-/// ACTIVE account's own Firebase app — like [linkTokenMinterProvider], and for
-/// the same reason: a callable that erases an account must speak AS that
-/// account. Null functions wherever Firebase isn't; the service then refuses
-/// politely instead of the app crashing on a null.
-final accountServiceProvider = Provider<AccountService>((ref) {
-  final sessions = ref.watch(accountSessionsProvider);
-  ref.watch(accountSessionsChangesProvider);
-  final active =
-      ref.watch(accountsDirectoryProvider.select((d) => d.activeAccountId));
-  final functions = (active != kLocalAccountId
-          ? sessions.sessionFor(active)?.functions(kFunctionsRegion)
-          : null) ??
-      sessions.defaultFunctions(kFunctionsRegion);
-  return AccountService(functions: functions);
-});
+/// The account-level callables (deleteAccount today), signed by account [uid]
+/// and nobody else: the server erases whoever signs. The page and the list of
+/// accounts may still name an account whose session is ending, and the default
+/// app may hold another account, or the hidden sign-in for tip pages. When
+/// [uid] is signed in nowhere, the service refuses and sends nothing.
+final accountServiceProvider =
+    Provider<AccountService Function(String uid)>((ref) => (uid) {
+          final sessions = ref.read(accountSessionsProvider);
+          final session = sessions.sessionFor(uid);
+          return AccountService(
+            functions: session?.auth.currentUser?.uid == uid
+                ? session!.functions(kFunctionsRegion)
+                : sessions.defaultAuth?.currentUser?.uid == uid
+                    ? sessions.defaultFunctions(kFunctionsRegion)
+                    : null,
+          );
+        });
 
 /// [forgetCloudAccountOnDevice] for an account whose session has ended by
 /// itself, which is why nobody can name its bands any more.
