@@ -85,7 +85,7 @@ const INLINE_SCRIPT = `(function () {
   var redirected = false;
   var paintSuccessQueue = function () {};
   var applyRequests = function () {}; // set below when the page has song requests
-  var told = false;      // apply() showed the fan a message
+  var told = false;      // the fan sees a message from tell()
   var toldAt = 0;
 
   function each(list, fn) { Array.prototype.forEach.call(list, fn); }
@@ -94,6 +94,7 @@ const INLINE_SCRIPT = `(function () {
     if (!el) return;
     el.textContent = text;
     show(el);
+    if (!visible(el)) return;
     told = true;
     toldAt = Date.now();
   }
@@ -228,6 +229,13 @@ const INLINE_SCRIPT = `(function () {
     chipsEl.appendChild(other);
   }
   function selectMethod(btn) {
+    switchMethod(btn);
+    // Pre-fill the middle preset so the amount is a real value from the start.
+    amountEl.value = plain(current.chips[1], current);
+    amountChosen = false;
+    paintMethod();
+  }
+  function switchMethod(btn) {
     currentKey = btn.getAttribute('data-method');
     current = methods[currentKey];
     isCard = currentKey === 'card';
@@ -235,10 +243,6 @@ const INLINE_SCRIPT = `(function () {
     each(methodListEl.querySelectorAll('.method'), function (m) { m.classList.remove('selected'); });
     btn.classList.add('selected');
     hide(tipErrEl);
-    // Pre-fill the middle preset so the amount is a real value from the start.
-    amountEl.value = plain(current.chips[1], current);
-    amountChosen = false;
-    paintMethod();
   }
   function paintMethod() {
     applySymbol(current);
@@ -259,8 +263,12 @@ const INLINE_SCRIPT = `(function () {
   }
 
   // ------------------------------------------------- what the artist changes
+  var methodsApplied = JSON.stringify(methods);
   function applyMethods(next) {
-    if (!methodListEl || JSON.stringify(next) === JSON.stringify(methods)) return;
+    var text = JSON.stringify(next);
+    if (!methodListEl || text === methodsApplied) return;
+    var code = current.code;
+    var promised = isCard ? cardAmount() : null; // the button says 'Pay 8 €'
     methods = next;
     var keys = Object.keys(methods);
     syncMethodRows(methodListEl, 'data-method', keys.map(function (k) {
@@ -276,23 +284,25 @@ const INLINE_SCRIPT = `(function () {
       fallbackEl.appendChild(a);
     });
 
-    // The details step of a song belongs to applyRequests.
-    var atDetails = visible(detailsEl) && mode === 'tip';
-    if (!methods[currentKey]) {
-      var gone = currentLabel;
-      selectMethod(methodListEl.querySelector('.method'));
-      if (atDetails) goStep('s-tip');
-      tell(tipErrEl, gone + ' is no longer available here. Check how you pay before you continue.');
-      return;
-    }
-    var before = current.code;
-    current = methods[currentKey];
-    if (before !== current.code && !amountChosen) amountEl.value = plain(current.chips[1], current);
+    var gone = methods[currentKey] ? '' : currentLabel;
+    if (gone) switchMethod(methodListEl.querySelector('.method'));
+    else current = methods[currentKey];
+    var newCurrency = code !== current.code;
+    if (!amountChosen && (gone || newCurrency)) amountEl.value = plain(current.chips[1], current);
     paintMethod();
-    if (before !== current.code) {
-      if (atDetails) goStep('s-tip');
-      tell(tipErrEl, 'The currency is now ' + current.code + '. Check the amount before you continue.');
+
+    var news = [];
+    if (gone) news.push(gone + ' is no longer available here.');
+    if (newCurrency) news.push('The currency is now ' + current.code + '.');
+    if (news.length) {
+      news.push(newCurrency ? 'Check the amount before you continue.' : 'Check how you pay before you continue.');
+      // The details step of a song belongs to applyRequests.
+      if (visible(detailsEl) && mode === 'tip') goStep('s-tip');
+    } else if (promised !== null && cardAmount() === null) {
+      news.push('You now enter the amount on the payment page. Check the currency there before you pay.');
     }
+    if (news.length) tell(tipErrEl, news.join(' '));
+    methodsApplied = text;
   }
   function closeRequests() {
     if (tabReq) hide(tabReq);
@@ -302,15 +312,25 @@ const INLINE_SCRIPT = `(function () {
   }
   // Questions are numbered: an answer that was overtaken by a newer one is old.
   var asked = 0, applied = 0;
+  var BROKEN = 'This page could not load the latest prices. Please reload it.';
+  // False when the page failed to take the answer over: it may then show old
+  // prices, which is not the same as having had no answer.
   function apply(data, number) {
-    if (number < applied) return;
+    if (number < applied) return true;
     applied = number;
-    if (data.offer) applyMethods(data.offer.methods);
-    if (data.open) applyRequests(data);
-    else if (req) closeRequests();
+    try {
+      if (data.offer) applyMethods(data.offer.methods);
+      if (data.open) applyRequests(data);
+      else if (req) closeRequests();
+      return true;
+    } catch (e) {
+      console.error(e);
+      return false;
+    }
   }
   // Asks what is on offer now. [then] hears once: 'ok', 'gone' when the page
-  // no longer exists, or 'none' when no answer came. Four seconds, because a
+  // no longer exists, 'broken' when the page could not take the answer over,
+  // or 'none' when no answer came. Four seconds, because a
   // browser lets a tap open a new tab for about five.
   function refresh(then) {
     var number = ++asked;
@@ -323,10 +343,12 @@ const INLINE_SCRIPT = `(function () {
       tellIt(state);
     }
     fetch(location.pathname.replace(/\\/+$/, '') + '/queue').then(function (res) {
-      if (res.status === 404) { end('gone'); return null; }
+      if (res.status === 404) return null;
       if (!res.ok) throw new Error('http ' + res.status);
-      return res.json().then(function (data) { apply(data, number); end('ok'); });
-    }).catch(function () { end('none'); });
+      return res.json();
+    }).then(function (data) {
+      end(!data ? 'gone' : apply(data, number) ? 'ok' : 'broken');
+    }, function () { end('none'); });
   }
   // A card payment leaves for Stripe without passing our server, so the page
   // asks right before. [picked] is what the fan chose and [price] what it
@@ -342,6 +364,7 @@ const INLINE_SCRIPT = `(function () {
       paint();
       if ([picked(), price()].join() !== before) return;
       if (state === 'gone') tell(errorEl, 'This tip page is no longer active. Ask the performer for the current QR code.');
+      else if (state === 'broken') tell(errorEl, BROKEN);
       else openStripe(href());
     });
   }
@@ -365,9 +388,10 @@ const INLINE_SCRIPT = `(function () {
       if (unread()) return;
       hide(tipErrEl);
       if (isCard) {
+        var promised = cardAmount();
         payByCard(ctaEl, tipErrEl, updateCta, function () {
           return [flow, stepIdx, currentKey, amountEl.value];
-        }, function () { return current.code; }, function () {
+        }, function () { return [current.code, promised !== null && cardAmount() === null]; }, function () {
           // Stripe fills the amount in; the fan can still change it there.
           var a = cardAmount();
           return current.href + (a !== null ? '?prefilled_amount=' + a : '');
@@ -440,7 +464,7 @@ const INLINE_SCRIPT = `(function () {
         told = false;
         if (refusal.error === 'requests_closed') closeRequests();
         // A refusal brings the current offer along.
-        else if (refusal.offer) apply(refusal, number);
+        else if (refusal.offer && !apply(refusal, number)) tell(errEl, BROKEN);
         // Refused before the verification was looked at: it is still good.
         if (refusal.error === 'price_changed') return;
         if (!told) {
@@ -507,6 +531,7 @@ const INLINE_SCRIPT = `(function () {
     var groupUpTitle = id('grp-up-title');
     var groupRestTitle = id('grp-rest-title');
     var reqChoice = null;
+    var NOT_PAYABLE = 'This song cannot be paid for right now. Please pick another one or try again in a minute.';
 
     // Takes over the song list of the server and gives every song its card.
     function setSongs(next) {
@@ -707,6 +732,7 @@ const INLINE_SCRIPT = `(function () {
       refreshTotal();
       updateReqContinue();
       goStep('s-votes');
+      if (!reqChoice) tell(reqErrEl, NOT_PAYABLE);
     }
     each(reqMethodListEl.querySelectorAll('.method'), function (btn) {
       btn.addEventListener('click', function () { pickReqMethod(btn); });
@@ -767,19 +793,28 @@ const INLINE_SCRIPT = `(function () {
       if (!next) { renderSongs(); return; }
 
       var was = reqSong && { key: reqKey(), price: songPrice(reqSong), currency: req.currency };
-      if (reqChoice) was.label = reqChoice.getAttribute('data-label');
+      if (was && reqChoice) was.label = reqChoice.getAttribute('data-label');
       setSongs(next);
-      syncMethodRows(reqMethodListEl, 'data-reqmethod', req.rows, pickReqMethod);
+      syncMethodRows(reqMethodListEl, 'data-reqmethod', req.rows.filter(function (row) {
+        // Every method but the card needs the form, which a page that was
+        // opened with card alone does not have.
+        return hasDetails || row.key === 'stripe';
+      }), pickReqMethod);
       renderSongs();
       if (!reqSong) return;
 
       var atDetails = visible(detailsEl) && mode === 'request';
       var atSong = atDetails || visible(id('s-votes'));
       reqSong = findSong(reqSong.id);
-      if (!reqSong) {
+      var over = reqSong && isDone(byId[reqSong.id]);
+      if (!reqSong || (over && atSong)) {
+        var why = !reqSong ? 'is no longer on the list.'
+          : byId[reqSong.id].s === 'p' ? 'was already played.' : 'was skipped.';
+        reqSong = null;
+        chooseReqMethod(null);
         if (!atSong) return;
         goStep('s-songs');
-        tell(songsErrEl, 'This song is no longer on the list. Please pick another one.');
+        tell(songsErrEl, 'This song ' + why + ' Please pick another one.');
         return;
       }
       offerReqMethods(was.key);
@@ -801,7 +836,7 @@ const INLINE_SCRIPT = `(function () {
         if (otherMethod || votes > mostVotes()) { goStep('s-votes'); atDetails = false; }
       }
       if (!reqChoice) {
-        tell(reqErrEl, 'This song cannot be paid for right now. Please pick another one or try again in a minute.');
+        if (was.key || !visible(reqErrEl)) tell(reqErrEl, NOT_PAYABLE);
       } else if (news.length) {
         tell(atDetails ? errEl : reqErrEl, news.join(' ') + ' Check the total before you continue.');
       }

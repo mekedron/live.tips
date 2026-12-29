@@ -69,6 +69,10 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
     timers: [] as (() => void)[],
     turnstileResets: 0,
     clock: 10_000,
+    /** Answers arrive, but the page trips over what is in them. */
+    garble: false,
+    /** What the page reported to the browser's console. */
+    errors: [] as unknown[],
     /** Set: an answer is taken from the server now and arrives after this. */
     hold: undefined as Promise<void> | undefined,
   };
@@ -81,7 +85,7 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
   };
   const onWindow: Record<string, (e: unknown) => void> = {};
   runInNewContext(_inlineScriptForTests, {
-    document, location, Date: { now: () => world.clock },
+    document, location, console: { error: (e: unknown) => world.errors.push(e) }, Date: { now: () => world.clock },
     window: {
       matchMedia: () => ({ matches: desktop }), scrollTo() {},
       addEventListener: (name: string, fn: (e: unknown) => void) => { onWindow[name] = fn; },
@@ -104,7 +108,8 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
       const { hold } = world;
       return ask(url, init).then(async ({ status, body }) => {
         await hold;
-        return { ok: status >= 200 && status < 300, status, json: async () => JSON.parse(body) as unknown };
+        return { ok: status >= 200 && status < 300, status, json: async () =>
+          (world.garble ? { open: false, songs: [], offer: { methods: null } } : JSON.parse(body)) as unknown };
       });
     },
   });
@@ -254,11 +259,41 @@ describe("an open page follows the artist", () => {
     jar!.profile.methods.mobilepayBoxId = "0a1b2c3d-0000-4000-8000-000000000000";
     await p.comeBack();
     expect(p.method("monzo")).toBeNull();
-    expect(p.text("tip-error")).toBe("Monzo is no longer available here. Check how you pay before you continue.");
+    expect(p.text("tip-error")).toBe(
+      "Monzo is no longer available here. The currency is now EUR. Check the amount before you continue.");
     p.click(p.method("mobilepay"));
     expect(p.text("tip-cta")).toBe("Tip 5 € with MobilePay →");
     expect(p.id("f-fallback").innerHTML).toContain("qr.mobilepay.fi");
     expect(p.id("f-fallback").innerHTML).not.toContain("monzo");
+  });
+
+  it("a list goes on after the song the fan had opened is deleted", async () => {
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    p.click(p.id("prog-back"));
+    const [, second] = jar!.requestsConfig!.songs;
+    jar!.requestsConfig!.songs = [second!];
+    await p.poll();
+    expect(p.songs()).toEqual(["s2"]);
+    jar!.requestsConfig!.songs = [{ ...second!, priceMinor: 800 }, { id: "s9", title: "Gamma" }];
+    await p.poll();
+    expect(p.songs()).toEqual(["s2", "s9"]);
+    expect(p.song("s2")!.textContent).toContain("8 €");
+    expect(p.world.errors).toEqual([]);
+  });
+
+  it("a page opened with card alone does not offer what it has no form for", async () => {
+    jar!.profile.methods = { stripeUrl: LINK };
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    jar!.profile.methods.revolutUsername = "ana";
+    await p.poll();
+    p.chooseSong("s1");
+    expect(p.reqMethod("revolut")).toBeNull();
+    expect(p.text("req-continue")).toBe("Pay 5 € with card →");
+    p.chooseSong("s2"); // no card link
+    expect(p.text("req-error")).toContain("cannot be paid for right now");
   });
 
   it("an older answer never replaces a newer one", async () => {
@@ -301,6 +336,40 @@ describe("a fan never sees one price and pays another", () => {
     expect(p.text("tip-cta")).toBe("Pay 80 kr with card →");
     await p.pay("tip-cta");
     expect(p.went).toEqual([`same tab: ${NEW_LINK}?prefilled_amount=8000`]);
+  });
+
+  it("card tip: a link that may take another currency is not opened behind 'Pay 8 €'", async () => {
+    plain();
+    const p = await openPage();
+    p.type("f-amount", "8");
+    expect(p.text("tip-cta")).toBe("Pay 8 € with card →");
+    jar!.profile.methods.stripeUrl = NEW_LINK;
+    jar!.stripeLink = { url: NEW_LINK, currency: "sek" };
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([]);
+    expect(p.text("tip-error")).toBe("You now enter the amount on the payment page. Check the currency there before you pay.");
+    expect(p.text("tip-cta")).toBe("Pay with card →");
+    expect(p.value("f-amount")).toBe("8");
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${NEW_LINK}`]);
+  });
+
+  it("a typed amount stays when the payment method disappears", async () => {
+    plain();
+    const p = await openPage();
+    p.click(p.method("monzo"));
+    p.type("f-amount", "20");
+    delete jar!.profile.methods.monzoUsername;
+    await p.comeBack();
+    expect(p.text("tip-cta")).toBe("Pay 20 € with card →");
+    expect(p.text("tip-error")).toBe(
+      "Monzo is no longer available here. The currency is now EUR. Check the amount before you continue.");
+    p.click(p.method("revolut"));
+    p.type("f-amount", "30");
+    delete jar!.profile.methods.revolutUsername;
+    await p.comeBack();
+    expect(p.text("tip-cta")).toBe("Pay 30 € with card →");
+    expect(p.text("tip-error")).toBe("Revolut is no longer available here. Check how you pay before you continue.");
   });
 
   it("notices a new currency that has the same symbol", async () => {
@@ -355,6 +424,34 @@ describe("a fan never sees one price and pays another", () => {
     await p.pay("req-continue");
     expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1c"]);
   });
+
+  it("a notice on a step the fan does not see swallows no tap", async () => {
+    const p = await openPage();
+    p.click(p.method("monzo"));
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    p.byCard();
+    delete jar!.profile.methods.monzoUsername;
+    await p.poll();
+    await p.pay("req-continue", true);
+    expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1"]);
+  });
+
+  it.each([["p", "This song was already played."], ["k", "This song was skipped."]] as const)(
+    "a song that is over (%s) is not paid for", async (s, text) => {
+      const p = await openPage();
+      p.click(p.id("tab-requests"));
+      p.chooseSong("s1");
+      p.byCard();
+      jar!.requestsLive!.songs = { s1: { t: 500, c: 1, s } };
+      await p.pay("req-continue");
+      expect(p.went).toEqual([]);
+      expect(p.step()).toBe("s-songs");
+      expect(p.text("songs-error")).toBe(`${text} Please pick another one.`);
+      expect(p.world.errors).toEqual([]);
+      p.chooseSong("s2");
+      expect(p.step()).toBe("s-votes");
+    });
 
   it("card song: a new link at the same price is used without a word", async () => {
     const p = await openPage();
@@ -560,6 +657,16 @@ describe("the tap on the card button", () => {
     expect(p.went).toHaveLength(2);
     expect((p.id("tip-cta") as HTMLButtonElement).disabled).toBe(false);
     expect(p.text("tip-cta")).toBe("Pay 5 € with card →");
+  });
+
+  it("an error in the page's own update is reported and is not a lost connection", async () => {
+    const p = await openPage();
+    p.world.garble = true;
+    await p.pay("tip-cta");
+    expect(p.world.errors).toHaveLength(1);
+    expect(p.went).toEqual([]);
+    expect(p.text("tip-error")).toBe("This page could not load the latest prices. Please reload it.");
+    expect((p.id("tip-cta") as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("stops when the page itself is gone", async () => {

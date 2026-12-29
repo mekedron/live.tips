@@ -85,6 +85,8 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
     first and needs a second tap; a changed link alone is used silently. When no
     answer comes within 4 s, the payment goes on with the link the page has: a
     Stripe link never changes its price, so the worst case is a link that is off.
+    A page that fails to take an answer over stops the payment and asks for a
+    reload. A song that was played or skipped meanwhile is not paid for either.
   - `tips` takes what the page showed as `shownCurrency` and, for a song,
     `shownAmountMinor`. Another price is refused with 409 `price_changed` and the
     current offer, before Turnstile. Both fields are optional, for pages that were
