@@ -19,6 +19,7 @@ import '../domain/other_copy.dart';
 import '../domain/pending_redirect.dart';
 import '../domain/relay_jar.dart';
 import '../domain/stripe_device_state.dart';
+import '../domain/song_request_settings.dart';
 import '../domain/stripe_leftovers.dart';
 import '../domain/stopped_set.dart';
 import '../domain/tip_jar.dart';
@@ -907,6 +908,7 @@ class LocalStore {
       exists: accounts.isNotEmpty,
       unknown: accounts.any((uid) => !copies.containsKey(uid)),
       tipJar: copies.values.map((copy) => copy.tipJar).nonNulls.firstOrNull,
+      songLinks: {for (final copy in copies.values) ...copy.songLinks},
     );
   }
 
@@ -968,22 +970,47 @@ class LocalStore {
       uid: _AccountCopy(
           uses: before.uses,
           maybe: {...before.maybe, ..._usedHere(bandId), ...also},
-          tipJar: before.tipJar ?? readTipJar(bandId)),
+          tipJar: before.tipJar ?? readTipJar(bandId),
+          songLinks: {
+            ..._soldLinks(readBandSettings(bandId).songRequests),
+            ...before.songLinks,
+          }),
     });
   }
 
-  /// Account [uid] has taken what was sent.
-  Future<void> noteArrived(String uid, String bandId) async {
+  /// Account [uid] has taken what was sent. It uses the tip link [tipJar] and
+  /// the links of [songs] now, which can be others than the profile's.
+  Future<void> noteArrived(String uid, String bandId,
+      {required TipJar? tipJar, required SongRequestSettings? songs}) async {
     final copies = _accountCopies(bandId);
     final sent = copies[uid];
     if (sent == null) return;
     await _saveAccountCopies(bandId, {
       ...copies,
       uid: _AccountCopy(
-          uses: {...sent.uses, ...sent.maybe},
-          tipJar: readTipJar(bandId) ?? sent.tipJar),
+          uses: {
+            ...sent.uses,
+            ...sent.maybe,
+            ?tipJar?.paymentLinkId,
+            ...?songs?.stripeLinkTargets.keys,
+          },
+          tipJar: tipJar,
+          songLinks: _soldLinks(songs)),
     });
   }
+
+  /// The links that the songs of [requests] are sold with, by song.
+  static Map<String, StripeSongLink> _soldLinks(
+          SongRequestSettings? requests) =>
+      {
+        if (requests != null && requests.enabled)
+          for (final song in requests.songs)
+            if (song.stripe case final link?)
+              if (link.currency ?? requests.currency case final currency?
+                  when requests.pricedIn(currency) &&
+                      requests.linkChargesPriceOf(song, currency))
+                song.id: link.inCurrency(currency),
+      };
 
   /// Account [uid] has refused it.
   Future<void> noteRefused(String uid, String bandId) async {
@@ -995,12 +1022,13 @@ class LocalStore {
     }
     await _saveAccountCopies(bandId, {
       ...copies,
-      uid: _AccountCopy(uses: sent.uses, tipJar: sent.tipJar),
+      uid: _AccountCopy(
+          uses: sent.uses, tipJar: sent.tipJar, songLinks: sent.songLinks),
     });
   }
 
-  /// What band [bandId] uses in account [uid]: the links [links], the first of
-  /// them that of [tipJar], and the tip page [page]. Only what the server has
+  /// What band [bandId] uses in account [uid]: the links [links], among them
+  /// that of [tipJar] and those of [songs], and the tip page [page]. Only what the server has
   /// [confirmed] is known, anything else may be so, too.
   ///
   /// What the account used until now and does not any more is switched off or
@@ -1013,6 +1041,7 @@ class LocalStore {
     required Iterable<String> links,
     required String? page,
     required bool confirmed,
+    SongRequestSettings? songs,
   }) async {
     if (confirmed) await dropLeftLinks({...links}, inUse: true);
     if (!(readAccountsRegistry()?.contains(bandId) ?? false)) return;
@@ -1026,13 +1055,17 @@ class LocalStore {
           uses: before?.uses ?? const {},
           maybe: {...?before?.maybe, ...now.difference(before?.uses ?? {})},
           tipJar: before?.tipJar ?? tipJar,
+          songLinks: {..._soldLinks(songs), ...?before?.songLinks},
         ),
       });
     }
     // First: when the app ends in between, the next look does it again.
     await _stopUsing(bandId, {...?before?.uses}.difference(now));
-    await _saveAccountCopies(bandId,
-        {..._accountCopies(bandId), uid: _AccountCopy(uses: now, tipJar: tipJar)});
+    await _saveAccountCopies(bandId, {
+      ..._accountCopies(bandId),
+      uid: _AccountCopy(
+          uses: now, tipJar: tipJar, songLinks: _soldLinks(songs)),
+    });
   }
 
   /// The server says that account [uid] has only the bands in [ids]. One that is
@@ -1671,11 +1704,15 @@ class LocalStore {
 /// See [LocalStore.accountCopy].
 class _AccountCopy {
   const _AccountCopy(
-      {this.uses = const {}, this.maybe = const {}, this.tipJar});
+      {this.uses = const {},
+      this.maybe = const {},
+      this.tipJar,
+      this.songLinks = const {}});
 
   final Set<String> uses;
   final Set<String> maybe;
   final TipJar? tipJar;
+  final Map<String, StripeSongLink> songLinks;
 
   factory _AccountCopy.fromJson(Map<String, dynamic> json) => _AccountCopy(
         uses: {...(json['uses'] as List? ?? const []).cast<String>()},
@@ -1684,11 +1721,22 @@ class _AccountCopy {
           final Map<String, dynamic> jar => TipJar.fromJson(jar),
           _ => null,
         },
+        songLinks: {
+          for (final MapEntry(:key, :value)
+              in (json['songLinks'] as Map<String, dynamic>? ?? const {})
+                  .entries)
+            key: ?StripeSongLink.fromJson(value),
+        },
       );
 
   Map<String, dynamic> toJson() => {
         'uses': uses.toList(),
         if (maybe.isNotEmpty) 'maybe': maybe.toList(),
         'tipJar': ?tipJar?.toJson(),
+        if (songLinks.isNotEmpty)
+          'songLinks': {
+            for (final MapEntry(:key, :value) in songLinks.entries)
+              key: value.toJson(),
+          },
       };
 }

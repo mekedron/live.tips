@@ -759,6 +759,28 @@ void main() {
     await notifier().refreshStripe();
   }
 
+  /// Its [ownLinks] are on the live.tips page, too.
+  Future<({String tip, String song})> showOwnLinks() async {
+    final own = await ownLinks();
+    await phone.stripe.followTipLink(open(), band);
+    await phone.stripe.publishSongs(open(), band);
+    expect(shown(), own.tip);
+    expect(fans.songs['sng_1'], 'https://buy.stripe.com/${own.song}');
+    return own;
+  }
+
+  /// The band came into the account before it was on Stripe.
+  Future<void> accountHasNoLinks() async {
+    await w.bandDoc().update({
+      'tipJar': FieldValue.delete(),
+      'bandSettings': FieldValue.delete(),
+      'stripeConnection': FieldValue.delete(),
+    });
+    await phone.local.noteAccountCopy(uid, band,
+        tipJar: null, links: const [], page: 'jar_1', confirmed: true);
+    await pumpEventQueue(times: 60);
+  }
+
   group('the live.tips page that the account uses, too:', () {
     testWidgets('a disconnect after another device gave the account a new link '
         'leaves that one on it', (tester) async {
@@ -866,6 +888,99 @@ void main() {
         await restart();
         await phone.stripe.followTipLink(open(), band, gone: [own.tip]);
       });
+      expect(shown(), tip);
+      expect(fans.songs['sng_1'], 'https://buy.stripe.com/$song');
+    });
+
+    for (final (what, act, silent) in [
+      ('a disconnect, Stripe unreachable', disconnectHere,
+          () async => w.stripe.offline = true),
+      ('a deletion, Stripe unreachable', deleteHere,
+          () async => w.stripe.offline = true),
+      ('a deletion without a key', deleteHere,
+          () async {
+        await phone.secure.deleteApiKey(band);
+        await restart();
+      }),
+    ]) {
+      testWidgets('$what: the links of the account come back in place of its own',
+          (tester) async {
+        await tester.runAsync(() async {
+          await cutOff();
+          await signOut();
+          await showOwnLinks();
+          await silent();
+        });
+        await act(tester);
+        expect(shown(), tip);
+        expect(fans.songs['sng_1'], 'https://buy.stripe.com/$song');
+      });
+    }
+
+    testWidgets('a link of the account that Stripe says is off does not come '
+        'back', (tester) async {
+      await tester.runAsync(() async {
+        await cutOff();
+        await signOut();
+        await showOwnLinks();
+        w.stripe.links[tip]!['active'] = false;
+        w.stripe.links[song]!['active'] = false;
+      });
+      await disconnectHere(tester);
+      expect(shown(), isNull);
+      expect(fans.songs['sng_1'], isNull);
+    });
+
+    testWidgets('the account has no link: its own stay on the page until they '
+        'are off', (tester) async {
+      late ({String tip, String song}) own;
+      Future<void> refresh() async {
+        await phone.local.clearRelaySeenAt(band);
+        await SeenPingService().maybePing(
+          store: phone.local,
+          accountId: band,
+          jar: page,
+          secret: 'secret',
+          client: phone.stripe.pageClient(open(), band),
+          songs: open().readBandSettings(band).songRequests,
+          stripeLink: open().readTipJar(band),
+        );
+      }
+
+      await tester.runAsync(() async {
+        await cutOff();
+        await accountHasNoLinks();
+        await signOut();
+        own = await showOwnLinks();
+        w.stripe.offline = true;
+      });
+      await disconnectHere(tester);
+      await tester.runAsync(refresh);
+      expect(shown(), own.tip);
+      expect(fans.songs['sng_1'], 'https://buy.stripe.com/${own.song}');
+
+      // The artist has switched them off in Stripe.
+      await tester.runAsync(() async {
+        await phone.container
+            .read(stripeLeftoversProvider.notifier)
+            .read(phone.local.readStripeLeftovers());
+        await refresh();
+      });
+      expect(shown(), isNull);
+      expect(fans.songs['sng_1'], isNull);
+    });
+
+    testWidgets('the account has no link, and Stripe answers: its own leave the '
+        'page', (tester) async {
+      late ({String tip, String song}) own;
+      await tester.runAsync(() async {
+        await cutOff();
+        await accountHasNoLinks();
+        await signOut();
+        own = await showOwnLinks();
+      });
+      await disconnectHere(tester);
+      expect([on(own.tip), on(own.song)], [false, false]);
       expect(shown(), isNull);
       expect(fans.songs['sng_1'], isNull);
     });
@@ -955,6 +1070,75 @@ void main() {
       expect(on(own), isFalse);
       await moveGoesOn();
       await expectAccountKept();
+    });
+  });
+
+  group('links made in the profile after the move stopped go into the account:',
+      () {
+    for (final (how, stops) in <(String, Future<void> Function())>[
+      (
+        'it stops once more right before the band is sent',
+        () => phone.local.noteSending(uid, band),
+      ),
+      (
+        'an older version began the move',
+        () async {
+          await phone.local.forgetInAccount(uid, band);
+          await phone.local.noteInAccount(uid, band);
+          await phone.local.noteOldCopies();
+        },
+      ),
+    ]) {
+      test(how, () async {
+        await cutOff();
+        await accountHasNoLinks();
+        await openWithout();
+        final own = await ownLinks();
+        await stops();
+        expect(phone.local.accountCopy(band).inDoubt(own.tip), isTrue);
+        await CloudMigrator(local: phone.local, secure: phone.secure, db: w.db)
+            .uploadLocalBands(uid);
+        final data = await w.bandData();
+        expect((data['tipJar'] as Map?)?['paymentLinkId'], own.tip);
+        expect(
+            BandSettings.fromJson(
+                    (data['bandSettings'] as Map).cast<String, dynamic>())
+                .songRequests
+                .songs
+                .single
+                .stripe
+                ?.paymentLinkId,
+            own.song);
+      });
+    }
+
+    test('not one that the account has let go of', () async {
+      await cutOff();
+      await openWithout();
+      await phone.container.read(signOutProvider)();
+      await w.bandDoc().update({'tipJar': FieldValue.delete()});
+      expect(phone.local.accountCopy(band).uses, contains(tip));
+      expect(phone.local.readTipJar(band)?.paymentLinkId, tip);
+      await CloudMigrator(local: phone.local, secure: phone.secure, db: w.db)
+          .uploadLocalBands(uid);
+      expect((await w.bandData())['tipJar'], isNull);
+    });
+
+    test('and the note of the account names the links it has, not those that '
+        'stayed behind', () async {
+      await cutOff();
+      await openWithout();
+      await phone.container.read(signOutProvider)();
+      final fresh = (tip: w.stripe.addLink(), song: w.stripe.addLink());
+      await w.bandDoc().update({
+        'tipJar': w.jar(fresh.tip).toJson(),
+        'bandSettings': BandSettings(songRequests: songs(fresh.song)).toJson(),
+      });
+      await move();
+      final copy = phone.local.accountCopy(band);
+      expect(copy.tipJar?.paymentLinkId, fresh.tip);
+      expect(copy.songLinks['sng_1']?.paymentLinkId, fresh.song);
+      expect([copy.spares(fresh.tip), copy.spares(fresh.song)], [true, true]);
     });
   });
 

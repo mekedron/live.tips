@@ -18,6 +18,12 @@ import '../domain/tip_jar.dart';
 /// off it. Every other one stays as the page has it, because the account may
 /// have changed it since this device last heard of it. So the page is asked
 /// first, every time.
+///
+/// Where a link of this profile's leaves the page, the one the account is known
+/// to have takes its place: while the page showed this profile's, no other
+/// device has put a newer one there. Only when Stripe says that it is off, it
+/// does not. When there is none to put there, this profile's stays until it is
+/// off, so that no working button is lost.
 class SharedTipPageClient extends RelayClient {
   SharedTipPageClient(
     this._client, {
@@ -39,8 +45,12 @@ class SharedTipPageClient extends RelayClient {
   /// Links that the band still has and is about to lose.
   final Set<String> gone;
 
-  /// To ask whether a link of the account is still on.
+  /// To ask whether a link is still on.
   final StripeRequests? using;
+
+  /// What Stripe has said. It is not asked again after it did not answer.
+  final _answers = <String, bool?>{};
+  bool _silent = false;
 
   bool _isOwn(String id) => !_local.accountCopy(_bandId).spares(id);
 
@@ -55,10 +65,10 @@ class SharedTipPageClient extends RelayClient {
           if (_isOwn(id) && !gone.contains(id)) url: id,
       };
 
-  /// Which addresses have to come off the page: this profile has put them there
-  /// and has them no more. Noted before the page gets anything, so that a
-  /// message that is lost is made up for by the next one.
-  Future<bool Function(String url)> _comesOff(Map<String, String> own) async {
+  /// Which addresses have to come off the page, as the ids of their links: this
+  /// profile has put them there and has them no more. Noted before the page gets
+  /// anything, so that a message that is lost is made up for by the next one.
+  Future<String? Function(String? url)> _comesOff(Map<String, String> own) async {
     final goneNow = {
       for (final jar in [?_data.readTipJar(_bandId)])
         if (gone.contains(jar.paymentLinkId)) jar.url: jar.paymentLinkId,
@@ -70,8 +80,8 @@ class SharedTipPageClient extends RelayClient {
     final noted = {..._local.readOwnPageLinks(_bandId), ...goneNow, ...own};
     await _local.saveOwnPageLinks(_bandId, noted);
     return (url) => switch (noted[url]) {
-          null => false,
-          final id => !own.containsKey(url) && _isOwn(id),
+          final id? when !own.containsKey(url) && _isOwn(id) => id,
+          _ => null,
         };
   }
 
@@ -82,17 +92,58 @@ class SharedTipPageClient extends RelayClient {
   Set<String> offPage(Iterable<String> links) => {...links}
       .intersection(_local.readOwnPageLinks(_bandId).values.toSet());
 
-  /// The tip link of the account, when it is sure that fans can pay through it.
-  Future<TipJar?> _accountsLink() async {
-    final link = _local.accountCopy(_bandId).tipJar;
+  /// Whether link [id] is on. Null when nobody can say it.
+  Future<bool?> _isOn(String id) async {
+    if (using == null || _silent) return null;
+    if (_answers.containsKey(id)) return _answers[id];
     try {
-      return link != null && await using?.linkActive(link.paymentLinkId) == true
-          ? link
-          : null;
+      return _answers[id] = await using!.linkActive(id);
     } catch (e) {
-      debugPrint('stripe link of the account: ${e.runtimeType}');
+      debugPrint('stripe link on the page: ${e.runtimeType}');
+      _silent = true;
       return null;
     }
+  }
+
+  /// Whether fans can still pay through [id], a link of this profile's that it
+  /// has no more, and will for now. While Stripe answers, whoever takes it off
+  /// the page switches it off next. Otherwise it is on as long as a list names
+  /// it to the artist. With another tip link of its own the profile is still at
+  /// Stripe, and switches its old ones off itself.
+  Future<bool> _staysOn(String id) async {
+    final tip = _data.readTipJar(_bandId)?.paymentLinkId;
+    if (tip != null && _isOwn(tip) && !gone.contains(tip)) return false;
+    return _local.readStripeLeftovers().any(
+            (kept) => kept.left.linkList.any((link) => link.id == id)) &&
+        await _isOn(id) == null;
+  }
+
+  /// The card button of [page] when this profile has none of its own for it: a
+  /// link that stays there, or the [accounts] back in place of one that comes
+  /// off. Neither when it gets none.
+  Future<({({String url, String? currency})? stays, TipJar? accounts})>
+      _cardOfOthers(Map<String, dynamic> page,
+          String? Function(String? url) comesOff) async {
+    final url = _cardOf(page).url;
+    if (url == null) return (stays: null, accounts: null);
+    final leaves = comesOff(url);
+    if (leaves != null) {
+      final link = _local.accountCopy(_bandId).tipJar;
+      if (link != null && await _isOn(link.paymentLinkId) != false) {
+        return (stays: null, accounts: link);
+      }
+      if (!await _staysOn(leaves)) return (stays: null, accounts: null);
+    }
+    final noted = page['stripeLink'];
+    return (
+      stays: (
+        url: url,
+        currency: noted is Map && noted['url'] == url
+            ? noted['currency'] as String?
+            : null,
+      ),
+      accounts: null,
+    );
   }
 
   static ({String? url, String? currency}) _cardOf(Map<String, dynamic> page) {
@@ -111,8 +162,9 @@ class SharedTipPageClient extends RelayClient {
     final tip = _data.readTipJar(_bandId);
     if (tip != null && _isOwn(tip.paymentLinkId)) return false;
     final comesOff = await _comesOff(_own());
-    final url = _cardOf(await readJar(jarId: jar.jarId, secret: secret)).url;
-    return url != null && !comesOff(url);
+    final page = await readJar(jarId: jar.jarId, secret: secret);
+    final (:stays, :accounts) = await _cardOfOthers(page, comesOff);
+    return stays != null || accounts != null;
   }
 
   @override
@@ -136,20 +188,9 @@ class SharedTipPageClient extends RelayClient {
     ({String url, String? currency})? stays;
     if (own == null) {
       final now = await readJar(jarId: jar.jarId, secret: secret ?? '');
-      final (:url, :currency) = _cardOf(now);
-      if (url != null && comesOff(url)) {
-        link = await _accountsLink();
-        page = jar.copyWith(currency: link?.currency);
-      } else if (url != null) {
-        final noted = now['stripeLink'];
-        stays = (
-          url: url,
-          currency: noted is Map && noted['url'] == url
-              ? noted['currency'] as String?
-              : null,
-        );
-        page = jar.copyWith(currency: currency);
-      }
+      (:stays, accounts: link) = await _cardOfOthers(now, comesOff);
+      page = jar.copyWith(
+          currency: stays != null ? _cardOf(now).currency : link?.currency);
     }
     await _client.updateJar(
       jar: page,
@@ -180,12 +221,22 @@ class SharedTipPageClient extends RelayClient {
       final page = await readJar(jarId: jar.jarId, secret: secret);
       final now = page['requestsConfig'];
       if (now is Map) {
+        final currency = _cardOf(page).currency;
+        final before = now.cast<String, dynamic>();
+        final after = [
+          for (final song in _songsOf(before))
+            switch (comesOff(song['stripeUrl'] as String?)) {
+              null => song,
+              final id => await _songWithout(id, song, currency),
+            },
+        ];
         songs = _songs(
-          now.cast(),
+          {...before, 'songs': after},
           // Its prices are numbers in the currency of the profile.
-          _cardOf(page).currency == jar.currency.toLowerCase() ? config : null,
+          currency == jar.currency.toLowerCase() ? config : null,
           own: own.containsKey,
-          comesOff: comesOff,
+          changed: _songsOf(before)
+              .any((song) => comesOff(song['stripeUrl'] as String?) != null),
         );
       } else {
         songs = _withoutOthers(config, own.containsKey);
@@ -201,6 +252,19 @@ class SharedTipPageClient extends RelayClient {
       closeOf: closeOf,
       statuses: statuses,
     );
+  }
+
+  /// [song] of the page without the link [id] of this profile's: with the
+  /// account's back, when it has one in the [currency] of the page.
+  Future<Map<String, dynamic>> _songWithout(
+      String id, Map<String, dynamic> song, String? currency) async {
+    final link = _local.accountCopy(_bandId).songLinks[song['id']];
+    if (link != null &&
+        link.currency == currency &&
+        await _isOn(link.paymentLinkId) != false) {
+      return {...song, 'stripeUrl': link.url, 'priceMinor': link.priceMinor};
+    }
+    return await _staysOn(id) ? song : ({...song}..remove('stripeUrl'));
   }
 
   static List<Map<String, dynamic>> _songsOf(Map<String, dynamic> config) => [
@@ -220,35 +284,27 @@ class SharedTipPageClient extends RelayClient {
         ],
       };
 
-  /// What the page offers after [next], when it offers [now]: a song with a card
-  /// link that is not this profile's stays as it is there. Without [next], or
-  /// while that sells nothing, the page only loses what [comesOff].
+  /// What the page offers after [next], when it offers [now], where the links
+  /// that come off are gone already ([changed]): a song with a card link that is
+  /// not this profile's stays as it is there. Without [next], or while that sells
+  /// nothing, the page gets nothing else.
   static Map<String, dynamic> _songs(
     Map<String, dynamic> now,
     Map<String, dynamic>? next, {
     required bool Function(String url) own,
-    required bool Function(String url) comesOff,
+    required bool changed,
   }) {
-    final before = _songsOf(now);
-    bool leaves(Map<String, dynamic> song) =>
-        comesOff(song['stripeUrl'] as String? ?? '');
     final stay = {
-      for (final song in before)
-        if (song['stripeUrl'] != null && !leaves(song))
+      for (final song in _songsOf(now))
+        if (song['stripeUrl'] != null)
           song['id'] as String: {
             ...song,
             'priceMinor': song['priceMinor'] ?? now['defaultPriceMinor'],
           },
     };
     if (next == null ||
-        next['enabled'] != true && (stay.isNotEmpty || before.any(leaves))) {
-      return {
-        ...now,
-        'songs': [
-          for (final song in before)
-            leaves(song) ? ({...song}..remove('stripeUrl')) : song,
-        ],
-      };
+        next['enabled'] != true && (stay.isNotEmpty || changed)) {
+      return now;
     }
     final songs = [
       for (final song in _songsOf(_withoutOthers(next, own)))

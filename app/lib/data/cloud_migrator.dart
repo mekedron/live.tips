@@ -7,6 +7,7 @@ import '../domain/band_account.dart';
 import '../domain/band_settings.dart';
 import '../domain/other_copy.dart';
 import '../domain/song_request_settings.dart';
+import '../domain/tip_jar.dart';
 import 'local_store.dart';
 import 'secure_store.dart';
 
@@ -271,16 +272,26 @@ class CloudMigrator {
     var bandSettings = _local.readBandSettingsOrNull(band.id);
     // An upload that was cut off may have brought the band there already. Links
     // that both have are the account's: it can have changed them since, and this
-    // profile can have let go of them.
+    // profile can have let go of them. One that only may be the account's stays
+    // behind when the account has another in its place, or it would be lost.
     final copy = _local.accountCopy(band.id);
     final there = copy.exists
         ? await bandDoc.get(const GetOptions(source: Source.server))
         : null;
+    TipJar? accountsTip;
+    SongRequestSettings? accountsSongs;
     if (there != null && there.exists) {
-      if (tipJar != null && copy.spares(tipJar.paymentLinkId)) tipJar = null;
-      if (bandSettings != null) {
-        bandSettings = _withAccountsLinks(
-            bandSettings, there.data()?['bandSettings'], copy);
+      final data = there.data() ?? const {};
+      accountsTip = _read(data['tipJar'], TipJar.fromJson);
+      accountsSongs =
+          _read(data['bandSettings'], BandSettings.fromJson)?.songRequests;
+      final tip = tipJar?.paymentLinkId;
+      if (copy.uses.contains(tip) ||
+          tip != null && copy.inDoubt(tip) && accountsTip != null) {
+        tipJar = null;
+      }
+      if (bandSettings != null && accountsSongs != null) {
+        bandSettings = _withAccountsLinks(bandSettings, accountsSongs, copy);
       }
     }
     await _local.noteSending(uid, band.id);
@@ -302,7 +313,9 @@ class CloudMigrator {
       if (!_isTransient(e)) await _local.noteRefused(uid, band.id);
       rethrow;
     }
-    await _local.noteArrived(uid, band.id);
+    await _local.noteArrived(uid, band.id,
+        tipJar: tipJar ?? accountsTip,
+        songs: bandSettings?.songRequests ?? accountsSongs);
 
     final history = _local.historyMark(band.id);
     await _commitChunked(_db, [
@@ -340,18 +353,19 @@ class CloudMigrator {
     await _local.noteInAccount(uid, band.id, history: history);
   }
 
-  /// [here] with the song links of [account], the settings the band has in the
-  /// account already. Only a song with a link of this profile's own keeps that
-  /// one ([copy]).
-  static BandSettings _withAccountsLinks(
-      BandSettings here, Object? account, OtherCopy copy) {
-    if (account is! Map) return here;
-    final SongRequestSettings there;
+  static T? _read<T>(Object? json, T Function(Map<String, dynamic>) decode) {
     try {
-      there = BandSettings.fromJson(account.cast<String, dynamic>()).songRequests;
+      return json is Map ? decode(json.cast<String, dynamic>()) : null;
     } catch (_) {
-      return here;
+      return null;
     }
+  }
+
+  /// [here] with the song links of [there], the settings the band has in the
+  /// account already. A song keeps a link of this profile's own, and one in
+  /// doubt when the account has none for it ([copy]).
+  static BandSettings _withAccountsLinks(
+      BandSettings here, SongRequestSettings there, OtherCopy copy) {
     final links = {
       for (final song in there.songs)
         if (song.stripe case final link?)
@@ -361,9 +375,14 @@ class CloudMigrator {
                   ? link.inCurrency(there.currency!)
                   : link),
     };
+    bool isAccounts(SongEntry song) => switch (song.stripe?.paymentLinkId) {
+          null => true,
+          final link => copy.uses.contains(link) ||
+              copy.inDoubt(link) && links.containsKey(song.id),
+        };
     final songs = [
       for (final song in here.songRequests.songs)
-        song.stripe == null || copy.spares(song.stripe!.paymentLinkId)
+        isAccounts(song)
             ? song.copyWith(stripe: links[song.id]?.stripe)
             : song,
     ];

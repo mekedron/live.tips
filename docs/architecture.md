@@ -675,7 +675,9 @@ kept.
 Both copies use the same live.tips page and the same links at Stripe. The
 account can change them from another device, so the profile without an account
 reads the page before it changes it, and touches only links of its own there
-(`shared_tip_page.dart`). It needs no more than the read access that `claimJar`
+(`shared_tip_page.dart`). Where one of these leaves the page, the link that the
+account is known to have takes its place, unless Stripe says that it is off. It
+needs no more than the read access that `claimJar`
 gives.
 
 ## Push notifications (signed-in accounts, opt-in)

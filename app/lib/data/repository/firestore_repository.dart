@@ -332,6 +332,7 @@ class FirestoreRepository implements AccountDataRepository {
           ?band.tipJar?.paymentLinkId,
           ...?band.bandSettings?.songRequests.stripeLinkTargets.keys,
         ],
+        songs: band.bandSettings?.songRequests,
         page: band.relayJar?.jarId,
         confirmed:
             !snap.metadata.isFromCache && !doc.metadata.hasPendingWrites,

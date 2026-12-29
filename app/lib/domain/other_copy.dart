@@ -1,3 +1,4 @@
+import 'song_request_settings.dart';
 import 'tip_jar.dart';
 
 /// What the other copy of a band uses: the one in an account, or the one in the
@@ -14,6 +15,7 @@ class OtherCopy {
     this.exists = false,
     this.unknown = false,
     this.tipJar,
+    this.songLinks = const {},
   });
 
   final Set<String> uses;
@@ -29,6 +31,9 @@ class OtherCopy {
 
   /// The tip link of the account's copy.
   final TipJar? tipJar;
+
+  /// The links its songs are sold with, by song. Each one has its currency.
+  final Map<String, StripeSongLink> songLinks;
 
   /// Whether [id] has to stay.
   bool spares(String id) => uses.contains(id) || inDoubt(id);

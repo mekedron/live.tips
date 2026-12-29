@@ -16,7 +16,8 @@ import 'providers.dart';
 /// The tip pages that a band without an account got a new link for during a
 /// set. Tips can still wait on such a page, and they are nowhere else. So it is
 /// read once more, its tips go into the set, and only then it is deleted. While
-/// that fails, it stays, also after the set and after a restart.
+/// that fails, it stays, also after the set and after a restart. A page that the
+/// account's copy of the band uses is never deleted.
 ///
 /// An account needs none of this: the server writes its tips into the set.
 class OldTipPages {
@@ -59,13 +60,19 @@ class OldTipPages {
     }
   }
 
+  /// Whether [page] stays online: the copy of its band in an account uses it, or
+  /// may use it.
+  bool _staysOnline(OldTipPage page) =>
+      _local.hasBand(page.bandId) &&
+      _local.accountCopy(page.bandId).spares(page.jarId);
+
   /// Band [bandId] is being deleted, and its sets with it.
   Future<void> dropBand(String bandId) async {
     for (final page in _local.readOldTipPages()) {
       if (page.bandId != bandId) continue;
       try {
         final secret = await _secure.readRelaySecret(page.jarId);
-        if (secret != null) {
+        if (secret != null && !_staysOnline(page)) {
           await _ref
               .read(relayClientProvider)
               .deleteJar(jarId: page.jarId, secret: secret);
@@ -139,7 +146,9 @@ class OldTipPages {
             .read(liveSessionProvider.notifier)
             .addLateTips(repo, page.bandId, page.sessionId, tips);
         if (!isHere()) return false;
-        await client.deleteJar(jarId: page.jarId, secret: secret);
+        if (!_staysOnline(page)) {
+          await client.deleteJar(jarId: page.jarId, secret: secret);
+        }
       }
     } catch (e) {
       debugPrint('old tip page: ${e.runtimeType}');
