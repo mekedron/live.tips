@@ -607,6 +607,11 @@ class CloudSessionCoordinator implements SessionCoordinator {
   VesselCount? _picked;
   int _renewedAtMs = 0;
 
+  /// Another device had the lead since this one last told the fan page. Kept
+  /// until a renewal has its answer: the account can have noted a takeover that
+  /// this device never heard of.
+  bool _lostLead = false;
+
   /// The one way to change a running set's doc: a transaction that writes only
   /// while the doc names this set as running. Unlike a plain write it does not
   /// wait in a queue for the connection, where it would later land in whatever
@@ -662,10 +667,13 @@ class CloudSessionCoordinator implements SessionCoordinator {
             // Its lease is not renewed from here, or nobody could follow when
             // it goes; once it has run out, this device leads again.
             final leads = data['leaderDeviceId'] == _deviceId;
+            if (!leads && _isLeader) _lostLead = true;
             took = lease &&
-                !leads &&
-                !leaseAlive((data['leaderLeaseUntilMs'] as num?)?.toInt() ?? 0,
-                    nowMs: _nowMs);
+                (leads
+                    ? _lostLead
+                    : !leaseAlive(
+                        (data['leaderLeaseUntilMs'] as num?)?.toInt() ?? 0,
+                        nowMs: _nowMs));
             final changes = {
               ...fields,
               if (took) 'leaderDeviceId': _deviceId,
@@ -708,7 +716,10 @@ class CloudSessionCoordinator implements SessionCoordinator {
             _events.onRemoteCapacity(count);
           }
           // Nobody held the lease, so the server took the set for over.
-          if (took) _settleDue = true;
+          if (took) {
+            _lostLead = false;
+            _settleDue = true;
+          }
           if (lease) _renewed();
           if (took && !_disposed) _events.onLeadershipTaken();
         } catch (e) {

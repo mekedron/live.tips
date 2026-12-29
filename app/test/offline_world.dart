@@ -64,6 +64,9 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
   /// that they failed.
   int loseAnswers = 0;
 
+  /// The same for transactions that take the lead.
+  int loseLeads = 0;
+
   /// Transactions wait until this completes.
   Completer<void>? silence;
 
@@ -121,12 +124,14 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
     }
     final T result;
     var sized = false;
+    var led = false;
     try {
       result = await inner.runTransaction<T>((tx) async {
         try {
           final mine = _Tx(tx, this);
           final answer = await transactionHandler(mine);
           sized = mine.sized;
+          led = mine.led;
           return answer;
         } catch (_) {
           throw const JsError();
@@ -137,6 +142,10 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
     }
     if (sized && loseAnswers > 0) {
       loseAnswers--;
+      throw firestoreError('unavailable');
+    }
+    if (led && loseLeads > 0) {
+      loseLeads--;
       throw firestoreError('unavailable');
     }
     return result;
@@ -219,6 +228,7 @@ class _Tx extends Fake implements Transaction {
   final Transaction inner;
   final DeviceFirestore db;
   bool sized = false;
+  bool led = false;
 
   static DocumentReference<T> _real<T>(DocumentReference<T> ref) =>
       switch (ref) {
@@ -246,6 +256,7 @@ class _Tx extends Fake implements Transaction {
   Transaction update(
       DocumentReference documentReference, Map<Object, Object?> data) {
     if (data.containsKey('capacityMinor')) sized = true;
+    if (data.containsKey('leaderDeviceId')) led = true;
     inner.update(_real(documentReference), data);
     return this;
   }

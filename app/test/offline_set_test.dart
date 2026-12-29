@@ -529,6 +529,24 @@ void main() {
           reason: 'nobody led for a while: once, not with every renewal');
     });
 
+    offlineTest(
+        'a former leader that leads again without hearing of it tells the fan '
+        'page with the next renewal', (w) async {
+      final a = await cutOff(w);
+      await back(w, a);
+      a.firestore.loseLeads = 1;
+      await w.live.update({
+        'leaderLeaseUntilMs': inFuture(-const Duration(minutes: 3)),
+      });
+      await w.wait(const Duration(seconds: 40));
+
+      expect(a.firestore.loseLeads, 0);
+      expect((await w.liveData())['leaderDeviceId'], 'dev_a');
+      expect(a.saidOpen, [true, false]);
+      await w.wait(const Duration(minutes: 1));
+      expect(a.saidOpen, [true, false], reason: 'once');
+    });
+
     offlineTest('so does a set started without internet, until it ends',
         (w) async {
       final a = await w.device('dev_a');
