@@ -92,7 +92,7 @@ Map _lastSongs(FakeCallables backend) => backend.calls
     .args['config'] as Map;
 
 final _noMethod = find.text('Your tip page shows no songs yet: tick a payment '
-    'method here or add one in Settings.');
+    'method here. If you add one in Settings, tick it here too.');
 
 void main() {
   for (final withStripe in [false, true]) {

@@ -21,6 +21,28 @@ import '../../widgets/lt_ui.dart';
 import '../stripe/stripe_key_sheet.dart';
 import 'suggested_amounts_screen.dart';
 
+/// How many saves of song requests are under way, and may be making song links.
+/// Not the screen's own: the artist can leave it and come back meanwhile.
+class _SavesUnderWay extends Notifier<int> {
+  /// The number of the latest save.
+  int latest = 0;
+
+  @override
+  int build() => 0;
+
+  int begin() {
+    state++;
+    return ++latest;
+  }
+
+  void end() {
+    if (ref.mounted) state--;
+  }
+}
+
+final _savesUnderWayProvider =
+    NotifierProvider<_SavesUnderWay, int>(_SavesUnderWay.new);
+
 /// Edits the band's song-request setup (issue #64): the master toggle, the
 /// default price, which of the band's payment methods fans may request with,
 /// and the hand-typed song library. Everything persists on [BandSettings]
@@ -40,9 +62,6 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
   /// the page, and a song link made at Stripe by then must still be kept.
   late final ProviderContainer _container =
       ProviderScope.containerOf(context, listen: false);
-
-  /// How many saves are under way, and may be making song links.
-  int _linking = 0;
 
   @override
   void initState() {
@@ -151,7 +170,8 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
     final requests = _sellsThroughStripe(next)
         ? _container.read(stripeRequestsFactoryProvider)()
         : null;
-    if (mounted) setState(() => _linking++);
+    final saves = _container.read(_savesUnderWayProvider.notifier);
+    final save = saves.begin();
     try {
       await _container
           .read(appStateProvider.notifier)
@@ -173,9 +193,10 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
       await _syncStripeLinks(requests, app, repo, now.songs, next,
           triesCard: switchesOn &&
               !now.methods.contains(TipMethod.stripe.wire) &&
-              next.methods.contains(TipMethod.stripe.wire));
+              next.methods.contains(TipMethod.stripe.wire),
+          isLatest: () => saves.latest == save);
     } finally {
-      if (mounted) setState(() => _linking--);
+      saves.end();
     }
     if (!app.demo) await _publish(app, repo);
   }
@@ -191,14 +212,17 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
   /// landed, surface what didn't, once.
   ///
   /// [triesCard] when the app ticked Card, not the artist: without a single link
-  /// the tick goes again, and nobody is bothered with it.
+  /// the tick goes again, and nobody is bothered with it. Not when the artist
+  /// has changed something since, which [isLatest] says: the tick can be the
+  /// artist's own by then, and that save sees to the links itself.
   Future<void> _syncStripeLinks(
     StripeRequests? requests,
     AppState app,
     AccountDataRepository repo,
     List<SongEntry> previousSongs,
     SongRequestSettings next, {
-    bool triesCard = false,
+    required bool triesCard,
+    required bool Function() isLatest,
   }) async {
     // The save may find another key by its turn.
     var key = app.keyInUse;
@@ -215,17 +239,19 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
         requests != null &&
         next.songs.isNotEmpty &&
         (outcome?.songs.every((song) => song.stripe == null) ?? true)) {
-      final now = repo.readBandSettings(app.accountId).songRequests;
-      _container
-          .read(appStateProvider.notifier)
-          .saveSongRequests(
-              repo,
-              app.accountId,
-              now.copyWith(methods: [
-                for (final method in now.methods)
-                  if (method != TipMethod.stripe.wire) method,
-              ]))
-          .ignore();
+      if (isLatest()) {
+        final now = repo.readBandSettings(app.accountId).songRequests;
+        _container
+            .read(appStateProvider.notifier)
+            .saveSongRequests(
+                repo,
+                app.accountId,
+                now.copyWith(methods: [
+                  for (final method in now.methods)
+                    if (method != TipMethod.stripe.wire) method,
+                ]))
+            .ignore();
+      }
       if (outcome?.keyProblem == StripeProblem.dead &&
           _isOpen(app) &&
           _container.read(appStateProvider).keyInUse == key) {
@@ -405,11 +431,13 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
             requestMethodEligible(m.wire, currency))
           m,
     ];
+    final saving = ref.watch(_savesUnderWayProvider) > 0;
     // While they may be getting their links, the songs count as if they had one.
-    final byCard = offered.contains(TipMethod.stripe) &&
-        requests.methods.contains(TipMethod.stripe.wire) &&
+    final cardTicked = offered.contains(TipMethod.stripe) &&
+        requests.methods.contains(TipMethod.stripe.wire);
+    final byCard = cardTicked &&
         (requests.songs.isEmpty ||
-            _linking > 0 ||
+            saving ||
             requests.songs
                 .any((song) => requests.linkChargesPriceOf(song, currency)));
     // Without any method the first row says what to do.
@@ -476,9 +504,15 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
               if (nobodyCanPay)
                 _Note(
                   icon: Icons.info_outline_rounded,
-                  text: s.t('settings.requests.no_method', {
-                    'settings': s.t('settings.main.title'),
-                  }),
+                  // Without Stripe here another try would not help: the row of
+                  // Card says what is missing.
+                  text: cardTicked && app.hasStripe
+                      ? s.t('settings.requests.card_failed', {
+                          'card': TipMethod.stripe.l10nLabel(context),
+                        })
+                      : s.t('settings.requests.no_method', {
+                          'settings': s.t('settings.main.title'),
+                        }),
                 ),
               // Plain words, on purpose: the app cannot see the
               // MobilePay/Revolut/Monzo ledgers, so a request paid through
