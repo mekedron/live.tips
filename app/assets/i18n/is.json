@@ -311,7 +311,7 @@
   "settings.account.sign_out_anonymous_body": "Gestaaðgangur hefur hvorki lykilorð né þjónustuveitanda til að skrá sig inn með aftur: ef þú skráir þig út missir þú endanlega aðgang að prófílum hans, þjórfjársíðum og sögu. Það eyðir þeim ekki af þjóninum okkar — til að eyða þeim skaltu frekar eyða aðgangnum. Tengdu Apple eða Google og þú heldur öllu.",
   "settings.account.sign_out_body_device": "Útskráning fjarlægir þennan aðgang úr þessu tæki: prófílana, lyklana sem eru vistaðir hér og línuna hans í aðgangsskiptinum. Prófílarnir þínir, þjórfjársíðurnar og þjórfjársagan haldast á aðgangnum þínum og koma aftur þegar þú skráir þig inn á ný. Stripe-lykill kemur ekki aftur.",
   "settings.account.sign_out_title": "Skrá út?",
-  "settings.amounts.error_range": "Skrifaðu upphæð frá {min} til {max}, til dæmis 2,50.",
+  "settings.amounts.error_range": "Skrifaðu upphæð frá {min} til {max}, til dæmis {example}.",
   "settings.amounts.error_same": "Veldu þrjár mismunandi upphæðir.",
   "settings.amounts.error_whole": "Skrifaðu heila tölu frá {min} til {max}, án kommu eða punkts.",
   "settings.amounts.intro": "Aðdáendur geta ýtt á eina af þessum þremur upphæðum á þjórfjársíðunni þinni. Þeir geta alltaf skrifað aðra upphæð.",

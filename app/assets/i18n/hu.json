@@ -301,7 +301,7 @@
   "provider_terms.personal_account": "A személyes fiókok magáncélra valók. Ha jövedelemszerzés céljából lépsz fel, használj olyan üzleti fiókot, amelyet a szolgáltatód erre engedélyez. A szolgáltatód korlátozhatja azt a fiókot, amely megszegi a feltételeit.",
   "settings.account.sign_out_anonymous_body": "A vendégfióknak nincs jelszava, és nincs szolgáltató, amellyel vissza lehetne jelentkezni: a kijelentkezéssel végleg kizárod magad a profiljaiból, a borravalóoldalaiból és az előzményeiből. Ez nem törli őket a szerverünkről — ha el akarod tüntetni őket, inkább töröld a fiókot. Kapcsold hozzá az Apple-t vagy a Google-t, és mindent megtartasz.",
   "settings.account.sign_out_body_device": "A kijelentkezés eltávolítja ezt a fiókot erről a készülékről: a profiljait, az itt mentett kulcsokat és a sorát a fiókváltóban. A profiljaid, a borravalóoldalaid és a borravaló-előzményeid a fiókodban maradnak, és ha újra bejelentkezel, visszakapod őket. A Stripe-kulcs nem jön vissza.",
-  "settings.amounts.error_range": "Írj be egy összeget {min} és {max} között, például 2,50.",
+  "settings.amounts.error_range": "Írj be egy összeget {min} és {max} között, például {example}.",
   "settings.amounts.error_same": "Válassz három különböző összeget.",
   "settings.amounts.error_whole": "Írj be egy egész számot {min} és {max} között, vessző és pont nélkül.",
   "settings.amounts.intro": "A rajongók a borravalóoldaladon e három összeg egyikére koppinthatnak. Mindig beírhatnak másikat is.",

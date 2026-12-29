@@ -311,7 +311,7 @@
   "settings.account.sign_out_anonymous_body": "Účet hosta nemá heslo ani poskytovatele, přes kterého by šlo se znovu přihlásit: odhlášením navždy ztratíš přístup k jeho profilům, stránkám se spropitným a historii. Z našeho serveru se tím nesmažou — pokud je chceš vymazat, smaž účet. Propoj Apple nebo Google a všechno ti zůstane.",
   "settings.account.sign_out_body_device": "Odhlášením se tento účet odebere z tohoto zařízení: zmizí jeho profily, klíče uložené tady i jeho řádek v přepínači účtů. Tvé profily, stránky se spropitným a historie spropitného zůstanou ve tvém účtu a po přihlášení se zase vrátí. Klíč ke Stripe se nevrátí.",
   "settings.account.sign_out_title": "Odhlásit se?",
-  "settings.amounts.error_range": "Zadej částku od {min} do {max}, například 2,50.",
+  "settings.amounts.error_range": "Zadej částku od {min} do {max}, například {example}.",
   "settings.amounts.error_same": "Vyber tři různé částky.",
   "settings.amounts.error_whole": "Zadej celé číslo od {min} do {max}, bez čárky a tečky.",
   "settings.amounts.intro": "Na tvé stránce se spropitným můžou fanoušci klepnout na jednu z těchto tří částek. Vždycky můžou zadat i jinou.",

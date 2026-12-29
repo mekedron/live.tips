@@ -311,7 +311,7 @@
   "settings.account.sign_out_anonymous_body": "En gæstekonto har ingen adgangskode og ingen udbyder at logge ind igen med: logger du ud, mister du for altid adgangen til dens profiler, drikkepengesider og historik. Det sletter dem ikke fra vores server — vil du slette dem, så slet kontoen i stedet. Tilknyt Apple eller Google, og du beholder alt.",
   "settings.account.sign_out_body_device": "Logger du ud, fjernes denne konto fra denne enhed: dens profiler, de nøgler, der er gemt her, og dens række i kontoskifteren forsvinder. Dine profiler, drikkepengesider og din drikkepengehistorik bliver i din konto og kommer tilbage, når du logger ind igen. En Stripe-nøgle kommer ikke tilbage.",
   "settings.account.sign_out_title": "Log ud?",
-  "settings.amounts.error_range": "Skriv et beløb fra {min} til {max}, for eksempel 2,50.",
+  "settings.amounts.error_range": "Skriv et beløb fra {min} til {max}, for eksempel {example}.",
   "settings.amounts.error_same": "Vælg tre forskellige beløb.",
   "settings.amounts.error_whole": "Skriv et helt tal fra {min} til {max}, uden komma eller punktum.",
   "settings.amounts.intro": "Fans kan trykke på et af disse tre beløb på din drikkepengeside. De kan altid skrive et andet beløb.",

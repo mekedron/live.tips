@@ -311,7 +311,7 @@
   "settings.account.sign_out_anonymous_body": "Ett gästkonto har inget lösenord och ingen leverantör att logga in med igen: loggar du ut blir du för gott utelåst från dess profiler, drickssidor och historik. De raderas inte från vår server — vill du radera dem, radera kontot i stället. Koppla Apple eller Google så behåller du allt.",
   "settings.account.sign_out_body_device": "När du loggar ut tas kontot bort från den här enheten: dess profiler, nycklarna som sparats här och dess rad i kontoväxlaren försvinner. Dina profiler, drickssidor och din dricks-historik finns kvar i ditt konto och kommer tillbaka när du loggar in igen. En Stripe-nyckel kommer inte tillbaka.",
   "settings.account.sign_out_title": "Logga ut?",
-  "settings.amounts.error_range": "Skriv ett belopp från {min} till {max}, till exempel 2,50.",
+  "settings.amounts.error_range": "Skriv ett belopp från {min} till {max}, till exempel {example}.",
   "settings.amounts.error_same": "Välj tre olika belopp.",
   "settings.amounts.error_whole": "Skriv ett heltal från {min} till {max}, utan komma eller punkt.",
   "settings.amounts.intro": "Fans kan trycka på ett av de här tre beloppen på din drickssida. De kan alltid skriva ett annat belopp.",

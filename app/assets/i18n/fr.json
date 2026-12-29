@@ -301,7 +301,7 @@
   "provider_terms.personal_account": "Les comptes personnels sont réservés à un usage privé. Si vous vous produisez pour en tirer un revenu, utilisez un compte professionnel que votre prestataire autorise pour cela. Votre prestataire peut restreindre un compte qui enfreint ses conditions.",
   "settings.account.sign_out_anonymous_body": "Un compte invité n'a ni mot de passe ni fournisseur pour se reconnecter : si vous vous déconnectez, vous perdez définitivement l'accès à ses profils, à ses pages de pourboires et à son historique. Cela ne les supprime pas de notre serveur — pour les effacer, supprimez plutôt le compte. Associez Apple ou Google et vous gardez tout.",
   "settings.account.sign_out_body_device": "Quitter votre compte ici le retire de cet appareil : ses profils, les clés enregistrées ici et sa ligne dans le sélecteur de comptes disparaissent. Vos profils, vos pages de pourboires et votre historique de pourboires restent dans votre compte, et vous les retrouvez en vous reconnectant. Une clé Stripe ne revient pas.",
-  "settings.amounts.error_range": "Saisissez un montant de {min} à {max}, par exemple 2,50.",
+  "settings.amounts.error_range": "Saisissez un montant de {min} à {max}, par exemple {example}.",
   "settings.amounts.error_same": "Choisissez trois montants différents.",
   "settings.amounts.error_whole": "Saisissez un nombre entier de {min} à {max}, sans virgule ni point.",
   "settings.amounts.intro": "Sur votre page de pourboires, les fans peuvent toucher l'un de ces trois montants. Ils peuvent toujours en saisir un autre.",

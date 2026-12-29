@@ -311,7 +311,7 @@
   "settings.account.sign_out_anonymous_body": "Een gastaccount heeft geen wachtwoord en geen aanbieder om weer mee in te loggen: door uit te loggen verlies je voorgoed de toegang tot de profielen, fooienpagina's en geschiedenis ervan. Ze worden daarmee niet van onze server verwijderd — wil je ze wissen, verwijder dan het account. Koppel Apple of Google en je houdt alles.",
   "settings.account.sign_out_body_device": "Uitloggen verwijdert dit account van dit apparaat: de profielen, de sleutels die hier zijn opgeslagen en de regel in de accountwisselaar verdwijnen allemaal. Je profielen, fooienpagina's en fooiengeschiedenis blijven in je account en komen terug als je weer inlogt. Een Stripe-sleutel komt niet terug.",
   "settings.account.sign_out_title": "Uitloggen?",
-  "settings.amounts.error_range": "Vul een bedrag in van {min} tot {max}, bijvoorbeeld 2,50.",
+  "settings.amounts.error_range": "Vul een bedrag in van {min} tot {max}, bijvoorbeeld {example}.",
   "settings.amounts.error_same": "Kies drie verschillende bedragen.",
   "settings.amounts.error_whole": "Vul een heel getal in van {min} tot {max}, zonder komma of punt.",
   "settings.amounts.intro": "Fans kunnen op je fooienpagina op een van deze drie bedragen tikken. Ze kunnen altijd een ander bedrag invullen.",

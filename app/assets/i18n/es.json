@@ -311,7 +311,7 @@
   "settings.account.sign_out_anonymous_body": "Una cuenta de invitado no tiene contraseña ni proveedor con el que volver a iniciar sesión: si cierras sesión, pierdes para siempre el acceso a sus perfiles, páginas de propinas e historial. Eso no los borra de nuestro servidor; para borrarlos, elimina la cuenta. Si vinculas Apple o Google, lo conservas todo.",
   "settings.account.sign_out_body_device": "Si cierras sesión, esta cuenta se quita de este dispositivo: desaparecen sus perfiles, las claves guardadas aquí y su fila en el selector de cuentas. Tus perfiles, páginas de propinas e historial de propinas se quedan en tu cuenta y vuelven cuando inicias sesión de nuevo. Una clave de Stripe no vuelve.",
   "settings.account.sign_out_title": "¿Cerrar sesión?",
-  "settings.amounts.error_range": "Escribe un importe de {min} a {max}, por ejemplo 2,50.",
+  "settings.amounts.error_range": "Escribe un importe de {min} a {max}, por ejemplo {example}.",
   "settings.amounts.error_same": "Elige tres importes diferentes.",
   "settings.amounts.error_whole": "Escribe un número entero de {min} a {max}, sin coma ni punto.",
   "settings.amounts.intro": "En tu página de propinas, los fans pueden tocar uno de estos tres importes. Siempre pueden escribir otro.",

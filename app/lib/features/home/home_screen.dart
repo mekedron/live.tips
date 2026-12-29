@@ -11,6 +11,7 @@ import '../../l10n/app_localizations.dart';
 import '../../domain/app_settings.dart';
 import '../../domain/tip.dart';
 import '../../domain/live_session.dart';
+import '../../domain/suggested_amounts.dart';
 import '../onboarding/relay_setup_screen.dart'
     show confirmAndRegenerateRelayJar, renewingTipPagesProvider;
 import '../../state/auth_providers.dart';
@@ -684,13 +685,12 @@ class _BumpChips extends StatelessWidget {
       ),
     );
     final perMajor = minorUnitsPerMajor(currency);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
       children: [
-        chip('+50', () => goalMinor + 50 * perMajor),
-        const SizedBox(width: 6),
-        chip('+100', () => goalMinor + 100 * perMajor),
-        const SizedBox(width: 6),
+        for (final bump in likeEachOf(const [50, 100], currency))
+          chip('+$bump', () => goalMinor + bump * perMajor),
         chip('×2', () => goalMinor * 2),
       ],
     );

@@ -239,15 +239,13 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
       initialMinor: requests.defaultPriceMinor,
       currency: currency,
       title: context.s.t('settings.requests.default_price_sheet_title'),
+      saveLabel: context.s.t('settings.requests.save_price'),
+      bumps: const [1, 5, 10],
+      problemOf: (text) => SuggestedAmounts.parse(text, currency) == null
+          ? amountRangeError(context, currency)
+          : null,
     );
     if (picked == null) return;
-    final (:min, :max) = SuggestedAmounts.limits(currency);
-    if (picked < min || picked > max) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(amountRangeError(context, currency))));
-      return;
-    }
     await _apply((now) => now.copyWith(defaultPriceMinor: picked),
         shownIn: currency);
   }

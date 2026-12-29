@@ -301,7 +301,7 @@
   "provider_terms.personal_account": "Conturile personale sunt pentru uz privat. Dacă ai prestații ca să obții venituri, folosește un cont de afaceri pe care furnizorul tău îl permite pentru asta. Furnizorul tău poate restricționa un cont care îi încalcă termenii.",
   "settings.account.sign_out_anonymous_body": "Un cont de invitat nu are parolă și nici furnizor prin care să te autentifici din nou: dacă te deconectezi, pierzi definitiv accesul la profilurile, paginile de bacșiș și istoricul lui. Deconectarea nu le șterge de pe serverul nostru — ca să le ștergi, șterge contul. Asociază Apple sau Google și păstrezi totul.",
   "settings.account.sign_out_body_device": "Deconectarea elimină acest cont de pe acest dispozitiv: dispar profilurile lui, cheile salvate aici și rândul lui din comutatorul de conturi. Profilurile, paginile de bacșiș și istoricul bacșișurilor rămân în contul tău și revin când te autentifici din nou. O cheie Stripe nu revine.",
-  "settings.amounts.error_range": "Scrie o sumă de la {min} la {max}, de exemplu 2,50.",
+  "settings.amounts.error_range": "Scrie o sumă de la {min} la {max}, de exemplu {example}.",
   "settings.amounts.error_same": "Alege trei sume diferite.",
   "settings.amounts.error_whole": "Scrie un număr întreg de la {min} la {max}, fără virgulă sau punct.",
   "settings.amounts.intro": "Pe pagina ta de bacșiș, fanii pot atinge una dintre aceste trei sume. Pot scrie oricând altă sumă.",

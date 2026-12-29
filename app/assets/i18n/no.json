@@ -311,7 +311,7 @@
   "settings.account.sign_out_anonymous_body": "En gjestekonto har verken passord eller leverandør å logge inn igjen med: logger du ut, blir du utestengt for godt fra profilene, tipssidene og historikken. De slettes ikke fra serveren vår — vil du slette dem, slett kontoen i stedet. Koble til Apple eller Google, så beholder du alt.",
   "settings.account.sign_out_body_device": "Når du logger ut, fjernes denne kontoen fra denne enheten: profilene, nøklene som er lagret her, og raden i kontobytteren forsvinner. Profilene, tipssidene og tipshistorikken din blir værende i kontoen, og kommer tilbake når du logger inn igjen. En Stripe-nøkkel kommer ikke tilbake.",
   "settings.account.sign_out_title": "Logge ut?",
-  "settings.amounts.error_range": "Skriv et beløp fra {min} til {max}, for eksempel 2,50.",
+  "settings.amounts.error_range": "Skriv et beløp fra {min} til {max}, for eksempel {example}.",
   "settings.amounts.error_same": "Velg tre forskjellige beløp.",
   "settings.amounts.error_whole": "Skriv et helt tall fra {min} til {max}, uten komma eller punktum.",
   "settings.amounts.intro": "Fansen kan trykke på ett av disse tre beløpene på tipssiden din. De kan alltid skrive et annet beløp.",

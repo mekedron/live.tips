@@ -311,7 +311,7 @@
   "settings.account.sign_out_anonymous_body": "Bir misafir hesabının parolası ve yeniden oturum açabileceğin bir sağlayıcısı yoktur: oturumu kapatırsan profillerine, bahşiş sayfalarına ve geçmişine erişimini kalıcı olarak kaybedersin. Bu, onları sunucumuzdan silmez — silmek için bunun yerine hesabı sil. Apple veya Google'ı bağlarsan her şey sende kalır.",
   "settings.account.sign_out_body_device": "Oturumu kapatmak bu hesabı bu cihazdan kaldırır: profilleri, burada kayıtlı anahtarlar ve hesap değiştiricideki satırı silinir. Profillerin, bahşiş sayfaların ve bahşiş geçmişin hesabında kalır; yeniden oturum açınca geri gelir. Stripe anahtarı geri gelmez.",
   "settings.account.sign_out_title": "Oturum kapatılsın mı?",
-  "settings.amounts.error_range": "{min} ile {max} arasında bir tutar yaz, örneğin 2,50.",
+  "settings.amounts.error_range": "{min} ile {max} arasında bir tutar yaz, örneğin {example}.",
   "settings.amounts.error_same": "Üç farklı tutar seç.",
   "settings.amounts.error_whole": "{min} ile {max} arasında bir tam sayı yaz, virgül veya nokta kullanma.",
   "settings.amounts.intro": "Hayranların bahşiş sayfanda bu üç tutardan birine dokunabilir. İsterlerse her zaman başka bir tutar yazabilirler.",

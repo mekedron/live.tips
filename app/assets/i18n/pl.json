@@ -311,7 +311,7 @@
   "settings.account.sign_out_anonymous_body": "Konto gościa nie ma hasła ani dostawcy, przez którego można zalogować się ponownie: wylogowanie na zawsze odetnie Ci dostęp do jego profili, stron napiwków i historii. Nie usuwa ich z naszego serwera — żeby je skasować, usuń konto. Połącz Apple lub Google, a zachowasz wszystko.",
   "settings.account.sign_out_body_device": "Wylogowanie usuwa to konto z tego urządzenia: znikną jego profile, zapisane tu klucze i pozycja na liście przełączania kont. Twoje profile, strony napiwków i historia napiwków zostają na koncie i wrócą po ponownym zalogowaniu. Klucz Stripe nie wróci.",
   "settings.account.sign_out_title": "Wylogować się?",
-  "settings.amounts.error_range": "Wpisz kwotę od {min} do {max}, na przykład 2,50.",
+  "settings.amounts.error_range": "Wpisz kwotę od {min} do {max}, na przykład {example}.",
   "settings.amounts.error_same": "Wybierz trzy różne kwoty.",
   "settings.amounts.error_whole": "Wpisz liczbę całkowitą od {min} do {max}, bez przecinka i kropki.",
   "settings.amounts.intro": "Na twojej stronie napiwków fani mogą dotknąć jednej z tych trzech kwot. Zawsze mogą też wpisać inną.",

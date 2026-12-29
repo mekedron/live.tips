@@ -311,7 +311,7 @@
   "settings.account.sign_out_anonymous_body": "Ein Gastkonto hat kein Passwort und keinen Anbieter, mit dem du dich wieder anmelden könntest: Wenn du dich abmeldest, verlierst du endgültig den Zugang zu seinen Profilen, Trinkgeldseiten und seinem Verlauf. Von unserem Server gelöscht werden sie dadurch nicht — um sie zu löschen, lösche stattdessen das Konto. Verknüpfe Apple oder Google, und du behältst alles.",
   "settings.account.sign_out_body_device": "Wenn du dich abmeldest, wird dieses Konto von diesem Gerät entfernt: Seine Profile, die hier gespeicherten Schlüssel und seine Zeile im Kontowechsler verschwinden. Deine Profile, Trinkgeldseiten und dein Trinkgeld-Verlauf bleiben in deinem Konto und sind wieder da, wenn du dich erneut anmeldest. Ein Stripe-Schlüssel kommt nicht zurück.",
   "settings.account.sign_out_title": "Abmelden?",
-  "settings.amounts.error_range": "Gib einen Betrag von {min} bis {max} ein, zum Beispiel 2,50.",
+  "settings.amounts.error_range": "Gib einen Betrag von {min} bis {max} ein, zum Beispiel {example}.",
   "settings.amounts.error_same": "Wähle drei verschiedene Beträge.",
   "settings.amounts.error_whole": "Gib eine ganze Zahl von {min} bis {max} ein, ohne Komma oder Punkt.",
   "settings.amounts.intro": "Fans können auf deiner Trinkgeldseite einen dieser drei Beträge antippen. Sie können immer auch einen anderen Betrag eingeben.",
