@@ -18,9 +18,11 @@ import 'package:live_tips/domain/pending_redirect.dart';
 import 'package:live_tips/domain/profile_save.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/core/legal.dart';
+import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/features/live/stage/stage_resolver.dart';
 import 'package:live_tips/features/save/home_screen_step.dart';
 import 'package:live_tips/features/save/saved_profiles_screen.dart';
+import 'package:live_tips/features/stripe/stripe_move_card.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/new_flow.dart';
@@ -29,6 +31,7 @@ import 'package:live_tips/state/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
+import 'stripe_world.dart';
 
 /// "Save your profile": what the artist sees, and that no failure loses
 /// anything. The whole app runs. Only the account's database can break.
@@ -521,7 +524,13 @@ void main() {
       await _saved(cloud, 'foxes', 'The Midnight Foxes');
       final app = await _start(tester, cloud: cloud);
       await _save(tester);
-      await _tap(tester, 'Add this one too');
+      await tester.tap(find.text('Add this one too'));
+      // The question stays while its page closes.
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+        expect(find.text('Looking for your profiles…'), findsNothing);
+      }
+      await _wait(tester);
       await _expectSaved(app);
       expect(await cloud.bands(), unorderedEquals(['foxes', _luna]));
       expect(find.text(_question), findsNothing);
@@ -728,6 +737,51 @@ void main() {
       }
     });
   });
+
+  for (final on in [true, false]) {
+    testWidgets(
+        'a key that cannot tell live.tips about tips, flow ${on ? 'on' : 'off'}',
+        (tester) async {
+      final key = fakeKey('abcd');
+      late StripeDevice phone;
+      await tester.runAsync(() async {
+        final w = StripeWorld()
+          ..stripe.allow(key, denied: {'webhook_endpoints'});
+        await w.addBand(link: w.stripe.addLink());
+        phone = await w.device(also: [
+          newFlowReleaseProvider
+              .overrideWithValue(on ? NewFlow.everyone : NewFlow.off),
+        ]);
+        await phone.secure.writeDeviceKey(StripeWorld.band, key);
+        await phone.container.read(appStateProvider.notifier).refreshStripe();
+        await phone.stripe.check();
+      });
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: phone.container,
+        child: MaterialApp(
+          localizationsDelegates: kTestL10nDelegates,
+          theme: buildLightTheme(),
+          home: const Scaffold(
+              body: SingleChildScrollView(
+                  child: StripeHomeCard(otherwise: Text('the next card')))),
+        ),
+      ));
+      await _wait(tester);
+      final step = find.text('One more step for card tips');
+      expect(step, on ? findsOneWidget : findsNothing);
+      expect(find.text('Connect Stripe again'),
+          on ? findsNothing : findsOneWidget);
+      expect(find.text('the next card'), findsNothing);
+      if (!on) return;
+      await tester.tap(find.text('Not now'));
+      await _wait(tester);
+      expect(step, findsNothing);
+      expect(find.text('the next card'), findsOneWidget);
+      await phone.container.read(laterCardsProvider.notifier).setEnded();
+      await _wait(tester);
+      expect(step, findsOneWidget);
+    });
+  }
 
   group('the Home Screen step', () {
     testWidgets('comes once, and only after the profile is saved',

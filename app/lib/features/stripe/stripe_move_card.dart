@@ -163,13 +163,13 @@ class _StripeHomeCardState extends ConsumerState<StripeHomeCard>
                   .later(_keyStepCard)),
             )
           : StripeNotice(
-        icon: Icons.key_rounded,
-        warning: false,
-        title: s.t('stripe.card_permission.title'),
-        body: s.t('stripe.card_permission.body'),
-        action: s.t('onboarding.connect.title'),
-        onAction: () => openStripeSteps(context),
-      );
+              icon: Icons.key_rounded,
+              warning: false,
+              title: s.t('stripe.card_permission.title'),
+              body: s.t('stripe.card_permission.body'),
+              action: s.t('onboarding.connect.title'),
+              onAction: () => openStripeSteps(context),
+            );
     } else if (widget.otherwise case final otherwise?) {
       card = otherwise;
     } else {

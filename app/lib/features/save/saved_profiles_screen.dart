@@ -109,13 +109,14 @@ class _SavedProfilesScreenState extends ConsumerState<SavedProfilesScreen> {
       child: switch (save?.phase) {
         SavePhase.asking => _question(save!),
         SavePhase.offline => _offline(),
-        // Also while the page closes or a profile opens.
-        _ => _opening != null && _last != null ? _question(_last!) : _looking(),
+        SavePhase.looking when _opening == null => _looking(),
+        // While a profile opens, and while the page closes.
+        _ => _last != null ? _question(_last!) : _looking(),
       },
     );
   }
 
-  /// The question stays on the screen while a profile opens.
+  /// The question stays on the screen while a profile opens or the page closes.
   ProfileSave? _last;
 
   Widget _looking() => Scaffold(
