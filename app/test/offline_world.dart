@@ -5,6 +5,7 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/core/one_tab.dart';
 import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/firebase/firestore_redialer.dart';
@@ -590,6 +591,23 @@ class _OtherAccounts extends AccountSessions {
       };
 }
 
+class _Tab implements OneTab {
+  _Tab(this.all, this.name);
+  final Map<String, _Tab> all;
+  final String name;
+
+  @override
+  Future<bool> tryTake() async => (all[name] ??= this) == this;
+
+  @override
+  void take() => all[name] ??= this;
+
+  @override
+  void release() {
+    if (all[name] == this) all.remove(name);
+  }
+}
+
 class _NoopRevision extends RepoRevisionNotifier {
   @override
   void bump() {}
@@ -604,6 +622,9 @@ class OfflineWorld {
   final bool follow;
   final db = FakeFirebaseFirestore();
   final _containers = <ProviderContainer>[];
+
+  /// Which tab does what only one of a device does. Tabs have the same id.
+  final _tabs = <String, _Tab>{};
 
   DocumentReference<Map<String, dynamic>> get live =>
       db.doc('users/$uid/live/current');
@@ -690,6 +711,7 @@ class OfflineWorld {
       authServiceProvider.overrideWithValue(FakeAuthService(
           user: AuthUser(uid: uid, kind: kind))),
       deviceIdProvider.overrideWithValue(id),
+      oneTabProvider.overrideWithValue((name) => _Tab(_tabs, '$id/$name')),
       stageCapabilityProvider.overrideWithValue(stage3d),
       stageTransportFactoryProvider.overrideWithValue(SilentStage.new),
       firestoreRedialerFactoryProvider.overrideWithValue(
