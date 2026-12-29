@@ -50,7 +50,8 @@ with AirDrop, a password manager or a shared clipboard. Do not send it by email 
 ## Several devices
 
 If you saved your profile with Apple or Google, card tips show on all your signed-in phones and
-tablets. They do not need the key for that. A guest account sees card tips only through a device
+tablets. They do not need the key for that. Did you connect cards before you saved your profile?
+Then create a new key once, when the app asks for it. A guest account sees card tips only through a device
 that has the key.
 
 A device needs the key when you want to change song prices or your tip page there. Open
@@ -130,7 +131,9 @@ Everything works the same in Stripe's test account, which Stripe calls a **sandb
 
 1. In Stripe, open the account menu and switch to a **sandbox**.
 2. Create the key there [by hand](#creating-the-key-by-hand).
-3. Paste it into the app. While it is connected, the app shows "TEST MODE".
+3. Go back to live.tips. **Paste the key** shows only after you tapped **Open Stripe** there, so
+   tap that first, then come back and paste. While the key is connected, the app shows
+   "TEST MODE".
 4. Scan your QR code and "pay" with Stripe's test card: `4242 4242 4242 4242`, any future
    date, any security code.
 
@@ -145,9 +148,19 @@ decide what it may do.
 
 **What can happen if my device is stolen?** The thief could read the payments in your
 account, including names and email addresses of the payers, and create payment links. They
-could *not* move money, make refunds, change payouts or see full card numbers. Delete the
-key in Stripe from any browser, and it stops working. If you saved your profile, also sign the
-lost device out: open Settings, then Security on another device.
+could *not* move money, make refunds, change payouts or see full card numbers. Do this:
+
+1. Delete the key in Stripe from any browser, and it stops working.
+2. If you saved your profile, sign the lost device out: open Settings, then Security on another
+   device.
+3. Look for payment links you do not know, on the page "Payment Links" in Stripe. Tap such a link,
+   tap the three dots, then "Deactivate", and confirm.
+4. Did you sign in with Apple or Google? Then the key could also make Stripe tell somebody else
+   about your payments, and that goes on after the key is deleted. Open the page "Webhooks" in
+   Stripe, open each line and scroll down to its full address. Entries that start with
+   `https://tip.live.tips/` are live.tips: leave them. Delete an entry that neither you nor
+   another service you use has made: tap the three dots next to "Edit destination", then "Delete",
+   and confirm.
 
 **Why does the app need "Write" for payment links, products and prices?** To create the link
 behind your QR code, and to make new links when you change your currency or your song prices. These

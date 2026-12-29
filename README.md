@@ -128,7 +128,7 @@ Stripe key, tip jar and QR code.
   Then it is deleted. The server takes no new key: an app that was not updated asks the
   artist to update it.
 - **One live session per account**, enforced by a single Firestore doc rather than by
-  policy. Every device joins from a "Live session running in <band>" banner and follows
+  policy. Every device joins from a "Set running in <band>" banner and follows
   the same tip feed — fed by the server webhook, and by the
   device running the set if it holds the key.
 - **Devices** are listed in Settings → Security: revoke one, or sign out everywhere
