@@ -113,9 +113,8 @@ final bootLinkUrlProvider = Provider<String?>((ref) => null);
 /// — the cold-start URL and every one handed to a running app. Silent on
 /// platforms without cloud accounts: there is nothing to link there.
 final deepLinkCodesProvider = StreamProvider<String>((ref) {
-  // No Firebase, no sign-in to redeem into. Only WHETHER it is there: the
-  // instance changes with every sign-in and sign-out, and starting over would
-  // hand out the launch URL's code, used by then, once more.
+  // No Firebase, no sign-in to redeem into. Whose session it is does not
+  // matter: a new stream would bring the link of the start, already used, again.
   if (ref.watch(firebaseAuthProvider.select((auth) => auth == null))) {
     return const Stream<String>.empty();
   }

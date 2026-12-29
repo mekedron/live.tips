@@ -14,6 +14,7 @@ To rebrand, edit the constants below and rerun ``python3 scripts/gen_icons.py``:
 Everything it writes (paths relative to the repo root):
   website/index.html ............................. inline SVG favicon (landing)
   website/favicon.png ............................ landing PNG favicon (search engines)
+  firebase/hosting-public/favicon.png ............ tip.live.tips PNG favicon
   website/apple-touch-icon.png ................... landing iOS bookmark icon
   app/web/favicon.png + app/web/icons/*.png ...... Flutter web favicon + PWA icons
   app/ios/.../AppIcon.appiconset/*.png ........... iOS app icon (opaque, all sizes)
@@ -208,6 +209,7 @@ def png_targets():
     for sz in (16, 32, 64, 128, 256, 512, 1024):
         t.append((f"{MAC}/app_icon_{sz}.png", sz, "macos"))
     t.append(("website/favicon.png", 96, "fav_rounded"))
+    t.append(("firebase/hosting-public/favicon.png", 96, "fav_rounded"))
     t.append(("website/apple-touch-icon.png", 180, "square"))
     t.append((f"{WEB}/favicon.png", 64, "fav_rounded"))
     t.append((f"{WEB}/icons/Icon-192.png", 192, "square"))

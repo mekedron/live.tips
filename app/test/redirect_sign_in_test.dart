@@ -12,6 +12,7 @@ import 'package:live_tips/features/account/redirect_sign_in_gate.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/onboarding_draft.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/stripe_key_controller.dart';
 
 import 'helpers.dart';
 
@@ -566,8 +567,9 @@ void main() {
     h.container.listen(authControllerProvider.select((s) => s.user?.uid),
         (_, uid) {
       if (uid == null) return;
-      Future.microtask(() =>
-          h.container.read(authControllerProvider.notifier).endSession(uid));
+      Future.microtask(() => h.container
+          .read(stripeKeyProvider.notifier)
+          .leaveAccount(uid, deleted: false));
     });
     await tester.pumpWidget(UncontrolledProviderScope(
       container: h.container,

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/money.dart';
+import '../data/repository/account_data_repository.dart';
 import '../data/repository/firestore_repository.dart';
 import '../data/tip_channel.dart';
 import '../data/stripe/stripe_problem.dart';
@@ -81,6 +81,18 @@ class LiveState {
       );
 }
 
+/// The end of [session] by a stop on this device.
+class _Ending {
+  _Ending(this.session, this.coordinator);
+
+  final LiveSession session;
+  final SessionCoordinator? coordinator;
+  late final Future<void> stop;
+
+  /// Ends when the set is safely in its account, or with the error.
+  Future<void>? saved;
+}
+
 /// Owns the active session's STATE: incoming-tip attribution, the goal,
 /// stage lock, celebration serial, and error wording. Everything transport
 /// — where tips come from, crash snapshots, the archive, other devices —
@@ -93,6 +105,11 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// Created per session alongside the coordinator; dies with it.
   JarRequestsPublisher? _publisher;
   ProviderSubscription<FxRates?>? _fxSub;
+  bool _resetQueueLater = false;
+
+  /// The stop that runs, or the last one that did.
+  _Ending? _ending;
+  LiveSession? _endedElsewhere;
 
   /// The account the running set belongs to. The switcher can move meanwhile.
   String? _accountUid;
@@ -140,9 +157,9 @@ class LiveSessionController extends Notifier<LiveState?> {
       goalMinor: goalMinor,
       capacityMinor: app.settings.stage.resolvedCapacityMinor(
         goalMinor: goalMinor,
-        minorPerMajor: minorUnitsPerMajor(app.currency),
+        currency: app.currency,
       ),
-      requestsOpen: requestsOpen ?? app.band.songRequests.enabled,
+      requestsOpen: requestsOpen ?? app.takesSongRequests,
     );
     unawaited(ref
         .read(appStateProvider.notifier)
@@ -221,6 +238,7 @@ class LiveSessionController extends Notifier<LiveState?> {
         onRemoteRequests: _applyRemoteRequests,
         onTipsUpdated: _applyUpdatedTips,
         onRemoteEnded: _onRemoteEnded,
+        onRefused: _abandon,
         onLeadershipTaken: _onLeadershipTaken,
       ),
     );
@@ -256,10 +274,6 @@ class LiveSessionController extends Notifier<LiveState?> {
     try {
       await coordinator.start(session,
           resumeCursor: resumeCursor, mode: mode);
-    } on SessionAlreadyActiveException {
-      _teardown();
-      state = null;
-      rethrow; // the caller shows "already running in <band>"
     } on SessionSupersededException {
       // The stored session was stopped on another device while we were
       // away; the coordinator already archived what the snapshot held.
@@ -267,6 +281,14 @@ class LiveSessionController extends Notifier<LiveState?> {
       state = null;
       ref.read(storedSessionProvider.notifier).refresh();
       return false;
+    } catch (_) {
+      // Already running in another band or on another device, which the caller
+      // shows, or refused. A set without its transports would stay at
+      // "Connecting…" for ever.
+      _teardown();
+      state = null;
+      ref.read(storedSessionProvider.notifier).refresh();
+      rethrow;
     }
     ref.read(storedSessionProvider.notifier).refresh();
     // Tell the fan page where tonight's requests stand — arm (or re-arm)
@@ -278,10 +300,21 @@ class LiveSessionController extends Notifier<LiveState?> {
     // A FRESH start (never resume or join — their sets already have
     // standings the server owns, #71 Phase 3) also wholesale-clears the
     // previous night's leftover map on a routed jar.
-    if ((session.requestsOpen || app.band.songRequests.enabled) &&
+    if ((session.requestsOpen || app.takesSongRequests) &&
         coordinator.publishesRequests) {
       _publisher?.onOpenChanged(session,
           resetQueue: mode == SessionStartMode.fresh);
+    }
+    // Started without internet: it says so as soon as it leads.
+    _resetQueueLater =
+        mode == SessionStartMode.fresh && !coordinator.publishesRequests;
+    // While no device was in the set, nobody sent the size of a new vessel.
+    // An old copy of the settings must not have a say in it.
+    final now = ref.read(accountDataRepositoryProvider);
+    if (mode != SessionStartMode.fresh &&
+        runsOn(now) &&
+        (now as FirestoreRepository).accountSettingsConfirmed) {
+      matchVessel(keepsOlderSize: true);
     }
     return true;
   }
@@ -407,8 +440,9 @@ class LiveSessionController extends Notifier<LiveState?> {
     final current = state;
     if (current == null || !(_coordinator?.publishesRequests ?? false)) return;
     if (current.session.requestsOpen ||
-        ref.read(appStateProvider).band.songRequests.enabled) {
-      _publisher?.onOpenChanged(current.session);
+        ref.read(appStateProvider).takesSongRequests) {
+      _publisher?.onOpenChanged(current.session, resetQueue: _resetQueueLater);
+      _resetQueueLater = false;
     }
   }
 
@@ -439,13 +473,15 @@ class LiveSessionController extends Notifier<LiveState?> {
     current.session.goalMinor = goalMinor;
     // Under the Auto vessel the capacity IS the goal — the edit moves both
     // (and lowering it can instantly owe rollovers).
+    // Another device may have changed the vessel, so ask the newest settings.
     final app = ref.read(appStateProvider);
-    if (app.settings.stage.vessel == JarVessel.auto) {
-      current.session.capacityMinor = goalMinor;
-    }
+    final settings = ref.read(appStateProvider.notifier).newestSettings;
+    final auto = settings.stage.vessel == JarVessel.auto;
+    if (auto) current.session.capacityMinor = goalMinor;
     current.session.applyRollovers();
     state = current.copyWith(session: current.session);
     _coordinator?.onGoalEdited(current.session);
+    if (auto) matchVessel();
     unawaited(ref
         .read(appStateProvider.notifier)
         .updateBand(app.band.copyWith(lastGoalMinor: goalMinor)));
@@ -464,6 +500,45 @@ class LiveSessionController extends Notifier<LiveState?> {
     state = current.copyWith(session: current.session);
     _coordinator?.onCapacityEdited(current.session);
   }
+
+  /// The artist picked a vessel on this device: the set counts with its size
+  /// at once.
+  void fitVessel() {
+    final session = state?.session;
+    if (session == null) return;
+    editCapacity(_vesselSize(session, session.goalMinor));
+    matchVessel();
+  }
+
+  /// Gives the set in the account the size of the vessel on this stage, worked
+  /// out when it is sent. Also for a vessel picked on another device: that one
+  /// may not be in the set, and then nobody else sends its size.
+  ///
+  /// With [keepsOlderSize] a set stays at the size an older app gave this
+  /// vessel: nobody has changed it since.
+  void matchVessel({bool keepsOlderSize = false}) {
+    final session = state?.session;
+    if (session == null) return;
+    _coordinator?.matchCapacity((goal, stored) => keepsOlderSize &&
+            stored != null &&
+            ref
+                .read(appStateProvider)
+                .settings
+                .stage
+                .isOlderSize(stored, session.currency)
+        ? stored
+        : _vesselSize(session, goal));
+  }
+
+  int _vesselSize(LiveSession session, int goalMinor) =>
+      ref.read(appStateProvider).settings.stage.resolvedCapacityMinor(
+            goalMinor: goalMinor,
+            currency: session.currency,
+          );
+
+  /// Whether the running set belongs to the account that [repo] serves.
+  bool runsOn(AccountDataRepository repo) =>
+      state != null && repo is FirestoreRepository && repo.uid == _accountUid;
 
   /// A goal edit landed from another device (last-write-wins through the
   /// coordination doc). Echoes of our own edits arrive here too — equal
@@ -591,10 +666,32 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// the revocation guard) ask for a committed archive and get an
   /// [ArchiveNotCommittedException] when it cannot be had. The stage's own
   /// Stop leaves it false and stays instant — see [SessionCoordinator.stop].
+  ///
+  /// A second stop of the same set waits for the first. A [durable] one then
+  /// makes sure that the set is saved.
   Future<LiveSession?> stop({bool durable = false}) async {
-    final current = state;
-    if (current == null) return null;
-    final coordinator = _coordinator;
+    final session = state?.session;
+    if (session == null) return null;
+    var ending = _ending;
+    if (ending == null || !identical(ending.session, session)) {
+      ending = _ending = _Ending(session, _coordinator);
+      final stop = ending.stop = _stop(ending, durable: durable);
+      if (durable) ending.saved = stop;
+    }
+    await (durable ? ending.saved ??= _save(ending) : ending.stop);
+    return session;
+  }
+
+  Future<void> _save(_Ending ending) async {
+    try {
+      await ending.stop;
+    } catch (_) {
+      // Its own caller hears of it. Here only the second try counts.
+    }
+    await ending.coordinator?.stop(ending.session, durable: true);
+  }
+
+  Future<void> _stop(_Ending ending, {required bool durable}) async {
     _coordinator = null;
     // Best-effort, fire-and-forget like everything about the fan page: the
     // set is over and must not wait on the relay. Ungated on leadership —
@@ -606,42 +703,46 @@ class LiveSessionController extends Notifier<LiveState?> {
     publisher?.onStop();
     _fxSub?.close();
     _fxSub = null;
-    final session = current.session..endedAt = DateTime.now();
-    Object? failure;
-    StackTrace? failureTrace;
-    if (coordinator != null) {
-      try {
-        await coordinator.stop(session, durable: durable);
-      } catch (e, st) {
-        // The set is over whatever the archive did — the transports are down
-        // and the stage must not be left on a night that ended. Finish the
-        // teardown, then hand the failure to the caller: it is the one that
-        // knows what it is about to destroy.
-        failure = e;
-        failureTrace = st;
+    final session = ending.session..endedAt = DateTime.now();
+    try {
+      await ending.coordinator?.stop(session, durable: durable);
+    } finally {
+      // The set is over whatever the archive did — the transports are down and
+      // the stage must not be left on a night that ended. A failure goes on to
+      // the caller: it is the one that knows what it is about to destroy.
+      //
+      // The saved set is gone only now, and Home may have looked before.
+      ref.read(storedSessionProvider.notifier).refresh();
+      // Another set may be running by now: a sign-out does not wait for ever.
+      if (identical(state?.session, session)) {
+        state = null;
+        // Tips that arrived during the set aren't in the home preview's cached
+        // Stripe query — refresh it so Recent tips reflects the night just
+        // played.
+        ref.invalidate(recentTipsProvider);
+        // An account flip that landed mid-set held its profile reload back —
+        // this is the moment it runs (see AppStateNotifier.onSessionEnded).
+        ref.read(appStateProvider.notifier).onSessionEnded();
       }
     }
-    // Another set may be running by now: a sign-out does not wait for ever.
-    if (state?.session.id == session.id) {
-      state = null;
-      ref.read(storedSessionProvider.notifier).refresh();
-      // Tips that arrived during the set aren't in the home preview's cached
-      // Stripe query — refresh it so Recent tips reflects the night just played.
-      ref.invalidate(recentTipsProvider);
-      // An account flip that landed mid-set held its profile reload back —
-      // this is the moment it runs (see AppStateNotifier.onSessionEnded).
-      ref.read(appStateProvider.notifier).onSessionEnded();
-    }
-    if (failure != null) {
-      Error.throwWithStackTrace(failure, failureTrace ?? StackTrace.current);
-    }
-    return session;
   }
+
+  /// Whether another device ended [session], and not a Stop, a sign-out or the
+  /// end of the account here.
+  bool endedElsewhere(LiveSession session) =>
+      identical(session, _endedElsewhere);
 
   /// The session was stopped on another device: tear down to "no session"
   /// WITHOUT the summary — only the stopping device gets the return value,
   /// and the archive is already its doing.
   void _onRemoteEnded() {
+    final session = state?.session;
+    // Not when the artist has pressed Stop here meanwhile.
+    if (!identical(session, _ending?.session)) _endedElsewhere = session;
+    _abandon();
+  }
+
+  void _abandon() {
     if (state == null) return;
     _teardown();
     state = null;
@@ -653,7 +754,7 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// Account [uid] was deleted. Its set ends like one that was stopped on
   /// another device: there is nothing left to archive it in.
   void accountDeleted(String uid) {
-    if (_accountUid == uid) _onRemoteEnded();
+    if (_accountUid == uid) _abandon();
   }
 
   /// This device was signed out of account [uid], which is still there: its set

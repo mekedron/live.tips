@@ -15,11 +15,14 @@ import 'package:live_tips/features/live/live_screen.dart';
 import 'package:live_tips/features/live/stage/stage_resolver.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
+import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/root_world.dart';
 import 'package:live_tips/state/session_coordinator.dart';
 import 'package:live_tips/state/venue_providers.dart';
 
 import 'helpers.dart';
+import 'live_session_banner_test.dart' show FakeCoordinator;
 
 /// A tip source with nothing to say — these tests are about the doors of the
 /// stage, not the money coming through it.
@@ -96,7 +99,9 @@ void main() {
   /// classic stage forced (no WebView in a test), no tips scripted.
   Future<ProviderContainer> liveContainer(
       {LiveSessionController Function()? controller,
-      bool sharedDevice = false}) async {
+      SessionCoordinatorFactory? coordinator,
+      bool sharedDevice = false,
+      NewFlow release = NewFlow.link}) async {
     final store = await seededStore(
         values: {if (sharedDevice) LocalStore.kDeviceKind: 'venue'});
     final container = ProviderContainer(overrides: [
@@ -105,6 +110,9 @@ void main() {
           ({required demo, required apiKey, required jar}) =>
               _SilentSource()),
       stageCapabilityProvider.overrideWithValue(false),
+      newFlowReleaseProvider.overrideWithValue(release),
+      if (coordinator != null)
+        sessionCoordinatorFactoryProvider.overrideWithValue(coordinator),
       if (controller != null) liveSessionProvider.overrideWith(controller),
       if (sharedDevice) ...[
         secureStoreProvider.overrideWithValue(FakeSecureStore()),
@@ -204,6 +212,76 @@ void main() {
     await pumpRoute(tester);
     expect(find.byKey(const Key('open-stage')), findsOneWidget,
         reason: 'the summary pops the stage back to home');
+  });
+
+  testWidgets('in the new flow the summary is the new one', (tester) async {
+    mockWakelock();
+    final container = await liveContainer(release: NewFlow.everyone);
+    await container.read(liveSessionProvider.notifier).start(goalMinor: 10000);
+    await tester.pumpWidget(app(container));
+    await tester.tap(find.byKey(const Key('open-stage')));
+    await pumpRoute(tester);
+    await tester.tap(find.byIcon(Icons.stop_rounded));
+    await pumpRoute(tester);
+    await tester.tap(find.text('Stop'));
+    await pumpRoute(tester);
+
+    expect(find.text('Well played!'), findsOneWidget);
+    expect(find.text('Session done'), findsNothing);
+    expect(find.text('Average tip'), findsNothing, reason: 'no tips came');
+    await tester.tap(find.text('Done'));
+    await pumpRoute(tester);
+    expect(find.byKey(const Key('open-stage')), findsOneWidget);
+  });
+
+  group('a set that ends on another device', () {
+    late SessionEvents events;
+    late NavigatorState navigator;
+
+    /// The stage is open, and [above] lies on top of it.
+    Future<void> openUnder(WidgetTester tester, Route<void> above) async {
+      mockWakelock();
+      final container = await liveContainer(coordinator: (e) {
+        events = e;
+        return FakeCoordinator();
+      });
+      await container
+          .read(liveSessionProvider.notifier)
+          .start(goalMinor: 10000);
+      await tester.pumpWidget(app(container));
+      await tester.tap(find.byKey(const Key('open-stage')));
+      await pumpRoute(tester);
+      navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+      unawaited(navigator.push(above));
+      await pumpRoute(tester);
+      expect(find.text('above'), findsOneWidget);
+      events.onRemoteEnded();
+      await pumpRoute(tester);
+      expect(container.read(liveSessionProvider), isNull);
+      expect(find.byType(LiveScreen, skipOffstage: false), findsNothing);
+      // The message about it lies on top of what is left.
+      expect(find.text('This set is over'), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await pumpRoute(tester);
+      expect(find.text('This set is over'), findsNothing);
+    }
+
+    testWidgets('closes the stage and the page above it', (tester) async {
+      await openUnder(tester,
+          MaterialPageRoute(builder: (_) => const Scaffold(body: Text('above'))));
+      expect(find.text('above'), findsNothing);
+      expect(find.byKey(const Key('open-stage')).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('closes the stage under the page of a code, which stays',
+        (tester) async {
+      await openUnder(tester,
+          CodeEntryRoute(builder: (_) => const Scaffold(body: Text('above'))));
+      expect(find.text('above'), findsOneWidget);
+      navigator.pop();
+      await pumpRoute(tester);
+      expect(find.byKey(const Key('open-stage')).hitTestable(), findsOneWidget);
+    });
   });
 
   group('leaving the stage while the set is being stopped', () {

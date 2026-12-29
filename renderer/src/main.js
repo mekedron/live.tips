@@ -3,7 +3,8 @@
  *
  * Boot handshake (see PROTOCOL.md):
  *   page load → JS sends `hello{protocol}` → host sends `init{renderer,…}` →
- *   renderer builds & renders its first frame → JS sends `ready` → messages flow.
+ *   renderer builds its scene → JS sends `ready` → messages flow; the first picture is
+ *   there → JS sends `drawn`.
  *
  * Both renderers implement the same controller contract:
  *   { applyTip(msg), syncState(state, instant), setConfig(partial),
@@ -12,10 +13,17 @@
 import { createBridge, PROTOCOL } from './bridge.js';
 import { createStage as createStage3d } from './stage3d/app.js';
 import { createStage as createStage2d } from './stage2d/app.js';
+import { scenes, vessels, keepFiles } from './stage3d/scenes/files.js';
 
 const bridge = createBridge();
 
+// So long the start waits for the files of its scene and its vessel, in ms, both together.
+// After that the built-in scene and the stand-in of the vessel show. The host gives up on
+// a stage that is silent for 8 s, so it hears every 2 s that a file is still on its way.
+const FILES_WAIT = 3000, STILL_LOADING = 2000;
+
 let controller = null;
+let started = false;        // `init` came; its files may still be on their way
 let queued = [];           // messages that arrived between init and ready
 let hostPaused = false;    // host-driven (app background / route covered)
 // Deliberately NOT seeded from document.hidden: embedded WKWebViews report
@@ -44,7 +52,8 @@ function demoPulse() {
 function handle(msg) {
   switch (msg.type) {
     case 'init': {
-      if (controller) return; // re-init needs a page reload (host reloads on crash)
+      if (started) return; // re-init needs a page reload (host reloads on crash)
+      started = true;
       const config = msg.config || {};
       const state = msg.state || {};
       const reduced = !!config.reducedMotion
@@ -55,6 +64,8 @@ function handle(msg) {
         state,
         reduced,
         emit: bridge.emit,
+        // The renderer drew its first picture. A frame later the page shows it.
+        drawn: () => requestAnimationFrame(() => bridge.emit({ type: 'drawn' })),
         ready: () => {
           bridge.markReady();
           // The controller may signal ready synchronously, from INSIDE the
@@ -68,8 +79,25 @@ function handle(msg) {
           });
         },
       };
-      controller = (msg.renderer === '2d' ? createStage2d : createStage3d)(ctx);
-      applyPaused();
+      const start = (createStage) => { controller = createStage(ctx); applyPaused(); };
+      if (msg.renderer === '2d') { start(createStage2d); break; }
+      let waiting = true, telling = 0;
+      const go = () => {
+        if (!waiting) return;
+        waiting = false;
+        clearInterval(telling);
+        try {
+          start(createStage3d);
+          keepFiles();
+        } catch (e) {
+          bridge.emit({ type: 'error', message: `starting: ${e && e.stack || e}`, fatal: true });
+        }
+      };
+      const missing = [[scenes, config.scene], [vessels, config.vessel]].filter(([kind, key]) => kind.knows(key) && !kind.now(key));
+      if (!missing.length) { go(); break; }
+      telling = setInterval(() => bridge.emit({ type: 'loading' }), STILL_LOADING);
+      Promise.all(missing.map(([kind, key]) => kind.load(key))).then(go);
+      setTimeout(go, FILES_WAIT);
       break;
     }
     case 'tip':
@@ -104,6 +132,7 @@ function handle(msg) {
 }
 
 bridge.onMessage = handle;
+bridge.debug = () => (controller && controller.debug ? controller.debug() : null);
 
 // Belt-and-braces alongside the host's setPaused: a hidden page stops burning
 // the battery even if the host forgot to pause us.

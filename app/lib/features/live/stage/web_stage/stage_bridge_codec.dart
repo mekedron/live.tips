@@ -26,6 +26,7 @@ sealed class StageOutMessage {
 /// resolve it against the goal (see WebStage) before encoding.
 Map<String, dynamic> stageConfigJson(
   StageSettings s, {
+  required String currency,
   required bool reducedMotion,
   required double insetTop,
   required double insetBottom,
@@ -41,6 +42,8 @@ Map<String, dynamic> stageConfigJson(
     // preference survives a jar → glass round-trip without re-picking.
     'drink': s.drink.wire,
     'notes': s.showNotes,
+    'currency': currency,
+    'money': s.money.wire,
     'sound': s.soundEnabled,
     'tipSound': s.tipSoundEnabled,
     'quality': s.quality.wire,
@@ -158,10 +161,14 @@ sealed class StageInMessage {
     if (parsed is! Map) return null;
     final map = Map<String, dynamic>.from(parsed);
     switch (map['type']) {
+      case 'loading':
+        return const StageLoading();
       case 'hello':
         return StageHello((map['protocol'] as num?)?.toInt() ?? 0);
       case 'ready':
         return const StageReady();
+      case 'drawn':
+        return const StageDrawn();
       case 'event':
         final kind = StageEventKind.fromWire(map['kind'] as String?);
         if (kind == null) return null; // unknown celebration — ignore
@@ -182,13 +189,24 @@ sealed class StageInMessage {
   }
 }
 
+/// The page is here, and the stage's own file is still on its way.
+class StageLoading extends StageInMessage {
+  const StageLoading();
+}
+
 class StageHello extends StageInMessage {
   StageHello(this.protocol);
   final int protocol;
 }
 
+/// The stage takes messages. Its first picture may still be on its way.
 class StageReady extends StageInMessage {
   const StageReady();
+}
+
+/// The first picture is on the page.
+class StageDrawn extends StageInMessage {
+  const StageDrawn();
 }
 
 enum StageEventKind {

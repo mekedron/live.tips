@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
 import '../../widgets/lt_ui.dart';
+import '../settings/songs_go_off_dialog.dart';
 import 'method_select_screen.dart';
 import 'onboarding_flow.dart';
 
@@ -40,6 +41,7 @@ class _OnboardingDetailsScreenState
   final _thanksController = TextEditingController();
   String _currency = 'eur';
   String? _error;
+  bool _busy = false;
   // The default thank-you text is localized, so it can't be set until
   // dependencies (Localizations) are available — see didChangeDependencies.
   bool _thanksInitialized = false;
@@ -57,19 +59,19 @@ class _OnboardingDetailsScreenState
     // again on an empty field reads like the profile was lost. A run that is
     // CREATING a profile prefills nothing — the active band is somebody else,
     // and its name is not a suggestion for the new one.
-    if (!widget.createsProfile) {
-      _nameController.text =
-          ref.read(appStateProvider).activeAccount?.name ?? '';
-    }
+    final open =
+        widget.createsProfile ? null : ref.read(appStateProvider).activeAccount;
+    _nameController.text = open?.name ?? '';
     // Coming back to this step (or re-adding a band) — prefill from the draft.
     final draft = ref.read(onboardingDraftProvider);
     if (draft != null) {
       if (draft.name.isNotEmpty) _nameController.text = draft.name;
-      if (draft.thankYouMessage.isNotEmpty) {
-        _thanksController.text = draft.thankYouMessage;
-      }
+      _thanksController.text = draft.thankYouMessage;
       _currency = draft.currency;
     }
+    // What the profile holds is newer: Settings can change it during the run.
+    _thanksController.text = open?.thankYouMessage ?? _thanksController.text;
+    _currency = open?.currency ?? _currency;
   }
 
   @override
@@ -95,11 +97,36 @@ class _OnboardingDetailsScreenState
   }
 
   Future<void> _continue() async {
+    if (_busy) return;
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       setState(() => _error = context.s.t('onboarding.details.name_required'));
       return;
     }
+    final app = ref.read(appStateProvider);
+    if (!_pendingProfile &&
+        app.songsGoOff(_currency) &&
+        (!await confirmSongsGoOff(context, app.knownSongCurrency) ||
+            !mounted)) {
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await _save(name);
+    } catch (_) {
+      if (mounted) {
+        setState(() =>
+            _error = context.s.t('widgets.profile_switcher.add_failed'));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _save(String name) async {
     // THE mint, and the only one. A fresh cloud account walks in here with no
     // profile at all (the app no longer invents one the moment the account
     // reads back empty — the fabrication went to the cloud and undid deletions
@@ -119,7 +146,9 @@ class _OnboardingDetailsScreenState
       }
       _pendingProfile = false;
     }
-    final thankYou = _thanksController.text.trim();
+    final typed = _thanksController.text.trim();
+    final thankYou =
+        typed.isEmpty ? context.s.t('onboarding.details.thanks_default') : typed;
     // Preserve any methods already picked (back-navigation), just refresh the
     // details.
     final existing = ref.read(onboardingDraftProvider);
@@ -137,7 +166,9 @@ class _OnboardingDetailsScreenState
     await ref.read(appStateProvider.notifier).renameBand(
         ref.read(accountDataRepositoryProvider),
         ref.read(appStateProvider).accountId,
-        name);
+        name,
+        currency: _currency,
+        thankYouMessage: thankYou);
     // Closing, when the account was deleted: nothing opens on top any more.
     if (!mounted || ModalRoute.of(context)?.isActive == false) return;
     Navigator.of(
@@ -295,6 +326,7 @@ class _OnboardingDetailsScreenState
               LtPrimaryButton(
                 label: context.s.t('onboarding.details.continue'),
                 trailingIcon: Icons.arrow_forward_rounded,
+                busy: _busy,
                 onPressed: _continue,
               ),
             ],

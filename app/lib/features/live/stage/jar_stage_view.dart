@@ -19,6 +19,7 @@ class JarStageView extends ConsumerWidget {
     required this.tipSerial,
     required this.config,
     this.demoPulseTick = 0,
+    this.onReady,
   });
 
   final StageSnapshot snapshot;
@@ -30,6 +31,11 @@ class JarStageView extends ConsumerWidget {
 
   /// Preview screens bump this to make the stage invent a small tip.
   final int demoPulseTick;
+
+  /// The 2D or 3D stage has loaded and shows its first picture. A tip before
+  /// that lies in the jar already, and nobody sees it fall. The classic stage
+  /// has nothing to load and never calls it.
+  final VoidCallback? onReady;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,6 +55,7 @@ class JarStageView extends ConsumerWidget {
           tipSerial: tipSerial,
           config: config,
           demoPulseTick: demoPulseTick,
+          onReady: onReady,
         ),
     };
   }

@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/data/migrations.dart';
 import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/relay_jar.dart';
+import 'package:live_tips/domain/stage_settings.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
 import 'package:live_tips/domain/stripe_connection.dart';
@@ -14,7 +18,10 @@ import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'cache_first_firestore.dart';
 import 'helpers.dart';
+import 'stripe_world.dart' show hookRefusal;
+import 'uncached_tips_firestore.dart';
 
 const _uid = 'uid_1';
 const _bandId = 'acc_cloud';
@@ -170,6 +177,42 @@ void main() {
         reason: 'a server snapshot — even an empty one — is an answer');
   });
 
+  test('the server confirming the cached bands is heard once, and later '
+      'answers without a change are not', () async {
+    const bands = {
+      _bandId: {'name': 'Band', 'createdAtMs': 1},
+    };
+    final answers = CacheFirstFirestore(_uid);
+    db = answers;
+    await secure.writeApiKey(_bandId, 'rk_live_old');
+    final repo = makeRepo();
+
+    answers.report(bands, fromCache: true);
+    await pumpEventQueue();
+    expect(await secure.readApiKey(_bandId), 'rk_live_old',
+        reason: 'the old key moves only on the word of the server');
+
+    answers.report(bands, fromCache: false);
+    await pumpEventQueue();
+    expect(await secure.readApiKey(_bandId), isNull);
+    expect(await repo.readApiKey(_bandId), 'rk_live_old');
+
+    // The network goes and comes back, and a write is acknowledged.
+    final before = changes;
+    answers
+      ..report(bands, fromCache: true)
+      ..report(bands, fromCache: false)
+      ..report(bands, fromCache: false);
+    await pumpEventQueue();
+    expect(changes, before, reason: 'nothing on screen has to rebuild');
+
+    // A real change still arrives.
+    answers.report(const {}, fromCache: false);
+    await pumpEventQueue();
+    expect(repo.listBands(), isEmpty);
+    expect(changes, greaterThan(before));
+  });
+
   test('a from-cache snapshot WITH bands warms the mirror — an offline '
       'restart still shows the cached bands', () async {
     final repo = makeRepo();
@@ -218,6 +261,42 @@ void main() {
     expect(repo.accountHasData(_bandId), isFalse,
         reason: 'every mirror now has the server\'s word — empty is an '
             'answer');
+  });
+
+  test('"no data" waits until the server has said there is no disconnect mark',
+      () async {
+    final repo = makeRepo();
+    repo.applyBandsSnapshot({
+      _bandId: {'name': 'Band', 'createdAtMs': 1},
+    }, fromCache: false);
+    repo.applySessionsSnapshot(_bandId, const [], fromCache: false);
+    repo.applyRelayTipsSnapshot(_bandId, const [], fromCache: false);
+    repo.applySecretsSnapshot(_bandId, const {}, fromCache: true);
+    expect(repo.accountHasData(_bandId), isNull,
+        reason: 'another device may have disconnected the band meanwhile');
+
+    repo.applySecretsSnapshot(_bandId, const {}, fromCache: false);
+    expect(repo.accountHasData(_bandId), isFalse);
+
+    repo.applySecretsSnapshot(_bandId, const {'stripeKeyDeletedAtMs': 5},
+        fromCache: true);
+    expect(repo.accountHasData(_bandId), isTrue);
+  });
+
+  test('a second tip page that was cut off after its secret keeps the band',
+      () async {
+    await bandDoc().set({'name': 'Band', 'createdAtMs': 1});
+    final before = makeRepo();
+    await before.deleteRelaySecret(_bandId);
+    // The secret evicts the mark; the app closes before the page is saved.
+    await before.writeRelaySecret(_bandId, 'secret_2');
+    await before.dispose();
+
+    final repo = makeRepo();
+    repo.accountHasData(_bandId);
+    await pumpEventQueue();
+    expect(repo.readRelayJar(_bandId), isNull);
+    expect(repo.accountHasData(_bandId), isTrue);
   });
 
   test('a from-cache history snapshot still proves what exists', () async {
@@ -476,6 +555,21 @@ void main() {
     expect(await repo.readApiKey(_bandId), 'rk_live_0001');
   });
 
+  test('disconnectStripe names the connection it is about, and a refusal '
+      'changes nothing here', () async {
+    await bandDoc().set(onDevices);
+    final repo = makeRepo();
+    await pumpEventQueue();
+    custodyError = hookRefusal('replaced');
+
+    await expectLater(
+        repo.disconnectStripe(_bandId, connectionId: 'conn_old'),
+        throwsA(isA<StripeApiException>()));
+    expect(custodyCalls.single.$2,
+        {'bandId': _bandId, 'connectionId': 'conn_old'});
+    expect(repo.readStripeConnection(_bandId), isNotNull);
+  });
+
   test('a failed disconnect is not a disconnect', () async {
     await bandDoc().set(onDevices);
     final repo = makeRepo();
@@ -512,6 +606,28 @@ void main() {
     // Once a snapshot has agreed, the server is believed again.
     repo.applyBandsSnapshot(before, fromCache: false);
     repo.applyBandsSnapshot(connected, fromCache: false);
+    expect(repo.readStripeConnection(_bandId), isNotNull);
+  });
+
+  test('an answer without a change does not undo what a connect made here is '
+      'known to have changed', () async {
+    const bands = {
+      _bandId: {'name': 'Band', 'createdAtMs': 1},
+    };
+    final answers = CacheFirstFirestore(_uid);
+    db = answers;
+    final repo = makeRepo();
+    answers.report(bands, fromCache: true);
+    await pumpEventQueue();
+
+    repo.noteStripeConnection(_bandId,
+        StripeConnection.fromJson(
+            onDevices['stripeConnection']! as Map<String, dynamic>));
+    answers
+      ..report(bands, fromCache: false)
+      ..report(bands, fromCache: false);
+    await pumpEventQueue();
+
     expect(repo.readStripeConnection(_bandId), isNotNull);
   });
 
@@ -557,6 +673,160 @@ void main() {
     expect(db.dump(), isNot(contains('rk_live_0001')));
   });
 
+  group('an old key moves to its new name:', () {
+    const old = 'rk_live_0001';
+    const fresh = 'rk_live_0002';
+
+    /// The move has read the old key and stands before it writes it. Ends
+    /// when the returned completer does.
+    Future<(FirestoreRepository, Completer<void>)> midMove() async {
+      await secure.writeApiKey(_bandId, old);
+      await bandDoc().set(onDevices);
+      final reached = Completer<void>();
+      final goOn = Completer<void>();
+      secure.beforeWrite = (_) {
+        if (reached.isCompleted) return Future.value();
+        reached.complete();
+        return goOn.future;
+      };
+      final repo = makeRepo();
+      await reached.future;
+      return (repo, goOn);
+    }
+
+    /// The profile without an account has the band, too: its upload into the
+    /// account was cut off.
+    Future<void> uploadCutOff() => local.saveAccountsRegistry(
+        const AccountsRegistry(accounts: [
+          BandAccount(id: _bandId, name: 'Band', createdAtMs: 1),
+        ], activeId: _bandId));
+
+    test('a key saved meanwhile stays', () async {
+      final (repo, goOn) = await midMove();
+      final saved = repo.writeApiKey(_bandId, fresh);
+      await pumpEventQueue();
+      goOn.complete();
+      await saved;
+      await pumpEventQueue();
+
+      expect(await secure.readDeviceKey(_bandId), fresh);
+      expect(await secure.readApiKey(_bandId), isNull);
+    });
+
+    test('a key removed meanwhile stays away', () async {
+      final (repo, goOn) = await midMove();
+      final removed = repo.deleteApiKey(_bandId);
+      await pumpEventQueue();
+      goOn.complete();
+      await removed;
+      await pumpEventQueue();
+
+      expect(secure.values, isEmpty);
+    });
+
+    test('a band wiped meanwhile stays wiped', () async {
+      final (_, goOn) = await midMove();
+      // Past the repository, as a sign-out does.
+      final wiped = secure.wipeAccount(_bandId);
+      await pumpEventQueue();
+      goOn.complete();
+      await wiped;
+      await pumpEventQueue();
+
+      expect(secure.values, isEmpty);
+    });
+
+    test('a removal that is not finished stays on the list, and the next '
+        'start finishes it', () async {
+      await secure.writeApiKey(_bandId, old);
+      await local.addPendingSecretWipe(_bandId);
+      await bandDoc().set(onDevices);
+
+      final repo = makeRepo();
+      await pumpEventQueue();
+      expect(await repo.readApiKey(_bandId), isNull);
+      expect(await secure.readDeviceKey(_bandId), isNull);
+      expect(local.readPendingSecretWipes(), [_bandId]);
+
+      await migrateKeychainIfNeeded(
+          local, secure, const AccountsRegistry(accounts: [], activeId: ''));
+      expect(secure.values, isEmpty);
+      expect(local.readPendingSecretWipes(), isEmpty);
+    });
+
+    test('a removal that fails during the move stays on the list', () async {
+      final (repo, goOn) = await midMove();
+      await local.addPendingSecretWipe(_bandId);
+      goOn.complete();
+      await pumpEventQueue();
+
+      expect(local.readPendingSecretWipes(), [_bandId]);
+      expect(await repo.readApiKey(_bandId), isNull);
+    });
+
+    test('the server has the key: the copy of the profile without an account '
+        'stays', () async {
+      await uploadCutOff();
+      await secure.writeApiKey(_bandId, old);
+      await bandDoc().set(onServer);
+
+      makeRepo();
+      await pumpEventQueue();
+      expect(await secure.readApiKey(_bandId), old);
+      expect(await secure.readDeviceKey(_bandId), isNull);
+    });
+
+    test('the devices have the key: the account gets it, and the profile '
+        'without an account keeps its copy', () async {
+      await uploadCutOff();
+      await secure.writeApiKey(_bandId, old);
+      await bandDoc().set(onDevices);
+
+      final repo = makeRepo();
+      await pumpEventQueue();
+      expect(await secure.readApiKey(_bandId), old);
+      expect(await repo.readApiKey(_bandId), old);
+      expect(await secure.readDeviceKey(_bandId), old);
+      await repo.dispose();
+
+      // The upload came to its end: the next start takes the copy.
+      await local.saveAccountsRegistry(
+          const AccountsRegistry(accounts: [], activeId: ''));
+      makeRepo();
+      await pumpEventQueue();
+      expect(await secure.readApiKey(_bandId), isNull);
+      expect(await secure.readDeviceKey(_bandId), old);
+    });
+
+    for (final stop in ['before the new name is written', 'before the old '
+        'name goes']) {
+      test('stopped $stop, the next start finishes it', () async {
+        await secure.writeApiKey(_bandId, old);
+        await bandDoc().set(onDevices);
+        Future<void> fail() async => throw Exception('keychain unavailable');
+        if (stop.contains('new')) {
+          secure.beforeWrite = (_) => fail();
+        } else {
+          secure.beforeDeleteApiKey = fail;
+        }
+        final first = makeRepo();
+        await pumpEventQueue();
+        expect(await secure.readApiKey(_bandId), old);
+        expect(await first.readApiKey(_bandId), old);
+        await first.dispose();
+
+        secure
+          ..beforeWrite = null
+          ..beforeDeleteApiKey = null;
+        final next = makeRepo();
+        await pumpEventQueue();
+        expect(await secure.readApiKey(_bandId), isNull);
+        expect(await secure.readDeviceKey(_bandId), old);
+        expect(await next.readApiKey(_bandId), old);
+      });
+    }
+  });
+
   test('the mirror serves reads while the keychain is locked, then backfills '
       'it', () async {
     await bandDoc().set({'name': 'Band', 'createdAtMs': 1});
@@ -594,6 +864,17 @@ void main() {
     addTearDown(repoB.dispose);
     return (repoB, secureB);
   }
+
+  test('a Stripe disconnect made here counts before the server\'s mark arrives',
+      () async {
+    await bandDoc().set(onDevices);
+    final repo = makeRepo();
+    await pumpEventQueue();
+    await repo.disconnectStripe(_bandId);
+    repo.applySecretsSnapshot(_bandId, const {}, fromCache: false);
+    expect(repo.readStripeConnection(_bandId), isNull);
+    expect(repo.accountHasData(_bandId), isTrue);
+  });
 
   test('disconnecting Stripe on one device disconnects the other, which '
       'keeps its key', () async {
@@ -761,6 +1042,210 @@ void main() {
     await pumpEventQueue();
     expect((await settingsDoc.get()).data()!.containsKey('localeCode'),
         isFalse);
+  });
+
+  group('stage look', () {
+    CollectionReference<Map<String, dynamic>> settingsCol() =>
+        db.collection('users').doc(_uid).collection('settings');
+    Future<Map<String, dynamic>?> stored(String id) async =>
+        (await settingsCol().doc(id).get()).data();
+
+    // What the app before the new scenes does on every save: it replaces the
+    // whole document with the names it knows.
+    Future<void> olderAppSaves(StageSettings stage, {String? locale}) async {
+      await settingsCol().doc('app').set(
+          AppSettings(stage: stage, localeCode: locale).toJson());
+      await pumpEventQueue();
+    }
+
+    const fairAndHat =
+        StageSettings(scene: JarScene.fair, vessel: JarVessel.hat);
+    const pubAndMug =
+        StageSettings(scene: JarScene.pub, vessel: JarVessel.mug);
+
+    test('older apps get the stand-ins and cannot erase the choice', () async {
+      final repo = makeRepo();
+      await pumpEventQueue();
+      await repo.saveSettings(const AppSettings(stage: fairAndHat));
+      await pumpEventQueue();
+
+      final app = (await stored('app'))!;
+      expect(app['stage'], containsPair('scene', 'pub'));
+      expect(app['stage'], containsPair('vessel', 'mug'));
+      expect(await stored('stageLook'), containsPair('scene', 'fair'));
+
+      await olderAppSaves(pubAndMug.copyWith(railWidth: 500), locale: 'fi');
+      expect(repo.readSettings().stage, fairAndHat.copyWith(railWidth: 500));
+      expect(repo.readSettings().localeCode, 'fi');
+
+      await olderAppSaves(pubAndMug.copyWith(scene: JarScene.street));
+      expect(repo.readSettings().stage.scene, JarScene.street,
+          reason: 'picked on purpose on the older device');
+      expect(repo.readSettings().stage.vessel, JarVessel.hat);
+    });
+
+    test('a save that keeps the look leaves the second document alone',
+        () async {
+      await settingsCol().doc('stageLook').set({
+        'scene': 'castle',
+        'sceneStandIn': 'pub',
+        'updatedAtMs': 1,
+      });
+      await olderAppSaves(pubAndMug);
+      final repo = makeRepo();
+      await pumpEventQueue();
+
+      final before = repo.readSettings();
+      expect(before.stage.scene, JarScene.pub);
+      await repo.saveSettings(before.copyWith(localeCode: 'de'));
+      expect(await stored('app'), containsPair('localeCode', 'de'));
+      expect(await stored('stageLook'),
+          {'scene': 'castle', 'sceneStandIn': 'pub', 'updatedAtMs': 1});
+    });
+
+    test('a small change keeps the look from another device',
+        () async {
+      final repo = makeRepo();
+      await pumpEventQueue();
+      await repo.saveSettings(const AppSettings());
+
+      // Another device picks the fair and the hat while this one is on stage.
+      await settingsCol().doc('stageLook').set({
+        'scene': 'fair',
+        'sceneStandIn': 'pub',
+        'vessel': 'hat',
+        'vesselStandIn': 'mug',
+      });
+      await olderAppSaves(pubAndMug);
+
+      // The artist drags the QR panel here.
+      final newest = repo.readSettings();
+      await repo.saveSettings(newest.copyWith(
+          stage: newest.stage.copyWith(railWidth: 500)));
+      await pumpEventQueue();
+      expect(repo.readSettings().stage, fairAndHat.copyWith(railWidth: 500));
+      expect(await stored('stageLook'), containsPair('vessel', 'hat'));
+    });
+
+    test('nothing is written before the documents have loaded', () async {
+      await settingsCol().doc('stageLook').set({
+        'scene': 'fair',
+        'sceneStandIn': 'pub',
+      });
+      await settingsCol().doc('app').set(const AppSettings(
+              stage: pubAndMug, themeMode: AppThemeMode.dark)
+          .toJson());
+      final repo = makeRepo();
+
+      // Right after the start: what is on screen are the local defaults.
+      final before = repo.readSettings();
+      await repo.saveSettings(before.copyWith(localeCode: 'de'));
+      expect(repo.readSettings().localeCode, 'de');
+      expect((await stored('app'))!.containsKey('localeCode'), isFalse);
+
+      await pumpEventQueue();
+      expect(repo.readSettings().stage.scene, JarScene.fair);
+      expect(repo.readSettings().themeMode, AppThemeMode.dark);
+      expect(await stored('app'), containsPair('localeCode', 'de'));
+      expect(await stored('stageLook'), containsPair('scene', 'fair'));
+    });
+
+    test('a cache without the second document does not prove it is missing',
+        () async {
+      final app = const AppSettings(stage: pubAndMug).toJson();
+      // Never let the listener speak: this device is offline.
+      final repo = makeRepo();
+      await repo.dispose();
+      repo.applySettingsSnapshot({'app': app}, fromCache: true);
+
+      // Everything every app knows is saved at once, the hat waits.
+      final before = repo.readSettings();
+      await repo.saveSettings(
+        before.copyWith(
+          localeCode: 'de',
+          stage: before.stage
+              .copyWith(vessel: JarVessel.hat, theme: JarTheme.rosePulse),
+        ));
+      expect(repo.readSettings().stage.vessel, JarVessel.hat);
+      expect(await stored('app'), containsPair('localeCode', 'de'));
+      expect(await stored('stageLook'), isNull);
+
+      // The server has a scene from another device. Both choices stay.
+      final look = {'scene': 'fair', 'sceneStandIn': 'pub'};
+      await settingsCol().doc('stageLook').set(look);
+      repo.applySettingsSnapshot(
+          {'app': (await stored('app'))!, 'stageLook': look},
+          fromCache: false);
+      await pumpEventQueue();
+      expect(repo.readSettings().stage,
+          fairAndHat.copyWith(theme: JarTheme.rosePulse));
+      expect(await stored('stageLook'), containsPair('scene', 'fair'));
+      expect(await stored('stageLook'), containsPair('vessel', 'hat'));
+    });
+
+    test('an empty cache says nothing about the settings', () async {
+      final repo = makeRepo();
+      await repo.dispose();
+      repo.applySettingsSnapshot(const {}, fromCache: true);
+      await repo.saveSettings(const AppSettings(stage: fairAndHat));
+      expect(await stored('app'), isNull);
+      expect(await stored('stageLook'), isNull);
+
+      // The server confirms that there are none: now both are written.
+      repo.applySettingsSnapshot(const {}, fromCache: false);
+      await pumpEventQueue();
+      expect(await stored('stageLook'), containsPair('vessel', 'hat'));
+      expect(repo.readSettings().stage, fairAndHat);
+    });
+
+    test('settings taken along into a new account keep the look', () async {
+      await local.saveSettings(const AppSettings(stage: fairAndHat));
+      final repo = makeRepo();
+      await pumpEventQueue();
+      final before = repo.readSettings();
+      expect(before.stage, fairAndHat);
+      await repo.saveSettings(before.copyWith(localeCode: 'de'));
+      expect(await stored('stageLook'), containsPair('scene', 'fair'));
+    });
+  });
+
+  test("the bell's query ends when History's has answered, not before: a "
+      'shared device keeps no copy of its tips', () async {
+    final answers = UncachedTipsFirestore();
+    db = answers;
+    List<Map<String, dynamic>> tips(int from, int to) => [
+          for (var i = to; i >= from; i--)
+            Tip(
+              id: 'cs_$i',
+              amountMinor: 500,
+              currency: 'eur',
+              createdAt: DateTime.fromMillisecondsSinceEpoch(i * 1000),
+              livemode: false,
+            ).toJson(),
+        ];
+    final repo = makeRepo()..keepNewestTips(_bandId);
+    answers.answer(100, tips(51, 150));
+    await pumpEventQueue();
+
+    // History opens. Its query has not answered yet, a tip comes.
+    expect(repo.readRelayHistory(_bandId), hasLength(100));
+    await pumpEventQueue();
+    expect(answers.running, {100, LocalStore.relayHistoryCap});
+    answers.answer(100, tips(52, 151));
+    await pumpEventQueue();
+    expect(repo.readRelayHistory(_bandId).first.id, 'cs_151');
+
+    // Both hear of the next one, History's query first.
+    answers
+      ..answer(LocalStore.relayHistoryCap, tips(1, 152))
+      ..answer(100, tips(53, 152));
+    await pumpEventQueue();
+    expect(repo.readRelayHistory(_bandId), hasLength(152));
+    expect(answers.running, {LocalStore.relayHistoryCap});
+
+    // The bell asks again: the whole history is there already.
+    repo.keepNewestTips(_bandId);
+    expect(answers.running, {LocalStore.relayHistoryCap});
   });
 
   test('the active band id is a device pref keyed by uid', () async {

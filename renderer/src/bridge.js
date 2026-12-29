@@ -37,6 +37,7 @@ export function createBridge() {
   const api = {
     emit,
     onMessage: null,
+    debug: null,
     markReady() {
       if (ready) return;
       ready = true;
@@ -46,6 +47,9 @@ export function createBridge() {
   };
 
   window.__stage = {
+    // what the stage shows right now; not part of the protocol. The test pages use it, and
+    // the demo on the home page: it waits until `scene` and `vessel` are the chosen ones.
+    debug: () => (api.debug ? api.debug() : null),
     dispatch(raw) {
       let msg = null;
       try {
@@ -70,6 +74,8 @@ export function createBridge() {
   // Uncaught errors before `ready` are fatal (the host falls back to another
   // stage style); after `ready` they are reported but the show goes on.
   addEventListener('error', (e) => {
+    // a scene or vessel file that arrived broken: the stage goes on without it (scenes/files.js)
+    if (/\/(scene|vessel)-[\w-]+\.js/.test(e.filename || '')) return;
     emit({ type: 'error', message: String(e.message || e), fatal: !ready });
   });
   addEventListener('unhandledrejection', (e) => {

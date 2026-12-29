@@ -7,6 +7,7 @@ import {
   validateProfile,
   validateRequestsConfig,
   validateRequestsQueue,
+  validateSuggestedAmounts,
   validateTip,
 } from "../src/validate";
 import { methodCurrency } from "../src/methods";
@@ -308,7 +309,34 @@ describe("validateTip", () => {
     expect(validateTip({ ...tip, amountMinor: 1_000_001 }, "eur").ok).toBe(false);
     expect(validateTip({ ...tip, amountMinor: 5.5 }, "eur").ok).toBe(false);
     expect(validateTip({ ...tip, amountMinor: 50 }, "jpy").ok).toBe(true);
-    expect(amountBounds("jpy")).toEqual({ min: 1, max: 10_000 });
+  });
+
+  // The same table is in app/test/helpers.dart: the app must accept what the
+  // server does.
+  const largest: Record<string, number> = {
+    eur: 1_000_000, usd: 1_000_000, gbp: 1_000_000, cad: 1_000_000, aud: 1_000_000, nzd: 1_000_000, chf: 1_000_000, sgd: 1_000_000,
+    pln: 4_000_000, ron: 4_000_000, brl: 4_000_000, myr: 4_000_000, aed: 4_000_000, ils: 4_000_000,
+    sek: 10_000_000, nok: 10_000_000, dkk: 10_000_000, hkd: 10_000_000,
+    czk: 20_000_000, mxn: 20_000_000, thb: 20_000_000,
+    inr: 100_000_000, huf: 100_000_000,
+    jpy: 1_000_000,
+  };
+
+  it.each(Object.entries(largest))("the largest tip is worth about the same: %s", (currency, max) => {
+    const min = currency === "jpy" ? 1 : 100;
+    expect(amountBounds(currency)).toEqual({ min, max });
+    for (const [amountMinor, ok] of [[min - 1, false], [min, true], [max, true], [max + 1, false]] as const) {
+      expect(validateTip({ ...tip, amountMinor }, currency).ok, `tip ${amountMinor}`).toBe(ok);
+      const config = { enabled: true, defaultPriceMinor: amountMinor, methods: ["revolut"], songs: [{ id: "s1", title: "W" }] };
+      expect(validateRequestsConfig(config, currency).ok, `song ${amountMinor}`).toBe(ok);
+      const amounts = [500, 1000, amountMinor];
+      expect(validateSuggestedAmounts({ currency, amounts }).ok, `suggested ${amountMinor}`).toBe(ok);
+    }
+  });
+
+  it("keeps or raises the limits of currencies the app does not offer", () => {
+    expect(amountBounds("isk")).toEqual({ min: 100, max: 1_000_000 });
+    expect(amountBounds("krw")).toEqual({ min: 1, max: 1_000_000 });
   });
 
   it("bounds the amount by the METHOD's currency, not the jar's", () => {
@@ -416,5 +444,33 @@ describe("isValidJarId", () => {
     expect(isValidJarId("short")).toBe(false);
     expect(isValidJarId("UPPERCASE0000000000000000")).toBe(false);
     expect(isValidJarId("../../../etc/passwd")).toBe(false);
+  });
+});
+
+describe("validateSuggestedAmounts", () => {
+  const check = (currency: unknown, amounts: unknown) => validateSuggestedAmounts({ currency, amounts });
+
+  it("takes three different amounts, cents included, and sorts them", () => {
+    expect(check("eur", [1000, 250, 500])).toEqual({
+      ok: true,
+      value: { currency: "eur", amounts: [250, 500, 1000] },
+    });
+  });
+
+  it("holds them to the limits of their own currency", () => {
+    expect(check("eur", [100, 200, 1_000_000]).ok).toBe(true);
+    expect(check("eur", [99, 200, 300]).ok).toBe(false);
+    expect(check("eur", [100, 200, 1_000_001]).ok).toBe(false);
+    expect(check("jpy", [1, 200, 1_000_000]).ok).toBe(true);
+    expect(check("jpy", [100, 200, 1_000_001]).ok).toBe(false);
+  });
+
+  it("refuses everything else", () => {
+    for (const amounts of [[200, 500], [200, 500, 700, 900], [200, 200, 500], [200, 500.5, 700], ["200", 500, 700], null]) {
+      expect(check("eur", amounts).ok, JSON.stringify(amounts)).toBe(false);
+    }
+    expect(check("EURO", [200, 500, 700]).ok).toBe(false);
+    expect(validateSuggestedAmounts([200, 500, 700]).ok).toBe(false);
+    expect(validateSuggestedAmounts({ currency: "eur", amounts: [200, 500, 700], x: 1 }).ok).toBe(false);
   });
 });

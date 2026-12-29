@@ -15,6 +15,7 @@ import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
 import '../settings/settings_screen.dart';
+import '../stripe/stripe_clean_up_list.dart';
 import 'onboarding_flow.dart';
 
 /// The profile question of a cloud account, in its two forms — and the app
@@ -329,6 +330,8 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
             children: [
+              if (asRoot)
+                const StripeCleanUpCard(padding: EdgeInsets.only(bottom: 20)),
               Text(
                 s.t(!empty
                     ? 'onboarding.profile_pick.heading'

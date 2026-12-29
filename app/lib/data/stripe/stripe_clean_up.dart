@@ -37,11 +37,15 @@ class StripeCleanUp {
 
   /// Returns what is left. Throws when Stripe cannot be reached or refuses the
   /// key. [onTipLinkOff] runs as soon as [tipLinkOff] is true.
+  ///
+  /// Stripe switches links off and deletes none, so a key that does not see the
+  /// tip link is of another account, where the webhook cannot be found either.
+  /// It touches nothing, and everything is left.
   Future<StripeLeftovers> run({Future<void> Function()? onTipLinkOff}) async {
     final requests = this.requests;
     if (requests == null) return all;
-    var hookStays = false;
-    var linksStay = false;
+    final hooksStay = <String>{};
+    final linksStay = <String>{};
     try {
       for (final id in linkIds) {
         try {
@@ -51,9 +55,13 @@ class StripeCleanUp {
             await onTipLinkOff?.call();
           }
         } on StripeApiException catch (e) {
-          if (e.isNotFound) continue;
-          if (!e.isPermissionError) rethrow;
-          linksStay = true;
+          final refused = e.isPermissionError;
+          if (!e.isNotFound && !refused) rethrow;
+          if (id == linkIds.first &&
+              !(refused && await _sees(requests, id))) {
+            return all;
+          }
+          if (refused) linksStay.add(id);
         }
       }
       // Last: another device of the artist makes a missing webhook again while
@@ -63,20 +71,35 @@ class StripeCleanUp {
           await requests.deleteWebhookEndpoint(id);
         } on StripeApiException catch (e) {
           if (!e.isPermissionError) rethrow;
-          hookStays = true;
+          hooksStay.add(id);
         }
       }
     } finally {
       requests.close();
     }
-    return StripeLeftovers(
-      bandName: all.bandName,
-      pageName: all.pageName,
-      webhook: hookStays ? all.webhook : null,
-      links: linksStay,
-      songs: linksStay ? all.songs : 0,
-      livemode: all.livemode,
-    );
+    var left = linksStay.isEmpty || all.linkList.isNotEmpty
+        ? all.withLinks([
+            for (final link in all.linkList)
+              if (linksStay.contains(link.id)) link,
+          ])
+        : all; // Saved without the single links.
+    left = hooksStay.isEmpty
+        ? left.withoutWebhook()
+        : left.withWebhookIds([
+            for (final id in all.webhookIds)
+              if (hooksStay.contains(id)) id,
+          ]);
+    return left;
+  }
+
+  /// Whether a key that may not change link [id] is of its account.
+  static Future<bool> _sees(StripeRequests requests, String id) async {
+    try {
+      return await requests.linkVisible(id);
+    } on StripeApiException catch (e) {
+      if (e.isPermissionError) return false;
+      rethrow;
+    }
   }
 
   /// After the band is gone there is nothing to go back to: whatever goes

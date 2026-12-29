@@ -45,3 +45,8 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // For ReconnectableChannels. Firestore brings the same library along.
+    implementation("io.grpc:grpc-okhttp:1.62.2")
+}

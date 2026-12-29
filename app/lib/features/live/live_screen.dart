@@ -6,10 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/fullscreen.dart';
 import '../../core/money.dart';
+import '../../core/screen_awake.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/theme.dart';
 import '../../data/tip_channel.dart';
@@ -17,10 +17,13 @@ import '../../domain/live_session.dart';
 import '../../domain/stage_settings.dart';
 import '../../state/auth_providers.dart';
 import '../../state/live_session_controller.dart';
+import '../../state/new_flow.dart';
 import '../../state/notifications_providers.dart';
 import '../../state/providers.dart';
+import '../../state/root_world.dart';
 import '../../widgets/goal_editor.dart';
 import '../../widgets/qr_card.dart';
+import '../first_start/set_summary_dialog.dart';
 import '../lock/lock_service.dart';
 import '../settings/stage_settings_section.dart';
 import 'stage/jar_stage_view.dart';
@@ -28,6 +31,24 @@ import 'stage/stage_chrome.dart';
 import 'stage/stage_hud.dart';
 import 'stage/stage_resolver.dart';
 import 'stage/stage_types.dart';
+
+Route<void>? _stageRoute;
+LiveSession? _stageOpenedFor;
+
+/// Opens the stage of [set], and never a second one on top of it. "Return to
+/// session" is there while a start, a resume or a join still waits for the
+/// server, so the stage may be open already when that ends.
+///
+/// Only [returning] opens it again for a set whose stage the artist has left.
+void openLiveStage(NavigatorState navigator, LiveSession set,
+    {bool returning = false}) {
+  if (_stageRoute?.isActive ?? false) return;
+  if (!returning && identical(set, _stageOpenedFor)) return;
+  _stageOpenedFor = set;
+  final route = _stageRoute =
+      MaterialPageRoute<void>(builder: (_) => const LiveScreen());
+  unawaited(navigator.push(route));
+}
 
 /// The stage screen: the jar fills full-bleed, glass controls float on top —
 /// big total, goal progress, live tip feed, celebration. Designed to be
@@ -44,9 +65,10 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
   late final ConfettiController _confetti;
   late final AppLifecycleListener _lifecycle;
 
-  /// Held as a field: dispose() may not touch ref (Riverpod 3), and the
-  /// stage mark must be lifted exactly there.
+  /// Held as fields: dispose() may not touch ref (Riverpod 3), and the stage
+  /// mark must be lifted and the screen let go exactly there.
   late final StagePresence _stage;
+  late final ScreenHold _awake;
 
   /// Live width of the QR rail while the performer drags its handle. Seeded
   /// from the persisted [StageSettings.railWidth] on first paint; committed
@@ -70,11 +92,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     if (width == null) return;
     final settings = ref.read(appStateProvider).settings;
     if (settings.stage.railWidth == width) return;
-    await ref
-        .read(appStateProvider.notifier)
-        .updateSettings(
-          settings.copyWith(stage: settings.stage.copyWith(railWidth: width)),
-        );
+    await ref.read(appStateProvider.notifier).setRailWidth(width);
   }
 
   @override
@@ -83,7 +101,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     _confetti = ConfettiController(
       duration: const Duration(milliseconds: 1400),
     );
-    WakelockPlus.enable();
+    _awake = ref.read(screenAwakeProvider).hold();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     // While this screen is visible, this device sees every tip land — mark
     // it so the push fan-out skips exactly this device (StagePresence). The
@@ -99,6 +117,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
       onResume: () {
         ref.read(liveSessionProvider.notifier).relayReconnectNow();
         _stage.enter();
+        _awake.renew();
       },
       onHide: _stage.leave,
     );
@@ -114,7 +133,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     _stage.leave();
     _lifecycle.dispose();
     _confetti.dispose();
-    WakelockPlus.disable();
+    _awake.release();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
@@ -123,11 +142,9 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
   /// closes itself.
   bool _stopping = false;
 
-  /// The last set whose summary was shown. "Stop" can be tapped again, also on
-  /// a stage that was reopened while the first stop still waits.
-  /// The object and not its id: a set that was joined again has the same id,
-  /// and its own summary.
-  static LiveSession? _summaryShownFor;
+  /// The last "Stop" shows the summary, and only that one: it can be tapped
+  /// again on a stage that was reopened while the first stop still waits.
+  static Object? _lastStop;
 
   /// Closes [stage] and no other page: by the time this runs, something may lie
   /// on top of the stage, or the stage may be gone.
@@ -162,6 +179,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     );
     if (confirmed != true || !mounted) return;
     _stopping = true;
+    final thisStop = _lastStop = Object();
     // The summary names a fan, so it is only for the artist who played. Someone
     // else may be here before it opens, or while it is open.
     final container = ProviderScope.containerOf(context, listen: false);
@@ -181,20 +199,53 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
         debugPrint('live stage: stop failed: $e');
       }
       if (!navigator.mounted) return;
+      if (!identical(thisStop, _lastStop)) return _close(navigator, stage);
       // Every question or sheet about the set goes with it. An artist who left
       // the stage meanwhile gets the summary where they are now.
       if (stage.isActive) navigator.popUntil((route) => route == stage);
-      if (session != null &&
-          !identical(session, _summaryShownFor) &&
-          container.read(account) == artist) {
-        final ended = _summaryShownFor = session;
+      if (session != null && container.read(account) == artist) {
+        final ended = session;
         summary = DialogRoute<void>(
           context: navigator.context,
-          builder: (_) => _SessionSummaryDialog(session: ended),
+          builder: (_) => container.read(newFlowProvider)
+              ? SetSummaryDialog(
+                  session: ended,
+                  rows: _SummaryRows(session: ended, more: true),
+                )
+              : _SessionSummaryDialog(session: ended),
         );
         await navigator.push(summary);
       }
       if (navigator.mounted) _close(navigator, stage);
+    } finally {
+      accountWatch.close();
+    }
+  }
+
+  /// Says on Home why the stage is gone. It stays until somebody taps it: a
+  /// tablet on a stand is often looked at minutes later.
+  static Future<void> _sayEndedElsewhere(
+      NavigatorState navigator, ProviderContainer container) async {
+    final message = DialogRoute<void>(
+      context: navigator.context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: Text(context.s.t('live.ended_elsewhere_title')),
+        content: Text(context.s.t('live.ended_elsewhere_body')),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(context.s.t('common.ok')),
+          ),
+        ],
+      ),
+    );
+    // It is only for the artist who played.
+    final accountWatch = container.listen(
+        accountsDirectoryProvider.select((d) => d.activeAccountId),
+        (_, _) => _close(navigator, message));
+    try {
+      await navigator.push(message);
     } finally {
       accountWatch.close();
     }
@@ -296,8 +347,22 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
 
     ref.listen<LiveState?>(liveSessionProvider, (previous, next) {
       if (previous != null && next == null && !_stopping) {
-        // It ended elsewhere, and there is nothing to show here any more.
-        Navigator.of(context).popUntil((route) => route.isFirst);
+        // There is nothing to show here any more. The page of an "Add device"
+        // code stays: its sign-in may have ended a demo set. Not every end comes
+        // from another device, and an artist who is leaving the stage needs no
+        // word.
+        final navigator = Navigator.of(context);
+        final stage = ModalRoute.of(context)!;
+        final sayWhy = stage.isActive &&
+            ref
+                .read(liveSessionProvider.notifier)
+                .endedElsewhere(previous.session);
+        unwindToRoot(navigator);
+        if (!stage.isFirst) _close(navigator, stage);
+        if (sayWhy) {
+          unawaited(_sayEndedElsewhere(
+              navigator, ProviderScope.containerOf(context, listen: false)));
+        }
         return;
       }
       if (previous != null &&
@@ -309,19 +374,14 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
       }
     });
 
-    // Forced dark regardless of the app's light/dark setting: the stage is
-    // meant to be read from a distance during a live performance, not to
-    // match the device's ambient chrome.
     if (live == null) {
       // Session just ended (summary flow pops us) — render nothing.
-      return Theme(
-        data: buildDarkTheme(),
-        child: const Scaffold(backgroundColor: kStageBlack, body: SizedBox()),
+      return const StageTheme(
+        child: Scaffold(backgroundColor: kStageBlack, body: SizedBox()),
       );
     }
 
-    return Theme(
-      data: buildDarkTheme(),
+    return StageTheme(
       child: PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
@@ -1034,14 +1094,44 @@ class _SessionSummaryDialog extends StatelessWidget {
             style: moneyStyle(36, c.accent),
           ),
           const SizedBox(height: 14),
-          _SummaryRow(
-            label: context.s.t('live.summary_tips'),
-            value: '${session.count}',
-          ),
-          _SummaryRow(
-            label: context.s.t('live.summary_duration'),
-            value: formatDuration(session.elapsed()),
-          ),
+          _SummaryRows(session: session),
+        ],
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.s.t('live.done')),
+        ),
+      ],
+    );
+  }
+}
+
+/// The numbers of a finished set.
+class _SummaryRows extends StatelessWidget {
+  const _SummaryRows({required this.session, this.more = false});
+
+  final LiveSession session;
+
+  /// Only the ones that go on where a heading has said how many tips came and
+  /// in what time.
+  final bool more;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!more) ...[
+            _SummaryRow(
+              label: context.s.t('live.summary_tips'),
+              value: '${session.count}',
+            ),
+            _SummaryRow(
+              label: context.s.t('live.summary_duration'),
+              value: formatDuration(session.elapsed()),
+            ),
+          ],
           _SummaryRow(
             label: context.s.t('live.summary_goal'),
             value:
@@ -1058,7 +1148,11 @@ class _SessionSummaryDialog extends StatelessWidget {
           if (session.count > 0)
             _SummaryRow(
               label: context.s.t('live.summary_avg'),
-              value: formatAmount(session.averageMinor, session.currency),
+              value: formatAmount(
+                session.averageMinor,
+                session.currency,
+                approximate: session.isMixedCurrency,
+              ),
             ),
           if (session.biggest != null)
             _SummaryRow(
@@ -1066,21 +1160,13 @@ class _SessionSummaryDialog extends StatelessWidget {
               value: context.s.t('live.summary_biggest_value', {
                 'amount': formatAmount(
                   session.biggest!.amountMinor,
-                  session.currency,
+                  session.biggest!.currency,
                 ),
                 'name': session.biggest!.displayName,
               }),
             ),
         ],
-      ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(context.s.t('live.done')),
-        ),
-      ],
-    );
-  }
+      );
 }
 
 class _SummaryRow extends StatelessWidget {

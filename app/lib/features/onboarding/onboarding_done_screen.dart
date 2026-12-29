@@ -7,13 +7,61 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/theme.dart';
 import '../../data/relay/relay_client.dart';
 import '../../domain/app_settings.dart';
+import '../../domain/relay_jar.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
+import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/qr_card.dart';
 import '../poster/poster_screen.dart';
+
+/// Whether this run holds a method for the band's tip page, and the band has no
+/// page yet.
+bool onboardingNeedsTipPage(WidgetRef ref) {
+  final draft = ref.read(onboardingDraftProvider);
+  return ref.read(appStateProvider).relayJar == null &&
+      [draft?.revolutUsername, draft?.mobilepayBoxId, draft?.monzoUsername]
+          .any((value) => value?.trim().isNotEmpty ?? false);
+}
+
+/// Creates the tip page out of this run, once [onboardingNeedsTipPage].
+Future<RelayJar> createOnboardingTipPage(WidgetRef ref) {
+  // Taken now: another band can be open when the server has answered.
+  final app = ref.read(appStateProvider);
+  final repo = ref.read(accountDataRepositoryProvider);
+  final notifier = ref.read(appStateProvider.notifier);
+  final relay = ref.read(relayClientProvider);
+  final draft = ref.read(onboardingDraftProvider)!;
+  // The profile's own come first: Settings can have changed them during the run.
+  final own = app.activeAccount;
+  final message = own?.thankYouMessage ?? draft.thankYouMessage;
+  String? filled(String? value) =>
+      (value?.trim().isNotEmpty ?? false) ? value : null;
+  return ref
+      .read(stripeKeyProvider.notifier)
+      .changeTipPage(repo, app.accountId, (page, _, link) async {
+    if (page != null) return page;
+    final result = await relay.createJar(
+      artistName: draft.name.isNotEmpty ? draft.name : app.displayName,
+      message: message.isEmpty ? null : message,
+      currency: link?.currency ?? own?.currency ?? draft.currency,
+      stripeLink: link,
+      revolutUsername: filled(draft.revolutUsername),
+      mobilepayBoxId: filled(draft.mobilepayBoxId),
+      monzoUsername: filled(draft.monzoUsername),
+      suggestedAmounts: repo.readBandSettings(app.accountId).suggestedAmounts,
+    );
+    if (await notifier.setRelayJar(
+        repo, app.accountId, result.jar, result.secret)) {
+      return result.jar;
+    }
+    // A page without a band.
+    await relay.deleteJar(jarId: result.jar.jarId, secret: result.secret);
+    throw const BandGone();
+  });
+}
 
 /// The last onboarding step: register the connected-mode tip page from every
 /// method the artist entered, then show the one QR they'll actually use.
@@ -60,47 +108,18 @@ class _OnboardingDoneScreenState extends ConsumerState<OnboardingDoneScreen> {
   }
 
   Future<void> _prepare() async {
-    // Taken now: another band can be open when the server has answered.
-    final app = ref.read(appStateProvider);
-    final repo = ref.read(accountDataRepositoryProvider);
-    final notifier = ref.read(appStateProvider.notifier);
-    final relay = ref.read(relayClientProvider);
-    final draft = ref.read(onboardingDraftProvider);
-    final revolut = (draft?.revolutUsername?.trim().isNotEmpty ?? false)
-        ? draft!.revolutUsername
-        : null;
-    final mobilepay = (draft?.mobilepayBoxId?.trim().isNotEmpty ?? false)
-        ? draft!.mobilepayBoxId
-        : null;
-    final monzo = (draft?.monzoUsername?.trim().isNotEmpty ?? false)
-        ? draft!.monzoUsername
-        : null;
-    final wantsRelay = revolut != null || mobilepay != null || monzo != null;
-
-    if (wantsRelay && app.relayJar == null) {
+    if (onboardingNeedsTipPage(ref)) {
       try {
-        final result = await relay.createJar(
-          artistName: draft!.name.isNotEmpty ? draft.name : app.displayName,
-          message: draft.thankYouMessage.isEmpty ? null : draft.thankYouMessage,
-          currency: draft.currency,
-          stripeUrl: app.tipJar?.url,
-          revolutUsername: revolut,
-          mobilepayBoxId: mobilepay,
-          monzoUsername: monzo,
-        );
-        if (!await notifier.setRelayJar(
-            repo, app.accountId, result.jar, result.secret)) {
-          // A page without a band.
-          await relay.deleteJar(jarId: result.jar.jarId, secret: result.secret);
-          if (mounted) _finish();
-          return;
-        }
+        final page = await createOnboardingTipPage(ref);
         if (!mounted) return;
         setState(() {
-          _url = result.jar.tipUrl;
+          _url = page.tipUrl;
           _connectedPage = true;
           _working = false;
         });
+        return;
+      } on BandGone {
+        if (mounted) _finish();
         return;
       } on RelayApiException catch (e) {
         // The relay answered and said no. "We couldn't reach live.tips"

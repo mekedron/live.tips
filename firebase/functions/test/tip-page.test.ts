@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
-import { _inlineScriptForTests, renderDemoPage, renderNotFoundPage, renderTipPage as render, tipPageCsp } from "../src/tip-page";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
+import { _inlineScriptForTests, renderDemoPage, renderNotFoundPage, renderTipPage as render, tipPageCsp, type TipPageContext } from "../src/tip-page";
+import { usualAmounts } from "../src/validate";
 import type { JarProfile, RequestsConfig, RequestsLive } from "../src/types";
 
 const profile: JarProfile = {
@@ -21,7 +25,7 @@ function renderTipPage(
   siteKey: string,
   config?: RequestsConfig,
   live?: RequestsLive,
-  context = { routed: false, url: PAGE_URL },
+  context: TipPageContext = { routed: false, url: PAGE_URL },
 ): string {
   return render(p, siteKey, config, live, context);
 }
@@ -90,6 +94,276 @@ describe("renderTipPage", () => {
 
   it("renders the anti-enumeration 404 page", () => {
     expect(renderNotFoundPage()).toContain("This tip jar isn't active");
+  });
+});
+
+/** Runs the page's own script over just enough of a DOM for the amount step. */
+function openPage(html: string) {
+  type El = Record<string, any>;
+  const opened: string[] = [];
+  const element = (attrs: Record<string, string> = {}): El => {
+    const on: Record<string, () => void> = {};
+    const el: El = {
+      attrs, children: [] as El[], style: {}, value: "", placeholder: "", _text: "",
+      classList: { add() {}, remove() {}, toggle() {} },
+      getAttribute: (k: string) => attrs[k] ?? null,
+      setAttribute() {}, removeAttribute() {}, focus() {},
+      appendChild(c: El) { el.children.push(c); },
+      addEventListener(name: string, fn: () => void) { on[name] = fn; },
+      querySelector: () => null, querySelectorAll: () => [],
+      click: () => on["click"]?.(), input: () => on["input"]?.(),
+    };
+    Object.defineProperty(el, "textContent", {
+      get: () => el._text,
+      set: (t: string) => { el._text = t; el.children = []; },
+    });
+    return el;
+  };
+  const unescape = (t: string) => t.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+  const ids: Record<string, El> = {};
+  for (const name of ["progress", "prog-segs", "prog-back", "f-amount", "f-chips", "f-sym-pre", "f-sym-post",
+    "tip-cta", "tip-error", "method-list", "s-tip"]) ids[name] = element();
+  ids["f-amount"]!.placeholder = /id="f-amount"[^>]*placeholder="([^"]*)"/.exec(html)![1]!;
+  const methods = [...html.matchAll(/data-method="(\w+)" data-label="([^"]*)"(?: data-href="([^"]*)")?/g)]
+    .map((m) => element({ "data-method": m[1]!, "data-label": m[2]!, ...(m[3] ? { "data-href": m[3] } : {}) }));
+  ids["method-list"]!.querySelectorAll = () => methods;
+  ids["method-list"]!.querySelector = () => methods[0] ?? null;
+  const requests = /data-requests="([^"]*)"/.exec(html)?.[1];
+  const rows = (name: string, pattern: RegExp) => [...html.matchAll(pattern)]
+    .map((m) => element({ [name]: m[1]!, "data-label": m[2] ?? "" }));
+  const songs = rows("data-song", /class="song"[^>]*data-song="(\w+)"/g);
+  const reqMethods = rows("data-reqmethod", /data-reqmethod="(\w+)" data-label="([^"]*)"/g);
+  if (requests) {
+    for (const [, name] of html.matchAll(/ id="((?:r|req|requests|s|f|success|tab)(?:-[\w-]+)?)"/g)) ids[name!] ??= element();
+    ids["requests"]!.querySelectorAll = () => songs;
+    ids["req-method-list"]!.querySelectorAll = () => reqMethods;
+    ids["req-method-list"]!.querySelector = (q: string) =>
+      reqMethods.find((m) => q === `[data-reqmethod="${m.attrs["data-reqmethod"]}"]` || q.startsWith(".method")) ?? null;
+  }
+  const main = element({
+    "data-methods": unescape(/data-methods="([^"]*)"/.exec(html)![1]!),
+    ...(requests ? { "data-requests": unescape(requests) } : {}),
+  });
+  runInNewContext(_inlineScriptForTests, {
+    document: {
+      querySelector: () => main, getElementById: (x: string) => ids[x] ?? null,
+      createElement: () => element(), addEventListener() {},
+    },
+    window: { matchMedia: () => ({ matches: true }), scrollTo() {}, open: (url: string) => opened.push(url) },
+    location: {}, setInterval() {},
+  });
+  const buttons = () => ids["f-chips"]!.children;
+  return {
+    placeholder: /id="f-amount"[^>]*placeholder="([^"]*)"/.exec(html)![1]!,
+    amount: ids["f-amount"]!,
+    cta: ids["tip-cta"]!,
+    error: ids["tip-error"]!,
+    opened,
+    request: (song: string, votes: number, method: string) => {
+      songs.find((s) => s.attrs["data-song"] === song)!.click();
+      for (let i = 1; i < votes; i++) ids["r-plus"]!.click();
+      reqMethods.find((m) => m.attrs["data-reqmethod"] === method)!.click();
+      ids["req-error"]!.textContent = "";
+      ids["f-title"]!.textContent = "";
+      ids["req-continue"]!.click();
+      return { error: ids["req-error"]!.textContent as string, details: ids["f-title"]!.textContent as string };
+    },
+    chips: () => buttons().map((b: El) => b.textContent as string),
+    tap: (label: string) => buttons().find((b: El) => b.textContent === label)!.click(),
+    choose: (method: string) => methods.find((m) => m.attrs["data-method"] === method)!.click(),
+  };
+}
+
+describe("the suggested amounts", () => {
+  const all: JarProfile = {
+    ...profile,
+    methods: { ...profile.methods, mobilepayBoxId: "0a1b2c3d-0000-4000-8000-000000000000" },
+  };
+  const page = (p: JarProfile, suggestedAmounts?: TipPageContext["suggestedAmounts"]) =>
+    openPage(renderTipPage(p, "k", undefined, undefined, { routed: false, url: PAGE_URL, suggestedAmounts }));
+
+  it("stay the usual ones for an artist who chose nothing", () => {
+    for (const none of [undefined, null]) {
+      const eur = page(all, none);
+      expect(eur.chips()).toEqual(["2 €", "5 €", "10 €", "Other"]);
+      expect([eur.placeholder, eur.amount.value]).toEqual(["5", "5"]);
+      const jpy = page({ ...all, currency: "jpy" }, none);
+      expect(jpy.chips()).toEqual(["¥500", "¥1000", "¥2000", "Other"]);
+      expect([jpy.placeholder, jpy.amount.value]).toEqual(["1000", "1000"]);
+    }
+  });
+
+  // The same table is in app/test/suggested_amounts_test.dart: the app must
+  // show what fans see.
+  it.each([
+    ["eur", [200, 500, 1000]],
+    ["usd", [200, 500, 1000]],
+    ["gbp", [200, 500, 1000]],
+    ["cad", [200, 500, 1000]],
+    ["aud", [200, 500, 1000]],
+    ["nzd", [200, 500, 1000]],
+    ["chf", [200, 500, 1000]],
+    ["sgd", [200, 500, 1000]],
+    ["pln", [800, 2000, 4000]],
+    ["ron", [800, 2000, 4000]],
+    ["brl", [800, 2000, 4000]],
+    ["myr", [800, 2000, 4000]],
+    ["aed", [800, 2000, 4000]],
+    ["ils", [800, 2000, 4000]],
+    ["sek", [2000, 5000, 10000]],
+    ["nok", [2000, 5000, 10000]],
+    ["dkk", [2000, 5000, 10000]],
+    ["hkd", [2000, 5000, 10000]],
+    ["czk", [4000, 10000, 20000]],
+    ["mxn", [4000, 10000, 20000]],
+    ["thb", [4000, 10000, 20000]],
+    ["inr", [20000, 50000, 100000]],
+    ["huf", [80000, 200000, 400000]],
+    ["jpy", [500, 1000, 2000]],
+  ])("the usual ones fit the currency: %s", (currency, amounts) => {
+    expect(usualAmounts(currency)).toEqual(amounts);
+  });
+
+  it("in forint are not 2, 5 and 10, unless the artist chose them", () => {
+    const huf = { ...all, currency: "huf" };
+    for (const none of [undefined, null, { currency: "eur", amounts: [300, 700, 1500] }]) {
+      const p = page(huf, none);
+      expect(p.chips().map((c) => c.replace(/\D/g, ""))).toEqual(["800", "2000", "4000", ""]);
+      expect([p.placeholder, p.amount.value]).toEqual(["2000", "2000"]);
+    }
+    const own = page(huf, { currency: "huf", amounts: [200, 500, 1000] });
+    expect(own.chips().map((c) => c.replace(/\D/g, ""))).toEqual(["2", "5", "10", ""]);
+  });
+
+  it("show the artist's own, cents included, on the button, in the field and as its hint", () => {
+    const p = page(all, { currency: "eur", amounts: [150, 250, 2000] });
+    expect(p.chips()).toEqual(["1.50 €", "2.50 €", "20 €", "Other"]);
+    expect([p.placeholder, p.amount.value]).toEqual(["2.50", "2.50"]);
+    p.choose("revolut");
+    p.tap("1.50 €");
+    expect(p.amount.value).toBe("1.50");
+    expect(p.cta.textContent).toBe("Tip 1.50 € with Revolut →");
+  });
+
+  it("only for the methods that collect in their currency", () => {
+    const p = page(all, { currency: "eur", amounts: [150, 250, 2000] });
+    p.choose("mobilepay");
+    expect(p.chips()).toEqual(["1.50 €", "2.50 €", "20 €", "Other"]);
+    p.choose("monzo");
+    expect(p.chips()).toEqual(["£2", "£5", "£10", "Other"]);
+    p.tap("Other");
+    expect([p.amount.value, p.amount.placeholder]).toEqual(["", "5"]);
+  });
+
+  it("go back to the usual ones when the artist changes the currency, for every method", () => {
+    const p = page({ ...all, currency: "jpy" }, { currency: "eur", amounts: [150, 250, 2000] });
+    expect(p.chips()).toEqual(["¥500", "¥1000", "¥2000", "Other"]);
+    p.choose("mobilepay");
+    expect(p.chips()).toEqual(["2 €", "5 €", "10 €", "Other"]);
+  });
+
+  it.each([
+    ["eur", "10001", "Please enter an amount from 1 € to 10000 €."],
+    ["huf", "1000001", "Please enter an amount from 1 Ft to 1000000 Ft."],
+    ["thb", "200001", "Please enter an amount from 1 THB to 200000 THB."],
+    ["jpy", "1000001", "Please enter an amount from ¥1 to ¥1000000."],
+  ])("name the smallest and the largest one to a fan who typed another: %s", (currency, tooMuch, text) => {
+    for (const typed of [tooMuch, "0.4", "", "abc"]) {
+      const p = page({ ...all, currency });
+      p.choose("revolut");
+      p.amount.value = typed;
+      p.cta.click();
+      expect(p.error.textContent, typed).toBe(text);
+    }
+    // MobilePay takes euros on every page.
+    const p = page({ ...all, currency });
+    p.choose("mobilepay");
+    p.amount.value = "10001";
+    p.cta.click();
+    expect(p.error.textContent).toBe("Please enter an amount from 1 € to 10000 €.");
+  });
+
+  it("take 19,000 forint", () => {
+    const p = page({ ...all, currency: "huf" });
+    p.choose("revolut");
+    p.amount.value = "19000";
+    p.amount.input();
+    expect(p.cta.textContent).toBe("Tip 19000 Ft with Revolut →");
+  });
+
+  describe("on the card button", () => {
+    const URL = "https://buy.stripe.com/abc123";
+    const card = (currency: string, amounts: number[], stripeLink?: TipPageContext["stripeLink"]) =>
+      openPage(renderTipPage({ ...all, currency }, "k", undefined, undefined, {
+        routed: false, url: PAGE_URL, suggestedAmounts: { currency, amounts }, stripeLink,
+      }));
+
+    it("go to Stripe, which asked for them again before", () => {
+      const p = card("eur", [150, 250, 2000], { url: URL, currency: "eur" });
+      expect(p.cta.textContent).toBe("Pay 2.50 € with card →");
+      p.cta.click();
+      p.tap("Other");
+      expect(p.cta.textContent).toBe("Pay with card →");
+      p.cta.click();
+      expect(p.opened).toEqual([`${URL}?prefilled_amount=250`, URL]);
+    });
+
+    it("stay away from a link that may take another currency", () => {
+      const cases: Record<string, TipPageContext["stripeLink"]> = {
+        "a new link in another currency": { url: URL, currency: "eur" },
+        "an old app has put another link there": { url: "https://buy.stripe.com/before", currency: "sek" },
+        "a page that no new app has saved yet": undefined,
+      };
+      for (const [what, stripeLink] of Object.entries(cases)) {
+        const p = card("sek", [2000, 5000, 10_000], stripeLink);
+        expect(p.cta.textContent, what).toBe("Pay with card →");
+        p.cta.click();
+        expect(p.opened, what).toEqual([URL]);
+        p.choose("revolut");
+        expect(p.cta.textContent, what).toBe("Tip 50 kr with Revolut →");
+      }
+    });
+
+    it("are not promised below what Stripe accepts", () => {
+      const p = card("czk", [500, 1700, 1800], { url: URL, currency: "czk" });
+      p.tap("5 Kč");
+      p.cta.click();
+      p.tap("17 Kč");
+      expect(p.cta.textContent).toBe("Pay with card →");
+      p.tap("18 Kč");
+      expect(p.cta.textContent).toBe("Pay 18 Kč with card →");
+      p.cta.click();
+      expect(p.opened).toEqual([URL, `${URL}?prefilled_amount=1800`]);
+    });
+
+    it("are not promised in a currency whose minimum is not known", () => {
+      expect(card("isk", [50_000, 60_000, 70_000], { url: URL, currency: "isk" }).cta.textContent)
+        .toBe("Pay with card →");
+    });
+  });
+});
+
+describe("the tab icon", () => {
+  const LINK = '<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">';
+  const HOSTING = fileURLToPath(new URL("../../hosting-public/", import.meta.url));
+
+  it("is named in the head of every page of tip.live.tips", () => {
+    const pages = {
+      tip: renderTipPage(profile, "sitekey"),
+      notFound: renderNotFoundPage(),
+      demo: renderDemoPage(),
+      ...Object.fromEntries(
+        ["index.html", "link.html", "signin.html"].map((f) => [f, readFileSync(HOSTING + f, "utf8")]),
+      ),
+    };
+    for (const [name, page] of Object.entries(pages)) {
+      expect(page.split("</head>")[0], name).toContain(LINK);
+    }
+  });
+
+  it("is a file on the same address, which the CSP allows", () => {
+    expect(existsSync(`${HOSTING}favicon.png`)).toBe(true);
+    expect(tipPageCsp()).toContain("img-src 'self'");
   });
 });
 
@@ -184,6 +458,23 @@ describe("renderTipPage: song requests", () => {
     expect(disabled).toBe(plain);
     const noLive = renderTipPage(profile, "sitekey", hostileConfig, undefined);
     expect(noLive).toBe(plain);
+  });
+
+  it("says how many votes are possible when they add up to more than the largest tip", () => {
+    const songs = [
+      { id: "s1", title: "Wonderwall", priceMinor: 5_000_000, stripeUrl: "https://buy.stripe.com/xyz789" },
+      { id: "s2", title: "Hallelujah", priceMinor: 60_000_000 },
+    ];
+    const config: RequestsConfig = { enabled: true, defaultPriceMinor: 200_000, methods: ["stripe", "revolut"], songs };
+    const p = openPage(renderTipPage({ ...profile, currency: "huf" }, "k", config, openLive({ currency: "huf" })));
+    expect(p.request("s1", 21, "revolut")).toEqual({
+      error: "You can send at most 1000000 Ft at once. Please choose 20 votes or fewer.", details: "",
+    });
+    expect(p.request("s2", 2, "revolut").error).toBe("You can send at most 1000000 Ft at once. Please choose 1 vote.");
+    expect(p.request("s1", 20, "revolut")).toEqual({ error: "", details: "Wonderwall · 20 votes · 1000000 Ft" });
+    // Card payments never reach our server: the fan sets the quantity at Stripe.
+    expect(p.request("s1", 21, "stripe").error).toBe("");
+    expect(p.opened).toEqual(["https://buy.stripe.com/xyz789"]);
   });
 
   it("escapes hostile song titles and artists", () => {

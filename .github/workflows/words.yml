@@ -1,0 +1,27 @@
+name: Technical words
+
+# Fails when a text that artists or fans read holds a technical word such as
+# "webhook" (scripts/technical_words.json), or when the list of places that hold
+# one today (scripts/technical_words_known.json) names a text that is clean.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  words:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Look for technical words
+        run: |
+          python3 scripts/test_check_technical_words.py
+          python3 scripts/check_technical_words.py

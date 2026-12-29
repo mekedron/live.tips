@@ -6,8 +6,11 @@ import 'dart:ui_web' as ui_web;
 import 'package:flutter/foundation.dart';
 import 'package:web/web.dart' as web;
 
+import '../../../../core/screen_awake.dart';
 import 'stage_bridge_codec.dart';
+import 'stage_files.dart';
 import 'stage_transport.dart';
+import 'stage_version.g.dart';
 
 /// The shape bridge.js's `createBridge()` installs as `window.__stage`
 /// (renderer/src/bridge.js) — a typed wrapper around an unsafely obtained
@@ -29,28 +32,72 @@ extension type _StageBridge(JSObject _) implements JSObject {
 /// JS → host has no such ordering guarantee, so it goes over `postMessage`
 /// (bridge.js's additive fallback branch) instead of a matching direct call.
 class IframeStageTransport extends StageTransport {
-  IframeStageTransport() {
-    _iframe = web.HTMLIFrameElement()
-      ..src = 'assets/assets/stage/index.html'
-      ..allow = 'autoplay'
-      ..style.border = 'none'
-      ..style.width = '100%'
-      ..style.height = '100%';
+  IframeStageTransport(this._files) {
+    _open();
     _viewType = 'live-tips-stage-iframe-${_nextInstanceId++}';
     ui_web.platformViewRegistry
-        .registerViewFactory(_viewType, (int viewId) => _iframe);
+        .registerViewFactory(_viewType, (int viewId) => _host);
     _onWindowMessage = _handleWindowMessage.toJS;
     web.window.addEventListener('message', _onWindowMessage);
   }
 
   static int _nextInstanceId = 0;
 
-  late final web.HTMLIFrameElement _iframe;
+  final StageFiles? _files;
+
+  /// Holds the frame, which is a new one after every [reload].
+  final _host = web.HTMLDivElement()
+    ..style.width = '100%'
+    ..style.height = '100%';
+  late web.HTMLIFrameElement _iframe;
+  var _interactive = true;
+
+  /// Whether this frame opened the kept page, whether an earlier one did, and
+  /// whether the page of this frame has started.
+  var _fromKept = false;
+  var _hadKept = false;
+  var _answered = false;
+
   late final String _viewType;
   late final JSFunction _onWindowMessage;
 
   /// Fed to `HtmlElementView` by WebStage.build().
   String get viewType => _viewType;
+
+  /// Opens the kept page. The one on the server is for a start before the files
+  /// are kept, and for a browser that does not open the kept one.
+  void _open() {
+    final kept = _fromKept && !_answered ? null : _files?.page;
+    _fromKept = kept != null;
+    _hadKept |= _fromKept;
+    _answered = false;
+    _iframe = web.HTMLIFrameElement()
+      ..src = kept ?? kStageWebPage
+      ..allow = 'autoplay'
+      ..style.border = 'none'
+      ..style.width = '100%'
+      ..style.height = '100%';
+    final frame = _iframe;
+    frame.onLoad.listen((_) {
+      final tapped =
+          ((web.Event _) => web.window.dispatchEvent(web.Event(kFrameTapEvent)))
+              .toJS;
+      try {
+        for (final type in const ['pointerup', 'touchend', 'keydown']) {
+          frame.contentWindow?.addEventListener(type, tapped, true.toJS);
+        }
+      } catch (_) {
+        // The browser's own page for a failed load.
+      }
+    });
+    setInteractive(_interactive);
+    _host
+      ..textContent = ''
+      ..append(_iframe);
+  }
+
+  @override
+  bool get filesMissing => !_answered && !_hadKept;
 
   void _handleWindowMessage(web.MessageEvent event) {
     if (event.source != _iframe.contentWindow) return; // not our iframe
@@ -61,6 +108,7 @@ class IframeStageTransport extends StageTransport {
     final raw = (payload as JSString).toDart;
     if (kDebugMode) debugPrint('stage ⇐ $raw');
     final msg = StageInMessage.decode(raw);
+    if (msg is StageHello) _answered = true;
     if (msg != null) onMessage?.call(msg);
   }
 
@@ -79,17 +127,15 @@ class IframeStageTransport extends StageTransport {
 
   @override
   void setInteractive(bool interactive) {
+    _interactive = interactive;
     _iframe.style.setProperty('pointer-events', interactive ? 'auto' : 'none');
   }
 
   @override
   Future<void> reload() async {
-    final win = _iframe.contentWindow;
-    if (win != null) {
-      win.location.reload();
-    } else {
-      _iframe.src = _iframe.src; // pathological fallback
-    }
+    // In a new frame: the browser's own page for a failed load refuses
+    // `location.reload()`.
+    _open();
   }
 
   @override

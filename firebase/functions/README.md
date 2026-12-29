@@ -105,12 +105,45 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
   `stripeCatchUp` (callables, see Connections without a key) and
   `stripeWebhook` (https, POST `/stripe/webhook/:connectionId` via the
   Hosting rewrite).
+- `settleSet {bandId, sessionId, deviceNowMs}` (auth, guests too) → `{ok, more}`,
+  see Tips that came while the device was offline.
 - Scheduled: `sweepPendingTips` (10 min — fan text at rest ≤ ~70 min; also
   sweeps the cloud accounts' expired `stripeTips`), `expireJars` (daily;
   unowned jars past expiresAt), `sweepRateLimits` (hourly), `sweepLinkCodes`
   (hourly; link codes past expiresAt), `scrubOldTips` (daily, see Retention).
 - Triggers: `bandDeleted` (see Deleting a band), `bandSecretsWritten` (see Keys
   that were synced in plaintext), `sendTipPush`.
+
+## Tips that came while the device was offline
+
+The server puts a tip into the set that `live/current` names as running, and
+otherwise into `relayTips` with `unassignedAtMs`, its time of payment. That mark
+means "no set yet". The app's own copies in `relayTips` do not have it.
+
+When the app is back online it calls `settleSet` (`src/set-settle.ts`). The
+start and end in the set's document decide, moved to the server's clock by
+`deviceNowMs` (a difference under 5 s is ignored):
+
+1. A set with an end that `live/current` still names as running is ended there.
+2. A marked tip paid during the set moves into it and loses the mark. A set
+   without an end adopts only while it runs.
+3. A tip that an ended set holds and does not list goes into its list.
+4. The same, but paid after the end: it moves to `relayTips` with the mark, and
+   the next set can adopt it.
+
+An end does not count while another device plays on: a device that was offline
+stopped the set, and the lease in `live/current` was renewed more than 30 s
+after that end (`stillPlays`). Then the set is treated as running.
+
+A card tip that Stripe or the app reports again gets steps 3 and 4 at once, in
+`storeStripeTip`.
+
+Each tip moves in one transaction that checks where it is, so a failure leaves
+it in one place and a second call changes nothing. One call moves up to 300
+tips; `more` asks for another. Card tips take their time of payment from
+`stripeLedger` or `processedEvents` (`paidAtMs`), because the tip itself says
+when its checkout was opened. Refusals have a reason: `no-band`, `no-set`,
+`account-deleted`. `unavailable` means try again.
 
 ## What the tip page tells a fan
 
@@ -239,7 +272,7 @@ Stripe with it:
    Both return `{…, hasMore, nextCursor}` where `nextCursor` is the last
    RAW item's id — a page can sanitize to nothing (a busy QR night is a
    page of card-not-present charges) and the loop must still advance.
-4. `stripeDisconnect {bandId, deactivateLink?}` deletes the webhook endpoint
+4. `stripeDisconnect {bandId, connectionId?, deactivateLink?}` deletes the webhook endpoint
    from the artist's dashboard (best effort — a revoked key must not strand
    our cleanup), optionally deactivates the payment link, and deletes the
    ciphertext and pointer. Idempotent.
@@ -395,7 +428,10 @@ A refusal carries `details.reason`.
    not stored yet, send it again.
 
 `stripeDisconnect` returns `strandedEndpoints`: endpoints that are still
-registered at Stripe, because the server has no key to remove them with.
+registered at Stripe, because the server has no key to remove them with. The
+app names the connection it means in `connectionId`. If the band has another
+one by now, nothing is touched: `aborted`, reason `replaced`. Without
+`connectionId`, as older apps call it, the current connection goes.
 `stripeProxy` answers `listEvents` and `listTips` of such a band with nothing
 and refuses the rest with reason `update-app`, and so does `stripeConnect`.
 
@@ -543,19 +579,25 @@ npm run emulator        # auth, firestore and functions, to try things
 ```
 
 On other ports, pass a copy of `firebase.json` with `--config` and the functions
-port as `FUNCTIONS_PORT`. Both run the project `demo-livetips`. There is no Cloud KMS in the emulator, so
+port as `FUNCTIONS_PORT`. The tests run the project `demo-livetips-test`, the
+other one `demo-livetips`. There is no Cloud KMS in the emulator, so
 a demo project seals with a throwaway key from the source (`src/kms.ts`,
 `isLocalDemo`). That needs the emulator AND a project called `demo-…`; the
 deployed functions have neither, and `test/kms.test.ts` pins it.
 
-To let Stripe's test mode deliver to the emulator, open a tunnel to port 5001
-and put its address into `.env.local`, which git ignores and only the emulator
-reads:
+**Before you connect Stripe in the emulator,** open a tunnel to port 5001 and put
+its address into `.env.local`, which git ignores and only the emulator reads.
+Then restart the emulator:
 
 ```sh
 cloudflared tunnel --url http://127.0.0.1:5001
 echo 'STRIPE_WEBHOOK_BASE=https://<tunnel>/demo-livetips/europe-west1/stripeWebhook/stripe/webhook' > .env.local
 ```
+
+Without it the emulator would take the live address from `.env`, and Stripe
+would report your test payments to production. `stripeHookReserve` refuses that
+with reason `live-webhook-base`. The app only says that it did not work; the
+emulator's log names the file.
 
 ## Deploy
 

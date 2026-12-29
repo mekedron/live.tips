@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/money.dart';
+import '../../core/screen_awake.dart';
 import '../../core/theme.dart';
 import '../../data/stripe/stripe_problem.dart';
 import '../../l10n/app_localizations.dart';
@@ -11,7 +12,7 @@ import '../../domain/app_settings.dart';
 import '../../domain/tip.dart';
 import '../../domain/live_session.dart';
 import '../onboarding/relay_setup_screen.dart'
-    show confirmAndRegenerateRelayJar;
+    show confirmAndRegenerateRelayJar, renewingTipPagesProvider;
 import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../state/session_coordinator.dart';
@@ -21,6 +22,7 @@ import '../../widgets/goal_editor.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/qr_card.dart';
 import '../live/live_screen.dart';
+import '../live/stage/web_stage/stage_files.dart';
 import '../notifications/notifications_bell.dart';
 import '../notifications/push_nudge_card.dart';
 import '../poster/poster_screen.dart';
@@ -28,7 +30,9 @@ import '../settings/stage_preview_screen.dart';
 import '../settings/stage_settings_section.dart';
 import '../setup/jar_setup_screen.dart';
 import '../shell/app_shell.dart';
+import '../stripe/offline_retry.dart';
 import '../stripe/stripe_key_sheet.dart';
+import '../stripe/stripe_clean_up_list.dart';
 import '../stripe/stripe_move_card.dart';
 import '../stripe/stripe_tips_line.dart';
 
@@ -62,12 +66,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (ref.read(liveSessionProvider) == null &&
             ref.read(storedSessionProvider) != null) {
-          final resumed = await _resumeStored();
-          if (resumed && mounted) _openLive();
+          await _resumeStored();
         }
       });
     }
     _goalMinor = ref.read(appStateProvider).band.lastGoalMinor;
+    // Home is on the screen first, then what a set needs may load (web only).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(screenAwakeProvider).prepare();
+      ref.read(stageFilesProvider)?.start();
+    });
   }
 
   void _setGoal(int minor) {
@@ -93,31 +102,51 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // The switch only exists while the feature is enabled; with it disabled
     // the controller's default (off) is the truth.
     final requestsEnabled =
-        ref.read(appStateProvider).band.songRequests.enabled;
+        ref.read(appStateProvider).takesSongRequests;
     try {
-      await ref.read(liveSessionProvider.notifier).start(
-            goalMinor: _goalMinor,
-            requestsOpen: requestsEnabled ? _takeRequests : null,
+      await ref.read(screenAwakeProvider).during(
+            () => ref.read(liveSessionProvider.notifier).start(
+                  goalMinor: _goalMinor,
+                  requestsOpen: requestsEnabled ? _takeRequests : null,
+                ),
           );
     } on SessionAlreadyActiveException catch (e) {
       _showAlreadyLive(e);
       return;
+    } catch (e) {
+      _showRefused(e);
+      return;
     }
     // start() refuses quietly in edge states (mid band switch, nothing
     // configured) — never open the stage over a session that isn't there.
-    if (mounted && ref.read(liveSessionProvider) != null) _openLive();
+    _openLive();
   }
 
   /// Resumes the stored (crash-recovery) session, absorbing the "another
   /// device holds this session" outcome into the same snackbar Go live
   /// shows — a silently dead Resume button teaches the artist nothing.
-  Future<bool> _resumeStored() async {
+  Future<void> _resumeStored() async {
+    final bool resumed;
     try {
-      return await ref.read(liveSessionProvider.notifier).resumeStored();
+      resumed = await ref
+          .read(screenAwakeProvider)
+          .during(ref.read(liveSessionProvider.notifier).resumeStored);
     } on SessionAlreadyActiveException catch (e) {
       _showAlreadyLive(e);
-      return false;
+      return;
+    } catch (e) {
+      _showRefused(e);
+      return;
     }
+    if (resumed) _openLive();
+  }
+
+  /// The account did not take the set, and the stage stays closed.
+  void _showRefused(Object error) {
+    debugPrint('home: the set did not start: ${error.runtimeType}');
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.s.t('settings.error_server'))));
   }
 
   /// The account is already live on another device — point at the Join
@@ -138,10 +167,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ));
   }
 
-  void _openLive() {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const LiveScreen()));
+  void _openLive({bool returning = false}) {
+    if (!mounted) return;
+    final live = ref.read(liveSessionProvider);
+    if (live == null) return;
+    openLiveStage(Navigator.of(context), live.session, returning: returning);
   }
 
   @override
@@ -157,14 +187,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       goalMinor: _goalMinor,
       currency: app.currency,
       live: live,
-      requestsEnabled: app.band.songRequests.enabled,
+      requestsEnabled: app.takesSongRequests,
       takeRequests: _takeRequests,
       onTakeRequests: (v) => setState(() => _takeRequests = v),
       onEditGoal: () => _editGoal(app.currency),
       onBump: _setGoal,
       onStart: _startSession,
       onResume: _resumeStored,
-      onReturn: _openLive,
+      onReturn: () => _openLive(returning: true),
     );
 
     if (isRail) {
@@ -288,6 +318,7 @@ class _MobileHome extends StatelessWidget {
                 children: [
                   const BandNameButton(fontSize: 24, weight: FontWeight.w700),
                   const StripeHomeCard(),
+                  const StripeCleanUpCard(),
                   const _ReprintNoticeCard(),
                   const PushNudgeCard(),
                   if (goalCard case final card?) ...[
@@ -327,11 +358,7 @@ class _DesktopHome extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final url = app.activeQrUrl;
-    // Cloud mirrors fill in asynchronously — re-read when a snapshot lands.
-    ref.watch(repoRevisionProvider);
-    final sessions = ref
-        .read(accountDataRepositoryProvider)
-        .readSessionHistory(app.storageId);
+    final sessions = watchSavedSessions(ref, app.storageId);
     final last = sessions.isEmpty ? null : sessions.last;
 
     return SingleChildScrollView(
@@ -344,6 +371,7 @@ class _DesktopHome extends ConsumerWidget {
             children: [
               const BandNameButton(fontSize: 32, weight: FontWeight.w800),
               const StripeHomeCard(),
+              const StripeCleanUpCard(),
               const _ReprintNoticeCard(),
               const SizedBox(height: 28),
               Row(
@@ -421,17 +449,17 @@ class _GoalCard extends ConsumerWidget {
   final ValueChanged<int> onBump;
   final VoidCallback onStart;
 
-  /// Resumes the stored session; false means nothing to return to (another
-  /// device holds the session, or it ended elsewhere) — the owner already
-  /// told the artist why, so the card only decides whether to open the stage.
-  final Future<bool> Function() onResume;
+  /// Resumes the stored session and opens its stage.
+  final VoidCallback onResume;
   final VoidCallback onReturn;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.lt;
     final controller = ref.read(liveSessionProvider.notifier);
-    final storedSession = ref.watch(storedSessionProvider);
+    // With today's rates, so that its tips in another currency count.
+    final storedSession = ref.watch(storedSessionProvider)
+      ?..fx = ref.watch(fxRatesProvider);
     final hasStored = live == null && storedSession != null;
 
     final money = InkWell(
@@ -489,6 +517,7 @@ class _GoalCard extends ConsumerWidget {
               'amount': formatAmount(
                 live!.session.totalMinor,
                 live!.session.currency,
+                approximate: live!.session.isMixedCurrency,
               ),
             }),
             icon: Icons.play_arrow_rounded,
@@ -508,8 +537,7 @@ class _GoalCard extends ConsumerWidget {
                 storedSession,
               );
               if (choice == _StoredSessionChoice.resume) {
-                final resumed = await onResume();
-                if (resumed && context.mounted) onReturn();
+                onResume();
               } else if (choice == _StoredSessionChoice.discardAndStart) {
                 onStart();
               }
@@ -533,10 +561,7 @@ class _GoalCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () async {
-                      final resumed = await onResume();
-                      if (resumed && context.mounted) onReturn();
-                    },
+                    onPressed: onResume,
                     icon: Icon(
                       Icons.restore_rounded,
                       size: 18,
@@ -779,7 +804,11 @@ String _tipsSummary(BuildContext context, LiveSession session) =>
     ? context.s.t('home.session.no_tips')
     : context.s.t('home.session.with_tips', {
         'n': session.count,
-        'amount': formatAmount(session.totalMinor, session.currency),
+        'amount': formatAmount(
+          session.totalMinor,
+          session.currency,
+          approximate: session.isMixedCurrency,
+        ),
       });
 
 /// Confirms before wiping a stored session for good — names what's about to
@@ -1165,6 +1194,9 @@ class _NewTipLinkButton extends ConsumerWidget {
     final c = context.lt;
     final app = ref.watch(appStateProvider);
     final connected = !app.demo && app.effectiveQrMode == QrMode.connected;
+    // It can wait for a save or a check that is still under way.
+    final busy = connected &&
+        ref.watch(renewingTipPagesProvider).contains(app.accountId);
     return SizedBox(
       width: double.infinity,
       child: TextButton.icon(
@@ -1172,7 +1204,7 @@ class _NewTipLinkButton extends ConsumerWidget {
         // thank-you message plus a warning that the old link and its QR
         // codes stop working. The old link is only retired once the new one
         // is created. Connected mode confirms, then swaps the relay jar.
-        onPressed: () async {
+        onPressed: busy ? null : () async {
           if (connected) return confirmAndRegenerateRelayJar(context, ref);
           if (!await ensureStripeKey(context, ref) || !context.mounted) return;
           await Navigator.of(context).push(
@@ -1185,7 +1217,16 @@ class _NewTipLinkButton extends ConsumerWidget {
           foregroundColor: c.textSecondary,
           padding: const EdgeInsets.symmetric(vertical: 10),
         ),
-        icon: const Icon(Icons.autorenew_rounded, size: 17),
+        icon: busy
+            ? SizedBox(
+                width: 17,
+                height: 17,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: c.textSecondary,
+                ),
+              )
+            : const Icon(Icons.autorenew_rounded, size: 17),
         label: Text(
           connected
               ? context.s.t('home.new_tip_page_link')
@@ -1221,7 +1262,7 @@ List<Tip> mergeRecentTips(
   return merged.take(limit).toList();
 }
 
-class _RecentTipsCard extends ConsumerWidget {
+class _RecentTipsCard extends ConsumerStatefulWidget {
   const _RecentTipsCard({required this.compact, required this.noLink});
 
   final bool compact;
@@ -1229,16 +1270,46 @@ class _RecentTipsCard extends ConsumerWidget {
   /// Nobody could tip, so without tips the card has nothing true to say.
   final bool noLink;
 
-  /// [latest] is what Stripe answered, if it did.
-  List<Tip> _shown(WidgetRef ref, List<Tip>? latest) {
+  @override
+  ConsumerState<_RecentTipsCard> createState() => _RecentTipsCardState();
+}
+
+class _RecentTipsCardState extends ConsumerState<_RecentTipsCard>
+    with WidgetsBindingObserver, OfflineRetry {
+  /// There is nothing to say, so no card.
+  bool _empty = false;
+
+  /// The artist tapped "Try again" and waits for the answer.
+  bool _tapped = false;
+
+  @override
+  bool get lacksConnection =>
+      !_empty &&
+      ref.read(recentTipsProvider).value?.problem == StripeProblem.offline;
+
+  @override
+  bool get asking => ref.read(recentTipsProvider).isLoading;
+
+  @override
+  void retry() => ref.invalidate(recentTipsProvider);
+
+  void _tryAgain() {
+    setState(() => _tapped = true);
+    // What is already on its way is not asked for twice.
+    if (!asking) retry();
+  }
+
+  /// The stored tips stand in for what Stripe did not give.
+  List<Tip> _shown(LatestCardTips? latest) {
     final app = ref.watch(appStateProvider);
     ref.watch(repoRevisionProvider);
     return mergeRecentTips(
-      latest ??
-          (app.hasStripe
-              ? storedCardTips(
-                  ref.watch(accountDataRepositoryProvider), app.accountId)
-              : const []),
+      [
+        if (app.hasStripe && (latest?.tips == null || latest?.problem != null))
+          ...storedCardTips(
+              ref.watch(accountDataRepositoryProvider), app.accountId),
+        ...?latest?.tips,
+      ],
       // Refreshed by the session controller the moment a tip-page tip lands,
       // so this card updates mid-session — just like it shows Stripe tips.
       ref.watch(relayHistoryProvider),
@@ -1246,13 +1317,21 @@ class _RecentTipsCard extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final c = context.lt;
+    final compact = widget.compact;
     final app = ref.watch(appStateProvider);
+    ref.listen(recentTipsProvider, (_, next) {
+      if (!next.isLoading) _tapped = false;
+      planRetry();
+    });
     final recent = ref.watch(recentTipsProvider);
-    if (noLink && _shown(ref, recent.value?.tips).isEmpty) {
-      return const SizedBox.shrink();
+    final empty = widget.noLink && _shown(recent.value).isEmpty;
+    if (empty != _empty) {
+      _empty = empty;
+      planRetry();
     }
+    if (empty) return const SizedBox.shrink();
 
     return LtCard(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -1295,8 +1374,8 @@ class _RecentTipsCard extends ConsumerWidget {
           else
             recent.when(
               // After "Try again" the list says that it is trying.
-              skipLoadingOnRefresh: recent.value?.problem == null,
-              data: (latest) => _list(context, ref, latest),
+              skipLoadingOnRefresh: !_tapped,
+              data: (latest) => _list(context, latest),
               loading: () => const Padding(
                 padding: EdgeInsets.all(20),
                 child: Center(
@@ -1304,17 +1383,17 @@ class _RecentTipsCard extends ConsumerWidget {
                 ),
               ),
               error: (_, _) => _list(
-                  context, ref, (tips: null, problem: StripeProblem.busy)),
+                  context, (tips: null, problem: StripeProblem.busy)),
             ),
         ],
       ),
     );
   }
 
-  Widget _list(BuildContext context, WidgetRef ref, LatestCardTips latest) {
+  Widget _list(BuildContext context, LatestCardTips latest) {
     final c = context.lt;
     final app = ref.watch(appStateProvider);
-    final shown = _shown(ref, latest.tips);
+    final shown = _shown(latest);
     final problem = stripeListProblem(app, latest.problem);
     // Above stored tips the card on top of Home already speaks of the key.
     final line = problem == null || problem.needsNewKey && shown.isNotEmpty
@@ -1322,7 +1401,7 @@ class _RecentTipsCard extends ConsumerWidget {
         : StripeTipsLine(
             problem: problem,
             empty: shown.isEmpty,
-            onRetry: () => ref.invalidate(recentTipsProvider),
+            onRetry: _tryAgain,
           );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1344,7 +1423,7 @@ class _RecentTipsCard extends ConsumerWidget {
           if (i > 0) Divider(height: 1, color: c.divider),
           TipTile(
             tip: shown[i],
-            showTime: !compact,
+            showTime: !widget.compact,
           ),
         ],
       ],
@@ -1407,7 +1486,11 @@ class _LastSessionCard extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    formatAmount(session.totalMinor, session.currency),
+                    formatAmount(
+                      session.totalMinor,
+                      session.currency,
+                      approximate: session.isMixedCurrency,
+                    ),
                     style: moneyStyle(34, c.text),
                   ),
                 ),
@@ -1445,13 +1528,17 @@ class _LastSessionCard extends StatelessWidget {
           if (session.count > 0)
             row(
               context.s.t('home.stat.average_tip'),
-              formatAmount(session.averageMinor, session.currency),
+              formatAmount(
+                session.averageMinor,
+                session.currency,
+                approximate: session.isMixedCurrency,
+              ),
             ),
-          if (session.biggest != null)
+          if (session.biggest case final biggest?)
             row(
               context.s.t('home.stat.biggest_tip'),
-              '${formatAmount(session.biggest!.amountMinor, session.currency)}'
-              ' · ${session.biggest!.displayName}',
+              '${formatAmount(biggest.amountMinor, biggest.currency)}'
+              ' · ${biggest.displayName}',
             ),
         ],
       ),

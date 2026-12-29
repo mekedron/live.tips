@@ -966,6 +966,7 @@ export function createStage(ctx) {
     if (!announcedReady) {
       announcedReady = true;
       ctx.ready();
+      ctx.drawn();
     }
     raf = (busy || rolloverT > 0) ? requestAnimationFrame(frame) : 0;
   }
@@ -1137,6 +1138,7 @@ export function createStage(ctx) {
   setInstant(restorePct);
   if (!announcedReady) {
     announcedReady = true;
+    ctx.drawn();
     ctx.ready(); // idle boot: no frame() may ever run, announce from here
   }
 

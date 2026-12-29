@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
@@ -16,6 +18,8 @@ import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/device_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/session_coordinator.dart';
+import 'package:live_tips/state/set_settler.dart';
 
 import 'helpers.dart';
 
@@ -153,6 +157,7 @@ void main() {
     FakeAuthService? auth,
     AccountSessions? sessions,
     Map<String, AccountStanding>? standing,
+    Stream<ActiveSessionInfo?>? running,
   }) async {
     final local = await seededStore();
     final container = ProviderContainer(overrides: [
@@ -177,6 +182,8 @@ void main() {
       if (tipSource != null)
         tipSourceFactoryProvider.overrideWithValue(
             ({required demo, required apiKey, required jar}) => tipSource),
+      if (running != null)
+        activeSessionProvider.overrideWith((ref) => running),
     ]);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
@@ -219,6 +226,32 @@ void main() {
             'without it the Security list has an orphan row and the '
             '"This device" pill matches nothing');
     expect(doc.data()!['revoked'], isFalse);
+    await unmount(tester);
+  });
+
+  testWidgets(
+      'a set that ends while Settings cover the first page does not block '
+      'signing out', (tester) async {
+    final running = StreamController<ActiveSessionInfo?>();
+    addTearDown(running.close);
+    final container = await pumpGuard(tester, running: running.stream);
+    running.add(ActiveSessionInfo.fromData({
+      'active': true,
+      'bandId': kTestAccountId,
+      'sessionId': 'ses_1',
+      'leaderLeaseUntilMs': DateTime.now().millisecondsSinceEpoch,
+    }));
+    await tester.pumpAndSettle();
+    final app = container.read(appStateProvider.notifier);
+    expect(app.accountActionBlock, AccountActionBlock.remoteSession);
+
+    unawaited(tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(MaterialPageRoute<void>(builder: (_) => const Scaffold())));
+    await tester.pumpAndSettle();
+    running.add(null);
+    await tester.pumpAndSettle();
+    expect(app.accountActionBlock, isNull);
     await unmount(tester);
   });
 
@@ -310,9 +343,10 @@ void main() {
     Future<Map<String, dynamic>?> entry([String uid = uid]) async =>
         (await server.inner.doc('users/$uid/devices/$deviceId').get()).data();
 
-    Future<ProviderContainer> start(WidgetTester tester) async {
+    Future<ProviderContainer> start(WidgetTester tester,
+        {Stream<ActiveSessionInfo?>? running}) async {
       final container = await pumpGuard(tester,
-          initialDb: server, auth: auth, standing: standing);
+          initialDb: server, auth: auth, standing: standing, running: running);
       container.listen(devicesProvider, (_, _) {});
       // As the sign-in left it.
       await container.read(accountsDirectoryProvider.notifier).upsert(
@@ -341,6 +375,32 @@ void main() {
           .update({'revoked': true});
       await tester.pumpAndSettle();
       expect(container.read(authControllerProvider).user, isNull);
+      await unmount(tester);
+    });
+
+    testWidgets('leaves a running set alone', (tester) async {
+      // Listened to once and never again, or the stream throws.
+      final running = StreamController<ActiveSessionInfo?>();
+      addTearDown(running.close);
+      final container = await start(tester, running: running.stream);
+      final states = <AsyncValue<ActiveSessionInfo?>>[];
+      container.listen(activeSessionProvider, (_, next) => states.add(next));
+      running.add(ActiveSessionInfo.fromData({
+        'active': true,
+        'bandId': kTestAccountId,
+        'sessionId': 'ses_1',
+        'leaderLeaseUntilMs': DateTime.now().millisecondsSinceEpoch,
+      }));
+      await tester.pumpAndSettle();
+      final settler = container.read(setSettlerProvider);
+
+      server.refusing = false;
+      await pass(tester, const Duration(seconds: 1));
+      expect((await entry())?['revoked'], isFalse);
+      expect(states.single.value?.sessionId, 'ses_1');
+      expect(container.read(setSettlerProvider), same(settler));
+      expect(container.read(appStateProvider.notifier).accountActionBlock,
+          AccountActionBlock.remoteSession);
       await unmount(tester);
     });
 

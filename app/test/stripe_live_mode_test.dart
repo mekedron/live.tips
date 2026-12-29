@@ -22,7 +22,7 @@ import 'package:live_tips/features/onboarding/connect_screen.dart';
 import 'package:live_tips/features/settings/settings_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/stripe/stripe_connected_view.dart';
-import 'package:live_tips/features/stripe/stripe_leaving.dart';
+import 'package:live_tips/features/stripe/stripe_clean_up_list.dart';
 import 'package:live_tips/features/stripe/stripe_steps_screen.dart';
 import 'package:live_tips/features/stripe/stripe_widgets.dart';
 import 'package:live_tips/l10n/app_localizations.dart';
@@ -329,6 +329,10 @@ void main() {
           'connectionId': 'conn_x',
           'endpointId': 'we_gone',
         });
+        w.liveTips.connections['conn_x'] = {
+          'links': <String>{},
+          'songs': <String>{},
+        };
         final phone = await w.device();
         await phone.secure.writeDeviceKey(StripeWorld.band, keyOf(isLive));
         await phone.container.read(appStateProvider.notifier).refreshStripe();
@@ -336,7 +340,9 @@ void main() {
         await pumpEventQueue();
         expect(phone.container.read(stripeKeyProvider), StripeCheckVerdict.unfit);
         expect(w.stripe.requests, isEmpty);
-        expect(w.liveTips.calls, isEmpty);
+        // Telling the server the band's links takes no key.
+        expect([for (final call in w.liveTips.calls) call.name],
+            ['stripeLinksSync']);
         expect(phone.app.stripeKeyTrouble, StripeKeyTrouble.unfit);
         expect(phone.app.usableKey, isNull);
         expect(phone.app.isTestMode, isLive,
@@ -633,6 +639,23 @@ void main() {
   });
 
   group('on screen:', () {
+    /// A profile without an account, over a Stripe that takes [allowed].
+    Future<(ProviderContainer, FakeStripe)> noAccount(
+        {String? key, List<String> allowed = const [], TipJar? jar}) async {
+      final stripe = FakeStripe();
+      allowed.forEach(stripe.allow);
+      final store = await seededStore();
+      if (jar != null) await store.saveTipJar(kTestAccountId, jar);
+      final container = ProviderContainer(overrides: [
+        localStoreProvider.overrideWithValue(store),
+        secureStoreProvider.overrideWithValue(FakeSecureStore()),
+        initialApiKeyProvider.overrideWithValue(key),
+        stripeHttpClientProvider.overrideWithValue(stripe.client),
+      ]);
+      addTearDown(container.dispose);
+      return (container, stripe);
+    }
+
     Future<BuildContext> open(WidgetTester tester, Widget child,
         {StripeDevice? device, ProviderContainer? container}) async {
       tester.view.physicalSize = const Size(800, 3000);
@@ -798,37 +821,29 @@ void main() {
       testWidgets('what stays at Stripe is opened in $mode mode',
           (tester) async {
         final urls = opened(tester);
-        final context = await open(tester, const Scaffold());
+        final context = await open(tester, const Scaffold(),
+            container: (await noAccount()).$1);
         showStripeLeftovers(context, [
-          StripeLeftovers(
-              bandName: 'A', webhook: 'we_1', links: true, livemode: isLive),
+          KeptLeftovers(
+              'plink_1',
+              StripeLeftovers(
+                  bandName: 'A', webhook: 'we_1', links: true, livemode: isLive),
+              uid: null),
         ]);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Open "Webhooks" in Stripe'));
-        await tester.tap(find.text('Open payment links in Stripe'));
+        await tester.ensureVisible(find.text("Stripe's reports to live.tips"));
+        await tester.tap(find.text("Stripe's reports to live.tips"));
+        await tester.pump();
+        await tester.ensureVisible(find.text('Tips — A'));
+        await tester.tap(find.text('Tips — A'));
         await tester.pump();
         expect(urls, [
-          webhooksDashboardUrl(livemode: isLive),
-          paymentLinksDashboardUrl(livemode: isLive),
+          webhookDashboardUrl('we_1', livemode: isLive),
+          paymentLinkDashboardUrl('plink_1', livemode: isLive),
         ]);
+        expect(find.text('Test mode: takes no real money\nOpened'),
+            isLive ? findsNothing : findsOneWidget);
       });
-    }
-
-    /// A profile without an account, over a Stripe that takes [allowed].
-    Future<(ProviderContainer, FakeStripe)> noAccount(
-        {String? key, List<String> allowed = const [], TipJar? jar}) async {
-      final stripe = FakeStripe();
-      allowed.forEach(stripe.allow);
-      final store = await seededStore();
-      if (jar != null) await store.saveTipJar(kTestAccountId, jar);
-      final container = ProviderContainer(overrides: [
-        localStoreProvider.overrideWithValue(store),
-        secureStoreProvider.overrideWithValue(FakeSecureStore()),
-        initialApiKeyProvider.overrideWithValue(key),
-        stripeHttpClientProvider.overrideWithValue(stripe.client),
-      ]);
-      addTearDown(container.dispose);
-      return (container, stripe);
     }
 
     for (final (name, screen) in [
@@ -895,15 +910,20 @@ void main() {
       });
     }
 
-    testWidgets('bands of both modes get a button each', (tester) async {
-      final context = await open(tester, const Scaffold());
+    testWidgets('the links of test mode say so', (tester) async {
+      final context = await open(tester, const Scaffold(),
+            container: (await noAccount()).$1);
       showStripeLeftovers(context, const [
-        StripeLeftovers(bandName: 'A', links: true),
-        StripeLeftovers(bandName: 'B', links: true),
-        StripeLeftovers(bandName: 'C', links: true, livemode: false),
+        KeptLeftovers('plink_a', StripeLeftovers(bandName: 'A', links: true),
+            uid: null),
+        KeptLeftovers('plink_b', StripeLeftovers(bandName: 'B', links: true),
+            uid: null),
+        KeptLeftovers('plink_c',
+            StripeLeftovers(bandName: 'C', links: true, livemode: false),
+            uid: null),
       ]);
       await tester.pumpAndSettle();
-      expect(find.text('Open payment links in Stripe'), findsNWidgets(2));
+      expect(find.text('Test mode: takes no real money'), findsOneWidget);
     });
 
     testWidgets('the banner says that payments are simulated', (tester) async {

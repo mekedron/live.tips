@@ -5,8 +5,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../domain/song_request_settings.dart';
+import '../../domain/suggested_amounts.dart';
 import '../../domain/tip.dart';
 import '../../domain/tip_method.dart';
+import '../firebase/firestore_redialer.dart';
 import '../tip_channel.dart';
 import 'relay_auth.dart';
 import 'relay_client.dart';
@@ -36,22 +38,36 @@ class FirestoreTipChannel implements TipChannel {
     required RelayClient client,
     required String jarId,
     required String secret,
+    FirestoreRedialer? redialer,
     PendingTipsWatch? watch,
+    Stream<void>? listenersEnded,
     Duration? Function(int attempt)? backoff,
   })  : _db = db,
         _auth = auth,
         _client = client,
         _jarId = jarId,
         _secret = secret,
+        _redialer = redialer,
         _watch = watch,
-        _backoff = backoff ?? defaultBackoff;
+        _listenersEnded = listenersEnded,
+        _backoff = backoff ?? defaultBackoff {
+    // The internet is back: a retry of ours that still waits need not.
+    redialer?.onRedialed = () {
+      if (_retryTimer != null) reconnectNow();
+    };
+  }
 
   final FirebaseFirestore _db;
   final RelayAuth _auth;
   final RelayClient _client;
   final String _jarId;
   final String _secret;
+  final FirestoreRedialer? _redialer;
   final PendingTipsWatch? _watch;
+
+  /// Fires when [_db] was stopped, which tells its listeners nothing.
+  final Stream<void>? _listenersEnded;
+  StreamSubscription<void>? _endedSub;
   final Duration? Function(int attempt) _backoff;
 
   final _tips = StreamController<Tip>.broadcast();
@@ -88,6 +104,7 @@ class FirestoreTipChannel implements TipChannel {
   void start() {
     if (_started || _disposed) return;
     _started = true;
+    _endedSub = _listenersEnded?.listen((_) => reconnectNow());
     unawaited(_attach());
   }
 
@@ -224,6 +241,11 @@ class FirestoreTipChannel implements TipChannel {
     if (!fromCache) {
       _attempt = 0; // a good attach earns a fresh backoff ladder
       _setStatus(RelayHealth.ok);
+    } else if (_health == RelayHealth.ok) {
+      // It was up, and now Firestore answers from the cache: the connection is
+      // gone. The listener redials by itself. The first snapshot after an
+      // attach comes from the cache, too, and says nothing.
+      _setStatus(RelayHealth.down);
     }
 
     for (final doc in added) {
@@ -282,6 +304,11 @@ class FirestoreTipChannel implements TipChannel {
   void _setStatus(RelayHealth health) {
     if (_health == health) return;
     _health = health;
+    if (health == RelayHealth.down) {
+      _redialer?.lost();
+    } else {
+      _redialer?.back();
+    }
     if (!_status.isClosed) _status.add(health);
   }
 
@@ -289,6 +316,8 @@ class FirestoreTipChannel implements TipChannel {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    unawaited(_endedSub?.cancel());
+    _redialer?.dispose();
     _retryTimer?.cancel();
     _retryTimer = null;
     unawaited(_sub?.cancel());
@@ -299,7 +328,6 @@ class FirestoreTipChannel implements TipChannel {
 }
 
 const int _kMinAmountMinor = 1;
-const int _kMaxAmountMinor = 100000000;
 
 /// Decodes one `pendingTips` doc. Everything from the server is treated as
 /// hostile — fields are type-checked, amounts re-clamped, and anything
@@ -344,7 +372,7 @@ Tip? _tipFromDoc(String id, Map<String, dynamic>? data) {
     }
 
     return Tip.relayTip(
-      amountMinor: amount.toInt().clamp(_kMinAmountMinor, _kMaxAmountMinor),
+      amountMinor: amount.toInt().clamp(_kMinAmountMinor, kMaxRelayTipMinor),
       currency: currency.toLowerCase(),
       method: method,
       name: name.isEmpty ? null : name,

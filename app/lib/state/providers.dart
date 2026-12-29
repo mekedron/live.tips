@@ -1,11 +1,16 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:cloud_firestore/cloud_firestore.dart'
+    show DocumentSnapshot, FirebaseFirestore, GetOptions, Source;
+import 'package:flutter/foundation.dart' show debugPrint, listEquals, setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/countries.dart';
 import '../data/tip_source.dart';
 import '../data/firebase/callables.dart';
+import '../data/firebase/firestore_redialer.dart';
+import '../data/firebase/transact.dart';
 import '../data/fx_source.dart';
 import '../data/local_store.dart';
 import '../data/relay/firestore_tip_channel.dart';
@@ -18,6 +23,7 @@ import '../data/repository/firestore_repository.dart';
 import '../data/secure_store.dart';
 import '../domain/app_account.dart';
 import 'auth_providers.dart';
+import '../data/stripe/band_tip_reader.dart';
 import '../data/stripe/stripe_client.dart';
 import '../data/stripe/stripe_custody.dart';
 import '../data/stripe/stripe_hook_api.dart';
@@ -29,8 +35,10 @@ import '../domain/band_settings.dart';
 import '../domain/device_kind.dart';
 import '../domain/tip.dart';
 import '../domain/fx_rates.dart';
+import '../domain/live_session.dart';
 import '../domain/relay_jar.dart';
 import '../domain/song_request_settings.dart';
+import '../domain/suggested_amounts.dart';
 import '../domain/stripe_connection.dart';
 import '../domain/tip_jar.dart';
 import '../domain/tip_method.dart';
@@ -40,6 +48,7 @@ import 'jar_requests_publisher.dart';
 import 'live_session_controller.dart';
 import 'onboarding_draft.dart';
 import 'session_coordinator.dart';
+import 'set_settler.dart';
 import 'stripe_key_controller.dart';
 import 'venue_providers.dart';
 
@@ -96,6 +105,11 @@ final accountDataRepositoryProvider = Provider<AccountDataRepository>((ref) {
   }
   return LocalStoreRepository(local, () => ref.read(secureStoreProvider));
 });
+
+/// The data home of the demo: this device, also while an account is open.
+final _demoRepositoryProvider = Provider<AccountDataRepository>((ref) =>
+    LocalStoreRepository(ref.watch(localStoreProvider),
+        () => ref.read(secureStoreProvider)));
 
 /// The callables, signed as one particular account rather than whichever is
 /// active when the call goes out: a live set keeps reading its tips with the
@@ -335,8 +349,37 @@ class AppState {
     return effectiveRelayJar?.artistName ?? '';
   }
 
-  String get currency =>
-      effectiveTipJar?.currency ?? effectiveRelayJar?.currency ?? 'usd';
+  /// Dollars for a profile that has none.
+  String get currency => ownCurrency ?? 'usd';
+
+  /// Without a tip link and a tip page it is the one the artist chose, else the
+  /// one of the profile's country. Null for a profile that has neither.
+  String? get ownCurrency =>
+      effectiveTipJar?.currency ??
+      effectiveRelayJar?.currency ??
+      activeAccount?.currency ??
+      switch (activeAccount?.country) {
+        null => null,
+        final country => currencyOfCountry(country),
+      };
+
+  /// What fans pay for the band's songs in: the tip page shows them.
+  String get songCurrency => relayJar?.currency ?? currency;
+
+  /// Whether fans can request songs. Not while the prices are numbers in another
+  /// currency, whatever the switch was before that changed.
+  bool get takesSongRequests =>
+      band.songRequests.enabled && band.songRequests.pricedIn(songCurrency);
+
+  /// What the prices of the songs are in. Null when nobody can say: an app that
+  /// did not note it has forgotten the tip link and the tip page.
+  String? get knownSongCurrency =>
+      band.songRequests.currency ?? relayJar?.currency ?? ownCurrency;
+
+  /// Whether the currency [to] switches song requests off that fans can make
+  /// now. The artist is told before.
+  bool songsGoOff(String to) =>
+      !demo && takesSongRequests && knownSongCurrency != to;
 
   /// Whether these details change something at Stripe: what fans see on the
   /// payment page is written there.
@@ -514,6 +557,11 @@ class AppStateNotifier extends Notifier<AppState> {
     if (accountId.isNotEmpty && !isLocal) {
       unawaited(_refreshSecrets(accountId));
     }
+    // The return from a web sign-in, and a device that was signed in as a demo
+    // by an older version. A microtask: no other provider may change in here.
+    if (!isLocal && ref.read(deviceKindProvider) == DeviceKind.demo) {
+      unawaited(Future.microtask(_endDemo));
+    }
     // What main() read belongs to the band that was open at the start. A device
     // that was wiped since has no band, and must not get the wiped key back.
     final wiped = isLocal && accountId.isEmpty;
@@ -523,7 +571,7 @@ class AppStateNotifier extends Notifier<AppState> {
       accounts: accounts,
       apiKey: wiped ? null : ref.read(initialApiKeyProvider),
       relaySecret: wiped ? null : ref.read(initialRelaySecretProvider),
-      settings: repo.readSettings(),
+      settings: _withOwnRail(repo.readSettings()),
     );
   }
 
@@ -685,9 +733,34 @@ class AppStateNotifier extends Notifier<AppState> {
         : _BandAnswer.remembered;
   }
 
+  /// An account is open on a device that still plays the demo.
+  bool get _demoInAccount =>
+      !ref.read(accountsDirectoryProvider).active.isLocal &&
+      (state.demo || ref.read(deviceKindProvider) == DeviceKind.demo);
+
+  /// The demo is over because an account is open, whichever way in it took. A
+  /// demo set that is running ends first, so that it writes nothing after its
+  /// data is wiped. The caller drops [AppState.demo] after this, never before
+  /// (see [DeviceKindNotifier.clearDemo]).
+  Future<void> _endDemo() async {
+    if (state.demo && ref.read(liveSessionProvider) != null) {
+      try {
+        await ref.read(liveSessionProvider.notifier).stop();
+      } catch (e) {
+        debugPrint('demo set: stop failed: $e');
+      }
+    }
+    await ref.read(deviceKindProvider.notifier).clearDemo();
+  }
+
   /// Reloads everything for the (already switched) active profile — the
   /// directory listener calls this after a sign-in or a profile switch.
   Future<void> _reloadForProfile() async {
+    if (_demoInAccount) {
+      // No new demo set may start while the demo ends.
+      state = state.copyWith(switching: state.switching || state.demo);
+      await _endDemo();
+    }
     if (ref.read(liveSessionProvider) != null) {
       // Never yank a live set. But the flip is real and the directory
       // listener will not fire for it again — hold the reload, and the
@@ -755,7 +828,7 @@ class AppStateNotifier extends Notifier<AppState> {
       accounts: accounts,
       apiKey: apiKey,
       relaySecret: relaySecret,
-      settings: repo.readSettings(),
+      settings: _withOwnRail(repo.readSettings()),
     );
     // The history/stored-session notifiers watch the band id and the cloud
     // revision themselves — pushing refreshes at them from here would make
@@ -771,16 +844,50 @@ class AppStateNotifier extends Notifier<AppState> {
   /// listener fires exactly ONCE per flip, so without this a flip that
   /// landed mid-session left the skipped reload skipped forever, and the
   /// app rendered the departed account until a restart.
+  ///
+  /// Without a held reload it takes over the settings that stayed as they were
+  /// during the set.
   void onSessionEnded() {
-    if (!_reloadHeld) return;
     // A microtask: the controller's stop() is still mid-flight here.
-    unawaited(Future.microtask(_reloadForProfile));
+    unawaited(
+        Future.microtask(_reloadHeld ? _reloadForProfile : _refreshSettings));
+  }
+
+  void _refreshSettings() {
+    if (!ref.mounted || ref.read(liveSessionProvider) != null) return;
+    final repo = ref.read(accountDataRepositoryProvider);
+    final settings =
+        repo is FirestoreRepository ? repo.accountSettings : null;
+    if (settings != null) {
+      state = state.copyWith(settings: _withOwnRail(settings));
+    }
+  }
+
+  /// During a set only the look of the stage follows the other devices.
+  void _followLook() {
+    final live = ref.read(liveSessionProvider.notifier);
+    final repo = ref.read(accountDataRepositoryProvider);
+    // After a change of account mid-set, [repo] is not the set's any more.
+    if (!live.runsOn(repo)) return;
+    final settings = (repo as FirestoreRepository).accountSettings;
+    if (settings == null) return;
+    final before = state.settings.stage;
+    final stage = before.withLookOf(settings.stage);
+    if (stage == before) return;
+    state = state.copyWith(settings: state.settings.copyWith(stage: stage));
+    // The device that picked the vessel may not be in the set, and then nobody
+    // else sends its size. Only a new vessel is answered, never a size that
+    // came from another device: two devices would answer each other for ever.
+    if (stage.vessel != before.vessel ||
+        stage.capacityOverrideMinor != before.capacityOverrideMinor) {
+      live.matchVessel();
+    }
   }
 
   /// A cloud snapshot moved a mirror: fold the fresh reads into state.
   void _onRemoteChange() {
     // Mid-set the session owns the stage; the archives refresh on their own.
-    if (ref.read(liveSessionProvider) != null) return;
+    if (ref.read(liveSessionProvider) != null) return _followLook();
     final repo = ref.read(accountDataRepositoryProvider);
     if (!repo.isWarm) return; // silence — it says nothing about the bands
     final accounts = repo.listBands();
@@ -803,7 +910,7 @@ class AppStateNotifier extends Notifier<AppState> {
       tipJar: tipJar,
       relayJar: repo.readRelayJar(accountId),
       band: repo.readBandSettings(accountId),
-      settings: repo.readSettings(),
+      settings: _withOwnRail(repo.readSettings()),
     );
     // A key synced from another device shows up without a re-entry.
     unawaited(_refreshSecrets(accountId));
@@ -835,8 +942,8 @@ class AppStateNotifier extends Notifier<AppState> {
       AccountsRegistry(accounts: state.accounts, activeId: state.accountId);
 
   /// Whether [repo] still has band [accountId]: neither the band was deleted
-  /// nor did its account leave this device. Writing to it otherwise would bring
-  /// the band back.
+  /// nor its account, nor has the account left this device. Writing to it
+  /// otherwise would bring the band back.
   ///
   /// What is saved after a wait for Stripe or the server names its band with
   /// these two, taken before the wait: by then the artist can have another one
@@ -844,8 +951,21 @@ class AppStateNotifier extends Notifier<AppState> {
   bool hasBand(AccountDataRepository repo, String accountId) =>
       ref.mounted &&
       (repo is! FirestoreRepository ||
-          ref.read(accountsDirectoryProvider).contains(repo.uid)) &&
+          ref.read(accountsDirectoryProvider).contains(repo.uid) &&
+              !ref.read(goneAccountsProvider).contains(repo.uid)) &&
       repo.listBands().any((band) => band.id == accountId);
+
+  /// Whether band [accountId] of [repo] is known to be deleted, alone or with
+  /// its account, so that nobody uses its links any more. A sign-out, running or
+  /// over, is no such thing: then [hasBand] may say no while the band stands.
+  bool bandDeleted(AccountDataRepository repo, String accountId) {
+    if (!ref.mounted) return false;
+    if (repo is FirestoreRepository) {
+      if (ref.read(goneAccountsProvider).contains(repo.uid)) return true;
+      if (!ref.read(accountsDirectoryProvider).contains(repo.uid)) return false;
+    }
+    return !repo.listBands().any((band) => band.id == accountId);
+  }
 
   /// Saves the key of a band without an account. The key of an account's band
   /// goes through [StripeKeyController.connect], which also tells the server
@@ -874,7 +994,7 @@ class AppStateNotifier extends Notifier<AppState> {
   /// ([AppState.storageId]) — the goal and stage look a previous demo left,
   /// never the artist's band's (#52).
   void enterDemo() {
-    final repo = ref.read(accountDataRepositoryProvider);
+    final repo = ref.read(_demoRepositoryProvider);
     state = state.copyWith(
       demo: true,
       band: repo.readBandSettings(LocalStore.kDemoAccountId),
@@ -917,19 +1037,47 @@ class AppStateNotifier extends Notifier<AppState> {
   /// the jar itself to local prefs. Like [connect], a real account must not
   /// inherit demo/test tips from earlier play. False, with nothing saved, when
   /// the band is gone ([hasBand]).
+  ///
+  /// It does not wait for a database that does not answer: other changes of the
+  /// band wait for this one ([StripeKeyController.changeTipPage]).
   Future<bool> setRelayJar(AccountDataRepository repo, String accountId,
-      RelayJar jar, String secret) async {
-    if (!hasBand(repo, accountId)) return false;
-    await repo.writeRelaySecret(accountId, secret);
-    await repo.saveRelayJar(accountId, jar);
-    await repo.purgeSimulatedData(accountId);
+          RelayJar jar, String secret) async =>
+      await giveRelayJar(repo, accountId, jar, secret) != null;
+
+  /// [setRelayJar], for a caller that has to know what became of it: `confirmed`
+  /// is the database's answer, whenever it comes. Null when the band is gone.
+  Future<({Future<void> confirmed})?> giveRelayJar(AccountDataRepository repo,
+      String accountId, RelayJar jar, String secret) async {
+    if (!hasBand(repo, accountId)) return null;
+    final secretSaved = repo.writeRelaySecret(accountId, secret);
+    await answeredSoon(secretSaved);
+    final jarSaved = repo.saveRelayJar(accountId, jar);
+    await answeredSoon(jarSaved);
+    await answeredSoon(repo.purgeSimulatedData(accountId));
     if (repo.listBands().any((b) => b.id == accountId && b.name.isEmpty)) {
-      await _renameInRegistry(repo, accountId, jar.artistName);
+      await answeredSoon(_renameInRegistry(repo, accountId, jar.artistName));
     }
     if (state.accountId == accountId) {
       state = state.copyWith(relayJar: jar, relaySecret: secret, demo: false);
     }
-    return true;
+    return (confirmed: Future.wait([secretSaved, jarSaved])..ignore());
+  }
+
+  /// The band has [jar] again, after the database refused the one that was to
+  /// replace it. When it refuses this, too, it has [jar] still.
+  Future<void> putRelayJarBack(AccountDataRepository repo, String accountId,
+      RelayJar jar, String secret) async {
+    for (final write in [
+      () => repo.writeRelaySecret(accountId, secret),
+      () => repo.saveRelayJar(accountId, jar),
+    ]) {
+      try {
+        await answeredSoon(write());
+      } catch (_) {}
+    }
+    if (state.accountId == accountId) {
+      state = state.copyWith(relayJar: jar, relaySecret: secret);
+    }
   }
 
   /// Saves an edited relay jar (rename etc.) locally — the secret is
@@ -947,12 +1095,14 @@ class AppStateNotifier extends Notifier<AppState> {
   }
 
   /// Forgets the relay jar on this device. Deleting it on the relay itself
-  /// (network DELETE) is the caller's job.
+  /// (network DELETE) is the caller's job. Like [setRelayJar], it does not wait
+  /// for a database that does not answer.
   Future<void> clearRelayJar(
       AccountDataRepository repo, String accountId) async {
     if (!hasBand(repo, accountId)) return;
-    await repo.deleteRelaySecret(accountId);
-    await repo.clearRelayJar(accountId);
+    keepCurrency(repo, accountId).ignore();
+    await answeredSoon(repo.deleteRelaySecret(accountId));
+    await answeredSoon(repo.clearRelayJar(accountId));
     await repo.clearRelayLinkReplaced(accountId);
     ref.read(relayLinkNoticeProvider.notifier).refresh();
     if (state.accountId != accountId) return;
@@ -988,10 +1138,47 @@ class AppStateNotifier extends Notifier<AppState> {
     ref.read(relayLinkNoticeProvider.notifier).refresh();
   }
 
-  Future<void> updateSettings(AppSettings settings) async {
-    await ref.read(accountDataRepositoryProvider).saveSettings(settings);
-    state = state.copyWith(settings: settings);
+  AppSettings _withOwnRail(AppSettings settings) => settings.copyWith(
+      stage: settings.stage.copyWith(
+          railWidth: ref.read(localStoreProvider).readRailWidth()));
+
+  /// The artist dragged the QR panel to [width]. It is this device's own, so
+  /// the settings that the account's devices share stay as they are.
+  Future<void> setRailWidth(double width) {
+    final settings = state.settings;
+    final stage = settings.stage.copyWith(railWidth: width);
+    state = state.copyWith(settings: settings.copyWith(stage: stage));
+    return ref.read(localStoreProvider).saveRailWidth(stage.railWidth);
   }
+
+  /// Applies [change] to the newest settings, not to the ones on the screen.
+  /// During a set those can be old, and an open list keeps the ones it was
+  /// opened with. The screen follows at once, before the save is confirmed.
+  ///
+  /// During a set the screen takes over the [change] and the newest look. What
+  /// else another device changed waits for the end of the set.
+  Future<void> updateSettings(AppSettings Function(AppSettings) change) async {
+    final repo = ref.read(accountDataRepositoryProvider);
+    final saved = repo.saveSettings(change(repo.readSettings()));
+    // After a change of account mid-set the set still shows the old account's
+    // settings, and [repo] is already the new one's.
+    var shown = repo.readSettings();
+    if (_reloadHeld) {
+      shown = change(state.settings);
+    } else if (ref.read(liveSessionProvider) != null) {
+      final changed = change(state.settings);
+      shown = changed.copyWith(stage: changed.stage.withLookOf(shown.stage));
+    }
+    state = state.copyWith(settings: _withOwnRail(shown));
+    await saved;
+  }
+
+  /// The settings with everything other devices changed during a set. The
+  /// screen takes over only the look before the set is over.
+  AppSettings get newestSettings => _reloadHeld
+      ? state.settings
+      : ref.read(accountDataRepositoryProvider).readSettings();
+
 
   /// Persists the active band's own preferences (QR mode, goal, poster) —
   /// under [AppState.storageId], so a demo's goal and stage look are the
@@ -999,7 +1186,9 @@ class AppStateNotifier extends Notifier<AppState> {
   Future<void> updateBand(BandSettings band) async {
     final storageId = state.storageId;
     await ref
-        .read(accountDataRepositoryProvider)
+        .read(state.demo
+            ? _demoRepositoryProvider
+            : accountDataRepositoryProvider)
         .saveBandSettings(storageId, band);
     if (state.storageId != storageId) return;
     state = state.copyWith(band: band);
@@ -1009,7 +1198,9 @@ class AppStateNotifier extends Notifier<AppState> {
   /// [storageId] of [repo], whichever is open by now.
   Future<void> saveSongRequests(AccountDataRepository repo, String storageId,
       SongRequestSettings requests) async {
-    if (storageId != LocalStore.kDemoAccountId && !hasBand(repo, storageId)) {
+    if (state.demo && storageId == LocalStore.kDemoAccountId) {
+      repo = ref.read(_demoRepositoryProvider);
+    } else if (!hasBand(repo, storageId)) {
       return;
     }
     final saved = repo.saveBandSettings(storageId,
@@ -1020,16 +1211,91 @@ class AppStateNotifier extends Notifier<AppState> {
     await saved;
   }
 
+  /// What fans pay for the songs of band [accountId] of [repo] in
+  /// ([AppState.songCurrency]).
+  static String songCurrencyOf(AccountDataRepository repo, String accountId) =>
+      _ownCurrencyOf(repo, accountId) ?? 'usd';
+
+  /// [AppState.ownCurrency] of band [accountId] of [repo], its tip page first.
+  static String? _ownCurrencyOf(AccountDataRepository repo, String accountId) {
+    final page = repo.readRelayJar(accountId)?.currency ??
+        repo.readTipJar(accountId)?.currency;
+    if (page != null) return page;
+    final entry =
+        repo.listBands().where((band) => band.id == accountId).firstOrNull;
+    final country = entry?.country;
+    return entry?.currency ??
+        (country == null ? null : currencyOfCountry(country));
+  }
+
+  /// Has to run before the currency of band [accountId] of [repo] can change:
+  /// from then on nobody could say what prices without a currency are in. When
+  /// nobody can say it now, the requests go off.
+  void noteSongCurrency(AccountDataRepository repo, String accountId) {
+    final songs = repo.readBandSettings(accountId).songRequests;
+    if (songs.currency != null || !songs.enabled && songs.songs.isEmpty) return;
+    final currency = _ownCurrencyOf(repo, accountId);
+    if (currency == null && !songs.enabled) return;
+    saveSongRequests(
+            repo,
+            accountId,
+            currency == null
+                ? songs.copyWith(enabled: false)
+                : songs.copyWith(currency: currency))
+        .ignore();
+  }
+
+  /// The profile of band [accountId] of [repo] gets the currency of its tip link
+  /// or tip page, before the last of them goes.
+  Future<void> keepCurrency(
+      AccountDataRepository repo, String accountId) async {
+    noteSongCurrency(repo, accountId);
+    final kept = repo.readTipJar(accountId)?.currency ??
+        repo.readRelayJar(accountId)?.currency;
+    final entry =
+        repo.listBands().where((band) => band.id == accountId).firstOrNull;
+    if (kept == null || entry == null || kept == entry.currency) return;
+    final saved = repo.upsertBandEntry(entry.copyWith(currency: kept));
+    // No entry in there while another account is open.
+    state = state.copyWith(
+        accounts: _registry
+            .withRenamed(accountId, entry.name, currency: kept)
+            .accounts);
+    await saved;
+  }
+
+  /// Saves the amounts band [accountId] of [repo] suggests to fans, null for
+  /// the usual ones, whichever band is open by now.
+  Future<void> saveSuggestedAmounts(AccountDataRepository repo,
+      String accountId, SuggestedAmounts? amounts) async {
+    if (!hasBand(repo, accountId)) return;
+    final saved = repo.saveBandSettings(accountId,
+        repo.readBandSettings(accountId).copyWith(suggestedAmounts: amounts));
+    if (state.storageId == accountId) {
+      state =
+          state.copyWith(band: state.band.copyWith(suggestedAmounts: amounts));
+    }
+    await saved;
+  }
+
   /// Renames band [accountId] of [repo] everywhere local: the registry (the
   /// switcher's label) and both jars' embedded names. Pushing the new name to
   /// the relay stays the caller's job (best effort, needs the network).
+  /// [country], [currency] and [thankYouMessage] go with it when the artist was
+  /// asked for them, and stay as they are when null. They reach the profile
+  /// only, not its jars.
   Future<void> renameBand(
-      AccountDataRepository repo, String accountId, String name) async {
+      AccountDataRepository repo, String accountId, String name,
+      {String? country, String? currency, String? thankYouMessage}) async {
     if (!hasBand(repo, accountId)) return;
+    if (currency != null) noteSongCurrency(repo, accountId);
     final tipJar = repo.readTipJar(accountId)?.copyWith(displayName: name);
     final relayJar = repo.readRelayJar(accountId)?.copyWith(artistName: name);
     final saved = [
-      _renameInRegistry(repo, accountId, name),
+      _renameInRegistry(repo, accountId, name,
+          country: country,
+          currency: currency,
+          thankYouMessage: thankYouMessage),
       if (tipJar != null) repo.saveTipJar(accountId, tipJar),
       if (relayJar != null) repo.saveRelayJar(accountId, relayJar),
     ];
@@ -1040,16 +1306,26 @@ class AppStateNotifier extends Notifier<AppState> {
   }
 
   Future<void> _renameInRegistry(
-      AccountDataRepository repo, String accountId, String name) async {
+      AccountDataRepository repo, String accountId, String name,
+      {String? country, String? currency, String? thankYouMessage}) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
     final entry =
         repo.listBands().where((band) => band.id == accountId).firstOrNull;
     if (entry == null) return;
-    final saved = repo.upsertBandEntry(entry.copyWith(name: trimmed));
+    final saved = repo.upsertBandEntry(entry.copyWith(
+        name: trimmed,
+        country: country,
+        currency: currency,
+        thankYouMessage: thankYouMessage));
     // No entry in there while another account is open.
     state = state.copyWith(
-        accounts: _registry.withRenamed(accountId, trimmed).accounts);
+        accounts: _registry
+            .withRenamed(accountId, trimmed,
+                country: country,
+                currency: currency,
+                thankYouMessage: thankYouMessage)
+            .accounts);
     await saved;
   }
 
@@ -1070,6 +1346,16 @@ class AppStateNotifier extends Notifier<AppState> {
   AccountActionBlock? get accountActionBlock {
     if (state.switching) return AccountActionBlock.switching;
     return _sessionBlock;
+  }
+
+  /// [accountActionBlock] for signing out and for a new profile. A set that was
+  /// stopped on this device counts as stopped there, as for the Join banner,
+  /// also while the account has not heard of it. What deletes something waits.
+  AccountActionBlock? get accountActionBlockAfterStop {
+    final block = accountActionBlock;
+    if (block != AccountActionBlock.remoteSession) return block;
+    final running = ref.read(activeSessionProvider).value?.sessionId;
+    return ref.read(stoppedSetsProvider).contains(running) ? null : block;
   }
 
   bool get accountActionsBlocked => accountActionBlock != null;
@@ -1208,7 +1494,7 @@ class AppStateNotifier extends Notifier<AppState> {
   /// already in progress, not a new one. Returns null when refused (a live
   /// session), or when the account was deleted at that moment.
   Future<BandAccount?> createFirstBand() async {
-    if (accountActionsBlocked) return null;
+    if (accountActionBlockAfterStop != null) return null;
     String active() => ref.read(accountsDirectoryProvider).activeAccountId;
     final owner = active();
     final account = await _mintBand();
@@ -1253,6 +1539,21 @@ class AppStateNotifier extends Notifier<AppState> {
 
     final repo = ref.read(accountDataRepositoryProvider);
 
+    // What was done to the key in a profile that goes says nothing about the
+    // account that has the band, too. The note must be gone before the band's
+    // entry is, or the next start takes this for a finished upload and may
+    // delete the account's key. First of all, because a locked keychain refuses
+    // the removal here, and then nothing may be gone.
+    if (repo is! FirestoreRepository &&
+        ref.read(localStoreProvider).accountHasToo(id)) {
+      try {
+        await _forgetKeyChange(id);
+      } catch (_) {
+        state = state.copyWith(switching: false);
+        return false;
+      }
+    }
+
     // Best effort: retire the band's connected-mode jar on the relay so the
     // public fan page dies with the local copy. Failures are ignored —
     // jar retirement must never block the removal.
@@ -1293,6 +1594,11 @@ class AppStateNotifier extends Notifier<AppState> {
     await repo.removeBandEntry(id);
     await _landAfterRemoval(id, registry);
     return true;
+  }
+
+  Future<void> _forgetKeyChange(String id) {
+    final secure = ref.read(secureStoreProvider);
+    return secure.inTurn(id, () => secure.deleteLastKeyChange(id));
   }
 
   /// The tail of a removal: land the app on a surviving band and drop [id]'s
@@ -1373,9 +1679,15 @@ class AppStateNotifier extends Notifier<AppState> {
   /// Relay methods, history, and other bands stay, and so do the keys on the
   /// artist's other devices. What is left at Stripe is the caller's job ([StripeKeyController.disconnect]), except for the
   /// webhook of a key the server held: returned is what it could not remove.
+  /// Throws, with nothing changed, when the band has another connection than
+  /// [connectionId] by now.
   Future<List<String>> disconnectStripe(
-      AccountDataRepository repo, String accountId) async {
-    final stranded = await _forgetStripe(repo, accountId);
+      AccountDataRepository repo, String accountId,
+      {String? connectionId}) async {
+    // First: the server's answer can be lost, and the link is gone then.
+    keepCurrency(repo, accountId).ignore();
+    final stranded =
+        await _forgetStripe(repo, accountId, connectionId: connectionId);
     await answeredSoon(repo.clearTipJar(accountId));
     if (state.accountId != accountId) return stranded;
     state = state.copyWith(
@@ -1389,9 +1701,10 @@ class AppStateNotifier extends Notifier<AppState> {
   /// Throws the app's Stripe exceptions, with nothing changed, when the server
   /// did not take the disconnect.
   Future<List<String>> _forgetStripe(
-      AccountDataRepository repo, String accountId) async {
+      AccountDataRepository repo, String accountId,
+      {String? connectionId}) async {
     final stranded = repo is FirestoreRepository
-        ? await repo.disconnectStripe(accountId)
+        ? await repo.disconnectStripe(accountId, connectionId: connectionId)
         : const <String>[];
     try {
       await repo.deleteApiKey(accountId);
@@ -1427,6 +1740,7 @@ class AppStateNotifier extends Notifier<AppState> {
     try {
       if (await repo.readApiKey(id) != null) return;
       if (await repo.readRelaySecret(id) != null) return;
+      if (repo is! FirestoreRepository) await _forgetKeyChange(id);
     } catch (_) {
       return;
     }
@@ -1455,12 +1769,14 @@ final appStateProvider =
 /// Whether this device has anything set up at all — the question that
 /// decides whether the first-run pitch (WelcomeScreen) shows.
 ///
-/// True as soon as SOME band of the active profile has a payment method, or a
-/// cloud account is signed in, or the device knows a cloud account it could
-/// sign back into. Only a device where none of that holds is genuinely on its
-/// first run; everywhere else the artist has something to come back to, and
-/// must land in the shell where the switcher, Settings and sign-out live —
-/// never on a marketing page with no chrome.
+/// True as soon as SOME band of the active profile has a name or holds data
+/// ([AccountDataRepository.accountHasData]), or a cloud account is signed in, or
+/// the device knows a cloud account it could sign back into. Only a device where
+/// none of that holds is genuinely on its first run; everywhere else the artist
+/// has something to come back to, and must land in the shell where the switcher,
+/// Settings and sign-out live — never on a marketing page with no chrome. A name is enough: the artist typed
+/// it, and may have left the payment method for later. So is data without a
+/// name: a band that was in use stays when its last payment method goes.
 ///
 /// Deliberately NOT "what there is to put on screen" — that is
 /// [activeProfileRenderProvider]'s question. Conflating the two is how
@@ -1482,8 +1798,9 @@ final deviceIsSetUpProvider = Provider<bool>((ref) {
   // A cloud snapshot can bring bands in after the first frame.
   ref.watch(repoRevisionProvider);
   final repo = ref.watch(accountDataRepositoryProvider);
-  return app.accounts.any((a) =>
-      repo.readTipJar(a.id) != null || repo.readRelayJar(a.id) != null);
+  // "Nobody can say yet" (null) counts as data: it does not prove a new device.
+  return app.accounts.any(
+      (a) => a.name.trim().isNotEmpty || repo.accountHasData(a.id) != false);
 });
 
 /// What the ACTIVE profile has to put on screen — the other half of the
@@ -1530,6 +1847,9 @@ final activeProfileRenderProvider = Provider<ProfileRender>((ref) {
   if (app.demo) return ProfileRender.band;
   if (app.accountId.isNotEmpty) return ProfileRender.band;
   if (app.accounts.isNotEmpty) return ProfileRender.pick;
+  // The profiles have arrived and the one to open waits for its keys: neither
+  // [AppState.accountId] nor [AppState.accounts] names it yet.
+  if (app.switching) return ProfileRender.band;
   // No bands and no answer yet — but "no bands" only means something once the
   // mirror has spoken. A cold snapshot can bring them in after the first
   // frame, so watch the revision and keep the shell until it does. The local
@@ -1599,6 +1919,12 @@ final relayClientProvider = Provider<RelayClient>(
   ),
 );
 
+/// Builds what brings Firestore back quickly after an outage, one per set. A
+/// seam: a test has no server to ask.
+final firestoreRedialerFactoryProvider =
+    Provider<FirestoreRedialer Function(FirebaseFirestore db)>(
+        (ref) => (db) => FirestoreRedialer(db: db));
+
 /// Builds the relay push tip feed for a session — a seam mirroring
 /// [tipSourceFactoryProvider] so controller tests can hand in a fake
 /// channel. Null means "this session has no relay feed": demo sessions
@@ -1623,6 +1949,8 @@ final relayChannelFactoryProvider = Provider<RelayChannelFactory>(
       client: ref.read(relayClientProvider),
       jarId: jar.jarId,
       secret: secret,
+      redialer: ref.read(firestoreRedialerFactoryProvider)(db),
+      listenersEnded: ref.read(accountSessionsProvider).defaultCleared,
     );
   },
 );
@@ -1701,7 +2029,8 @@ final sessionCoordinatorFactoryProvider =
       final profile = ref.read(accountsDirectoryProvider).active;
       final db = ref.read(firestoreProvider);
       final uid = ref.read(authControllerProvider).user?.uid;
-      if (!profile.isLocal && db != null && uid == profile.id) {
+      // A demo set stays on this device, also while an account is open.
+      if (!app.demo && !profile.isLocal && db != null && uid == profile.id) {
         // No relay channel here, by design (#71): the SESSION KIND decides.
         // A cloud jar's fan tips are server-written into the account — the
         // tips subcollection is the one live-ingestion path — and an old
@@ -1717,12 +2046,14 @@ final sessionCoordinatorFactoryProvider =
           repository: repo,
           source: source,
           claimer: ref.read(jarClaimerFactoryProvider)(
-              demo: app.demo,
-              jar: app.effectiveRelayJar,
+              demo: false,
+              jar: app.relayJar,
               secret: app.relaySecret,
               bandId: app.accountId),
           pollIntervalSec: app.settings.pollIntervalSec,
           events: events,
+          settler: ref.read(setSettlerProvider),
+          redialer: ref.read(firestoreRedialerFactoryProvider)(db),
           handOver: app.stripeMoved
               ? (tips) => StripeHookApi(ref.read(accountCallablesProvider)(uid))
                   .catchUp(app.accountId, tips)
@@ -1735,11 +2066,9 @@ final sessionCoordinatorFactoryProvider =
         // storageId: the snapshot and the archive this coordinator writes
         // belong to demo when the set is a demo's, and to the band otherwise.
         // A demo night written under the active band is a night that never
-        // happened in the artist's own History (#52). The cloud coordinator
-        // above needs no such care — a demo device has no cloud profile to
-        // reach it through (demo is chosen at onboarding, before any account).
+        // happened in the artist's own History (#52).
         accountId: app.storageId,
-        repository: repo,
+        repository: app.demo ? ref.read(_demoRepositoryProvider) : repo,
         source: source,
         relay: relay,
         pollIntervalSec: app.settings.pollIntervalSec,
@@ -1813,6 +2142,76 @@ final stripeRequestsFactoryProvider =
                   httpClient: ref.read(stripeHttpClientProvider)()));
         });
 
+/// Reads the card tips of a stopped set from Stripe. The set's band need not be
+/// the open one, nor its account the open account, so everything comes from the
+/// set, the band's own document and the key store.
+final stoppedSetCardsProvider = Provider<StoppedSetCards>((ref) =>
+    (set, band) async {
+      final links = set.links;
+      final raw = band.data()?['stripeConnection'];
+      final connection = raw is Map
+          ? StripeConnection.fromJson(Map<String, dynamic>.from(raw))
+          : null;
+      // The band has moved to a webhook since: the server stores its card tips,
+      // those from before the move included.
+      if (links == null || (connection?.onDevices ?? false)) return null;
+      final StripeRequests requests;
+      if (connection != null) {
+        requests = ProxyStripeRequests(
+          invoke: ref.read(accountCallablesProvider)(set.uid),
+          bandId: set.bandId,
+          livemode: connection.livemode,
+        );
+      } else {
+        final key = await _keyOfBand(ref, band);
+        if (key == null || !ref.mounted) return null;
+        requests = StripeRequests(
+            StripeClient(key, httpClient: ref.read(stripeHttpClientProvider)()));
+      }
+      final source = StripeTipSource(requests,
+          paymentLinkId: links.paymentLinkId,
+          songLinks: links.songs,
+          onDispose: requests.close);
+      try {
+        await source.prime(set.session.startedAt, backfill: true);
+        await source.pollNew();
+        final reports = source.lastPoll?.reports ?? const [];
+        // A card tapped in person names no link. With a key of another Stripe
+        // account it is not this band's.
+        if (connection == null &&
+            reports.any((report) => report.tip.inPerson) &&
+            !await requests.linkVisible(links.paymentLinkId)) {
+          return null;
+        }
+        return reports;
+      } finally {
+        source.dispose();
+      }
+    });
+
+/// The key this device has for the band of [band], as
+/// [FirestoreRepository.readApiKey] finds it for the open account. A key store
+/// that cannot be read throws: that is not a missing key.
+Future<String?> _keyOfBand(
+    Ref ref, DocumentSnapshot<Map<String, dynamic>> band) async {
+  final secure = ref.read(secureStoreProvider);
+  // A key whose removal is not finished is gone already.
+  if (!ref
+      .read(localStoreProvider)
+      .readPendingSecretWipes()
+      .contains(band.id)) {
+    final own =
+        await secure.readDeviceKey(band.id) ?? await secure.readApiKey(band.id);
+    if (own != null) return own;
+  }
+  final secrets = await band.reference
+      .collection('secrets')
+      .doc('v1')
+      .get(const GetOptions(source: Source.server))
+      .timeout(kTransactionPatience);
+  return secrets.data()?['stripeKey'] as String?;
+}
+
 /// Live Stripe API surface for one-off calls (recent tips, jar setup), or
 /// null when in demo mode / signed out. Depends ONLY on the key — settings
 /// or jar changes must not tear down a client somebody may be awaiting.
@@ -1829,7 +2228,8 @@ final stripeRequestsProvider = Provider<StripeRequests?>((ref) {
 const kStripePatience = Duration(seconds: 8);
 
 /// What Stripe answered about the latest card tips. Without [tips] it could not
-/// be asked, for the reason [problem] when there is one.
+/// be asked, for the reason [problem] when there is one. With both, Stripe
+/// stopped answering on the way, and older tips may be missing.
 typedef LatestCardTips = ({List<Tip>? tips, StripeProblem? problem});
 
 /// Asks Stripe for the latest card tips of the open band, for Home. The same
@@ -1845,30 +2245,43 @@ final recentTipsProvider =
     return s.demo || (jar?.isDemo ?? true) ? null : jar!.paymentLinkId;
   }));
   if (requests == null || link == null) return (tips: null, problem: null);
+  final reader = BandTipReader(requests,
+      repo: () => ref.read(accountDataRepositoryProvider),
+      bandId: ref.read(appStateProvider).accountId,
+      patience: kStripePatience,
+      wanted: () => ref.mounted);
   LatestCardTips answer;
   try {
-    final page =
-        await requests.listTips(limit: 5, patience: kStripePatience);
-    answer = (tips: page.tips, problem: null);
+    await reader.readMore(5);
+    answer = (tips: reader.tips.take(5).toList(), problem: null);
   } catch (e) {
-    answer = (tips: null, problem: stripeProblemOf(e));
+    final read = ref.mounted ? reader.tips : const <Tip>[];
+    answer = (tips: read.isEmpty ? null : read, problem: stripeProblemOf(e));
   }
   if (ref.mounted) {
     ref.read(stripeKeyProvider.notifier).answered(requests, answer.problem);
+  }
+  if (ref.mounted && answer.tips != null) {
+    List<String> ids(Iterable<Tip> tips) => [for (final t in tips) t.id];
+    final shown = ids(answer.tips!);
+    // What is stored for another band can arrive after Stripe's answer.
+    ref.listen(repoRevisionProvider, (_, _) {
+      if (!listEquals(ids(reader.tips.take(5)), shown)) ref.invalidateSelf();
+    });
   }
   return answer;
 });
 
 /// The card tips stored for a band, in its sets and between them, newest
 /// first and each one once.
-List<Tip> storedCardTips(AccountDataRepository repo, String bandId) => {
+List<Tip> storedCardTips(AccountDataRepository repo, String bandId) =>
+    newestFirst([
       for (final tip in [
         ...repo.readRelayHistory(bandId),
         for (final session in repo.readSessionHistory(bandId)) ...session.tips,
       ])
-        if (tip.method == TipMethod.stripe) tip.id: tip,
-    }.values.toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        if (tip.method == TipMethod.stripe) tip,
+    ]);
 
 /// The device-local archive of tip-page (Revolut/MobilePay) tips for the
 /// ACTIVE band, newest first. This device is the only witness to these tips
@@ -1935,6 +2348,20 @@ class FxRatesNotifier extends Notifier<FxRates?> {
 
 final fxRatesProvider =
     NotifierProvider<FxRatesNotifier, FxRates?>(FxRatesNotifier.new);
+
+/// The saved sets of [bandId], oldest first, with today's rates so that tips in
+/// another currency count. For a widget's build: it rebuilds when a cloud
+/// snapshot lands or the rates change.
+List<LiveSession> watchSavedSessions(WidgetRef ref, String bandId) {
+  ref.watch(repoRevisionProvider);
+  final rates = ref.watch(fxRatesProvider);
+  final sessions =
+      ref.watch(accountDataRepositoryProvider).readSessionHistory(bandId);
+  for (final session in sessions) {
+    session.fx = rates;
+  }
+  return sessions;
+}
 
 /// The old tip URL of the active band's auto-replaced tip page, or null
 /// when there's nothing to warn about. Home shows a "please reprint" card

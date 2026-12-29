@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/screen_awake.dart';
 import '../core/theme.dart';
 import '../features/live/live_screen.dart';
 import '../l10n/app_localizations.dart';
 import '../state/live_session_controller.dart';
 import '../state/providers.dart';
 import '../state/session_coordinator.dart';
+import '../state/set_settler.dart';
 
 /// Attaches this device to the account's running session as a follower —
 /// switching to the session's band first when needed (same profile, so
@@ -50,14 +52,16 @@ class _LiveSessionBannerState extends ConsumerState<LiveSessionBanner> {
     if (_joining) return;
     setState(() => _joining = true);
     try {
-      final joined = await joinActiveSession(ref, info);
+      final joined = await ref
+          .read(screenAwakeProvider)
+          .during(() => joinActiveSession(ref, info));
       if (!joined || !mounted) return;
       final onJoined = widget.onJoined;
       if (onJoined != null) {
         onJoined(context);
       } else {
-        Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const LiveScreen()));
+        final live = ref.read(liveSessionProvider);
+        if (live != null) openLiveStage(Navigator.of(context), live.session);
       }
     } finally {
       if (mounted) setState(() => _joining = false);
@@ -68,6 +72,10 @@ class _LiveSessionBannerState extends ConsumerState<LiveSessionBanner> {
   Widget build(BuildContext context) {
     final info = ref.watch(activeSessionProvider).value;
     if (info == null || !info.active) return const SizedBox.shrink();
+    // Stopped here, and the account has not heard of it yet.
+    if (ref.watch(stoppedSetsProvider).contains(info.sessionId)) {
+      return const SizedBox.shrink();
+    }
     // A session on THIS device — attached to the remote one or running its
     // own — means the stage (or its Return button) owns the situation.
     if (ref.watch(liveSessionProvider) != null) {

@@ -1,13 +1,43 @@
+/// A payment link of a band that still takes money.
+class StripeLeftLink {
+  const StripeLeftLink(this.id, {this.song});
+
+  /// Its id at Stripe, `plink_…`.
+  final String id;
+
+  /// The song it was made for. Null for the tip link, empty when nobody knows
+  /// the title any more.
+  final String? song;
+
+  factory StripeLeftLink.fromJson(Map<String, dynamic> json) =>
+      StripeLeftLink(json['id'] as String, song: json['song'] as String?);
+
+  Map<String, dynamic> toJson() => {'id': id, 'song': ?song};
+}
+
 /// What stays in the artist's Stripe account after a band let go of it.
 class StripeLeftovers {
   const StripeLeftovers({
     required this.bandName,
     this.pageName,
     this.webhook,
+    this.webhookIds = const [],
     this.links = false,
     this.songs = 0,
+    this.linkList = const [],
     this.livemode = true,
   });
+
+  /// With exactly the links of [linkList].
+  StripeLeftovers.listing({
+    required this.bandName,
+    this.pageName,
+    this.webhook,
+    this.webhookIds = const [],
+    required this.linkList,
+    this.livemode = true,
+  })  : links = linkList.isNotEmpty,
+        songs = linkList.where((link) => link.song != null).length;
 
   final String bandName;
 
@@ -17,14 +47,73 @@ class StripeLeftovers {
   /// The webhook's address, or its id at Stripe when that is all there is.
   final String? webhook;
 
+  /// The ids of [webhook] at Stripe, `we_…`. Empty when not all of them are
+  /// known.
+  final List<String> webhookIds;
+
   /// The tip link, and the links of this many songs.
   final bool links;
   final int songs;
+
+  /// The same links one by one. Empty in a list saved by a version that did not
+  /// keep them.
+  final List<StripeLeftLink> linkList;
 
   /// Where in the dashboard to look.
   final bool livemode;
 
   bool get isEmpty => webhook == null && !links;
+
+  StripeLeftovers withoutWebhook() => StripeLeftovers(
+        bandName: bandName,
+        pageName: pageName,
+        links: links,
+        songs: songs,
+        linkList: linkList,
+        livemode: livemode,
+      );
+
+  StripeLeftovers withWebhookIds(List<String> webhookIds) => StripeLeftovers(
+        bandName: bandName,
+        pageName: pageName,
+        webhook: webhook,
+        webhookIds: webhookIds,
+        links: links,
+        songs: songs,
+        linkList: linkList,
+        livemode: livemode,
+      );
+
+  /// With the links of [linkList] and no other.
+  StripeLeftovers withLinks(List<StripeLeftLink> linkList) =>
+      StripeLeftovers.listing(
+        bandName: bandName,
+        pageName: pageName,
+        webhook: webhook,
+        webhookIds: webhookIds,
+        linkList: linkList,
+        livemode: livemode,
+      );
+}
+
+/// What the bands of the open account use at Stripe right now. An artist who
+/// switches that off gets no more tips.
+class StripeInUse {
+  const StripeInUse({
+    this.links = const {},
+    this.webhooks = const {},
+    this.songLinks = false,
+  });
+
+  /// Tip links and song links by their id.
+  final Set<String> links;
+
+  /// Webhooks by their id and by their address.
+  final Set<String> webhooks;
+
+  /// Any band has links for its songs. Next to those, nobody can tell the old
+  /// ones of a list without ids.
+  final bool songLinks;
 }
 
 /// What the artist did to let go of a band's Stripe account.
@@ -130,13 +219,14 @@ class UnconfirmedLeaving {
 /// secret is among them.
 class KeptLeftovers {
   const KeptLeftovers(this.id, this.left,
-      {required this.uid, this.unconfirmed});
+      {required this.uid, this.unconfirmed, this.later = false});
 
   /// The try to delete account [uid], whether or not a band of it has anything
   /// at Stripe. There is nothing in it to show.
   KeptLeftovers.accountTry(String this.uid, {required int atMs})
       : id = 'account:$uid',
         left = const StripeLeftovers(bandName: ''),
+        later = false,
         unconfirmed =
             UnconfirmedLeaving(StripeLeaving.account, bandId: '', atMs: atMs);
 
@@ -144,18 +234,88 @@ class KeptLeftovers {
   /// the first one kept.
   final String id;
 
-  /// The account they belong to. Null when that account is deleted.
+  /// The account they belong to. Null when that account is deleted, or when the
+  /// band was in the profile without an account.
   final String? uid;
   final StripeLeftovers left;
 
   /// Null once it is known that the band let go of its Stripe account.
   final UnconfirmedLeaving? unconfirmed;
 
+  /// The artist has seen the list and left it for later: it opens only when
+  /// they ask for it.
+  final bool later;
+
+  /// The id of the tip link, when it is still to be switched off. A list
+  /// without [StripeLeftovers.linkList] has it as its own id, unless that is
+  /// something else.
+  String? get tipLinkId {
+    if (!left.links) return null;
+    return left.linkList.isEmpty
+        ? (id.startsWith('plink_') ? id : null)
+        : left.linkList.where((link) => link.song == null).firstOrNull?.id;
+  }
+
+  /// The ids of the webhook, also from a list that has them as its address.
+  List<String> get webhookIds {
+    if (left.webhookIds.isNotEmpty) return left.webhookIds;
+    final parts = left.webhook?.split(', ') ?? const <String>[];
+    return parts.every((part) => part.startsWith('we_')) ? parts : const [];
+  }
+
+  /// Without what the artist's bands work with again. It is only left out for
+  /// now: what [used] says comes from this device's memory.
+  KeptLeftovers without(StripeInUse used) {
+    var next = left;
+    final hooks = [
+      for (final id in webhookIds)
+        if (!used.webhooks.contains(id)) id,
+    ];
+    if (used.webhooks.contains(left.webhook) ||
+        hooks.isEmpty && webhookIds.isNotEmpty) {
+      next = next.withoutWebhook();
+    } else if (hooks.length < webhookIds.length) {
+      next = next.withWebhookIds(hooks);
+    }
+    if (next.linkList.any((link) => used.links.contains(link.id))) {
+      next = next.withLinks([
+        for (final link in next.linkList)
+          if (!used.links.contains(link.id)) link,
+      ]);
+    } else if (next.links &&
+        next.linkList.isEmpty &&
+        used.links.contains(id)) {
+      next = next.withLinks(const []);
+    }
+    return identical(next, left)
+        ? this
+        : KeptLeftovers(id, next,
+            uid: uid, unconfirmed: unconfirmed, later: later);
+  }
+
+  KeptLeftovers forLater() => KeptLeftovers(id, left,
+      uid: uid, unconfirmed: unconfirmed, later: true);
+
   /// See [UnconfirmedLeaving.tipLinkOff]. The link is [id].
   bool get tipLinkOff => unconfirmed?.tipLinkOff ?? false;
 
   KeptLeftovers withTipLinkOff() => KeptLeftovers(id, left,
       uid: uid, unconfirmed: unconfirmed!.copyWith(tipLinkOff: true));
+
+  /// [linkIds] are being switched on again, the tip link first: they stay at
+  /// Stripe if the band lets go after all.
+  KeptLeftovers withLinksOn(List<String> linkIds) => KeptLeftovers(
+      id,
+      StripeLeftovers(
+        bandName: left.bandName,
+        pageName: left.pageName,
+        webhook: left.webhook,
+        links: true,
+        songs: linkIds.length - 1,
+        livemode: left.livemode,
+      ),
+      uid: uid,
+      unconfirmed: unconfirmed!.copyWith(linkIds: linkIds));
 
   KeptLeftovers withConnectingAgain() => KeptLeftovers(id, left,
       uid: uid, unconfirmed: unconfirmed!.copyWith(connectingAgain: true));
@@ -164,7 +324,8 @@ class KeptLeftovers {
       unconfirmed?.leaving == StripeLeaving.account &&
       unconfirmed!.bandId.isEmpty;
 
-  KeptLeftovers withoutAccount() => KeptLeftovers(id, left, uid: null);
+  KeptLeftovers withoutAccount() =>
+      KeptLeftovers(id, left, uid: null, later: later);
 
   factory KeptLeftovers.fromJson(Map<String, dynamic> json) => KeptLeftovers(
         json['id'] as String,
@@ -172,8 +333,16 @@ class KeptLeftovers {
           bandName: json['bandName'] as String? ?? '',
           pageName: json['pageName'] as String?,
           webhook: json['webhook'] as String?,
+          webhookIds: [
+            for (final id in json['webhookIds'] as List? ?? const [])
+              id as String,
+          ],
           links: json['links'] == true,
           songs: (json['songs'] as num?)?.toInt() ?? 0,
+          linkList: [
+            for (final link in json['linkList'] as List? ?? const [])
+              StripeLeftLink.fromJson(link as Map<String, dynamic>),
+          ],
           livemode: json['livemode'] as bool,
         ),
         uid: json['uid'] as String?,
@@ -181,8 +350,11 @@ class KeptLeftovers {
           final Map<String, dynamic> mark => UnconfirmedLeaving.fromJson(mark),
           _ => null,
         },
+        later: json['later'] == true,
       );
 
+  /// The version before this one reads every key but the last three, and does
+  /// not mind those.
   Map<String, dynamic> toJson() => {
         'id': id,
         'uid': ?uid,
@@ -193,5 +365,9 @@ class KeptLeftovers {
         'songs': left.songs,
         'livemode': left.livemode,
         'unconfirmed': ?unconfirmed?.toJson(),
+        if (left.webhookIds.isNotEmpty) 'webhookIds': left.webhookIds,
+        if (left.linkList.isNotEmpty)
+          'linkList': [for (final link in left.linkList) link.toJson()],
+        if (later) 'later': true,
       };
 }

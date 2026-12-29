@@ -1,5 +1,1285 @@
 [
   {
+    "id": "set-ended-elsewhere",
+    "date": "2026-12-29",
+    "for": [
+      "account"
+    ],
+    "text": {
+      "en": {
+        "title": "The other device now says when a set is over",
+        "body": [
+          "If you use two devices in one set and stop it on one of them, the other one now tells you that the set is over."
+        ]
+      },
+      "de": {
+        "title": "Das andere Gerät sagt jetzt, wenn ein Set vorbei ist",
+        "body": [
+          "Wenn du ein Set auf zwei Geräten offen hast und es auf einem beendest, sagt dir das andere jetzt, dass das Set vorbei ist."
+        ]
+      },
+      "fr": {
+        "title": "L’autre appareil vous dit maintenant quand un set est terminé",
+        "body": [
+          "Si vous utilisez deux appareils pour un set et l’arrêtez sur l’un d’eux, l’autre vous dit maintenant que le set est terminé."
+        ]
+      },
+      "es": {
+        "title": "El otro dispositivo ahora avisa cuando termina un set",
+        "body": [
+          "Si usas dos dispositivos en un set y lo terminas en uno, el otro ahora te dice que el set ha terminado."
+        ]
+      },
+      "it": {
+        "title": "L’altro dispositivo ora ti dice quando un set è finito",
+        "body": [
+          "Se usi due dispositivi in un set e lo termini su uno, l’altro ora ti dice che il set è finito."
+        ]
+      },
+      "pt": {
+        "title": "O outro dispositivo agora diz quando uma atuação termina",
+        "body": [
+          "Se usas dois dispositivos numa atuação e a terminas num deles, o outro agora diz-te que a atuação terminou."
+        ]
+      },
+      "nl": {
+        "title": "Het andere apparaat zegt nu wanneer een set is afgelopen",
+        "body": [
+          "Als je twee apparaten in één set gebruikt en de set op een ervan stopt, zegt het andere nu dat de set is afgelopen."
+        ]
+      },
+      "pl": {
+        "title": "Drugie urządzenie mówi teraz, że sesja się skończyła",
+        "body": [
+          "Jeśli podczas sesji używasz dwóch urządzeń i zakończysz ją na jednym, drugie powie Ci teraz, że sesja się skończyła."
+        ]
+      },
+      "uk": {
+        "title": "Інший пристрій тепер каже, що сет завершено",
+        "body": [
+          "Якщо ви відкрили сет на двох пристроях і завершили його на одному, інший тепер скаже, що сет завершено."
+        ]
+      },
+      "cs": {
+        "title": "Druhé zařízení teď řekne, že set skončil",
+        "body": [
+          "Když máš set otevřený na dvou zařízeních a na jednom ho ukončíš, druhé ti teď řekne, že set skončil."
+        ]
+      },
+      "hu": {
+        "title": "A másik eszköz most szól, ha a fellépésnek vége",
+        "body": [
+          "Ha egy fellépést két eszközön nyitsz meg, és az egyiken befejezed, a másik most szól, hogy a fellépésnek vége."
+        ]
+      },
+      "ro": {
+        "title": "Celălalt dispozitiv îți spune acum când s-a încheiat un set",
+        "body": [
+          "Dacă folosești două dispozitive într-un set și îl oprești pe unul dintre ele, celălalt îți spune acum că setul s-a încheiat."
+        ]
+      },
+      "el": {
+        "title": "Η άλλη συσκευή λέει πλέον πότε τελείωσε ένα σετ",
+        "body": [
+          "Αν χρησιμοποιείς δύο συσκευές σε ένα σετ και το σταματήσεις στη μία, η άλλη σου λέει πλέον ότι το σετ τελείωσε."
+        ]
+      },
+      "tr": {
+        "title": "Diğer cihaz artık setin bittiğini söylüyor",
+        "body": [
+          "Bir sette iki cihaz kullanıyorsan ve seti birinde bitirirsen, diğeri artık sana setin bittiğini söyler."
+        ]
+      },
+      "sv": {
+        "title": "Den andra enheten säger nu till när ett set är slut",
+        "body": [
+          "Om du använder två enheter i ett set och avslutar det på den ena, säger den andra nu till att setet är slut."
+        ]
+      },
+      "da": {
+        "title": "Den anden enhed siger nu til, når et sæt er slut",
+        "body": [
+          "Hvis du bruger to enheder i ét sæt og stopper det på den ene, siger den anden nu til, at sættet er slut."
+        ]
+      },
+      "no": {
+        "title": "Den andre enheten sier nå fra når et sett er over",
+        "body": [
+          "Hvis du bruker to enheter i ett sett og stopper det på den ene, sier den andre nå fra om at settet er over."
+        ]
+      },
+      "fi": {
+        "title": "Toinen laite kertoo nyt, kun setti on päättynyt",
+        "body": [
+          "Jos käytät setissä kahta laitetta ja lopetat setin toisella, toinen kertoo nyt, että setti on päättynyt."
+        ]
+      },
+      "is": {
+        "title": "Hitt tækið segir nú frá þegar setti er lokið",
+        "body": [
+          "Ef þú notar tvö tæki í einu setti og stöðvar það í öðru þeirra segir hitt þér nú að settinu sé lokið."
+        ]
+      },
+      "ru": {
+        "title": "Другое устройство теперь говорит, что сет завершён",
+        "body": [
+          "Если вы открыли сет на двух устройствах и завершили его на одном, другое теперь скажет, что сет завершён."
+        ]
+      }
+    }
+  },
+  {
+    "id": "larger-tips",
+    "date": "2026-12-29",
+    "text": {
+      "en": {
+        "title": "Larger tips in forint, yen and other currencies",
+        "body": [
+          "The tip page used to stop at 10,000 in every currency. In forint that is only about 25 euros. Now the largest tip fits the currency: for example 1,000,000 forint, 1,000,000 yen or 100,000 kronor.",
+          "A fan who types too much or too little now reads which amounts are possible."
+        ]
+      },
+      "de": {
+        "title": "Größere Trinkgelder in Forint, Yen und anderen Währungen",
+        "body": [
+          "Bisher war auf der Trinkgeldseite in jeder Währung bei 10.000 Schluss. In Forint sind das nur etwa 25 Euro. Jetzt passt der größte Betrag zur Währung: zum Beispiel 1.000.000 Forint, 1.000.000 Yen oder 100.000 Kronen.",
+          "Wer zu viel oder zu wenig eintippt, liest jetzt, welche Beträge möglich sind."
+        ]
+      },
+      "fr": {
+        "title": "Des pourboires plus élevés en forints, en yens et dans d’autres devises",
+        "body": [
+          "Jusqu’ici, la page de pourboire s’arrêtait à 10 000 dans toutes les devises. En forints, cela ne fait qu’environ 25 euros. Maintenant, le montant maximum est adapté à la devise : par exemple 1 000 000 de forints, 1 000 000 de yens ou 100 000 couronnes.",
+          "Un fan qui saisit trop ou trop peu voit maintenant quels montants sont possibles."
+        ]
+      },
+      "es": {
+        "title": "Propinas más grandes en forintos, yenes y otras monedas",
+        "body": [
+          "Hasta ahora, la página de propinas se detenía en 10.000 en todas las monedas. En forintos son solo unos 25 euros. Ahora la propina máxima se adapta a la moneda: por ejemplo, 1.000.000 de forintos, 1.000.000 de yenes o 100.000 coronas.",
+          "Si un fan escribe demasiado o muy poco, ahora lee qué importes son posibles."
+        ]
+      },
+      "it": {
+        "title": "Mance più grandi in fiorini, yen e altre valute",
+        "body": [
+          "Finora la pagina delle mance si fermava a 10.000 in ogni valuta. In fiorini ungheresi sono solo circa 25 euro. Ora la mancia massima è adatta alla valuta: per esempio 1.000.000 di fiorini, 1.000.000 di yen o 100.000 corone.",
+          "Chi scrive un importo troppo alto o troppo basso ora legge quali importi sono possibili."
+        ]
+      },
+      "pt": {
+        "title": "Gorjetas maiores em forints, ienes e outras moedas",
+        "body": [
+          "Até agora, a página de gorjetas parava em 10.000 em todas as moedas. Em forints, isso são apenas cerca de 25 euros. Agora a maior gorjeta é adequada à moeda: por exemplo, 1.000.000 de forints, 1.000.000 de ienes ou 100.000 coroas.",
+          "Um fã que escreve um valor demasiado alto ou baixo lê agora que valores são possíveis."
+        ]
+      },
+      "nl": {
+        "title": "Grotere fooien in forint, yen en andere valuta",
+        "body": [
+          "Tot nu toe stopte de fooienpagina in elke valuta bij 10.000. In forint is dat maar ongeveer 25 euro. Nu past de grootste fooi bij de valuta: bijvoorbeeld 1.000.000 forint, 1.000.000 yen of 100.000 kronen.",
+          "Een fan die te veel of te weinig intypt, leest nu welke bedragen mogelijk zijn."
+        ]
+      },
+      "pl": {
+        "title": "Większe napiwki w forintach, jenach i innych walutach",
+        "body": [
+          "Dotąd strona napiwków kończyła się na 10 000 w każdej walucie. W forintach to tylko około 25 euro. Teraz największy napiwek pasuje do waluty: na przykład 1 000 000 forintów, 1 000 000 jenów albo 100 000 koron.",
+          "Fan, który wpisze za dużo lub za mało, przeczyta teraz, jakie kwoty są możliwe."
+        ]
+      },
+      "uk": {
+        "title": "Більші чайові у форинтах, єнах та інших валютах",
+        "body": [
+          "Досі сторінка чайових зупинялася на 10 000 у будь-якій валюті. У форинтах це лише близько 25 євро. Тепер найбільша сума відповідає валюті: наприклад, 1 000 000 форинтів, 1 000 000 єн або 100 000 крон.",
+          "Якщо фанат введе забагато або замало, він побачить, які суми можливі."
+        ]
+      },
+      "cs": {
+        "title": "Vyšší spropitné ve forintech, jenech a dalších měnách",
+        "body": [
+          "Dosud stránka se spropitným končila v každé měně na 10 000. Ve forintech je to jen asi 25 eur. Nejvyšší spropitné teď odpovídá měně: například 1 000 000 forintů, 1 000 000 jenů nebo 200 000 českých korun.",
+          "Fanoušek, který zadá příliš mnoho nebo příliš málo, si teď přečte, jaké částky jsou možné."
+        ]
+      },
+      "hu": {
+        "title": "Nagyobb borravaló forintban, jenben és más pénznemekben",
+        "body": [
+          "Eddig a borravalóoldal minden pénznemben 10 000-nél megállt. Forintban ez csak körülbelül 25 euró. Mostantól a legnagyobb borravaló a pénznemhez igazodik: például 1 000 000 forint, 1 000 000 jen vagy 100 000 svéd korona.",
+          "Ha egy rajongó túl sokat vagy túl keveset ír be, most már látja, milyen összegek lehetségesek."
+        ]
+      },
+      "ro": {
+        "title": "Bacșișuri mai mari în forinți, yeni și alte monede",
+        "body": [
+          "Până acum, pagina de bacșiș se oprea la 10.000 în orice monedă. În forinți înseamnă doar vreo 25 de euro. Acum cel mai mare bacșiș se potrivește cu moneda: de exemplu 1.000.000 de forinți, 1.000.000 de yeni sau 100.000 de coroane.",
+          "Un fan care scrie prea mult sau prea puțin vede acum ce sume sunt posibile."
+        ]
+      },
+      "el": {
+        "title": "Μεγαλύτερα φιλοδωρήματα σε φιορίνια, γεν και άλλα νομίσματα",
+        "body": [
+          "Μέχρι τώρα η σελίδα φιλοδωρημάτων σταματούσε στις 10.000 σε κάθε νόμισμα. Σε φιορίνια Ουγγαρίας είναι μόνο περίπου 25 ευρώ. Τώρα το μεγαλύτερο φιλοδώρημα ταιριάζει στο νόμισμα: για παράδειγμα 1.000.000 φιορίνια, 1.000.000 γεν ή 100.000 κορόνες.",
+          "Όποιος γράψει πολύ μεγάλο ή πολύ μικρό ποσό διαβάζει τώρα ποια ποσά είναι δυνατά."
+        ]
+      },
+      "tr": {
+        "title": "Forint, yen ve diğer para birimlerinde daha büyük bahşişler",
+        "body": [
+          "Bahşiş sayfası şimdiye kadar her para biriminde 10.000’de duruyordu. Forint olarak bu yalnızca yaklaşık 25 euro eder. Artık en büyük bahşiş para birimine uygun: örneğin 1.000.000 forint, 1.000.000 yen veya 100.000 kron.",
+          "Çok fazla veya çok az yazan bir hayran artık hangi tutarların mümkün olduğunu okuyor."
+        ]
+      },
+      "sv": {
+        "title": "Större dricks i forint, yen och andra valutor",
+        "body": [
+          "Hittills tog drickssidan stopp vid 10 000 i alla valutor. I forint är det bara ungefär 25 euro. Nu passar den största dricksen valutan: till exempel 1 000 000 forint, 1 000 000 yen eller 100 000 kronor.",
+          "Ett fan som skriver för mycket eller för lite ser nu vilka belopp som är möjliga."
+        ]
+      },
+      "da": {
+        "title": "Større drikkepenge i forint, yen og andre valutaer",
+        "body": [
+          "Indtil nu stoppede drikkepengesiden ved 10.000 i alle valutaer. I forint er det kun omkring 25 euro. Nu passer det største beløb til valutaen: for eksempel 1.000.000 forint, 1.000.000 yen eller 100.000 kroner.",
+          "En fan, der skriver for meget eller for lidt, kan nu læse, hvilke beløb der er mulige."
+        ]
+      },
+      "no": {
+        "title": "Større tips i forint, yen og andre valutaer",
+        "body": [
+          "Til nå stoppet tipssiden på 10 000 i alle valutaer. I forint er det bare rundt 25 euro. Nå passer det største tipset til valutaen: for eksempel 1 000 000 forint, 1 000 000 yen eller 100 000 kroner.",
+          "En fan som skriver for mye eller for lite, ser nå hvilke beløp som er mulige."
+        ]
+      },
+      "fi": {
+        "title": "Suurempia tippejä forinteina, jeneinä ja muina valuuttoina",
+        "body": [
+          "Tähän asti tippisivun yläraja oli 10 000 kaikissa valuutoissa. Forinteina se on vain noin 25 euroa. Nyt suurin tippi sopii valuuttaan: esimerkiksi 1 000 000 forinttia, 1 000 000 jeniä tai 100 000 kruunua.",
+          "Jos fani kirjoittaa liian suuren tai liian pienen summan, hän näkee nyt, mitkä summat ovat mahdollisia."
+        ]
+      },
+      "is": {
+        "title": "Hærra þjórfé í forintum, jenum og öðrum gjaldmiðlum",
+        "body": [
+          "Hingað til stoppaði þjórfésíðan við 10.000 í öllum gjaldmiðlum. Í forintum eru það aðeins um 25 evrur. Nú passar hæsta upphæðin við gjaldmiðilinn: til dæmis 1.000.000 forintur, 1.000.000 jen eða 100.000 sænskar krónur.",
+          "Aðdáandi sem slær inn of háa eða of lága upphæð sér nú hvaða upphæðir eru mögulegar."
+        ]
+      },
+      "ru": {
+        "title": "Более крупные чаевые в форинтах, иенах и других валютах",
+        "body": [
+          "Раньше страница чаевых останавливалась на 10 000 в любой валюте. В форинтах это всего около 25 евро. Теперь самая большая сумма подходит к валюте: например, 1 000 000 форинтов, 1 000 000 иен или 100 000 крон.",
+          "Если фанат введёт слишком много или слишком мало, он увидит, какие суммы возможны."
+        ]
+      }
+    }
+  },
+  {
+    "id": "jar-fits-currency",
+    "date": "2026-12-29",
+    "text": {
+      "en": {
+        "title": "Your jar no longer fills up too soon",
+        "body": [
+          "In some currencies, for example forint and yen, one small tip filled the whole jar. Now every vessel fits your currency: a beer mug is full at 40,000 forint instead of 100.",
+          "An amount you set yourself stays as it is. You can change it in “{home.stage_look}” under “{settings.stage.capacity_title}”."
+        ]
+      },
+      "de": {
+        "title": "Dein Glas ist nicht mehr zu früh voll",
+        "body": [
+          "In manchen Währungen, zum Beispiel Forint und Yen, füllte ein kleines Trinkgeld schon das ganze Glas. Jetzt passt jedes Gefäß zu deiner Währung: Ein Bierkrug ist bei 40.000 Forint voll statt bei 100.",
+          "Ein Betrag, den du selbst eingestellt hast, bleibt, wie er ist. Du kannst ihn in „{home.stage_look}“ unter „{settings.stage.capacity_title}“ ändern."
+        ]
+      },
+      "fr": {
+        "title": "Votre pot ne se remplit plus trop vite",
+        "body": [
+          "Dans certaines devises, par exemple le forint et le yen, un seul petit pourboire remplissait tout le pot. Maintenant, chaque récipient est adapté à votre devise : une chope de bière est pleine à 40 000 forints au lieu de 100.",
+          "Un montant que vous avez réglé vous-même ne change pas. Vous pouvez le modifier dans « {home.stage_look} », sous « {settings.stage.capacity_title} »."
+        ]
+      },
+      "es": {
+        "title": "Tu bote ya no se llena demasiado pronto",
+        "body": [
+          "En algunas monedas, por ejemplo el forinto y el yen, una sola propina pequeña llenaba todo el bote. Ahora cada recipiente se adapta a tu moneda: una jarra de cerveza se llena con 40.000 forintos en lugar de 100.",
+          "El importe que hayas puesto tú no cambia. Puedes modificarlo en «{home.stage_look}», en «{settings.stage.capacity_title}»."
+        ]
+      },
+      "it": {
+        "title": "Il tuo barattolo non si riempie più troppo presto",
+        "body": [
+          "In alcune valute, per esempio il fiorino ungherese e lo yen, bastava una piccola mancia per riempire tutto il barattolo. Ora ogni recipiente è adatto alla tua valuta: un boccale di birra è pieno con 40.000 fiorini invece di 100.",
+          "Un importo che hai impostato tu resta com’è. Puoi cambiarlo in «{home.stage_look}», alla voce «{settings.stage.capacity_title}»."
+        ]
+      },
+      "pt": {
+        "title": "O teu frasco já não enche demasiado cedo",
+        "body": [
+          "Em algumas moedas, por exemplo o florim húngaro e o iene, uma só gorjeta pequena enchia o frasco todo. Agora cada recipiente é adequado à tua moeda: uma caneca de cerveja fica cheia com 40.000 florins em vez de 100.",
+          "Um valor que tu definiste fica como está. Podes mudá-lo em «{home.stage_look}», em «{settings.stage.capacity_title}»."
+        ]
+      },
+      "nl": {
+        "title": "Je pot is niet meer te snel vol",
+        "body": [
+          "In sommige valuta, bijvoorbeeld de forint en de yen, vulde één kleine fooi al de hele pot. Nu past elke pot bij je valuta: een bierpul is vol bij 40.000 forint in plaats van 100.",
+          "Een bedrag dat je zelf hebt ingesteld, blijft zoals het is. Je kunt het wijzigen in ‘{home.stage_look}’ onder ‘{settings.stage.capacity_title}’."
+        ]
+      },
+      "pl": {
+        "title": "Twój słoik nie zapełnia się już za szybko",
+        "body": [
+          "W niektórych walutach, na przykład w forintach i jenach, jeden mały napiwek zapełniał cały słoik. Teraz każde naczynie pasuje do twojej waluty: kufel jest pełny przy 40 000 forintów zamiast 100.",
+          "Kwota ustawiona przez ciebie zostaje bez zmian. Możesz ją zmienić w „{home.stage_look}”, w „{settings.stage.capacity_title}”."
+        ]
+      },
+      "uk": {
+        "title": "Ваша банка більше не наповнюється зарано",
+        "body": [
+          "У деяких валютах, наприклад у форинтах і єнах, одні невеликі чайові наповнювали всю банку. Тепер кожна посудина відповідає вашій валюті: кухоль пива повний при 40 000 форинтів замість 100.",
+          "Сума, яку ви задали самі, не змінюється. Її можна змінити в «{home.stage_look}», у «{settings.stage.capacity_title}»."
+        ]
+      },
+      "cs": {
+        "title": "Tvoje sklenice už není plná moc brzy",
+        "body": [
+          "V některých měnách, například ve forintech a jenech, naplnilo celou sklenici jedno malé spropitné. Teď každá nádoba odpovídá tvé měně: hrnek je plný při 40 000 forintech místo 100.",
+          "Částka, kterou máš nastavenou podle sebe, zůstává stejná. Změnit ji můžeš v „{home.stage_look}“, v „{settings.stage.capacity_title}“."
+        ]
+      },
+      "hu": {
+        "title": "Az üveged már nem telik meg túl korán",
+        "body": [
+          "Néhány pénznemben, például forintban és jenben, egyetlen kis borravaló megtöltötte az egész üveget. Mostantól minden edény illik a pénznemedhez: a söröskorsó 100 helyett 40 000 forintnál telik meg.",
+          "A saját magad által beállított összeg nem változik. Itt módosíthatod: „{home.stage_look}”, „{settings.stage.capacity_title}”."
+        ]
+      },
+      "ro": {
+        "title": "Borcanul tău nu se mai umple prea repede",
+        "body": [
+          "În unele monede, de exemplu în forinți și yeni, un singur bacșiș mic umplea tot borcanul. Acum fiecare recipient se potrivește cu moneda ta: o cană de bere este plină la 40.000 de forinți în loc de 100.",
+          "O sumă setată de tine rămâne neschimbată. O poți modifica în „{home.stage_look}”, la „{settings.stage.capacity_title}”."
+        ]
+      },
+      "el": {
+        "title": "Το βάζο σου δεν γεμίζει πια πολύ νωρίς",
+        "body": [
+          "Σε ορισμένα νομίσματα, για παράδειγμα στο φιορίνι Ουγγαρίας και στο γεν, ένα μικρό φιλοδώρημα γέμιζε όλο το βάζο. Τώρα κάθε δοχείο ταιριάζει στο νόμισμά σου: μια κούπα μπίρας γεμίζει στα 40.000 φιορίνια αντί για 100.",
+          "Ένα ποσό που όρισες εσύ μένει όπως είναι. Μπορείς να το αλλάξεις στο «{home.stage_look}», στο «{settings.stage.capacity_title}»."
+        ]
+      },
+      "tr": {
+        "title": "Kavanozun artık çok erken dolmuyor",
+        "body": [
+          "Bazı para birimlerinde, örneğin forint ve yende, tek bir küçük bahşiş bütün kavanozu dolduruyordu. Artık her kap para birimine uygun: bira kupası 100 yerine 40.000 forintte doluyor.",
+          "Kendi ayarladığın tutar olduğu gibi kalır. Onu “{home.stage_look}” içinde “{settings.stage.capacity_title}” bölümünden değiştirebilirsin."
+        ]
+      },
+      "sv": {
+        "title": "Din burk blir inte längre full för tidigt",
+        "body": [
+          "I vissa valutor, till exempel forint och yen, fyllde en enda liten dricks hela burken. Nu passar varje kärl din valuta: en ölsejdel är full vid 40 000 forint i stället för 100.",
+          "Ett belopp som du själv har ställt in ändras inte. Du kan ändra det i ”{home.stage_look}” under ”{settings.stage.capacity_title}”."
+        ]
+      },
+      "da": {
+        "title": "Din krukke bliver ikke længere fyldt for tidligt",
+        "body": [
+          "I nogle valutaer, for eksempel forint og yen, kunne ganske få drikkepenge fylde hele krukken. Nu passer hver beholder til din valuta: et ølkrus er fyldt ved 40.000 forint i stedet for 100.",
+          "Et beløb, du selv har indstillet, forbliver som det er. Du kan ændre det i “{home.stage_look}” under “{settings.stage.capacity_title}”."
+        ]
+      },
+      "no": {
+        "title": "Krukken din blir ikke lenger full for tidlig",
+        "body": [
+          "I noen valutaer, for eksempel forint og yen, fylte ett lite tips hele krukken. Nå passer hver beholder til valutaen din: et ølkrus er fullt ved 40 000 forint i stedet for 100.",
+          "Et beløp du har stilt inn selv, blir som det er. Du kan endre det i «{home.stage_look}» under «{settings.stage.capacity_title}»."
+        ]
+      },
+      "fi": {
+        "title": "Purkkisi ei enää täyty liian aikaisin",
+        "body": [
+          "Joissakin valuutoissa, esimerkiksi forinteissa ja jeneissä, yksi pieni tippi täytti koko purkin. Nyt jokainen astia sopii valuuttaasi: oluttuoppi on täynnä, kun siinä on 40 000 forinttia eikä enää 100.",
+          "Itse asettamasi summa pysyy ennallaan. Voit muuttaa sitä: avaa ”{home.stage_look}” ja napauta ”{settings.stage.capacity_title}”."
+        ]
+      },
+      "is": {
+        "title": "Krukkan þín fyllist ekki lengur of snemma",
+        "body": [
+          "Í sumum gjaldmiðlum, til dæmis forintum og jenum, fyllti eitt lítið þjórfé alla krukkuna. Nú passar hvert ílát við gjaldmiðilinn þinn: bjórkrús er full við 40.000 forintur í stað 100.",
+          "Upphæð sem þú stilltir helst óbreytt. Þú getur breytt henni í „{home.stage_look}“ undir „{settings.stage.capacity_title}“."
+        ]
+      },
+      "ru": {
+        "title": "Ваша банка больше не наполняется слишком рано",
+        "body": [
+          "В некоторых валютах, например в форинтах и иенах, одни небольшие чаевые наполняли всю банку. Теперь каждый сосуд подходит вашей валюте: пивная кружка полна при 40 000 форинтов вместо 100.",
+          "Сумма, которую вы задали сами, не меняется. Её можно изменить в «{home.stage_look}», в «{settings.stage.capacity_title}»."
+        ]
+      }
+    }
+  },
+  {
+    "id": "second-device-follows",
+    "date": "2026-12-28",
+    "text": {
+      "en": {
+        "title": "Your second device follows your stage look",
+        "body": [
+          "Do you play with two devices, for example a tablet on stage and a phone in your hand? Change the scene or the vessel on one of them, and the other one shows it within seconds. Both devices need the newest version of the app.",
+          "The size of the QR code now belongs to each device. It stays as you set it there."
+        ]
+      },
+      "de": {
+        "title": "Dein zweites Gerät übernimmt deinen Bühnen-Look",
+        "body": [
+          "Spielst du mit zwei Geräten, zum Beispiel mit einem Tablet auf der Bühne und dem Handy in der Hand? Ändere Szene oder Gefäß auf einem davon, und das andere zeigt es nach wenigen Sekunden. Beide Geräte brauchen die neueste Version der App.",
+          "Die Größe des QR-Codes gehört jetzt zu jedem Gerät. Sie bleibt so, wie du sie dort eingestellt hast."
+        ]
+      },
+      "fr": {
+        "title": "Votre deuxième appareil suit votre style de scène",
+        "body": [
+          "Vous jouez avec deux appareils, par exemple une tablette sur scène et un téléphone en main ? Changez le décor ou le récipient sur l’un, et l’autre l’affiche en quelques secondes. Les deux appareils ont besoin de la dernière version de l’app.",
+          "La taille du QR code est maintenant propre à chaque appareil. Elle reste comme vous l’y avez réglée."
+        ]
+      },
+      "es": {
+        "title": "Tu segundo dispositivo sigue el aspecto de tu escenario",
+        "body": [
+          "¿Tocas con dos dispositivos, por ejemplo una tableta en el escenario y un teléfono en la mano? Cambia la escena o el recipiente en uno y el otro lo muestra en unos segundos. Los dos dispositivos necesitan la versión más reciente de la app.",
+          "El tamaño del código QR ahora es propio de cada dispositivo. Se queda como lo hayas ajustado allí."
+        ]
+      },
+      "it": {
+        "title": "Il tuo secondo dispositivo segue l’aspetto del palco",
+        "body": [
+          "Suoni con due dispositivi, per esempio un tablet sul palco e un telefono in mano? Cambia la scena o il recipiente su uno e l’altro lo mostra in pochi secondi. Entrambi i dispositivi devono avere la versione più recente dell’app.",
+          "La dimensione del codice QR ora è propria di ogni dispositivo. Resta come l’hai impostata lì."
+        ]
+      },
+      "pt": {
+        "title": "O teu segundo dispositivo segue o aspeto do palco",
+        "body": [
+          "Tocas com dois dispositivos, por exemplo um tablet no palco e um telemóvel na mão? Muda a cena ou o recipiente num deles e o outro mostra-o em poucos segundos. Os dois dispositivos precisam da versão mais recente da app.",
+          "O tamanho do código QR agora é próprio de cada dispositivo. Fica como o definiste lá."
+        ]
+      },
+      "nl": {
+        "title": "Je tweede apparaat volgt je podiumlook",
+        "body": [
+          "Speel je met twee apparaten, bijvoorbeeld een tablet op het podium en een telefoon in je hand? Verander het decor of de pot op het ene, en het andere toont het binnen enkele seconden. Beide apparaten hebben de nieuwste versie van de app nodig.",
+          "De grootte van de QR-code hoort nu bij elk apparaat zelf. Die blijft zoals je hem daar hebt ingesteld."
+        ]
+      },
+      "pl": {
+        "title": "Drugie urządzenie przejmuje wygląd Twojej sceny",
+        "body": [
+          "Grasz z dwoma urządzeniami, na przykład z tabletem na scenie i telefonem w ręce? Zmień scenę lub naczynie na jednym, a drugie pokaże to w kilka sekund. Oba urządzenia muszą mieć najnowszą wersję aplikacji.",
+          "Rozmiar kodu QR należy teraz do każdego urządzenia osobno. Zostaje taki, jaki na nim ustawisz."
+        ]
+      },
+      "uk": {
+        "title": "Другий пристрій повторює вигляд вашої сцени",
+        "body": [
+          "Граєте з двома пристроями, наприклад із планшетом на сцені й телефоном у руці? Змініть сцену чи посудину на одному, і другий покаже це за кілька секунд. На обох пристроях має бути найновіша версія застосунку.",
+          "Розмір QR-коду тепер свій на кожному пристрої. Він лишається таким, яким ви його там задали."
+        ]
+      },
+      "cs": {
+        "title": "Druhé zařízení převezme vzhled tvého pódia",
+        "body": [
+          "Hraješ se dvěma zařízeními, třeba s tabletem na pódiu a telefonem v ruce? Změň scénu nebo nádobu na jednom a druhé to během pár sekund ukáže. Obě zařízení potřebují nejnovější verzi aplikace.",
+          "Velikost QR kódu teď patří každému zařízení zvlášť. Zůstane taková, jakou na něm nastavíš."
+        ]
+      },
+      "hu": {
+        "title": "A második eszközöd követi a színpad kinézetét",
+        "body": [
+          "Két eszközzel játszol, például tablettel a színpadon és telefonnal a kezedben? Változtasd meg a színteret vagy az edényt az egyiken, és a másik pár másodpercen belül mutatja. Mindkét eszközön az alkalmazás legújabb verziója kell.",
+          "A QR-kód mérete mostantól minden eszközön külön állítható. Olyan marad, amilyenre ott beállítottad."
+        ]
+      },
+      "ro": {
+        "title": "Al doilea dispozitiv urmează aspectul scenei tale",
+        "body": [
+          "Cânți cu două dispozitive, de exemplu o tabletă pe scenă și un telefon în mână? Schimbă decorul sau recipientul pe unul, iar celălalt îl arată în câteva secunde. Ambele dispozitive au nevoie de cea mai nouă versiune a aplicației.",
+          "Dimensiunea codului QR ține acum de fiecare dispozitiv. Rămâne așa cum ai setat-o acolo."
+        ]
+      },
+      "el": {
+        "title": "Η δεύτερη συσκευή σου ακολουθεί την εμφάνιση της σκηνής",
+        "body": [
+          "Παίζεις με δύο συσκευές, για παράδειγμα ένα τάμπλετ στη σκηνή και ένα κινητό στο χέρι; Άλλαξε το σκηνικό ή το δοχείο στη μία, και η άλλη το δείχνει σε λίγα δευτερόλεπτα. Και οι δύο συσκευές χρειάζονται την πιο πρόσφατη έκδοση της εφαρμογής.",
+          "Το μέγεθος του κωδικού QR ανήκει τώρα σε κάθε συσκευή. Μένει όπως το όρισες εκεί."
+        ]
+      },
+      "tr": {
+        "title": "İkinci cihazın sahne görünümünü takip eder",
+        "body": [
+          "İki cihazla mı çalıyorsun, örneğin sahnede bir tablet, elinde bir telefon? Birinde sahneyi ya da kabı değiştir, diğeri birkaç saniye içinde gösterir. Her iki cihazda da uygulamanın en yeni sürümü olmalı.",
+          "QR kodunun boyutu artık her cihaza özel. O cihazda nasıl ayarladıysan öyle kalır."
+        ]
+      },
+      "sv": {
+        "title": "Din andra enhet följer ditt scenutseende",
+        "body": [
+          "Spelar du med två enheter, till exempel en surfplatta på scenen och en telefon i handen? Byt scen eller kärl på den ena, så visar den andra det inom några sekunder. Båda enheterna behöver den senaste versionen av appen.",
+          "QR-kodens storlek hör nu till varje enhet. Den förblir som du har ställt in den där."
+        ]
+      },
+      "da": {
+        "title": "Din anden enhed følger dit sceneudseende",
+        "body": [
+          "Spiller du med to enheder, for eksempel en tablet på scenen og en telefon i hånden? Skift scene eller beholder på den ene, så viser den anden det inden for få sekunder. Begge enheder skal have den nyeste version af appen.",
+          "QR-kodens størrelse hører nu til hver enhed. Den bliver, som du har indstillet den dér."
+        ]
+      },
+      "no": {
+        "title": "Den andre enheten din følger sceneutseendet",
+        "body": [
+          "Spiller du med to enheter, for eksempel et nettbrett på scenen og en telefon i hånden? Bytt miljø eller beholder på den ene, så viser den andre det i løpet av noen sekunder. Begge enhetene må ha den nyeste versjonen av appen.",
+          "Størrelsen på QR-koden hører nå til hver enhet. Den blir slik du har stilt den inn der."
+        ]
+      },
+      "fi": {
+        "title": "Toinen laitteesi seuraa lavan ilmettä",
+        "body": [
+          "Soitatko kahden laitteen kanssa, esimerkiksi tabletti lavalla ja puhelin kädessä? Vaihda miljöö tai astia toisessa, niin toinen näyttää sen muutamassa sekunnissa. Molemmissa laitteissa pitää olla sovelluksen uusin versio.",
+          "QR-koodin koko on nyt jokaisen laitteen oma. Se pysyy sellaisena kuin olet sen siinä asettanut."
+        ]
+      },
+      "is": {
+        "title": "Hitt tækið þitt fylgir útliti sviðsins",
+        "body": [
+          "Spilar þú með tvö tæki, til dæmis spjaldtölvu á sviðinu og síma í hendinni? Skiptu um sviðsmynd eða ílát á öðru þeirra og hitt sýnir það á nokkrum sekúndum. Bæði tækin þurfa nýjustu útgáfu appsins.",
+          "Stærð QR-kóðans tilheyrir nú hverju tæki. Hún helst eins og þú stilltir hana þar."
+        ]
+      },
+      "ru": {
+        "title": "Второе устройство повторяет вид вашей сцены",
+        "body": [
+          "Играете с двумя устройствами, например с планшетом на сцене и телефоном в руке? Смените сцену или сосуд на одном, и второе покажет это через несколько секунд. На обоих устройствах нужна самая новая версия приложения.",
+          "Размер QR-кода теперь свой на каждом устройстве. Он остаётся таким, каким вы его там задали."
+        ]
+      }
+    }
+  },
+  {
+    "id": "amounts-fit-currency",
+    "date": "2026-12-28",
+    "text": {
+      "en": {
+        "title": "Usual amounts that fit your currency",
+        "body": [
+          "In some currencies, for example forint and Swedish krona, the usual amounts on the tip page were far too small. Now they fit: fans in Hungary see 800, 2000 and 4000 forint instead of 2, 5 and 10.",
+          "Amounts you chose yourself stay as they are. You can change them in “{settings.main.title}” under “{settings.amounts.title}”."
+        ]
+      },
+      "de": {
+        "title": "Übliche Beträge, die zu deiner Währung passen",
+        "body": [
+          "In manchen Währungen, zum Beispiel Forint und schwedischen Kronen, waren die üblichen Beträge auf der Trinkgeldseite viel zu klein. Jetzt passen sie: Fans in Ungarn sehen 800, 2000 und 4000 Forint statt 2, 5 und 10.",
+          "Beträge, die du selbst gewählt hast, bleiben, wie sie sind. Du kannst sie in „{settings.main.title}“ unter „{settings.amounts.title}“ ändern."
+        ]
+      },
+      "fr": {
+        "title": "Des montants habituels adaptés à votre devise",
+        "body": [
+          "Dans certaines devises, par exemple le forint et la couronne suédoise, les montants habituels de la page de pourboires étaient bien trop petits. Ils sont maintenant adaptés : en Hongrie, les fans voient 800, 2000 et 4000 forints au lieu de 2, 5 et 10.",
+          "Les montants que vous avez choisis vous-même ne changent pas. Vous pouvez les modifier dans « {settings.main.title} », sous « {settings.amounts.title} »."
+        ]
+      },
+      "es": {
+        "title": "Importes habituales adecuados a tu moneda",
+        "body": [
+          "En algunas monedas, por ejemplo el forinto y la corona sueca, los importes habituales de la página de propinas eran demasiado pequeños. Ahora son adecuados: en Hungría, los fans ven 800, 2000 y 4000 forintos en lugar de 2, 5 y 10.",
+          "Los importes que elegiste tú no cambian. Puedes modificarlos en «{settings.main.title}», en «{settings.amounts.title}»."
+        ]
+      },
+      "it": {
+        "title": "Importi abituali adatti alla tua valuta",
+        "body": [
+          "In alcune valute, per esempio il fiorino ungherese e la corona svedese, gli importi abituali della pagina delle mance erano troppo piccoli. Ora sono adatti: in Ungheria i fan vedono 800, 2000 e 4000 fiorini invece di 2, 5 e 10.",
+          "Gli importi che hai scelto tu restano come sono. Puoi cambiarli in «{settings.main.title}», alla voce «{settings.amounts.title}»."
+        ]
+      },
+      "pt": {
+        "title": "Valores habituais adequados à tua moeda",
+        "body": [
+          "Em algumas moedas, por exemplo o florim húngaro e a coroa sueca, os valores habituais da página de gorjetas eram demasiado pequenos. Agora são adequados: na Hungria, os fãs veem 800, 2000 e 4000 florins em vez de 2, 5 e 10.",
+          "Os valores que tu escolheste ficam como estão. Podes mudá-los em «{settings.main.title}», em «{settings.amounts.title}»."
+        ]
+      },
+      "nl": {
+        "title": "Gebruikelijke bedragen die bij je valuta passen",
+        "body": [
+          "In sommige valuta, bijvoorbeeld de forint en de Zweedse kroon, waren de gebruikelijke bedragen op de fooienpagina veel te klein. Nu passen ze: fans in Hongarije zien 800, 2000 en 4000 forint in plaats van 2, 5 en 10.",
+          "Bedragen die je zelf hebt gekozen, blijven zoals ze zijn. Je kunt ze wijzigen in ‘{settings.main.title}’ onder ‘{settings.amounts.title}’."
+        ]
+      },
+      "pl": {
+        "title": "Zwykłe kwoty dopasowane do twojej waluty",
+        "body": [
+          "W niektórych walutach, na przykład w forintach i koronach szwedzkich, zwykłe kwoty na stronie napiwków były o wiele za małe. Teraz pasują: fani na Węgrzech widzą 800, 2000 i 4000 forintów zamiast 2, 5 i 10.",
+          "Kwoty wybrane przez ciebie zostają bez zmian. Możesz je zmienić w „{settings.main.title}”, w „{settings.amounts.title}”."
+        ]
+      },
+      "uk": {
+        "title": "Звичайні суми, що відповідають вашій валюті",
+        "body": [
+          "У деяких валютах, наприклад у форинтах і шведських кронах, звичайні суми на сторінці чайових були надто малі. Тепер вони відповідають валюті: фани в Угорщині бачать 800, 2000 і 4000 форинтів замість 2, 5 і 10.",
+          "Суми, які ви вибрали самі, не змінюються. Їх можна змінити в «{settings.main.title}», у «{settings.amounts.title}»."
+        ]
+      },
+      "cs": {
+        "title": "Obvyklé částky, které odpovídají tvé měně",
+        "body": [
+          "V některých měnách, například ve forintech a švédských korunách, byly obvyklé částky na stránce se spropitným příliš malé. Teď odpovídají: fanoušci v Maďarsku vidí 800, 2000 a 4000 forintů místo 2, 5 a 10.",
+          "Částky, které máš nastavené podle sebe, zůstávají stejné. Změnit je můžeš v „{settings.main.title}“, v „{settings.amounts.title}“."
+        ]
+      },
+      "hu": {
+        "title": "A pénznemedhez illő szokásos összegek",
+        "body": [
+          "Néhány pénznemben, például forintban és svéd koronában, a borravalóoldal szokásos összegei túl kicsik voltak. Most már megfelelőek: a magyarországi rajongók 800, 2000 és 4000 forintot látnak 2, 5 és 10 helyett.",
+          "A saját magad által választott összegek nem változnak. Itt módosíthatod őket: „{settings.main.title}”, „{settings.amounts.title}”."
+        ]
+      },
+      "ro": {
+        "title": "Sume obișnuite potrivite pentru moneda ta",
+        "body": [
+          "În unele monede, de exemplu în forinți și coroane suedeze, sumele obișnuite de pe pagina de bacșiș erau mult prea mici. Acum sunt potrivite: fanii din Ungaria văd 800, 2000 și 4000 de forinți în loc de 2, 5 și 10.",
+          "Sumele alese de tine rămân neschimbate. Le poți modifica în „{settings.main.title}”, la „{settings.amounts.title}”."
+        ]
+      },
+      "el": {
+        "title": "Συνηθισμένα ποσά που ταιριάζουν στο νόμισμά σου",
+        "body": [
+          "Σε ορισμένα νομίσματα, για παράδειγμα στο φιορίνι Ουγγαρίας και στη σουηδική κορόνα, τα συνηθισμένα ποσά στη σελίδα φιλοδωρημάτων ήταν πολύ μικρά. Τώρα ταιριάζουν: οι θαυμαστές στην Ουγγαρία βλέπουν 800, 2000 και 4000 φιορίνια αντί για 2, 5 και 10.",
+          "Τα ποσά που διάλεξες εσύ μένουν όπως είναι. Μπορείς να τα αλλάξεις στο «{settings.main.title}», στο «{settings.amounts.title}»."
+        ]
+      },
+      "tr": {
+        "title": "Para birimine uygun olağan tutarlar",
+        "body": [
+          "Bazı para birimlerinde, örneğin forint ve İsveç kronunda, bahşiş sayfasındaki olağan tutarlar çok küçüktü. Artık uygunlar: Macaristan'daki hayranlar 2, 5 ve 10 yerine 800, 2000 ve 4000 forint görüyor.",
+          "Kendi seçtiğin tutarlar olduğu gibi kalır. Onları “{settings.main.title}” içinde “{settings.amounts.title}” bölümünden değiştirebilirsin."
+        ]
+      },
+      "sv": {
+        "title": "Vanliga belopp som passar din valuta",
+        "body": [
+          "I vissa valutor, till exempel forint och svenska kronor, var de vanliga beloppen på drickssidan alldeles för små. Nu passar de: fans i Ungern ser 800, 2000 och 4000 forint i stället för 2, 5 och 10.",
+          "Belopp som du själv har valt ändras inte. Du kan ändra dem i ”{settings.main.title}” under ”{settings.amounts.title}”."
+        ]
+      },
+      "da": {
+        "title": "Sædvanlige beløb, der passer til din valuta",
+        "body": [
+          "I nogle valutaer, for eksempel forint og svenske kroner, var de sædvanlige beløb på drikkepengesiden alt for små. Nu passer de: fans i Ungarn ser 800, 2000 og 4000 forint i stedet for 2, 5 og 10.",
+          "Beløb, du selv har valgt, forbliver som de er. Du kan ændre dem i “{settings.main.title}” under “{settings.amounts.title}”."
+        ]
+      },
+      "no": {
+        "title": "Vanlige beløp som passer til valutaen din",
+        "body": [
+          "I noen valutaer, for eksempel forint og svenske kroner, var de vanlige beløpene på tipssiden altfor små. Nå passer de: fans i Ungarn ser 800, 2000 og 4000 forint i stedet for 2, 5 og 10.",
+          "Beløp du har valgt selv, blir som de er. Du kan endre dem i «{settings.main.title}» under «{settings.amounts.title}»."
+        ]
+      },
+      "fi": {
+        "title": "Tavalliset summat, jotka sopivat valuuttaasi",
+        "body": [
+          "Joissakin valuutoissa, esimerkiksi forinteissa ja Ruotsin kruunuissa, tippisivun tavalliset summat olivat aivan liian pieniä. Nyt ne sopivat: fanit Unkarissa näkevät 800, 2000 ja 4000 forinttia eivätkä enää 2, 5 ja 10.",
+          "Itse valitsemasi summat pysyvät ennallaan. Voit muuttaa niitä: avaa ”{settings.main.title}” ja napauta ”{settings.amounts.title}”."
+        ]
+      },
+      "is": {
+        "title": "Venjulegar upphæðir sem passa við gjaldmiðilinn þinn",
+        "body": [
+          "Í sumum gjaldmiðlum, til dæmis forintum og sænskum krónum, voru venjulegu upphæðirnar á þjórfjársíðunni allt of lágar. Nú passa þær: aðdáendur í Ungverjalandi sjá 800, 2000 og 4000 forintur í stað 2, 5 og 10.",
+          "Upphæðir sem þú valdir haldast óbreyttar. Þú getur breytt þeim í „{settings.main.title}“ undir „{settings.amounts.title}“."
+        ]
+      },
+      "ru": {
+        "title": "Обычные суммы, подходящие вашей валюте",
+        "body": [
+          "В некоторых валютах, например в форинтах и шведских кронах, обычные суммы на странице чаевых были слишком маленькими. Теперь они подходят: поклонники в Венгрии видят 800, 2000 и 4000 форинтов вместо 2, 5 и 10.",
+          "Суммы, которые вы выбрали сами, не меняются. Их можно изменить в «{settings.main.title}», в «{settings.amounts.title}»."
+        ]
+      }
+    }
+  },
+  {
+    "id": "tips-without-internet",
+    "date": "2026-12-28",
+    "for": [
+      "account"
+    ],
+    "text": {
+      "en": {
+        "title": "Start and stop a set without internet",
+        "body": [
+          "You can now press “{home.go_live}” and stop a set when the internet is gone. When the connection is back, the set is saved to your account."
+        ]
+      },
+      "de": {
+        "title": "Ein Set ohne Internet starten und beenden",
+        "body": [
+          "Du kannst jetzt auch ohne Internet „{home.go_live}“ drücken und ein Set beenden. Sobald die Verbindung wieder da ist, wird das Set in deinem Konto gespeichert."
+        ]
+      },
+      "fr": {
+        "title": "Démarrez et arrêtez un set sans Internet",
+        "body": [
+          "Vous pouvez maintenant appuyer sur « {home.go_live} » et arrêter un set sans Internet. Dès que la connexion revient, le set est enregistré dans votre compte."
+        ]
+      },
+      "es": {
+        "title": "Empieza y termina un set sin internet",
+        "body": [
+          "Ahora puedes pulsar «{home.go_live}» y terminar un set sin internet. Cuando vuelve la conexión, el set se guarda en tu cuenta."
+        ]
+      },
+      "it": {
+        "title": "Avvia e termina un set senza internet",
+        "body": [
+          "Ora puoi premere «{home.go_live}» e terminare un set senza internet. Quando torna la connessione, il set viene salvato nel tuo account."
+        ]
+      },
+      "pt": {
+        "title": "Começa e termina uma atuação sem internet",
+        "body": [
+          "Agora podes carregar em «{home.go_live}» e terminar uma atuação sem internet. Quando a ligação volta, a atuação é guardada na tua conta."
+        ]
+      },
+      "nl": {
+        "title": "Start en stop een set zonder internet",
+        "body": [
+          "Je kunt nu ook zonder internet op ‘{home.go_live}’ drukken en een set stoppen. Zodra de verbinding terug is, wordt de set in je account bewaard."
+        ]
+      },
+      "pl": {
+        "title": "Rozpocznij i zakończ sesję bez internetu",
+        "body": [
+          "Teraz możesz nacisnąć „{home.go_live}” i zakończyć sesję bez internetu. Gdy połączenie wróci, sesja zostanie zapisana na Twoim koncie."
+        ]
+      },
+      "uk": {
+        "title": "Починайте й завершуйте сет без інтернету",
+        "body": [
+          "Тепер можна натиснути «{home.go_live}» і завершити сет без інтернету. Коли зв’язок повернеться, сет збережеться у вашому акаунті."
+        ]
+      },
+      "cs": {
+        "title": "Začni a ukonči set bez internetu",
+        "body": [
+          "Teď můžeš i bez internetu stisknout „{home.go_live}“ a ukončit set. Až se připojení vrátí, set se uloží do tvého účtu."
+        ]
+      },
+      "hu": {
+        "title": "Indíts és fejezz be fellépést internet nélkül",
+        "body": [
+          "Mostantól internet nélkül is megnyomhatod az „{home.go_live}” gombot, és be is fejezheted a fellépést. Amikor visszatér a kapcsolat, a fellépés elmentődik a fiókodba."
+        ]
+      },
+      "ro": {
+        "title": "Pornește și oprește un set fără internet",
+        "body": [
+          "Acum poți apăsa „{home.go_live}” și poți opri un set fără internet. Când revine conexiunea, setul se salvează în contul tău."
+        ]
+      },
+      "el": {
+        "title": "Ξεκίνα και σταμάτα ένα σετ χωρίς ίντερνετ",
+        "body": [
+          "Τώρα μπορείς να πατήσεις «{home.go_live}» και να σταματήσεις ένα σετ χωρίς ίντερνετ. Όταν επιστρέψει η σύνδεση, το σετ αποθηκεύεται στον λογαριασμό σου."
+        ]
+      },
+      "tr": {
+        "title": "Bir seti internet olmadan başlat ve bitir",
+        "body": [
+          "Artık internet olmadan da “{home.go_live}” düğmesine basabilir ve bir seti bitirebilirsin. Bağlantı geri gelince set hesabına kaydedilir."
+        ]
+      },
+      "sv": {
+        "title": "Starta och avsluta ett set utan internet",
+        "body": [
+          "Nu kan du trycka på ”{home.go_live}” och avsluta ett set utan internet. När anslutningen är tillbaka sparas setet i ditt konto."
+        ]
+      },
+      "da": {
+        "title": "Start og stop et sæt uden internet",
+        "body": [
+          "Nu kan du trykke på “{home.go_live}” og stoppe et sæt uden internet. Når forbindelsen er tilbage, bliver sættet gemt på din konto."
+        ]
+      },
+      "no": {
+        "title": "Start og stopp et sett uten internett",
+        "body": [
+          "Nå kan du trykke på «{home.go_live}» og stoppe et sett uten internett. Når forbindelsen er tilbake, blir settet lagret på kontoen din."
+        ]
+      },
+      "fi": {
+        "title": "Aloita ja lopeta setti ilman nettiä",
+        "body": [
+          "Voit nyt painaa ”{home.go_live}” ja lopettaa setin ilman nettiä. Kun yhteys palaa, setti tallentuu tilillesi."
+        ]
+      },
+      "is": {
+        "title": "Byrjaðu og stöðvaðu sett án nets",
+        "body": [
+          "Nú geturðu ýtt á „{home.go_live}“ og stöðvað sett án nets. Þegar tengingin kemur aftur vistast settið á aðganginum þínum."
+        ]
+      },
+      "ru": {
+        "title": "Начинайте и завершайте сет без интернета",
+        "body": [
+          "Теперь можно нажать «{home.go_live}» и завершить сет без интернета. Когда связь вернётся, сет сохранится в вашем аккаунте."
+        ]
+      }
+    }
+  },
+  {
+    "id": "tavern-and-treasure-chest",
+    "date": "2026-12-28",
+    "text": {
+      "en": {
+        "title": "A tavern, a treasure chest and more for your stage",
+        "body": [
+          "Tap {home.stage_look} on {shell.tab_home}. Pick “{enum.scene.tavern}” as the scene. As the vessel, you can now also pick “{enum.vessel.chest}”, “{enum.vessel.cauldron}” or “{enum.vessel.guitar-case}”."
+        ]
+      },
+      "de": {
+        "title": "Eine Taverne, eine Schatztruhe und mehr für deine Bühne",
+        "body": [
+          "Tippe unter „{shell.tab_home}“ auf „{home.stage_look}“. Wähle als Szene „{enum.scene.tavern}“. Als Gefäß gibt es jetzt auch „{enum.vessel.chest}“, „{enum.vessel.cauldron}“ und „{enum.vessel.guitar-case}“."
+        ]
+      },
+      "fr": {
+        "title": "Une taverne, un coffre au trésor et plus encore pour votre scène",
+        "body": [
+          "Dans « {shell.tab_home} », touchez « {home.stage_look} ». Choisissez « {enum.scene.tavern} » comme décor. Comme récipient, vous avez maintenant aussi « {enum.vessel.chest} », « {enum.vessel.cauldron} » et « {enum.vessel.guitar-case} »."
+        ]
+      },
+      "es": {
+        "title": "Una taberna, un cofre del tesoro y más para tu escenario",
+        "body": [
+          "En «{shell.tab_home}», toca «{home.stage_look}». Elige «{enum.scene.tavern}» como escena. Como recipiente, ahora también tienes «{enum.vessel.chest}», «{enum.vessel.cauldron}» y «{enum.vessel.guitar-case}»."
+        ]
+      },
+      "it": {
+        "title": "Una taverna, un forziere del tesoro e altro per il tuo palco",
+        "body": [
+          "In «{shell.tab_home}» tocca «{home.stage_look}». Scegli «{enum.scene.tavern}» come scena. Come recipiente ora ci sono anche «{enum.vessel.chest}», «{enum.vessel.cauldron}» e «{enum.vessel.guitar-case}»."
+        ]
+      },
+      "pt": {
+        "title": "Uma taberna, uma arca do tesouro e mais para o teu palco",
+        "body": [
+          "Em «{shell.tab_home}», toca em «{home.stage_look}». Escolhe «{enum.scene.tavern}» como cena. Como recipiente, tens agora também «{enum.vessel.chest}», «{enum.vessel.cauldron}» e «{enum.vessel.guitar-case}»."
+        ]
+      },
+      "nl": {
+        "title": "Een herberg, een schatkist en meer voor je podium",
+        "body": [
+          "Tik bij ‘{shell.tab_home}’ op ‘{home.stage_look}’. Kies ‘{enum.scene.tavern}’ als decor. Als pot kun je nu ook ‘{enum.vessel.chest}’, ‘{enum.vessel.cauldron}’ of ‘{enum.vessel.guitar-case}’ kiezen."
+        ]
+      },
+      "pl": {
+        "title": "Karczma, skrzynia ze skarbem i więcej na Twojej scenie",
+        "body": [
+          "Na ekranie „{shell.tab_home}” dotknij „{home.stage_look}”. Wybierz scenę „{enum.scene.tavern}”. Wśród naczyń są teraz także „{enum.vessel.chest}”, „{enum.vessel.cauldron}” i „{enum.vessel.guitar-case}”."
+        ]
+      },
+      "uk": {
+        "title": "Таверна, скриня зі скарбами та інше для вашої сцени",
+        "body": [
+          "На екрані «{shell.tab_home}» торкніться «{home.stage_look}». Виберіть сцену «{enum.scene.tavern}». Серед посудин тепер є також «{enum.vessel.chest}», «{enum.vessel.cauldron}» і «{enum.vessel.guitar-case}»."
+        ]
+      },
+      "cs": {
+        "title": "Krčma, truhla s pokladem a další pro tvé pódium",
+        "body": [
+          "Na obrazovce „{shell.tab_home}“ klepni na „{home.stage_look}“. Jako scénu vyber „{enum.scene.tavern}“. Mezi nádobami jsou teď také „{enum.vessel.chest}“, „{enum.vessel.cauldron}“ a „{enum.vessel.guitar-case}“."
+        ]
+      },
+      "hu": {
+        "title": "Fogadó, kincsesláda és más újdonságok a színpadodra",
+        "body": [
+          "A(z) „{shell.tab_home}” képernyőn koppints erre: „{home.stage_look}”. Színtérnek válaszd ezt: „{enum.scene.tavern}”. Az edények között mostantól ezek is ott vannak: „{enum.vessel.chest}”, „{enum.vessel.cauldron}” és „{enum.vessel.guitar-case}”."
+        ]
+      },
+      "ro": {
+        "title": "O tavernă, un cufăr cu comori și altele pentru scena ta",
+        "body": [
+          "În „{shell.tab_home}”, atinge „{home.stage_look}”. Alege „{enum.scene.tavern}” ca decor. Ca recipient ai acum și „{enum.vessel.chest}”, „{enum.vessel.cauldron}” și „{enum.vessel.guitar-case}”."
+        ]
+      },
+      "el": {
+        "title": "Ένα καπηλειό, ένα σεντούκι θησαυρού και άλλα για τη σκηνή σου",
+        "body": [
+          "Στην οθόνη «{shell.tab_home}» πάτησε «{home.stage_look}». Διάλεξε «{enum.scene.tavern}» για σκηνικό. Για δοχείο υπάρχουν τώρα και τα «{enum.vessel.chest}», «{enum.vessel.cauldron}» και «{enum.vessel.guitar-case}»."
+        ]
+      },
+      "tr": {
+        "title": "Sahnen için bir han, bir hazine sandığı ve daha fazlası",
+        "body": [
+          "“{shell.tab_home}” ekranında “{home.stage_look}” seçeneğine dokun. Sahne olarak “{enum.scene.tavern}” seç. Kap olarak artık “{enum.vessel.chest}”, “{enum.vessel.cauldron}” ve “{enum.vessel.guitar-case}” de var."
+        ]
+      },
+      "sv": {
+        "title": "Ett värdshus, en skattkista och mer för din scen",
+        "body": [
+          "Tryck på ”{home.stage_look}” under ”{shell.tab_home}”. Välj ”{enum.scene.tavern}” som scen. Som kärl finns nu också ”{enum.vessel.chest}”, ”{enum.vessel.cauldron}” och ”{enum.vessel.guitar-case}”."
+        ]
+      },
+      "da": {
+        "title": "En kro, en skattekiste og mere til din scene",
+        "body": [
+          "Tryk på »{home.stage_look}« under »{shell.tab_home}«. Vælg »{enum.scene.tavern}« som scene. Som beholder er der nu også »{enum.vessel.chest}«, »{enum.vessel.cauldron}« og »{enum.vessel.guitar-case}«."
+        ]
+      },
+      "no": {
+        "title": "Et vertshus, en skattekiste og mer til scenen din",
+        "body": [
+          "Trykk på «{home.stage_look}» under «{shell.tab_home}». Velg «{enum.scene.tavern}» som miljø. Som beholder finnes nå også «{enum.vessel.chest}», «{enum.vessel.cauldron}» og «{enum.vessel.guitar-case}»."
+        ]
+      },
+      "fi": {
+        "title": "Taverna, aarrearkku ja muuta lavallesi",
+        "body": [
+          "Napauta näkymässä ”{shell.tab_home}” kohtaa ”{home.stage_look}”. Valitse miljööksi ”{enum.scene.tavern}”. Astiaksi voit nyt valita myös vaihtoehdon ”{enum.vessel.chest}”, ”{enum.vessel.cauldron}” tai ”{enum.vessel.guitar-case}”."
+        ]
+      },
+      "is": {
+        "title": "Krá, fjársjóðskista og fleira á sviðið þitt",
+        "body": [
+          "Ýttu á „{home.stage_look}“ undir „{shell.tab_home}“. Veldu „{enum.scene.tavern}“ sem sviðsmynd. Sem ílát eru nú líka til „{enum.vessel.chest}“, „{enum.vessel.cauldron}“ og „{enum.vessel.guitar-case}“."
+        ]
+      },
+      "ru": {
+        "title": "Таверна, сундук с сокровищами и другое для вашей сцены",
+        "body": [
+          "На экране «{shell.tab_home}» нажмите «{home.stage_look}». Выберите сцену «{enum.scene.tavern}». Среди сосудов теперь есть также «{enum.vessel.chest}», «{enum.vessel.cauldron}» и «{enum.vessel.guitar-case}»."
+        ]
+      }
+    }
+  },
+  {
+    "id": "suggested-amounts",
+    "date": "2026-12-28",
+    "text": {
+      "en": {
+        "title": "Choose the amounts fans can tap",
+        "body": [
+          "Your tip page shows fans three amounts to tap. Now you choose them: open “{settings.main.title}” and tap “{settings.amounts.title}”. If you change nothing, everything stays as it was.",
+          "Your tip link and your printed QR codes stay the same.",
+          "Save your amounts once. Fans who pay by card from your tip page then usually find the amount already filled in on the Stripe page."
+        ]
+      },
+      "de": {
+        "title": "Wähle die Beträge, die Fans antippen",
+        "body": [
+          "Deine Trinkgeldseite zeigt Fans drei Beträge zum Antippen. Jetzt wählst du sie selbst: Öffne „{settings.main.title}“ und tippe auf „{settings.amounts.title}“. Wenn du nichts änderst, bleibt alles wie bisher.",
+          "Dein Trinkgeld-Link und deine gedruckten QR-Codes bleiben gleich.",
+          "Speichere deine Beträge einmal. Fans, die auf deiner Trinkgeldseite mit Karte zahlen, sehen den Betrag dann meist schon auf der Seite von Stripe."
+        ]
+      },
+      "fr": {
+        "title": "Choisissez les montants proposés aux fans",
+        "body": [
+          "Votre page de pourboires propose trois montants à toucher. C'est maintenant vous qui les choisissez : ouvrez « {settings.main.title} » et touchez « {settings.amounts.title} ». Si vous ne changez rien, tout reste comme avant.",
+          "Votre lien de pourboire et vos QR codes imprimés restent les mêmes.",
+          "Enregistrez vos montants une fois. Les fans qui paient par carte depuis votre page de pourboires trouvent alors en général le montant déjà rempli sur la page de Stripe."
+        ]
+      },
+      "es": {
+        "title": "Elige los importes que ven tus fans",
+        "body": [
+          "Tu página de propinas muestra a los fans tres importes para tocar. Ahora los eliges tú: abre «{settings.main.title}» y toca «{settings.amounts.title}». Si no cambias nada, todo sigue igual.",
+          "Tu enlace de propinas y tus códigos QR impresos siguen siendo los mismos.",
+          "Guarda tus importes una vez. Los fans que pagan con tarjeta desde tu página de propinas suelen ver entonces el importe ya puesto en la página de Stripe."
+        ]
+      },
+      "it": {
+        "title": "Scegli gli importi da proporre ai fan",
+        "body": [
+          "La tua pagina delle mance mostra ai fan tre importi da toccare. Ora li scegli tu: apri «{settings.main.title}» e tocca «{settings.amounts.title}». Se non cambi nulla, tutto resta come prima.",
+          "Il tuo link per le mance e i tuoi codici QR stampati restano gli stessi.",
+          "Salva i tuoi importi una volta. I fan che pagano con carta dalla tua pagina delle mance trovano poi di solito l'importo già inserito nella pagina di Stripe."
+        ]
+      },
+      "pt": {
+        "title": "Escolhe os valores que os fãs veem",
+        "body": [
+          "A tua página de gorjetas mostra aos fãs três valores para tocar. Agora és tu que os escolhes: abre «{settings.main.title}» e toca em «{settings.amounts.title}». Se não mudares nada, tudo fica como antes.",
+          "O teu link de gorjetas e os teus códigos QR impressos continuam os mesmos.",
+          "Guarda os teus valores uma vez. Os fãs que pagam com cartão a partir da tua página de gorjetas encontram depois, em geral, o valor já preenchido na página da Stripe."
+        ]
+      },
+      "nl": {
+        "title": "Kies de bedragen waar fans op tikken",
+        "body": [
+          "Je fooienpagina toont fans drie bedragen om op te tikken. Nu kies je ze zelf: open ‘{settings.main.title}’ en tik op ‘{settings.amounts.title}’. Als je niets verandert, blijft alles zoals het was.",
+          "Je fooienlink en je geprinte QR-codes blijven hetzelfde.",
+          "Sla je bedragen één keer op. Fans die op je fooienpagina met een kaart betalen, zien het bedrag daarna meestal al ingevuld op de pagina van Stripe."
+        ]
+      },
+      "pl": {
+        "title": "Wybierz kwoty, które widzą fani",
+        "body": [
+          "Twoja strona napiwków pokazuje fanom trzy kwoty do wyboru. Teraz to ty je ustalasz: otwórz „{settings.main.title}” i dotknij „{settings.amounts.title}”. Jeśli nic nie zmienisz, wszystko zostanie jak dotąd.",
+          "Twój link do napiwków i wydrukowane kody QR się nie zmieniają.",
+          "Zapisz swoje kwoty jeden raz. Fani, którzy płacą kartą na twojej stronie napiwków, zwykle zobaczą potem kwotę już wpisaną na stronie Stripe."
+        ]
+      },
+      "uk": {
+        "title": "Виберіть суми, які бачать фани",
+        "body": [
+          "Ваша сторінка чайових показує фанам три суми на вибір. Тепер ви визначаєте їх самі: відкрийте «{settings.main.title}» і торкніться «{settings.amounts.title}». Якщо нічого не змінювати, усе залишиться як було.",
+          "Ваше посилання для чайових і надруковані QR-коди залишаються ті самі.",
+          "Збережіть свої суми один раз. Після цього фани, які платять карткою з вашої сторінки чайових, зазвичай бачитимуть суму вже вписаною на сторінці Stripe."
+        ]
+      },
+      "cs": {
+        "title": "Vyber částky, které fanoušci uvidí",
+        "body": [
+          "Tvoje stránka se spropitným ukazuje fanouškům tři částky na klepnutí. Teď si je vybíráš ty: otevři „{settings.main.title}“ a klepni na „{settings.amounts.title}“. Když nic nezměníš, zůstane všechno jako dřív.",
+          "Tvůj odkaz na spropitné i vytištěné QR kódy zůstávají stejné.",
+          "Ulož své částky jednou. Fanoušci, kteří na tvé stránce se spropitným platí kartou, pak většinou najdou částku už vyplněnou na stránce Stripe."
+        ]
+      },
+      "hu": {
+        "title": "Válaszd ki, milyen összegeket látnak a rajongók",
+        "body": [
+          "A borravalóoldalad három összeget kínál a rajongóknak. Mostantól te választod ki őket: nyisd meg ezt: „{settings.main.title}”, és koppints erre: „{settings.amounts.title}”. Ha nem változtatsz semmit, minden marad a régiben.",
+          "A borravalólinked és a kinyomtatott QR-kódjaid nem változnak.",
+          "Mentsd el egyszer az összegeidet. Aki a borravalóoldaladról kártyával fizet, az utána általában már kitöltve látja az összeget a Stripe oldalán."
+        ]
+      },
+      "ro": {
+        "title": "Alege sumele pe care le văd fanii",
+        "body": [
+          "Pagina ta de bacșiș le arată fanilor trei sume din care pot alege. Acum le stabilești tu: deschide „{settings.main.title}” și atinge „{settings.amounts.title}”. Dacă nu schimbi nimic, totul rămâne ca înainte.",
+          "Linkul tău de bacșiș și codurile QR tipărite rămân aceleași.",
+          "Salvează-ți sumele o dată. Fanii care plătesc cu cardul de pe pagina ta de bacșiș găsesc apoi, de obicei, suma deja completată pe pagina Stripe."
+        ]
+      },
+      "el": {
+        "title": "Διάλεξε τα ποσά που βλέπουν οι θαυμαστές",
+        "body": [
+          "Η σελίδα φιλοδωρημάτων σου δείχνει στους θαυμαστές τρία ποσά για να πατήσουν. Τώρα τα διαλέγεις εσύ: άνοιξε «{settings.main.title}» και πάτησε «{settings.amounts.title}». Αν δεν αλλάξεις τίποτα, όλα μένουν όπως ήταν.",
+          "Ο σύνδεσμος φιλοδωρημάτων σου και οι τυπωμένοι κωδικοί QR μένουν ίδιοι.",
+          "Αποθήκευσε τα ποσά σου μία φορά. Όσοι πληρώνουν με κάρτα από τη σελίδα φιλοδωρημάτων σου βρίσκουν μετά συνήθως το ποσό ήδη συμπληρωμένο στη σελίδα του Stripe."
+        ]
+      },
+      "tr": {
+        "title": "Hayranlarının göreceği tutarları seç",
+        "body": [
+          "Bahşiş sayfan hayranlarına dokunabilecekleri üç tutar gösterir. Artık bunları sen seçiyorsun: “{settings.main.title}” bölümünü aç ve “{settings.amounts.title}” satırına dokun. Hiçbir şeyi değiştirmezsen her şey eskisi gibi kalır.",
+          "Bahşiş bağlantın ve basılı QR kodların aynı kalır.",
+          "Tutarlarını bir kez kaydet. Bahşiş sayfandan kartla ödeyen hayranlar bundan sonra tutarı genellikle Stripe sayfasında hazır yazılı bulur."
+        ]
+      },
+      "sv": {
+        "title": "Välj beloppen som dina fans ser",
+        "body": [
+          "Din drickssida visar tre belopp som fansen kan trycka på. Nu väljer du dem själv: öppna ”{settings.main.title}” och tryck på ”{settings.amounts.title}”. Om du inte ändrar något blir allt som förut.",
+          "Din dricks-länk och dina utskrivna QR-koder är desamma.",
+          "Spara dina belopp en gång. Fans som betalar med kort från din drickssida ser sedan oftast beloppet redan ifyllt på Stripes sida."
+        ]
+      },
+      "da": {
+        "title": "Vælg de beløb, dine fans ser",
+        "body": [
+          "Din drikkepengeside viser tre beløb, som fans kan trykke på. Nu vælger du dem selv: åbn “{settings.main.title}”, og tryk på “{settings.amounts.title}”. Hvis du ikke ændrer noget, er alt som før.",
+          "Dit drikkepengelink og dine trykte QR-koder er de samme.",
+          "Gem dine beløb én gang. Fans, der betaler med kort fra din drikkepengeside, ser derefter som regel beløbet allerede udfyldt på Stripes side."
+        ]
+      },
+      "no": {
+        "title": "Velg beløpene fansen ser",
+        "body": [
+          "Tipssiden din viser tre beløp som fansen kan trykke på. Nå velger du dem selv: åpne «{settings.main.title}» og trykk på «{settings.amounts.title}». Hvis du ikke endrer noe, blir alt som før.",
+          "Tipslenken din og de trykte QR-kodene dine er de samme.",
+          "Lagre beløpene dine én gang. Fans som betaler med kort fra tipssiden din, ser deretter vanligvis beløpet ferdig utfylt på siden til Stripe."
+        ]
+      },
+      "fi": {
+        "title": "Valitse summat, jotka fanit näkevät",
+        "body": [
+          "Tippisivusi näyttää faneille kolme summaa, joita voi napauttaa. Nyt valitset ne itse: avaa ”{settings.main.title}” ja napauta ”{settings.amounts.title}”. Jos et muuta mitään, kaikki pysyy ennallaan.",
+          "Tippilinkkisi ja tulostetut QR-koodisi pysyvät samoina.",
+          "Tallenna summasi kerran. Fanit, jotka maksavat kortilla tippisivultasi, näkevät sen jälkeen summan yleensä valmiiksi täytettynä Stripen sivulla."
+        ]
+      },
+      "is": {
+        "title": "Veldu upphæðirnar sem aðdáendur sjá",
+        "body": [
+          "Þjórfjársíðan þín sýnir aðdáendum þrjár upphæðir til að ýta á. Nú velur þú þær: opnaðu „{settings.main.title}“ og ýttu á „{settings.amounts.title}“. Ef þú breytir engu helst allt eins og áður.",
+          "Þjórféhlekkurinn þinn og prentuðu QR-kóðarnir þínir haldast óbreyttir.",
+          "Vistaðu upphæðirnar þínar einu sinni. Aðdáendur sem borga með korti af þjórfjársíðunni þinni sjá upphæðina þá yfirleitt þegar útfyllta á síðu Stripe."
+        ]
+      },
+      "ru": {
+        "title": "Выберите суммы, которые видят поклонники",
+        "body": [
+          "Ваша страница чаевых показывает поклонникам три суммы на выбор. Теперь их выбираете вы: откройте «{settings.main.title}» и нажмите «{settings.amounts.title}». Если ничего не менять, всё останется как было.",
+          "Ваша ссылка для чаевых и напечатанные QR-коды остаются прежними.",
+          "Сохраните свои суммы один раз. После этого поклонники, которые платят картой с вашей страницы чаевых, обычно увидят сумму уже вписанной на странице Stripe."
+        ]
+      }
+    }
+  },
+  {
+    "id": "medieval-fair",
+    "date": "2026-12-28",
+    "text": {
+      "en": {
+        "title": "A medieval fair and a hat for your stage",
+        "body": [
+          "Tap {home.stage_look} on {shell.tab_home}. Pick “{enum.scene.fair}” as the scene and “{enum.vessel.hat}” as the vessel. There is also a fair in the evening.",
+          "If you take dollars, you now see dollar coins on stage. With currencies other than euros and dollars, you now see plain coins. Or switch on “{settings.stage.gold_title}”."
+        ]
+      },
+      "de": {
+        "title": "Ein Mittelaltermarkt und ein Hut für deine Bühne",
+        "body": [
+          "Tippe unter „{shell.tab_home}“ auf „{home.stage_look}“. Wähle als Szene „{enum.scene.fair}“ und als Gefäß „{enum.vessel.hat}“. Den Markt gibt es auch am Abend.",
+          "Wenn du Dollar annimmst, siehst du jetzt Dollarmünzen auf der Bühne. Bei anderen Währungen als Euro und Dollar siehst du jetzt neutrale Münzen. Oder schalte „{settings.stage.gold_title}“ ein."
+        ]
+      },
+      "fr": {
+        "title": "Une foire médiévale et un chapeau pour votre scène",
+        "body": [
+          "Dans « {shell.tab_home} », touchez « {home.stage_look} ». Choisissez « {enum.scene.fair} » comme décor et « {enum.vessel.hat} » comme récipient. La foire existe aussi le soir.",
+          "Si vous acceptez les dollars, vous voyez maintenant des pièces en dollars sur scène. Avec une autre monnaie que l’euro ou le dollar, vous voyez maintenant des pièces neutres. Ou activez « {settings.stage.gold_title} »."
+        ]
+      },
+      "es": {
+        "title": "Una feria medieval y un sombrero para tu escenario",
+        "body": [
+          "En «{shell.tab_home}», toca «{home.stage_look}». Elige «{enum.scene.fair}» como escena y «{enum.vessel.hat}» como recipiente. La feria también existe al anochecer.",
+          "Si aceptas dólares, ahora ves monedas de dólar en el escenario. Con monedas distintas del euro y el dólar, ahora ves piezas neutras. O activa «{settings.stage.gold_title}»."
+        ]
+      },
+      "it": {
+        "title": "Una fiera medievale e un cappello per il tuo palco",
+        "body": [
+          "In «{shell.tab_home}» tocca «{home.stage_look}». Scegli «{enum.scene.fair}» come scena e «{enum.vessel.hat}» come recipiente. C’è anche la fiera di sera.",
+          "Se accetti dollari, ora sul palco vedi monete in dollari. Con valute diverse da euro e dollaro ora vedi monete neutre. Oppure attiva «{settings.stage.gold_title}»."
+        ]
+      },
+      "pt": {
+        "title": "Uma feira medieval e um chapéu para o teu palco",
+        "body": [
+          "Em «{shell.tab_home}», toca em «{home.stage_look}». Escolhe «{enum.scene.fair}» como cena e «{enum.vessel.hat}» como recipiente. A feira também existe ao anoitecer.",
+          "Se aceitas dólares, vês agora moedas de dólar no palco. Com moedas que não sejam o euro ou o dólar, vês agora moedas neutras. Ou liga «{settings.stage.gold_title}»."
+        ]
+      },
+      "nl": {
+        "title": "Een middeleeuwse markt en een hoed voor je podium",
+        "body": [
+          "Tik bij ‘{shell.tab_home}’ op ‘{home.stage_look}’. Kies ‘{enum.scene.fair}’ als decor en ‘{enum.vessel.hat}’ als pot. De markt is er ook in de avond.",
+          "Neem je dollars aan, dan zie je nu dollarmunten op het podium. Bij andere valuta dan euro’s en dollars zie je nu neutrale munten. Of zet ‘{settings.stage.gold_title}’ aan."
+        ]
+      },
+      "pl": {
+        "title": "Jarmark średniowieczny i kapelusz na Twojej scenie",
+        "body": [
+          "Na ekranie „{shell.tab_home}” dotknij „{home.stage_look}”. Wybierz scenę „{enum.scene.fair}” i naczynie „{enum.vessel.hat}”. Jarmark jest też w wersji wieczornej.",
+          "Jeśli przyjmujesz dolary, zobaczysz teraz na scenie monety dolarowe. Przy walutach innych niż euro i dolar zobaczysz teraz neutralne monety. Możesz też włączyć „{settings.stage.gold_title}”."
+        ]
+      },
+      "uk": {
+        "title": "Середньовічний ярмарок і капелюх для вашої сцени",
+        "body": [
+          "На екрані «{shell.tab_home}» торкніться «{home.stage_look}». Виберіть сцену «{enum.scene.fair}» і посудину «{enum.vessel.hat}». Ярмарок є також увечері.",
+          "Якщо ви приймаєте долари, тепер на сцені видно доларові монети. Для інших валют, крім євро та долара, тепер видно нейтральні монети. Або ввімкніть «{settings.stage.gold_title}»."
+        ]
+      },
+      "cs": {
+        "title": "Středověký trh a klobouk pro tvé pódium",
+        "body": [
+          "Na obrazovce „{shell.tab_home}“ klepni na „{home.stage_look}“. Jako scénu vyber „{enum.scene.fair}“ a jako nádobu „{enum.vessel.hat}“. Trh je k dispozici i večer.",
+          "Pokud přijímáš dolary, uvidíš teď na pódiu dolarové mince. U jiných měn než eura a dolaru teď uvidíš neutrální mince. Nebo zapni „{settings.stage.gold_title}“."
+        ]
+      },
+      "hu": {
+        "title": "Középkori vásár és kalap a színpadodra",
+        "body": [
+          "A(z) „{shell.tab_home}” képernyőn koppints erre: „{home.stage_look}”. Színtérnek válaszd ezt: „{enum.scene.fair}”, edénynek pedig ezt: „{enum.vessel.hat}”. A vásár este is választható.",
+          "Ha dollárt fogadsz el, mostantól dollárérméket látsz a színpadon. Az eurótól és a dollártól eltérő pénznemeknél mostantól semleges érméket látsz. Vagy kapcsold be ezt: „{settings.stage.gold_title}”."
+        ]
+      },
+      "ro": {
+        "title": "Un târg medieval și o pălărie pentru scena ta",
+        "body": [
+          "În „{shell.tab_home}”, atinge „{home.stage_look}”. Alege „{enum.scene.fair}” ca decor și „{enum.vessel.hat}” ca recipient. Târgul există și seara.",
+          "Dacă accepți dolari, acum vezi pe scenă monede de dolari. La alte monede decât euro și dolarul vezi acum piese neutre. Sau activează „{settings.stage.gold_title}”."
+        ]
+      },
+      "el": {
+        "title": "Ένα μεσαιωνικό πανηγύρι και ένα καπέλο για τη σκηνή σου",
+        "body": [
+          "Στην οθόνη «{shell.tab_home}» πάτησε «{home.stage_look}». Διάλεξε «{enum.scene.fair}» για σκηνικό και «{enum.vessel.hat}» για δοχείο. Το πανηγύρι υπάρχει και το βράδυ.",
+          "Αν δέχεσαι δολάρια, βλέπεις τώρα κέρματα δολαρίου στη σκηνή. Με άλλα νομίσματα εκτός από ευρώ και δολάρια, βλέπεις τώρα ουδέτερα κέρματα. Ή ενεργοποίησε το «{settings.stage.gold_title}»."
+        ]
+      },
+      "tr": {
+        "title": "Sahnen için bir Orta Çağ panayırı ve bir şapka",
+        "body": [
+          "“{shell.tab_home}” ekranında “{home.stage_look}” seçeneğine dokun. Sahne olarak “{enum.scene.fair}”, kap olarak “{enum.vessel.hat}” seç. Panayırın akşam hâli de var.",
+          "Dolar kabul ediyorsan artık sahnede dolar paraları görürsün. Euro ve dolar dışındaki para birimlerinde artık sade paralar görürsün. Ya da “{settings.stage.gold_title}” seçeneğini aç."
+        ]
+      },
+      "sv": {
+        "title": "En medeltidsmarknad och en hatt för din scen",
+        "body": [
+          "Tryck på ”{home.stage_look}” under ”{shell.tab_home}”. Välj ”{enum.scene.fair}” som scen och ”{enum.vessel.hat}” som kärl. Marknaden finns också på kvällen.",
+          "Tar du emot dollar ser du nu dollarmynt på scenen. Med andra valutor än euro och dollar ser du nu neutrala mynt. Eller slå på ”{settings.stage.gold_title}”."
+        ]
+      },
+      "da": {
+        "title": "Et middelaldermarked og en hat til din scene",
+        "body": [
+          "Tryk på »{home.stage_look}« under »{shell.tab_home}«. Vælg »{enum.scene.fair}« som scene og »{enum.vessel.hat}« som beholder. Markedet findes også om aftenen.",
+          "Tager du imod dollars, ser du nu dollarmønter på scenen. Med andre valutaer end euro og dollars ser du nu neutrale mønter. Eller slå »{settings.stage.gold_title}« til."
+        ]
+      },
+      "no": {
+        "title": "Et middelaldermarked og en hatt til scenen din",
+        "body": [
+          "Trykk på «{home.stage_look}» under «{shell.tab_home}». Velg «{enum.scene.fair}» som miljø og «{enum.vessel.hat}» som beholder. Markedet finnes også om kvelden.",
+          "Tar du imot dollar, ser du nå dollarmynter på scenen. Med andre valutaer enn euro og dollar ser du nå nøytrale mynter. Eller slå på «{settings.stage.gold_title}»."
+        ]
+      },
+      "fi": {
+        "title": "Keskiaikamarkkinat ja hattu lavallesi",
+        "body": [
+          "Napauta näkymässä ”{shell.tab_home}” kohtaa ”{home.stage_look}”. Valitse miljööksi ”{enum.scene.fair}” ja astiaksi ”{enum.vessel.hat}”. Markkinat saa myös iltaan.",
+          "Jos otat vastaan dollareita, näet lavalla nyt dollarikolikoita. Muilla valuutoilla kuin eurolla ja dollarilla näet nyt neutraaleja kolikoita. Voit myös kytkeä päälle asetuksen ”{settings.stage.gold_title}”."
+        ]
+      },
+      "is": {
+        "title": "Miðaldamarkaður og hattur á sviðið þitt",
+        "body": [
+          "Ýttu á „{home.stage_look}“ undir „{shell.tab_home}“. Veldu „{enum.scene.fair}“ sem sviðsmynd og „{enum.vessel.hat}“ sem ílát. Markaðurinn er líka til að kvöldi.",
+          "Ef þú tekur við dollurum sérðu nú dollaramynt á sviðinu. Með öðrum gjaldmiðlum en evrum og dollurum sérðu nú hlutlausa mynt. Eða kveiktu á „{settings.stage.gold_title}“."
+        ]
+      },
+      "ru": {
+        "title": "Средневековая ярмарка и шляпа для вашей сцены",
+        "body": [
+          "На экране «{shell.tab_home}» нажмите «{home.stage_look}». Выберите сцену «{enum.scene.fair}» и сосуд «{enum.vessel.hat}». Ярмарка есть и вечером.",
+          "Если вы принимаете доллары, теперь на сцене видны долларовые монеты. Для других валют, кроме евро и доллара, теперь видны нейтральные монеты. Или включите «{settings.stage.gold_title}»."
+        ]
+      }
+    }
+  },
+  {
     "id": "stripe-key-on-your-devices",
     "date": "2026-12-28",
     "important": true,

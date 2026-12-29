@@ -36,7 +36,7 @@ import {
   type PendingTipDoc,
   type RateDoc,
 } from "./store";
-import { relayTipWire, requestBumpFields, routedTipRef } from "./tip-destination";
+import { relayTipWire, requestBumpFields, routedTipRef, unassigned } from "./tip-destination";
 import { renderDemoPage, renderNotFoundPage, renderTipPage, tipPageCsp } from "./tip-page";
 import { verifyTurnstile } from "./turnstile";
 import { isValidJarId, parseJsonBody, validateTip } from "./validate";
@@ -104,6 +104,8 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
     const page = renderTipPage(jar.profile, TURNSTILE_SITE_KEY.value(), jar.requestsConfig, jar.requestsLive, {
       routed: isRouted(jar),
       url: `${TIP_URL_BASE}${jarId}`,
+      suggestedAmounts: jar.suggestedAmounts,
+      stripeLink: jar.stripeLink,
     });
     sendHtml(res, page, 200);
     return;
@@ -325,8 +327,8 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
         // The currency the fan actually paid in — EUR for a Box, GBP for
         // Monzo — not the jar's. Same rule as the queue path below.
         const currency = methodCurrency(tipRequest.method, profile.currency);
-        const { ref: dest } = await routedTipRef(firestore, uid, bandId, tipId, now);
-        await dest.set(relayTipWire({
+        const { ref: dest, live } = await routedTipRef(firestore, uid, bandId, tipId, now);
+        const wire = relayTipWire({
           id: tipId,
           tsMs: now,
           method: tipRequest.method,
@@ -339,7 +341,8 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
           ...(tipRequest.songId !== undefined && tipRequest.songTitle !== undefined
             ? { songId: tipRequest.songId, songTitle: tipRequest.songTitle }
             : {}),
-        }, now));
+        }, now);
+        await dest.set(live ? wire : unassigned(wire, now));
         // The bell feed + push (notifications.ts) — every tip; the device
         // showing the stage is skipped at fan-out. The tip is already safe
         // above; nothing here may take down the fan's response over a

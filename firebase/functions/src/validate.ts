@@ -4,7 +4,7 @@
 /// accepted as free-form strings anywhere in the API.
 
 import { methodCurrency } from "./methods";
-import type { JarProfile, RequestsConfig, RequestsLive, RequestSong, TipRequest } from "./types";
+import type { JarProfile, RequestsConfig, RequestsLive, RequestSong, SuggestedAmounts, TipRequest } from "./types";
 
 export type Ok<T> = { ok: true; value: T };
 export type Err = { ok: false; status: number; error: string };
@@ -82,8 +82,41 @@ export const ZERO_DECIMAL = new Set([
   "ugx", "vnd", "vuv", "xaf", "xof", "xpf",
 ]);
 
+/** A usual small tip, about 5 euro, where 5 of the currency is next to nothing.
+ * The app has the same list (`suggested_amounts.dart`, `smallTip`). */
+const SMALL_TIPS: Record<string, number> = {
+  huf: 2000, inr: 500,
+  czk: 100, mxn: 100, thb: 100,
+  sek: 50, nok: 50, dkk: 50, hkd: 50,
+  pln: 20, ron: 20, brl: 20, myr: 20, aed: 20, ils: 20,
+};
+
+/** A usual small tip in [currency], in minor units. */
+function smallTip(currency: string): number {
+  return ZERO_DECIMAL.has(currency) ? 500 : (SMALL_TIPS[currency] ?? 5) * 100;
+}
+
+/** The three buttons, in minor units, of an artist who chose none. */
+export function usualAmounts(currency: string): number[] {
+  if (ZERO_DECIMAL.has(currency)) return [500, 1000, 2000];
+  const tip = smallTip(currency);
+  return [(tip * 2) / 5, tip, tip * 2];
+}
+
+/** The largest tip, as a number of usual small tips: 10,000 euro. */
+const MAX_SMALL_TIPS = 2_000;
+
+/** The app cuts a tip from this page at this many minor units
+ * (`suggested_amounts.dart`, `kMaxRelayTipMinor`). */
+const APP_MAX_MINOR = 100_000_000;
+
+/** What a tip in [currency] may be, in minor units. The app has the same limits
+ * (`suggested_amounts.dart`, `SuggestedAmounts.limits`). */
 export function amountBounds(currency: string): { min: number; max: number } {
-  return ZERO_DECIMAL.has(currency) ? { min: 1, max: 10_000 } : { min: 100, max: 1_000_000 };
+  return {
+    min: ZERO_DECIMAL.has(currency) ? 1 : 100,
+    max: Math.min(smallTip(currency) * MAX_SMALL_TIPS, APP_MAX_MINOR),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -181,6 +214,46 @@ export function validateProfile(body: Record<string, unknown>): Result<JarProfil
   }
 
   return { ok: true, value: { artistName: artistName.value, message: message.value, currency, methods } };
+}
+
+export function validateStripeLinkCurrency(raw: unknown): Result<string> {
+  if (typeof raw !== "string" || !CURRENCY.test(raw)) {
+    return err(422, "stripeLinkCurrency must be a 3-letter code");
+  }
+  return { ok: true, value: raw };
+}
+
+const SUGGESTED_AMOUNTS_KEYS = ["currency", "amounts"] as const;
+
+/**
+ * The artist's three buttons. Checked against the currency they were chosen
+ * in, not the profile's: amounts kept from an earlier currency are simply not
+ * shown, and must not make a profile save fail.
+ */
+export function validateSuggestedAmounts(raw: unknown): Result<SuggestedAmounts> {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return err(422, "suggestedAmounts must be an object");
+  }
+  const body = raw as Record<string, unknown>;
+  const unknown = rejectUnknownKeys(body, SUGGESTED_AMOUNTS_KEYS, "suggestedAmounts");
+  if (unknown) return unknown;
+
+  const currency = body["currency"];
+  if (typeof currency !== "string" || !CURRENCY.test(currency)) {
+    return err(422, "suggestedAmounts currency must be a 3-letter code");
+  }
+  const { min, max } = amountBounds(currency);
+  const amounts = body["amounts"];
+  if (!Array.isArray(amounts) || amounts.length !== 3) {
+    return err(422, "suggestedAmounts must hold three amounts");
+  }
+  for (const a of amounts) {
+    if (typeof a !== "number" || !Number.isSafeInteger(a) || a < min || a > max) {
+      return err(422, `suggested amounts must be integers between ${min} and ${max}`);
+    }
+  }
+  if (new Set(amounts).size !== 3) return err(422, "suggested amounts must differ");
+  return { ok: true, value: { currency, amounts: [...(amounts as number[])].sort((a, b) => a - b) } };
 }
 
 // ---------------------------------------------------------------------------

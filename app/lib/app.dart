@@ -11,6 +11,7 @@ import 'features/account/cloud_upload_offer.dart';
 import 'features/account/deep_link_gate.dart';
 import 'features/account/device_session_guard.dart';
 import 'features/account/redirect_sign_in_gate.dart';
+import 'features/first_start/start_welcome_screen.dart';
 import 'features/live/stage/stage_overlay.dart';
 import 'features/notifications/push_token_guard.dart';
 import 'features/onboarding/profile_pick_screen.dart';
@@ -23,6 +24,8 @@ import 'features/stripe/stripe_key_guard.dart';
 import 'features/stripe/stripe_leaving.dart';
 import 'l10n/app_locale.dart';
 import 'l10n/app_localizations.dart';
+import 'state/auth_providers.dart';
+import 'state/new_flow.dart';
 import 'state/news.dart';
 import 'state/providers.dart';
 import 'state/route_depth.dart';
@@ -40,6 +43,11 @@ class LiveTipsApp extends ConsumerWidget {
     final localeCode = ref.watch(
       appStateProvider.select((s) => s.settings.localeCode),
     );
+    // Kept alive here, where no route covers it. A covered screen pauses what it
+    // watches, and would work the answer out again in the middle of the build
+    // that uncovers it.
+    ref.listen(newFlowProvider, (_, _) {});
+    ref.listen(newFlowUpkeepProvider, (_, _) {});
     return MaterialApp(
       title: 'live.tips',
       debugShowCheckedModeBanner: false,
@@ -74,8 +82,9 @@ class LiveTipsApp extends ConsumerWidget {
       // Above the navigator on purpose: the venue banner must survive every
       // pushed route — no screen on a public device may cover "whose account
       // is this" or "End session".
-      builder: (context, child) =>
-          VenueBannerHost(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => StatusBarStyle(
+        child: VenueBannerHost(child: child ?? const SizedBox.shrink()),
+      ),
       // The keep-alive pings the relay on launch/resume (≤ once a day) so a
       // connected-mode jar never expires under an active artist. The upload
       // gate offers to move local bands into a freshly signed-in account. The
@@ -112,9 +121,9 @@ class LiveTipsApp extends ConsumerWidget {
 /// Routes to the right top-level screen — from the DEVICE's state, not from
 /// whether the active band happens to have a payment method.
 ///
-/// Welcome is the first-run pitch and nothing else: nobody signed in, nothing
-/// configured anywhere ([deviceIsSetUpProvider]). Every other "nothing set up
-/// yet" state — a fresh cloud account with no bands, a half-created band, a
+/// Welcome is the first-run pitch and nothing else: nobody signed in, no profile
+/// that has a name or holds data ([deviceIsSetUpProvider]). Every other "nothing
+/// set up yet" state — a fresh cloud account with no bands, a half-created band, a
 /// band whose method never saved — renders INSIDE the shell, so the switcher,
 /// Settings, the account section and sign-out are always one tap away. A
 /// half-made band used to be a room with no door: welcome had no chrome, the
@@ -159,17 +168,29 @@ class RootGate extends ConsumerWidget {
     ref.watch(newsMarksProvider.notifier);
     if (kind == DeviceKind.venue) return const VenueGate();
     final app = ref.watch(appStateProvider);
-    if (kind == DeviceKind.demo && !app.demo) {
+    final inAccount = ref.watch(
+        accountsDirectoryProvider.select((d) => !d.active.isLocal));
+    // An account ends the demo (see AppStateNotifier).
+    if (kind == DeviceKind.demo && !app.demo && !inAccount) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        unawaited(
-            Future(() => ref.read(appStateProvider.notifier).enterDemo()));
+        unawaited(Future(() {
+          // A sign-in may have come in between.
+          if (!context.mounted ||
+              ref.read(deviceKindProvider) != DeviceKind.demo ||
+              !ref.read(accountsDirectoryProvider).active.isLocal) {
+            return;
+          }
+          ref.read(appStateProvider.notifier).enterDemo();
+        }));
       });
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final setUp = ref.watch(deviceIsSetUpProvider);
     final render = ref.watch(activeProfileRenderProvider);
     final screen = !setUp
-        ? const WelcomeScreen()
+        ? ref.watch(newFlowProvider)
+            ? const StartWelcomeScreen()
+            : const WelcomeScreen()
         : render == ProfileRender.pick || render == ProfileRender.create
         ? const ProfilePickScreen(asRoot: true)
         : app.stripeNeedsJar
