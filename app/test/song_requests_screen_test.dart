@@ -435,5 +435,8 @@ class _RecordingPublisher extends JarRequestsPublisher {
       events.add('open:${session.requestsOpen}');
 
   @override
-  void onStop() => events.add('stop');
+  Future<bool> onStop(LiveSession session) async {
+    events.add('stop');
+    return true;
+  }
 }
