@@ -80,8 +80,10 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
   `/t/:jarId/tips`. Routed by the Hosting rewrite on **tip.live.tips**.
   - `queue` keeps an open page right: it answers with the song queue and the
     current `offer` (prices, currency, links), the same data the page is rendered
-    from. A page asks every 15 s while it has song requests, when the fan returns
-    to it, and right before a card payment. A changed price or currency is shown
+    from. A page asks when the fan returns to it and right before a card payment.
+    Once song requests have been open on it, it also asks every 15 s. Requests
+    that open later appear with the next answer; until then a page does not ask by
+    itself, because every question is a database read. A changed price or currency is shown
     first and needs a second tap; a changed link alone is used silently. When no
     answer comes within 4 s, the payment goes on with the link the page has: a
     Stripe link never changes its price, so the worst case is a link that is off.

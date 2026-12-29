@@ -85,10 +85,10 @@ const INLINE_SCRIPT = `(function () {
   var reqSong = null;
   var votes = 1;
   var redirected = false;
-  var paintSuccessQueue = function () {};
-  var applyRequests = function () {}; // set below when the page has song requests
+  var paintSuccessQueue, applyRequests; // setUpRequests() sets them
   var told = false;      // the fan sees a message from tell()
   var toldAt = 0;
+  var movedAt = 0;       // when the tab bar pushed the page down
 
   function each(list, fn) { Array.prototype.forEach.call(list, fn); }
   function visible(el) { return !!el && !el.closest('[hidden]'); }
@@ -129,6 +129,13 @@ const INLINE_SCRIPT = `(function () {
   // A tap this soon after a notice was meant for what stood there before: a
   // double tap, or a price that changed under the finger.
   function unread() { return Date.now() - toldAt < 1000; }
+  // The same for a page that has just moved, where any button can be under the
+  // finger by now.
+  main.addEventListener('click', function (ev) {
+    if (Date.now() - movedAt >= 1000) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+  }, true);
   function span(className) {
     var el = document.createElement('span');
     el.className = className;
@@ -545,7 +552,7 @@ const INLINE_SCRIPT = `(function () {
     if (q) { if (isReq && req) { paintSuccessQueue(q); show(q); } else hide(q); }
     ALL.forEach(function (x) { hide(id(x)); });
     hide(progressEl);
-    if (tabsEl) hide(tabsEl);
+    hide(tabsEl);
     show(successEl);
     successEl.classList.add('confetti-play');
     setTimeout(function () { successEl.classList.remove('confetti-play'); }, 2600);
@@ -555,7 +562,7 @@ const INLINE_SCRIPT = `(function () {
   if (doneBtn) {
     doneBtn.addEventListener('click', function () {
       hide(successEl);
-      if (tabsEl) show(tabsEl);
+      if (req) show(tabsEl);
       stepIdx = 0;
       renderStep();
     });
@@ -564,13 +571,11 @@ const INLINE_SCRIPT = `(function () {
   // ------------------------------------------------------------ song requests
   function songPrice(s) { return s.priceMinor !== undefined ? s.priceMinor : req.defaultPriceMinor; }
   function songTotal() { return songPrice(reqSong) * votes; }
-  var reqSection = id('requests');
-  if (req && reqSection) {
+  // The parts for song requests are in every page. They stay hidden and empty
+  // until requests are open: at the start, or in a later answer to /queue.
+  function setUpRequests() {
+    var reqSection = id('requests');
     var byId = {};
-    Object.keys(req.queue || {}).forEach(function (k) {
-      var e = req.queue[k];
-      byId[k] = { t: e.t, c: e.c, s: e.s };
-    });
 
     var songsErrEl = id('songs-error');
     var reqErrEl = id('req-error');
@@ -725,8 +730,22 @@ const INLINE_SCRIPT = `(function () {
     each(reqSection.querySelectorAll('button.song'), function (cardEl) {
       cardEl.addEventListener('click', function () { chooseSong(cardEl); });
     });
-    setSongs(req);
-    renderSongs();
+    var asking = false;
+    // Only from here on is the queue worth a question every 15 seconds.
+    function keepAsking() {
+      if (asking) return;
+      asking = true;
+      setInterval(function () { if (document.visibilityState === 'visible') refresh(); }, 15000);
+    }
+    if (req) {
+      Object.keys(req.queue || {}).forEach(function (k) {
+        var e = req.queue[k];
+        byId[k] = { t: e.t, c: e.c, s: e.s };
+      });
+      setSongs(req);
+      renderSongs();
+      keepAsking();
+    }
     if (searchEl) searchEl.addEventListener('input', renderSongs);
 
     function refreshTotal() {
@@ -844,7 +863,13 @@ const INLINE_SCRIPT = `(function () {
     };
 
     applyRequests = function (data) {
-      if (tabReq) show(tabReq);
+      show(tabReq);
+      // The first time. After a sent tip the tabs come back with 'Done'.
+      if (!visible(tabsEl) && !visible(successEl)) {
+        show(tabsEl);
+        movedAt = Date.now();
+      }
+      keepAsking();
       changes.closed = false;
       paintChanges();
       byId = {};
@@ -901,19 +926,17 @@ const INLINE_SCRIPT = `(function () {
         tell(atDetails ? errEl : reqErrEl, news.join(' ') + ' Check the total before you continue.');
       }
     };
-    setInterval(function () { if (document.visibilityState === 'visible') refresh(); }, 15000);
   }
+  setUpRequests();
 
-  // A page that was in the background catches up when the fan returns. Pages
-  // without song requests ask only then and before a card payment: every
+  // A page that was in the background catches up when the fan returns. Until
+  // song requests open, it asks only then and before a card payment: every
   // question is a database read.
-  if (methodListEl || req) {
-    document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') refresh();
-    });
-    // Back from Stripe: some browsers bring the old page back as it was.
-    window.addEventListener('pageshow', function (ev) { if (ev.persisted) refresh(); });
-  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') refresh();
+  });
+  // Back from Stripe: some browsers bring the old page back as it was.
+  window.addEventListener('pageshow', function (ev) { if (ev.persisted) refresh(); });
 
   renderStep();
 })();`;
@@ -1362,11 +1385,11 @@ export function renderTipPage(
   const hasForm = relayed.length > 0;
 
   // ------------------------------------------------------ song requests (#64)
+  // The tabs and steps are always in the page, so that requests can open while
+  // a fan has it open. Until then they are hidden and hold no songs.
   let requestsAttr: SafeHtml | "" = "";
-  let songsStep: SafeHtml | "" = "";
-  let votesStep: SafeHtml | "" = "";
-  let tabsBar: SafeHtml | "" = "";
-  let successQueueSlot: SafeHtml | "" = "";
+  let cards: SafeHtml[] = [];
+  let reqMethodRows: SafeHtml[] = [];
 
   const requests = offer.requests;
   if (requests) {
@@ -1385,7 +1408,7 @@ export function renderTipPage(
       });
     let rank = 0;
 
-    const cards = ordered.map(({ song, entry }) => {
+    cards = ordered.map(({ song, entry }) => {
       const done = entry !== undefined && (entry.s === "p" || entry.s === "k");
       const hasVotes = entry !== undefined && entry.c > 0;
       const badge = entry?.s === "p" ? "Played" : entry?.s === "k" ? "Skipped" : "";
@@ -1405,9 +1428,12 @@ export function renderTipPage(
     });
 
     // The script shows the card for the songs that have a card link.
-    const reqMethodRows = requests.rows.map((row) => methodRow("data-reqmethod", row, row.key === "stripe"));
+    reqMethodRows = requests.rows.map((row) => methodRow("data-reqmethod", row, row.key === "stripe"));
 
-    songsStep = html`
+    requestsAttr = html` data-requests="${JSON.stringify({ ...requests, queue: liveSongs })}"`;
+  }
+
+  const songsStep = html`
   <section id="s-songs" class="step" hidden>
     <div class="search-wrap"><span class="glass" aria-hidden="true">⌕</span><input type="text" id="req-search" placeholder="Search songs or artists…" autocomplete="off"></div>
     <p class="tip-error" id="songs-error" role="alert" hidden></p>
@@ -1422,7 +1448,7 @@ export function renderTipPage(
     </div>
   </section>`;
 
-    votesStep = html`
+  const votesStep = html`
   <section id="s-votes" class="step" hidden>
     <div class="step-title" id="r-song"></div>
     <div class="req-standing" id="r-standing"></div>
@@ -1440,16 +1466,11 @@ export function renderTipPage(
     <p class="tip-error" id="req-error" role="alert" hidden></p>
   </section>`;
 
-    successQueueSlot = html`<div id="success-queue" hidden></div>`;
-
-    requestsAttr = html` data-requests="${JSON.stringify({ ...requests, queue: liveSongs })}"`;
-
-    tabsBar = html`
-  <div class="tabs" role="tablist">
+  const tabsBar = html`
+  <div class="tabs" role="tablist"${requests ? "" : raw(" hidden")}>
     <button type="button" class="tab active" id="tab-tip" role="tab" aria-selected="true">Tip</button>
     <button type="button" class="tab" id="tab-requests" role="tab" aria-selected="false">Song requests<span class="tab-dot" aria-hidden="true"></span></button>
   </div>`;
-  }
 
   // ---------------------------------------------------------------- tip step
   const tipStep = hasForm
@@ -1494,7 +1515,7 @@ export function renderTipPage(
     <div class="success-icon" id="success-icon" aria-hidden="true">✓</div>
     <div class="success-title" id="success-title">You tipped!</div>
     <p class="success-msg">Your message is on its way to the performer's screen. Finish the payment in <span id="success-app">the app</span> to complete it — you can close this page once you're done.</p>
-    ${successQueueSlot}
+    <div id="success-queue" hidden></div>
     <button type="button" class="success-again" data-done>Done</button>
   </div>`
     : "";
