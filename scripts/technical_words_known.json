@@ -212,11 +212,6 @@
    "rk_"
   ]
  },
- "firebase/functions/src/tip-page.ts": {
-  "Your tip goes to the performer's screen. If the screen is away, the tip waits on our server for about an hour and is then deleted. The performer's own device may keep it.": [
-   "server"
-  ]
- },
  "website/i18n/strings/cs.json": {
   "perm_note": [
    "endpoint",
