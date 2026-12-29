@@ -1,4 +1,8 @@
+import 'package:flutter/widgets.dart';
+
 import '../../domain/tip_method.dart';
+import '../../l10n/app_localizations.dart';
+import '../../l10n/enum_labels.dart';
 import '../onboarding/relay_setup_screen.dart' show parseRelayMethodValue;
 
 /// Why what stands in the field of [TipMethod] cannot be used.
@@ -24,6 +28,20 @@ enum WayProblem { notIt, phoneNumber, otherCountry }
   }
   final value = parseRelayMethodValue(way, raw);
   return (value: value, problem: value == null ? WayProblem.notIt : null);
+}
+
+/// What to do about [problem], or null without one.
+String? wayProblemText(
+    BuildContext context, TipMethod way, WayProblem? problem) {
+  final key = switch (problem) {
+    null => null,
+    WayProblem.notIt => 'start.field.${way.wire}_error',
+    WayProblem.phoneNumber => 'start.field.mobilepay_error_phone',
+    WayProblem.otherCountry => 'start.field.mobilepay_error_country',
+  };
+  return key == null
+      ? null
+      : context.s.t(key, {'app': way.l10nLabel(context)});
 }
 
 /// Digits, with what people write between them. A Box link always has letters.

@@ -34,9 +34,15 @@ void pushWayChoice(BuildContext context, WidgetRef ref, String country) {
   }
 }
 
-/// Goes on with [way] alone. What was typed for another one before is dropped,
-/// so that it does not end up behind the QR code.
+/// Goes on with [way] alone.
 void startWithWay(BuildContext context, WidgetRef ref, TipMethod way) {
+  chooseWay(ref, way);
+  pushOnboardingStep(context, ref);
+}
+
+/// What was typed for another way before is dropped, so that it does not end up
+/// behind the QR code.
+void chooseWay(WidgetRef ref, TipMethod way) {
   ref.read(onboardingDraftProvider.notifier).update((d) => OnboardingDraft(
         name: d.name,
         currency: d.currency,
@@ -46,7 +52,6 @@ void startWithWay(BuildContext context, WidgetRef ref, TipMethod way) {
         mobilepayBoxId: way == TipMethod.mobilepay ? d.mobilepayBoxId : null,
         monzoUsername: way == TipMethod.monzo ? d.monzoUsername : null,
       ));
-  pushOnboardingStep(context, ref);
 }
 
 /// What the tip page holds for [way], or null when it is not on it.

@@ -1,0 +1,337 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/app.dart';
+import 'package:live_tips/core/theme.dart';
+import 'package:live_tips/data/firebase/auth_service.dart';
+import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/data/stripe/stripe_problem.dart';
+import 'package:live_tips/data/tip_channel.dart';
+import 'package:live_tips/data/tip_source.dart';
+import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/live_session.dart';
+import 'package:live_tips/domain/tip_method.dart';
+import 'package:live_tips/features/first_start/choose_way_screen.dart';
+import 'package:live_tips/features/first_start/qr_ready_screen.dart';
+import 'package:live_tips/features/home/setup_home_screen.dart';
+import 'package:live_tips/features/live/live_screen.dart';
+import 'package:live_tips/features/live/stage/stage_resolver.dart';
+import 'package:live_tips/features/settings/relay_method_screen.dart';
+import 'package:live_tips/features/stripe/stripe_move_card.dart';
+import 'package:live_tips/l10n/en_strings.g.dart';
+import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/live_session_controller.dart';
+import 'package:live_tips/state/new_flow.dart';
+import 'package:live_tips/state/providers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'cache_first_firestore.dart';
+import 'helpers.dart';
+import 'live_screen_leave_test.dart' show mockWakelock;
+import 'stripe_world.dart';
+
+/// A set whose tips arrive only in part, or not at all.
+class _Set extends LiveSessionController {
+  _Set(this.relay, this.problem);
+
+  final RelayHealth? relay;
+  final StripeProblem? problem;
+
+  @override
+  LiveState? build() => LiveState(
+        session: LiveSession(
+            id: 'set_1',
+            startedAt: DateTime(2026, 12, 1),
+            currency: 'eur',
+            goalMinor: 1000,
+            tips: []),
+        health: problem == null ? PollHealth.ok : PollHealth.error,
+        problem: problem,
+        relay: relay,
+      );
+}
+
+/// What goes wrong after the first start, in the words of the new flow. With
+/// the switch off every page keeps the words it had.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final key = fakeKey('abcd');
+
+  /// The test font is twice as wide as the app's.
+  void narrowFont(WidgetTester tester) {
+    tester.platformDispatcher.textScaleFactorTestValue = 0.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  }
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(() => pumpEventQueue(times: 30));
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+  }
+
+  Future<void> show(
+      WidgetTester tester, ProviderContainer container, Widget home,
+      {Size size = const Size(390, 844)}) async {
+    tester.view
+      ..physicalSize = size
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    narrowFont(tester);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        localizationsDelegates: kTestL10nDelegates,
+        theme: buildLightTheme(),
+        home: Scaffold(body: home),
+      ),
+    ));
+    await settle(tester);
+  }
+
+  /// A profile of this device alone.
+  Future<ProviderContainer> local(
+    WidgetTester tester, {
+    bool cards = false,
+    bool on = true,
+    LiveSessionController Function()? set,
+  }) async {
+    late ProviderContainer container;
+    await tester.runAsync(() async {
+      container = ProviderContainer(overrides: [
+        localStoreProvider.overrideWithValue(await seededStore()),
+        secureStoreProvider.overrideWithValue(FakeSecureStore()),
+        initialApiKeyProvider.overrideWithValue(cards ? key : null),
+        stageCapabilityProvider.overrideWithValue(false),
+        newFlowReleaseProvider
+            .overrideWithValue(on ? NewFlow.everyone : NewFlow.off),
+        if (set != null) liveSessionProvider.overrideWith(set),
+      ]);
+    });
+    addTearDown(container.dispose);
+    return container;
+  }
+
+  group('the line above the stage', () {
+    const lines = {
+      'offline':
+          'No internet. Fans can still pay you. Tips show here when you are '
+              'back online.',
+      'code_stopped':
+          'Your QR code stopped working. Make a new one after the set.',
+      'many_devices': 'Your tips are open on too many devices. Tips may not '
+          'show here.',
+      'cards': 'Card tips may not show here. Fans can still pay you. You can '
+          'fix it after the set.',
+    };
+    for (final (what, cards, relay, problem, line) in [
+      ('all is well', true, RelayHealth.ok, null, null),
+      ('no internet, no cards', false, RelayHealth.down, null, 'offline'),
+      (
+        'no internet, cards too',
+        true,
+        RelayHealth.down,
+        StripeProblem.offline,
+        'offline'
+      ),
+      (
+        'no internet, cards alone',
+        true,
+        null,
+        StripeProblem.offline,
+        'offline'
+      ),
+      (
+        'only Stripe does not answer',
+        true,
+        RelayHealth.ok,
+        StripeProblem.busy,
+        null
+      ),
+      ('only the page is down', true, RelayHealth.down, null, null),
+      ('a dead code', false, RelayHealth.unauthorized, null, 'code_stopped'),
+      ('too many devices', false, RelayHealth.deviceLimit, null, 'many_devices'),
+      (
+        'a dead key',
+        true,
+        RelayHealth.ok,
+        StripeProblem.dead,
+        'cards'
+      ),
+      (
+        'a dead key and no internet',
+        true,
+        RelayHealth.down,
+        StripeProblem.dead,
+        'cards'
+      ),
+    ]) {
+      testWidgets(what, (tester) async {
+        mockWakelock();
+        final container = await local(tester,
+            cards: cards, set: () => _Set(relay, problem));
+        await show(tester, container, const LiveScreen(),
+            size: const Size(1180, 820));
+        for (final MapEntry(:key, :value) in lines.entries) {
+          expect(find.text(value), key == line ? findsOneWidget : findsNothing,
+              reason: key);
+        }
+        for (final old in ['relay_down', 'stripe_dead']) {
+          expect(find.text(kEnStrings['live.${old}_banner']!), findsNothing);
+        }
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+
+    for (final (relay, problem, banner) in [
+      (RelayHealth.down, null, 'live.relay_down_banner'),
+      (null, StripeProblem.dead, 'live.stripe_dead_banner'),
+    ]) {
+      testWidgets('with the switch off stays $banner', (tester) async {
+        mockWakelock();
+        final container = await local(tester,
+            cards: problem != null,
+            on: false,
+            set: () => _Set(relay, problem));
+        await show(tester, container, const LiveScreen(),
+            size: const Size(1180, 820));
+        expect(find.text(kEnStrings[banner]!), findsOneWidget);
+        for (final line in lines.values) {
+          expect(find.text(line), findsNothing);
+        }
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+  });
+
+  for (final on in [true, false]) {
+    testWidgets('a key Stripe refuses, on Home, flow ${on ? 'on' : 'off'}',
+        (tester) async {
+      late StripeDevice phone;
+      await tester.runAsync(() async {
+        final w = StripeWorld()..stripe.allow(key);
+        await w.addBand(link: w.stripe.addLink());
+        phone = await w.device(also: [
+          newFlowReleaseProvider
+              .overrideWithValue(on ? NewFlow.everyone : NewFlow.off),
+        ]);
+        await phone.secure.writeDeviceKey(StripeWorld.band, key);
+        await phone.container.read(appStateProvider.notifier).refreshStripe();
+        w.stripe.expired.add(key);
+        await phone.stripe.check();
+      });
+      await show(
+          tester,
+          phone.container,
+          const SingleChildScrollView(
+              child: StripeHomeCard(otherwise: Text('the next card'))));
+      expect(find.text("Card tips don't show here now"),
+          on ? findsOneWidget : findsNothing);
+      expect(find.text('Connect again'), on ? findsOneWidget : findsNothing);
+      expect(find.text('Not now'), findsNothing);
+      expect(find.text('the next card'), findsNothing);
+    });
+
+    testWidgets(
+        'opened again without internet: Home says what it waits for, flow '
+        '${on ? 'on' : 'off'}', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final store = LocalStore(await SharedPreferences.getInstance());
+      await acceptCurrentTerms(store);
+      await readAllNews(store);
+      await store.saveAccountsDirectory(AccountsDirectory.initial()
+          .withAccount(const AppAccount(
+              id: 'uid_cloud', name: 'Casey', kind: AccountKind.google))
+          .withActive('uid_cloud'));
+      final db = CacheFirstFirestore('uid_cloud')
+        ..report(const {}, fromCache: true);
+      narrowFont(tester);
+      await tester.binding.setSurfaceSize(const Size(700, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          localStoreProvider.overrideWithValue(store),
+          secureStoreProvider.overrideWithValue(FakeSecureStore()),
+          initialApiKeyProvider.overrideWithValue(null),
+          newFlowReleaseProvider
+              .overrideWithValue(on ? NewFlow.everyone : NewFlow.off),
+          authServiceProvider.overrideWithValue(FakeAuthService(
+              user:
+                  const AuthUser(uid: 'uid_cloud', kind: AccountKind.google))),
+          firestoreProvider.overrideWithValue(db),
+          tipSourceFactoryProvider.overrideWithValue(
+              ({required demo, required apiKey, required jar}) =>
+                  NullTipSource()),
+          relayChannelFactoryProvider.overrideWithValue(
+              ({required demo, required jar, required secret}) => null),
+        ],
+        child: const LiveTipsApp(),
+      ));
+      final waiting = find.text('Waiting for the internet');
+      await tester.pump(const Duration(seconds: 1));
+      expect(waiting, findsNothing);
+      await tester.pump(const Duration(seconds: 4));
+      expect(waiting, on ? findsOneWidget : findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      db.report(const {
+        'band_1': {'name': 'The Foxes', 'createdAtMs': 1}
+      }, fromCache: false);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(waiting, findsNothing);
+      expect(find.byType(SetupHomeScreen), findsOneWidget);
+    });
+
+    testWidgets('a wrong Revolut name in Settings, flow ${on ? 'on' : 'off'}',
+        (tester) async {
+      final container = await local(tester, on: on);
+      await show(tester, container,
+          const RelayMethodScreen(method: TipMethod.revolut));
+      await tester.enterText(find.byType(TextField).first, 'no spaces !');
+      await tester.tap(find.text(kEnStrings['settings.relay_method.save_button']!));
+      await settle(tester);
+      expect(find.text(kEnStrings['settings.relay_method.error_revolut_invalid']!),
+          on ? findsNothing : findsOneWidget);
+      expect(
+          find.text(
+              kEnStrings['start.field.revolut_error']!
+                  .replaceAll('{app}', 'Revolut')),
+          on ? findsOneWidget : findsNothing);
+    });
+  }
+
+  testWidgets('"Choose one to start" follows cards that begin to work',
+      (tester) async {
+    final container = await local(tester);
+    await show(tester, container, 
+        const ChooseWayScreen(ways: [TipMethod.stripe, TipMethod.revolut]));
+    expect(find.text('Choose one to start. You can add the others later.'),
+        findsOneWidget);
+    expect(find.text('Connected'), findsNothing);
+    expect(find.text('Not now'), findsOneWidget);
+
+    await tester.runAsync(() async {
+      final repo = container.read(accountDataRepositoryProvider);
+      await container
+          .read(appStateProvider.notifier)
+          .connect(repo, kTestAccountId, key);
+      await pumpEventQueue();
+    });
+    await settle(tester);
+    expect(find.text('Connected'), findsNothing,
+        reason: 'the link is not made yet');
+    await tester.runAsync(() => container
+        .read(appStateProvider.notifier)
+        .setTipJar(container.read(accountDataRepositoryProvider), kTestAccountId,
+            StripeWorld().jar('plink_1')));
+    await settle(tester);
+    expect(find.text('Connected'), findsOneWidget);
+    expect(find.text('Cards work already. You can add another way, now or later.'),
+        findsOneWidget);
+    expect(find.text('Not now'), findsNothing);
+    await tester.tap(find.text('See my QR code'));
+    await settle(tester);
+    expect(find.byType(QrReadyScreen), findsOneWidget);
+  });
+}

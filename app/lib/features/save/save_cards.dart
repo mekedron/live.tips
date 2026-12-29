@@ -44,6 +44,8 @@ class StepCard extends StatelessWidget {
   /// What to tap. Without it there is nothing to do, and no "Not now".
   final String? action;
   final VoidCallback? onAction;
+
+  /// "Not now". Without it the card stays until the step is done.
   final VoidCallback? onLater;
 
   @override
@@ -114,20 +116,22 @@ class StepCard extends StatelessWidget {
             const SizedBox(height: 10),
             Row(
               children: [
-                Expanded(
-                  flex: 2,
-                  child: TextButton(
-                    onPressed: onLater,
-                    style: TextButton.styleFrom(
-                        minimumSize: const Size.fromHeight(44)),
-                    child: Text(
-                      context.s.t('start.not_now'),
-                      textAlign: TextAlign.center,
-                      style: outfitStyle(14, c.textSecondary),
+                if (onLater != null) ...[
+                  Expanded(
+                    flex: 2,
+                    child: TextButton(
+                      onPressed: onLater,
+                      style: TextButton.styleFrom(
+                          minimumSize: const Size.fromHeight(44)),
+                      child: Text(
+                        context.s.t('start.not_now'),
+                        textAlign: TextAlign.center,
+                        style: outfitStyle(14, c.textSecondary),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
+                  const SizedBox(width: 8),
+                ],
                 Expanded(
                     flex: 3,
                     child: SoftButton(label: action!, onPressed: onAction)),

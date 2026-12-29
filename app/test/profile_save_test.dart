@@ -834,7 +834,7 @@ void main() {
     testWidgets('without the internet nothing is deleted', (tester) async {
       final app = await details(tester, broken: _error('unavailable'));
       expect(find.widgetWithText(FilledButton, 'Delete'), findsNothing);
-      expect(find.textContaining('Nothing was deleted; try again online.'),
+      expect(find.textContaining('Nothing was deleted. Check your internet'),
           findsOneWidget);
       _expectOnPhone(app);
       expect(await app.cloud.bands(), [_luna]);

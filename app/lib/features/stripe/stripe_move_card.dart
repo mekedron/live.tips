@@ -33,6 +33,7 @@ class StripeMoveCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!shows(ref)) return const SizedBox.shrink();
+    if (ref.watch(newFlowProvider)) return const StripeTroubleCard();
     final s = context.s;
     final ends = ref.watch(stripeMoveEndsProvider);
     return StripeNotice(
@@ -48,6 +49,24 @@ class StripeMoveCard extends ConsumerWidget {
                   .replaceAll(' ', '\u00A0'),
             }),
       action: s.t('onboarding.connect.title'),
+      onAction: () => openStripeSteps(context),
+    );
+  }
+}
+
+/// Card tips are missing here, whatever the reason. The one card of the new flow
+/// for it.
+class StripeTroubleCard extends StatelessWidget {
+  const StripeTroubleCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    return StepCard(
+      icon: Icons.credit_card_off_rounded,
+      title: s.t('start.trouble.title'),
+      body: s.t('start.trouble.body'),
+      action: s.t('start.trouble.action'),
       onAction: () => openStripeSteps(context),
     );
   }
@@ -123,10 +142,15 @@ class _StripeHomeCardState extends ConsumerState<StripeHomeCard>
       // Another band or another key: the old answer says nothing about it.
       if (!latest.isReloading) problem = latest.value?.problem;
     }
+    final newFlow = ref.watch(newFlowProvider);
     final Widget card;
     if (ref.watch(appStateProvider.select((app) => app.tipLinkOff))) {
       card = const StripeDisconnectCard();
-    } else if (dead) {
+    } else if (newFlow &&
+        !reports &&
+        (dead || (problem?.needsNewKey ?? false))) {
+      card = const StripeTroubleCard();
+    } else if (dead && !newFlow) {
       // Another phone may still have a key that works.
       final others = devicesToAskForKey(
           ref.watch(devicesProvider), ref.watch(appStateProvider));
@@ -160,8 +184,8 @@ class _StripeHomeCardState extends ConsumerState<StripeHomeCard>
             app.artist == ArtistKind.signedIn &&
             app.canChangeStripe &&
             app.stripeConnection == null)) &&
-        (!ref.watch(newFlowProvider) || _keyStepNow())) {
-      card = ref.watch(newFlowProvider)
+        (!newFlow || _keyStepNow())) {
+      card = newFlow
           ? StepCard(
               icon: Icons.credit_card_rounded,
               title: s.t('start.key_step.title'),

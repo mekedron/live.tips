@@ -8,6 +8,7 @@ import '../../l10n/enum_labels.dart';
 import '../../state/providers.dart';
 import '../../widgets/lt_ui.dart';
 import '../cards/cards_screen.dart';
+import 'qr_ready_screen.dart';
 import 'start_flow.dart';
 import 'start_widgets.dart';
 import 'way_field_screen.dart';
@@ -21,20 +22,41 @@ class ChooseWayScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.s;
+    // Stripe can answer after the artist came back to this page. Without its
+    // link there is no code to show yet.
+    final cards = ref.watch(appStateProvider
+        .select((app) => app.hasStripe && app.activeQrUrl != null));
     return StartPage(
       top: [
         StartHeading(s.t('start.way.title')),
-        StartLead(s.t('start.way.body')),
+        StartLead(s.t(cards ? 'start.way.body_cards' : 'start.way.body')),
         const SizedBox(height: 18),
         for (final way in ways)
-          _WayCard(way: way, onTap: () => startWithWay(context, ref, way)),
+          _WayCard(
+            way: way,
+            connected: cards && way == TipMethod.stripe
+                ? s.t('start.way.cards_connected')
+                : null,
+            onTap: () => startWithWay(context, ref, way),
+          ),
       ],
       bottom: [
-        StartTextButton(
-          label: s.t('start.not_now'),
-          onPressed: () =>
-              Navigator.of(context).popUntil((route) => route.isFirst),
-        ),
+        if (cards)
+          LtPrimaryButton(
+            label: s.t('start.way.see_code'),
+            icon: Icons.qr_code_2_rounded,
+            onPressed: () {
+              chooseWay(ref, TipMethod.stripe);
+              Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const QrReadyScreen()));
+            },
+          )
+        else
+          StartTextButton(
+            label: s.t('start.not_now'),
+            onPressed: () =>
+                Navigator.of(context).popUntil((route) => route.isFirst),
+          ),
       ],
     );
   }

@@ -13,11 +13,13 @@ import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
 import '../../state/auth_providers.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/provider_terms_warning.dart';
+import '../first_start/way_value.dart';
 import '../onboarding/relay_setup_screen.dart'
     show parseRelayMethodValue, relayMethodHint;
 
@@ -215,9 +217,10 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
       value = parseRelayMethodValue(widget.method, raw);
       if (value == null) {
         setState(
-          () => _error = context.s.t(
-            'settings.relay_method.error_${_wire}_invalid',
-          ),
+          () => _error = ref.read(newFlowProvider)
+              ? wayProblemText(context, widget.method,
+                  readWayValue(widget.method, raw).problem ?? WayProblem.notIt)
+              : context.s.t('settings.relay_method.error_${_wire}_invalid'),
         );
         return;
       }

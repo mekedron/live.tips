@@ -114,6 +114,9 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     if (!mounted) return;
     final s = context.s;
     final app = ref.read(appStateProvider);
+    final notDeleted = ref.read(newFlowProvider)
+        ? 'start.details.not_deleted'
+        : 'settings.main.delete_offline_snack';
     // A refusal always names itself — and it asks the same guard switch/add/
     // sign-out ask, so a session that died with its tab can no longer wedge
     // this shut.
@@ -134,7 +137,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     if (copy == AccountCopy.unknown || copy == AccountCopy.signedOut) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(s.t(copy == AccountCopy.unknown
-              ? 'settings.main.delete_offline_snack'
+              ? notDeleted
               : 'start.save.delete_signed_out'))));
       return;
     }
@@ -173,7 +176,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     } on Exception {
       // The server was not reached or refused, and nothing was removed.
       messenger.showSnackBar(
-        SnackBar(content: Text(s.t('settings.main.delete_offline_snack'))),
+        SnackBar(content: Text(s.t(notDeleted))),
       );
       return;
     }
@@ -185,7 +188,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
       } catch (_) {
         await leftovers.refused(attempt);
         messenger.showSnackBar(
-          SnackBar(content: Text(s.t('settings.main.delete_offline_snack'))),
+          SnackBar(content: Text(s.t(notDeleted))),
         );
         return;
       }
@@ -202,7 +205,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
       // Nothing was removed — and a silent no-op would read as a dead
       // button. The snack points at the removal that DOES work offline.
       messenger.showSnackBar(
-        SnackBar(content: Text(s.t('settings.main.delete_offline_snack'))),
+        SnackBar(content: Text(s.t(notDeleted))),
       );
       return;
     }

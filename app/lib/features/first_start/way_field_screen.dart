@@ -92,18 +92,6 @@ class _WayFieldScreenState extends ConsumerState<WayFieldScreen> {
     });
   }
 
-  String? _problemText(BuildContext context, WayProblem? problem) {
-    final key = switch (problem) {
-      null => null,
-      WayProblem.notIt => 'start.field.${_way.wire}_error',
-      WayProblem.phoneNumber => 'start.field.mobilepay_error_phone',
-      WayProblem.otherCountry => 'start.field.mobilepay_error_country',
-    };
-    return key == null
-        ? null
-        : context.s.t(key, {'app': _way.l10nLabel(context)});
-  }
-
   void _continue() {
     final value = readWayValue(_way, _field.text).value;
     if (value == null) {
@@ -185,7 +173,7 @@ class _WayFieldScreenState extends ConsumerState<WayFieldScreen> {
     final wire = _way.wire;
     final read = readWayValue(_way, _field.text);
     final typed = _field.text.trim().isNotEmpty;
-    final error = typed && _judge ? _problemText(context, read.problem) : null;
+    final error = typed && _judge ? wayProblemText(context, _way, read.problem) : null;
     // With an account the terms were accepted at the sign-in. Without one the
     // first of these ways creates the tip page, and that accepts them.
     final terms = ref.watch(accountsDirectoryProvider).active.isLocal &&
