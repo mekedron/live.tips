@@ -892,10 +892,41 @@ class AppStateNotifier extends Notifier<AppState> {
     }
   }
 
+  /// During a set the tip page follows, too, when another device has replaced
+  /// it: the old one is gone, and with it the QR code on the stage.
+  Future<void> _followPage() async {
+    final live = ref.read(liveSessionProvider.notifier);
+    final repo = ref.read(accountDataRepositoryProvider);
+    final accountId = state.accountId;
+    final page = repo.readRelayJar(accountId);
+    bool replaced() =>
+        live.runsOn(repo) &&
+        state.accountId == accountId &&
+        page != null &&
+        state.relayJar != null &&
+        page.jarId != state.relayJar!.jarId &&
+        page.jarId == repo.readRelayJar(accountId)?.jarId;
+    if (!replaced()) return;
+    String? secret;
+    try {
+      secret = await repo.readRelaySecret(accountId);
+    } catch (_) {
+      // Locked keychain. The page knows its account without it.
+    }
+    if (!ref.mounted || !replaced()) return;
+    state = state.copyWith(
+        relayJar: page, relaySecret: secret ?? state.relaySecret);
+    live.followPage();
+  }
+
   /// A cloud snapshot moved a mirror: fold the fresh reads into state.
   void _onRemoteChange() {
     // Mid-set the session owns the stage; the archives refresh on their own.
-    if (ref.read(liveSessionProvider) != null) return _followLook();
+    if (ref.read(liveSessionProvider) != null) {
+      _followLook();
+      unawaited(_followPage());
+      return;
+    }
     final repo = ref.read(accountDataRepositoryProvider);
     if (!repo.isWarm) return; // silence — it says nothing about the bands
     final accounts = repo.listBands();
@@ -1067,6 +1098,7 @@ class AppStateNotifier extends Notifier<AppState> {
     }
     if (state.accountId == accountId) {
       state = state.copyWith(relayJar: jar, relaySecret: secret, demo: false);
+      ref.read(liveSessionProvider.notifier).followPage();
     }
     return (confirmed: Future.wait([secretSaved, jarSaved])..ignore());
   }
@@ -1085,6 +1117,7 @@ class AppStateNotifier extends Notifier<AppState> {
     }
     if (state.accountId == accountId) {
       state = state.copyWith(relayJar: jar, relaySecret: secret);
+      ref.read(liveSessionProvider.notifier).followPage();
     }
   }
 
@@ -1149,6 +1182,7 @@ class AppStateNotifier extends Notifier<AppState> {
     ref.read(relayLinkNoticeProvider.notifier).refresh();
     if (state.accountId == accountId) {
       state = state.copyWith(relayJar: jar, relaySecret: secret);
+      ref.read(liveSessionProvider.notifier).followPage();
     }
     return true;
   }

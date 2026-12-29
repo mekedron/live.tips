@@ -105,6 +105,9 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// Keeps the fan page's request state truthful (open window + queue).
   /// Created per session alongside the coordinator; dies with it.
   JarRequestsPublisher? _publisher;
+
+  /// The tip page [_publisher] talks to.
+  String? _publisherPage;
   ProviderSubscription<FxRates?>? _fxSub;
   bool _resetQueueLater = false;
 
@@ -250,8 +253,7 @@ class LiveSessionController extends Notifier<LiveState?> {
       ),
     );
     _coordinator = coordinator;
-    _publisher = ref.read(jarRequestsPublisherFactoryProvider)(
-        serverComputesTotals: coordinator.serverComputesRequestTotals);
+    _makePublisher(coordinator);
 
     // Load the presented watermark BEFORE the coordinator starts: a cloud
     // start attaches the tips listener inside start(), so the whole backlog
@@ -447,6 +449,38 @@ class LiveSessionController extends Notifier<LiveState?> {
     final current = state;
     if (current == null || !(_coordinator?.publishesRequests ?? false)) return;
     _publisher?.onOpenChanged(current.session);
+  }
+
+  void _makePublisher(SessionCoordinator coordinator) {
+    _publisherPage = ref.read(appStateProvider).relayJar?.jarId;
+    _publisher = ref.read(jarRequestsPublisherFactoryProvider)(
+        serverComputesTotals: coordinator.serverComputesRequestTotals);
+  }
+
+  /// The open band has another tip page by now. When it is the band of the
+  /// running set, the new page hears where the requests stand, with everything
+  /// fans have asked for so far: it knows nothing. Only the publishing device
+  /// says it. One that takes over later says it then, because the old leader
+  /// may not have come to it.
+  void followPage() {
+    final current = state;
+    final coordinator = _coordinator;
+    final app = ref.read(appStateProvider);
+    if (current == null ||
+        coordinator == null ||
+        _publisher == null ||
+        app.storageId != _accountId ||
+        app.relayJar?.jarId == _publisherPage) {
+      return;
+    }
+    // Not [JarRequestsPublisher.onStop]: the old page is deleted.
+    _publisher?.dispose();
+    _makePublisher(coordinator);
+    _resetQueueLater = !coordinator.publishesRequests;
+    if (coordinator.publishesRequests &&
+        (current.session.requestsOpen || app.takesSongRequests)) {
+      _publisher?.onOpenChanged(current.session, resetQueue: true);
+    }
   }
 
   /// This device took a dead leader's session over (cloud only): it is the
