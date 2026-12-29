@@ -77,8 +77,6 @@
   "history.load_more": "Załaduj więcej",
   "history.relay_empty": "Napiwki z {method} pojawią się tutaj po Twojej następnej sesji na żywo.",
   "history.relay_note": "Zgłoszone przez fanów na Twojej stronie napiwków — to nie potwierdzone płatności.",
-  "history.relay_only_below": "Twoje napiwki z Revolut, MobilePay i Monzo są w tabeli poniżej. Podłącz konto Stripe, aby przyjmować też napiwki kartą.",
-  "history.relay_only_tabs": "Twoje napiwki z Revolut, MobilePay i Monzo mają własne zakładki. Podłącz konto Stripe, aby przyjmować też napiwki kartą.",
   "history.retry": "Ponów",
   "history.session_meta": "{date} · {count} napiwków · {duration}",
   "history.session_no_tips": "Brak napiwków w tej sesji.",

@@ -93,8 +93,6 @@
   "history.load_more": "Load more",
   "history.relay_empty": "Tips from {method} will appear here after your next live session.",
   "history.relay_note": "Reported by fans on your tip page — not confirmed payments.",
-  "history.relay_only_below": "Your Revolut, MobilePay & Monzo tips are in the table below. Connect a Stripe account to take card tips too.",
-  "history.relay_only_tabs": "Your Revolut, MobilePay & Monzo tips are in their own tabs. Connect a Stripe account to take card tips too.",
   "history.retry": "Retry",
   "history.session_meta": "{date} · {count} tips · {duration}",
   "history.session_no_tips": "No tips in this session.",

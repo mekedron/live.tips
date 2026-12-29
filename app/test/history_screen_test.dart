@@ -167,7 +167,9 @@ void main() {
       'the tips must stay reachable', (tester) async {
     await pumpHistory(tester, relayHistory: [relayTip(0)]);
 
-    expect(find.text('MobilePay'), findsOneWidget);
+    // The tab, and the badge of the tip it opens with.
+    expect(find.text('MobilePay'), findsNWidgets(2));
+    expect(find.byType(TipTile), findsOneWidget);
     expect(find.text('Revolut'), findsNothing);
   });
 }
