@@ -486,6 +486,51 @@ describe("a fan never sees one price and pays another", () => {
   });
 });
 
+describe("the votes", () => {
+  beforeEach(() => {
+    jar!.profile.currency = "huf";
+    jar!.requestsConfig!.songs = [
+      { id: "s1", title: "Wonderwall", priceMinor: 5_000_000, stripeUrl: "https://buy.stripe.com/xyz789" },
+      { id: "s2", title: "Hallelujah", priceMinor: 60_000_000 },
+    ];
+  });
+
+  it("say how many are possible when they add up to more than the largest tip", async () => {
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s2", 2);
+    await p.pay("req-continue");
+    expect(p.text("req-error")).toBe("You can send at most 1000000 Ft at once. Please choose 1 vote.");
+    p.chooseSong("s1", 21);
+    expect(p.text("req-error")).toBeNull();
+    await p.pay("req-continue");
+    expect(p.text("req-error")).toBe("You can send at most 1000000 Ft at once. Please choose 20 votes or fewer.");
+    await p.poll();
+    expect(p.text("req-error")).toContain("20 votes or fewer"); // a question to the server does not clear it
+    // Card payments never reach our server: the fan sets the quantity at Stripe.
+    p.byCard();
+    await p.pay("req-continue");
+    expect(p.went).toEqual(["same tab: https://buy.stripe.com/xyz789"]);
+    p.click(p.reqMethod("revolut"));
+    p.click(p.id("r-minus"));
+    await p.pay("req-continue");
+    expect(p.text("f-title")).toBe("Wonderwall · 20 votes · 1000000 Ft");
+  });
+
+  it("go back to the choice when a new price makes them too many", async () => {
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1", 20);
+    await p.pay("req-continue");
+    reprice(6_000_000);
+    await p.submit();
+    expect(p.step()).toBe("s-votes");
+    expect(p.text("req-error")).toBe("One vote is now 60000 Ft. Check the total before you continue.");
+    await p.pay("req-continue");
+    expect(p.text("req-error")).toContain("Please choose 16 votes or fewer.");
+  });
+});
+
 describe("the tap on the card button", () => {
   beforeEach(plain);
 

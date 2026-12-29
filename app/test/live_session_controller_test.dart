@@ -103,6 +103,29 @@ void main() {
         .copyWith(songRequests: const SongRequestSettings(enabled: true)));
   }
 
+  test('a second stop, also one for a sign-out, keeps the set once', () async {
+    await setUpContainer([
+      [d('cs_1', 500)],
+    ]);
+    final controller = container.read(liveSessionProvider.notifier);
+    await controller.start(goalMinor: 10000);
+    await settle();
+    final stops = await Future.wait([
+      controller.stop(),
+      controller.stop(),
+      controller.stop(durable: true),
+    ]);
+    expect(stops.toSet().single!.totalMinor, 500);
+    expect(container.read(liveSessionProvider), isNull);
+    expect(container.read(storedSessionProvider), isNull);
+    final storage = container.read(appStateProvider).storageId;
+    expect(
+        container
+            .read(accountDataRepositoryProvider)
+            .readSessionHistory(storage),
+        hasLength(1));
+  });
+
   test('a multi-tip poll tick surfaces EVERY tip in newTips',
       () async {
     await setUpContainer([

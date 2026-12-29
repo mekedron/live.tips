@@ -77,6 +77,7 @@ class SessionEvents {
     required this.onRemoteRequests,
     required this.onTipsUpdated,
     required this.onRemoteEnded,
+    required this.onRefused,
     required this.onLeadershipTaken,
   });
 
@@ -117,6 +118,10 @@ class SessionEvents {
   /// The session was stopped on ANOTHER device (cloud sessions only) — the
   /// controller tears down without a summary; the stopping device owns it.
   final void Function() onRemoteEnded;
+
+  /// The account does not take a set that already runs here (cloud sessions
+  /// only). It ends like one stopped elsewhere, but no other device ended it.
+  final void Function() onRefused;
 
   /// THIS device just took a dead leader's session over (cloud sessions
   /// only; the lease lapsed). The transports are already up — the controller
@@ -188,6 +193,10 @@ class ActiveSessionInfo {
   }
 }
 
+/// The size of a vessel for the goal of a set. [storedMinor] is the size the set
+/// has in the account, null in a set of a very old app.
+typedef SizeInSet = int Function(int goalMinor, int? storedMinor);
+
 /// The transport half of a live session: where tips come from, where the
 /// crash snapshot and the finished set are persisted, and — for cloud
 /// accounts — how this device coordinates with the account's other devices.
@@ -237,10 +246,10 @@ abstract interface class SessionCoordinator {
   void onCapacityEdited(LiveSession session);
 
   /// Gives the running set the size of the vessel on this stage, which [sizeFor]
-  /// knows for a goal. It is asked when the size is sent, because goal and vessel
+  /// knows. It is asked when the size is sent, because goal and vessel
   /// can change until then. The size comes back through
   /// [SessionEvents.onRemoteCapacity].
-  void matchCapacity(int Function(int goalMinor) sizeFor);
+  void matchCapacity(SizeInSet sizeFor);
 
   /// The request state (open flag / song statuses) changed on THIS device —
   /// persist it (and, on cloud, tell the other devices). The [onGoalEdited]
@@ -286,6 +295,9 @@ abstract interface class SessionCoordinator {
   /// A normal stop leaves it false: the stage must not wait on the network to
   /// end a set, and on a device with persistence the queued mutation really
   /// is durable — it replays at the next launch.
+  ///
+  /// A sign-out can come right after a normal stop. Then this is called a
+  /// second time, with [durable], once the first call has ended.
   Future<void> stop(LiveSession session, {bool durable = false});
 
   /// Redials push feeds immediately (the app returned to the foreground).
@@ -335,6 +347,7 @@ class LocalSessionCoordinator implements SessionCoordinator {
   bool _polling = false;
   int _skipTicks = 0;
   bool _disposed = false;
+  bool _stopped = false;
   String _sessionId = '';
 
   @override
@@ -424,7 +437,7 @@ class LocalSessionCoordinator implements SessionCoordinator {
   }
 
   @override
-  void matchCapacity(int Function(int goalMinor) sizeFor) {}
+  void matchCapacity(SizeInSet sizeFor) {}
 
   // Request state and verified flips live inside the session object itself;
   // with no other device to tell, persisting the crash snapshot is the whole
@@ -449,6 +462,8 @@ class LocalSessionCoordinator implements SessionCoordinator {
   // there is no queue between this device and it.
   @override
   Future<void> stop(LiveSession session, {bool durable = false}) async {
+    if (_stopped) return; // saved by the first stop
+    _stopped = true;
     _teardown();
     await _repo.appendSessionToHistory(_accountId, session);
     await _repo.clearActiveSession(_accountId);

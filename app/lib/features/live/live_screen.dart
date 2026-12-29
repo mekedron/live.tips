@@ -32,6 +32,24 @@ import 'stage/stage_hud.dart';
 import 'stage/stage_resolver.dart';
 import 'stage/stage_types.dart';
 
+Route<void>? _stageRoute;
+LiveSession? _stageOpenedFor;
+
+/// Opens the stage of [set], and never a second one on top of it. "Return to
+/// session" is there while a start, a resume or a join still waits for the
+/// server, so the stage may be open already when that ends.
+///
+/// Only [returning] opens it again for a set whose stage the artist has left.
+void openLiveStage(NavigatorState navigator, LiveSession set,
+    {bool returning = false}) {
+  if (_stageRoute?.isActive ?? false) return;
+  if (!returning && identical(set, _stageOpenedFor)) return;
+  _stageOpenedFor = set;
+  final route = _stageRoute =
+      MaterialPageRoute<void>(builder: (_) => const LiveScreen());
+  unawaited(navigator.push(route));
+}
+
 /// The stage screen: the jar fills full-bleed, glass controls float on top —
 /// big total, goal progress, live tip feed, celebration. Designed to be
 /// readable from a distance on a dark stage, to keep the screen awake, and
@@ -124,11 +142,9 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
   /// closes itself.
   bool _stopping = false;
 
-  /// The last set whose summary was shown. "Stop" can be tapped again, also on
-  /// a stage that was reopened while the first stop still waits.
-  /// The object and not its id: a set that was joined again has the same id,
-  /// and its own summary.
-  static LiveSession? _summaryShownFor;
+  /// The last "Stop" shows the summary, and only that one: it can be tapped
+  /// again on a stage that was reopened while the first stop still waits.
+  static Object? _lastStop;
 
   /// Closes [stage] and no other page: by the time this runs, something may lie
   /// on top of the stage, or the stage may be gone.
@@ -163,6 +179,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
     );
     if (confirmed != true || !mounted) return;
     _stopping = true;
+    final thisStop = _lastStop = Object();
     // The summary names a fan, so it is only for the artist who played. Someone
     // else may be here before it opens, or while it is open.
     final container = ProviderScope.containerOf(context, listen: false);
@@ -182,13 +199,12 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
         debugPrint('live stage: stop failed: $e');
       }
       if (!navigator.mounted) return;
+      if (!identical(thisStop, _lastStop)) return _close(navigator, stage);
       // Every question or sheet about the set goes with it. An artist who left
       // the stage meanwhile gets the summary where they are now.
       if (stage.isActive) navigator.popUntil((route) => route == stage);
-      if (session != null &&
-          !identical(session, _summaryShownFor) &&
-          container.read(account) == artist) {
-        final ended = _summaryShownFor = session;
+      if (session != null && container.read(account) == artist) {
+        final ended = session;
         summary = DialogRoute<void>(
           context: navigator.context,
           builder: (_) => container.read(newFlowProvider)
@@ -201,6 +217,35 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
         await navigator.push(summary);
       }
       if (navigator.mounted) _close(navigator, stage);
+    } finally {
+      accountWatch.close();
+    }
+  }
+
+  /// Says on Home why the stage is gone. It stays until somebody taps it: a
+  /// tablet on a stand is often looked at minutes later.
+  static Future<void> _sayEndedElsewhere(
+      NavigatorState navigator, ProviderContainer container) async {
+    final message = DialogRoute<void>(
+      context: navigator.context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: Text(context.s.t('live.ended_elsewhere_title')),
+        content: Text(context.s.t('live.ended_elsewhere_body')),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(context.s.t('common.ok')),
+          ),
+        ],
+      ),
+    );
+    // It is only for the artist who played.
+    final accountWatch = container.listen(
+        accountsDirectoryProvider.select((d) => d.activeAccountId),
+        (_, _) => _close(navigator, message));
+    try {
+      await navigator.push(message);
     } finally {
       accountWatch.close();
     }
@@ -302,13 +347,22 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
 
     ref.listen<LiveState?>(liveSessionProvider, (previous, next) {
       if (previous != null && next == null && !_stopping) {
-        // It ended elsewhere, and there is nothing to show here any more. The
-        // page of an "Add device" code stays: its sign-in may have ended a demo
-        // set.
+        // There is nothing to show here any more. The page of an "Add device"
+        // code stays: its sign-in may have ended a demo set. Not every end comes
+        // from another device, and an artist who is leaving the stage needs no
+        // word.
         final navigator = Navigator.of(context);
         final stage = ModalRoute.of(context)!;
+        final sayWhy = stage.isActive &&
+            ref
+                .read(liveSessionProvider.notifier)
+                .endedElsewhere(previous.session);
         unwindToRoot(navigator);
         if (!stage.isFirst) _close(navigator, stage);
+        if (sayWhy) {
+          unawaited(_sayEndedElsewhere(
+              navigator, ProviderScope.containerOf(context, listen: false)));
+        }
         return;
       }
       if (previous != null &&

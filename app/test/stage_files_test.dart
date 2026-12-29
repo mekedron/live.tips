@@ -106,7 +106,7 @@ void main() {
   test('"Auto" never picks a vessel with a file of its own', () {
     for (var goal = 1; goal < 20000; goal += 7) {
       expect(kStageVesselFiles,
-          isNot(contains(JarVessel.auto.resolveForGoalMajor(goal).wire)));
+          isNot(contains(JarVessel.auto.resolveForGoal(goal * 100, 'eur').wire)));
     }
   });
 

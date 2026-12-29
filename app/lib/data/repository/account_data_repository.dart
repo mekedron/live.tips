@@ -305,11 +305,20 @@ class LocalStoreRepository implements AccountDataRepository {
 
   @override
   Future<void> writeApiKey(String accountId, String key) =>
-      _secure.writeApiKey(accountId, key);
+      _secure.changeKeyWithoutAccount(accountId, key);
 
   @override
-  Future<void> deleteApiKey(String accountId) =>
-      _secure.deleteApiKey(accountId);
+  Future<void> deleteApiKey(String accountId) {
+    // The band has moved into an account meanwhile: this is no word about the
+    // account's key.
+    if (_registry?.contains(accountId) != true) {
+      return _secure.inTurn(accountId, () async {
+        await _secure.deleteLastKeyChange(accountId);
+        await _secure.deleteApiKey(accountId);
+      });
+    }
+    return _secure.changeKeyWithoutAccount(accountId, null);
+  }
 
   @override
   Future<String?> readRelaySecret(String accountId) =>

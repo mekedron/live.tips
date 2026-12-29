@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { _inlineScriptForTests, renderDemoPage, renderNotFoundPage, renderTipPage as render, tipPageCsp, usualAmounts, type TipPageContext } from "../src/tip-page";
+import { _inlineScriptForTests, renderDemoPage, renderNotFoundPage, renderTipPage as render, tipPageCsp, type TipPageContext } from "../src/tip-page";
+import { usualAmounts } from "../src/validate";
 import type { JarProfile, RequestsConfig, RequestsLive } from "../src/types";
 
 const profile: JarProfile = {
@@ -110,7 +111,7 @@ function openPage(html: string) {
       appendChild(c: El) { el.children.push(c); },
       addEventListener(name: string, fn: () => void) { on[name] = fn; },
       querySelector: () => null, querySelectorAll: () => [],
-      click: () => on["click"]?.(),
+      click: () => on["click"]?.(), input: () => on["input"]?.(),
     };
     Object.defineProperty(el, "textContent", {
       get: () => el._text,
@@ -147,6 +148,7 @@ function openPage(html: string) {
     placeholder: /id="f-amount"[^>]*placeholder="([^"]*)"/.exec(html)![1]!,
     amount: ids["f-amount"]!,
     cta: ids["tip-cta"]!,
+    error: ids["tip-error"]!,
     opened,
     pay: async () => { ids["tip-cta"]!.click(); await new Promise((done) => setImmediate(done)); },
     chips: () => buttons().map((b: El) => b.textContent as string),
@@ -241,6 +243,35 @@ describe("the suggested amounts", () => {
     expect(p.chips()).toEqual(["¥500", "¥1000", "¥2000", "Other"]);
     p.choose("mobilepay");
     expect(p.chips()).toEqual(["2 €", "5 €", "10 €", "Other"]);
+  });
+
+  it.each([
+    ["eur", "10001", "Please enter an amount from 1 € to 10000 €."],
+    ["huf", "1000001", "Please enter an amount from 1 Ft to 1000000 Ft."],
+    ["thb", "200001", "Please enter an amount from 1 THB to 200000 THB."],
+    ["jpy", "1000001", "Please enter an amount from ¥1 to ¥1000000."],
+  ])("name the smallest and the largest one to a fan who typed another: %s", (currency, tooMuch, text) => {
+    for (const typed of [tooMuch, "0.4", "", "abc"]) {
+      const p = page({ ...all, currency });
+      p.choose("revolut");
+      p.amount.value = typed;
+      p.cta.click();
+      expect(p.error.textContent, typed).toBe(text);
+    }
+    // MobilePay takes euros on every page.
+    const p = page({ ...all, currency });
+    p.choose("mobilepay");
+    p.amount.value = "10001";
+    p.cta.click();
+    expect(p.error.textContent).toBe("Please enter an amount from 1 € to 10000 €.");
+  });
+
+  it("take 19,000 forint", () => {
+    const p = page({ ...all, currency: "huf" });
+    p.choose("revolut");
+    p.amount.value = "19000";
+    p.amount.input();
+    expect(p.cta.textContent).toBe("Tip 19000 Ft with Revolut →");
   });
 
   describe("on the card button", () => {
