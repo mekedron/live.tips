@@ -348,12 +348,8 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
     }
     ref.listen(devicesProvider, (_, _) => _devicesChanged());
     final showing = _phase == _Phase.showing;
-    final from = devicesToAskForKey(
-        ref.watch(devicesProvider), ref.watch(appStateProvider));
     final steps = StartSteps([
-      from == null || from.isEmpty
-          ? s.t('start.key.step_1_any')
-          : s.t('start.key.step_1', {'device': deviceName(s, from.first)}),
+      s.t('start.key.step_1'),
       s.t('start.key.step_2'),
       s.t(showing ? 'start.key.step_3' : 'start.key.step_3_scan'),
     ]);
@@ -371,14 +367,21 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
       if (!showing && !_onlyWeScan)
         StartTextButton(
             label: s.t('stripe.send.show'), onPressed: _showNewCode),
-      if (!showing && _onlyWeScan)
-        StartTextButton(label: s.t('start.key.create'), onPressed: _paste),
+      const SizedBox(height: 8),
+      StartNote(
+        icon: Icons.help_outline_rounded,
+        text: s.t('start.key.no_button'),
+      ),
+      const SizedBox(height: 10),
+      OutlinedButton(
+        onPressed: _paste,
+        child: Text(s.t('start.key.create'), textAlign: TextAlign.center),
+      ),
     ];
     return StartPage(
       title: title,
       top: [steps, const SizedBox(height: 14), code],
-      // Something has to stand there, or the page does not split sideways.
-      bottom: links.isEmpty ? const [SizedBox.shrink()] : links,
+      bottom: links,
       sideways: (left: [steps, ...links], right: [code]),
     );
   }
@@ -525,7 +528,14 @@ class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
           ),
         ],
       _Phase.failed => [
-          TransferFailedCard(text: _error ?? '', button: again),
+          TransferFailedCard(
+            text: _error ?? '',
+            button: again,
+            // The other phone may have no key at all.
+            other: _newFlow
+                ? OutlinedButton(onPressed: _paste, child: Text(create))
+                : null,
+          ),
         ],
     };
   }

@@ -13,13 +13,16 @@ import '../../state/venue_providers.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/sign_in_sheet.dart';
-import '../onboarding/account_name_screen.dart';
 import '../onboarding/profile_pick_screen.dart';
 import 'start_widgets.dart';
 
 /// "I already use live.tips": the profile of the first phone, on this one.
 class OpenProfileScreen extends ConsumerStatefulWidget {
-  const OpenProfileScreen({super.key});
+  const OpenProfileScreen({super.key, this.failed = false});
+
+  /// Back from Apple or Google in a browser, and the sign-in did not work. The
+  /// page says why.
+  final bool failed;
 
   @override
   ConsumerState<OpenProfileScreen> createState() => _OpenProfileScreenState();
@@ -29,6 +32,7 @@ class _OpenProfileScreenState extends ConsumerState<OpenProfileScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.failed) return;
     // One from an earlier try says nothing about this one.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ref.read(authControllerProvider.notifier).forgetError();
@@ -42,9 +46,7 @@ class _OpenProfileScreenState extends ConsumerState<OpenProfileScreen> {
     await ref.read(deviceKindProvider.notifier).choose(DeviceKind.performer);
     if (!navigator.mounted) return;
     unawaited(navigator.push(MaterialPageRoute(
-      builder: (_) => (user.displayName ?? '').trim().isEmpty
-          ? const AccountNameScreen()
-          : const ProfilePickScreen(),
+      builder: (_) => const ProfilePickScreen(),
     )));
   }
 
@@ -139,7 +141,7 @@ class SignInHere extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (saveSignInError(context, auth) case final error?) ...[
+        if (signInErrorText(context, auth) case final error?) ...[
           StartNote(
             icon: Icons.warning_amber_rounded,
             text: error,

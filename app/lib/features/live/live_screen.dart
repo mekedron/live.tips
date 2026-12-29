@@ -460,7 +460,8 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                   if (wide && qrUrl != null)
                     Positioned(
                       right: 16,
-                      top: safeTop + 76 + _bannerHeight,
+                      // The line of the new flow ends where the panel begins.
+                      top: safeTop + 76 + (newFlow ? 0 : _bannerHeight),
                       bottom: 16,
                       width: railWidth,
                       child: ResizableQrRail(
@@ -469,6 +470,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                         maxWidth: maxRail,
                         url: qrUrl,
                         name: app.displayName,
+                        linksNeedRoom: newFlow,
                         onResize: _onRailResize,
                         onResizeCommit: _commitRailWidth,
                         messages: live.session.tips.reversed
@@ -568,28 +570,35 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                                 ),
                             ],
                           ),
-                          Column(
+                          Padding(
                             key: _bannerKey,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (line != null)
-                                _StageBanner(
-                                  icon: line == 'start.stage.offline'
-                                      ? Icons.wifi_off_rounded
-                                      : Icons.info_outline_rounded,
-                                  text: context.s.t(line),
-                                )
-                              else if (relayBanner)
-                                _StageBanner(
-                                  icon: Icons.wifi_off_rounded,
-                                  text: context.s.t('live.relay_down_banner'),
-                                ),
-                              if (keyBanner)
-                                _StageBanner(
-                                  icon: Icons.key_off_rounded,
-                                  text: context.s.t('live.stripe_dead_banner'),
-                                ),
-                            ],
+                            padding: EdgeInsets.only(
+                              right: newFlow && wide && qrUrl != null
+                                  ? railWidth + 12
+                                  : 0,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (line != null)
+                                  _StageBanner(
+                                    icon: line == 'start.stage.offline'
+                                        ? Icons.wifi_off_rounded
+                                        : Icons.info_outline_rounded,
+                                    text: context.s.t(line),
+                                  )
+                                else if (relayBanner)
+                                  _StageBanner(
+                                    icon: Icons.wifi_off_rounded,
+                                    text: context.s.t('live.relay_down_banner'),
+                                  ),
+                                if (keyBanner)
+                                  _StageBanner(
+                                    icon: Icons.key_off_rounded,
+                                    text: context.s.t('live.stripe_dead_banner'),
+                                  ),
+                              ],
+                            ),
                           ),
                         ],
                       ),

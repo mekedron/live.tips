@@ -4,19 +4,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../state/auth_providers.dart';
+import '../../state/new_flow.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
 import '../cards/cards_screen.dart';
+import '../first_start/open_profile_screen.dart';
+import '../first_start/start_widgets.dart';
 import '../onboarding/account_name_screen.dart';
 import '../onboarding/profile_pick_screen.dart';
 import '../save/save_profile.dart';
+import '../settings/add_device_screen.dart';
 import '../settings/settings_screen.dart';
 import '../shell/app_shell.dart';
 import '../../domain/device_kind.dart';
 import '../../domain/pending_redirect.dart';
+import '../../widgets/sign_in_sheet.dart';
 
 /// The return leg of a web sign-in.
 ///
@@ -90,6 +95,14 @@ class _RedirectSignInGateState extends ConsumerState<RedirectSignInGate> {
       unawaited(profileSignedIn(context, ref, guest: record.link));
       return;
     }
+    if (record.origin == RedirectOrigin.phone) {
+      if (error != null) {
+        unawaited(openAddPhone(context, ref, failed: true));
+      } else if (resume.user != null) {
+        unawaited(savedForPhone(context, ref, guest: record.link));
+      }
+      return;
+    }
     if (record.origin == RedirectOrigin.save) {
       if (error == null && resume.user == null) return; // cancelled
       unawaited(error == null
@@ -97,9 +110,22 @@ class _RedirectSignInGateState extends ConsumerState<RedirectSignInGate> {
           : saveProfile(context, ref, again: true));
       return;
     }
+    final newFlow = ref.read(newFlowProvider);
     if (error != null) {
+      if (newFlow && record.origin == RedirectOrigin.onboarding) {
+        unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const OpenProfileScreen(failed: true))));
+        return;
+      }
+      final text = newFlow
+          ? signInErrorText(context, ref.read(authControllerProvider))
+          : null;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(error)),
+        SnackBar(
+          content: text == null
+              ? Text(error)
+              : BoldText(text, color: Theme.of(context).colorScheme.surface),
+        ),
       );
       return;
     }
@@ -118,7 +144,9 @@ class _RedirectSignInGateState extends ConsumerState<RedirectSignInGate> {
         // the account if the provider didn't, then the profile fork — the
         // account's existing profiles, when it has any, come before band
         // creation here too.
-        final unnamed = (user.displayName ?? '').trim().isEmpty;
+        // The new flow asks only for the artist's name.
+        final unnamed =
+            !newFlow && (user.displayName ?? '').trim().isEmpty;
         Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => unnamed
               ? const AccountNameScreen()
@@ -146,6 +174,7 @@ class _RedirectSignInGateState extends ConsumerState<RedirectSignInGate> {
         }
       case RedirectOrigin.save: // above
       case RedirectOrigin.cards: // above
+      case RedirectOrigin.phone: // above
       case RedirectOrigin.app:
         break;
     }

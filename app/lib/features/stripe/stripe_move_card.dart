@@ -57,15 +57,19 @@ class StripeMoveCard extends ConsumerWidget {
 /// Card tips are missing here, whatever the reason. The one card of the new flow
 /// for it.
 class StripeTroubleCard extends StatelessWidget {
-  const StripeTroubleCard({super.key});
+  const StripeTroubleCard({super.key, this.maybe = false});
+
+  /// Stripe refuses the key, but it told live.tips about tips before. Whether it
+  /// still does, nobody knows until the next one.
+  final bool maybe;
 
   @override
   Widget build(BuildContext context) {
     final s = context.s;
     return StepCard(
       icon: Icons.credit_card_off_rounded,
-      title: s.t('start.trouble.title'),
-      body: s.t('start.trouble.body'),
+      title: s.t(maybe ? 'start.trouble.maybe_title' : 'start.trouble.title'),
+      body: s.t(maybe ? 'start.trouble.maybe_body' : 'start.trouble.body'),
       action: s.t('start.trouble.action'),
       onAction: () => openStripeSteps(context),
     );
@@ -146,10 +150,8 @@ class _StripeHomeCardState extends ConsumerState<StripeHomeCard>
     final Widget card;
     if (ref.watch(appStateProvider.select((app) => app.tipLinkOff))) {
       card = const StripeDisconnectCard();
-    } else if (newFlow &&
-        !reports &&
-        (dead || (problem?.needsNewKey ?? false))) {
-      card = const StripeTroubleCard();
+    } else if (newFlow && (dead || (problem?.needsNewKey ?? false))) {
+      card = StripeTroubleCard(maybe: reports);
     } else if (dead && !newFlow) {
       // Another phone may still have a key that works.
       final others = devicesToAskForKey(

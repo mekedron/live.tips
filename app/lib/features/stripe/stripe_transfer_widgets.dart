@@ -224,10 +224,13 @@ class TransferNoCameraCard extends StatelessWidget {
 /// A code that led nowhere: why, and what to do.
 class TransferFailedCard extends StatelessWidget {
   const TransferFailedCard(
-      {super.key, required this.text, required this.button});
+      {super.key, required this.text, required this.button, this.other});
 
   final String text;
   final Widget button;
+
+  /// Another way, below it.
+  final Widget? other;
 
   @override
   Widget build(BuildContext context) => TransferCard(
@@ -236,7 +239,7 @@ class TransferFailedCard extends StatelessWidget {
             ? Icons.timer_off_rounded
             : Icons.error_outline_rounded,
         text: text,
-        children: [button],
+        children: [button, ?other],
       );
 }
 

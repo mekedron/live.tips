@@ -116,6 +116,14 @@ void main() {
       await tester.tap(find.text('Artist or band name'));
       await tester.pumpAndSettle();
       expect(find.byType(AccountDetailsScreen), findsOneWidget);
+      final page = tester.element(find.byType(AccountDetailsScreen));
+      final app = ProviderScope.containerOf(page);
+      await app.read(appStateProvider.notifier).renameBand(
+          app.read(accountDataRepositoryProvider), kTestAccountId, 'Luna Ray');
+      Navigator.of(page).pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Add your artist or band name — fans will see it.'),
+          findsNothing);
     });
   }
 

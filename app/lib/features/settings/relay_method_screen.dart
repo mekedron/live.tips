@@ -331,6 +331,15 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // The name is saved now, and the line that asked for it goes.
+    ref.listen(appStateProvider.select((app) => app.activeAccount?.name),
+        (_, name) {
+      if (!_nameless || (name ?? '').trim().isEmpty) return;
+      setState(() {
+        _nameless = false;
+        _error = null;
+      });
+    });
     final c = context.lt;
     final jar = ref.watch(appStateProvider).relayJar;
     final currentlySet = _jarValue(jar, widget.method) != null;

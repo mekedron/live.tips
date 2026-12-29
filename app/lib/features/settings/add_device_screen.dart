@@ -8,6 +8,7 @@ import '../../data/firebase/auth_service.dart';
 import '../../data/firebase/link_codes.dart';
 import '../../domain/pending_redirect.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/add_phone_next.dart';
 import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
 import '../../state/new_flow.dart';
@@ -21,11 +22,25 @@ import '../save/save_profile.dart';
 
 /// "Add a phone" of the new flow. It asks an artist without a sign-in to save the profile first:
 /// there is nothing yet that another phone could open.
-Future<void> openAddPhone(BuildContext context, WidgetRef ref) async {
+///
+/// [failed]: back from Apple or Google in a browser, and the sign-in did not
+/// work. The page says why.
+Future<void> openAddPhone(BuildContext context, WidgetRef ref,
+    {bool failed = false}) async {
   final guest = ref.read(artistKindProvider) == ArtistKind.guest;
-  final user = await Navigator.of(context).push(
-      MaterialPageRoute<AuthUser>(builder: (_) => const AddDeviceScreen()));
+  final user = await Navigator.of(context).push(MaterialPageRoute<AuthUser>(
+      builder: (_) => AddDeviceScreen(signInFailed: failed)));
   if (user == null || !context.mounted) return;
+  await savedForPhone(context, ref, guest: guest);
+}
+
+/// The artist signed in on "Add a phone". It opens again, now with the code, as
+/// soon as the profile is saved ([addPhoneNextProvider]).
+Future<void> savedForPhone(BuildContext context, WidgetRef ref,
+    {required bool guest}) async {
+  ref.read(addPhoneNextProvider.notifier).set(true);
+  // The profile is saved only when no page works with it any more.
+  Navigator.of(context).popUntil((route) => route.isFirst);
   await profileSignedIn(context, ref, guest: guest);
 }
 
@@ -37,7 +52,9 @@ Future<void> openAddPhone(BuildContext context, WidgetRef ref) async {
 /// the artist taps confirm. That tap is the whole security model, so the copy
 /// asks the question honestly ("is that device in front of you, right now?").
 class AddDeviceScreen extends ConsumerStatefulWidget {
-  const AddDeviceScreen({super.key});
+  const AddDeviceScreen({super.key, this.signInFailed = false});
+
+  final bool signInFailed;
 
   @override
   ConsumerState<AddDeviceScreen> createState() => _AddDeviceScreenState();
@@ -53,6 +70,9 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
   LinkCodeErrorKind? _error;
   bool _creating = true;
   bool _confirming = false;
+
+  /// "Sign it in" came too late for the code.
+  bool _tooLate = false;
   bool _denied = false;
   Timer? _ticker;
   Duration _remaining = Duration.zero;
@@ -70,6 +90,7 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
       unawaited(_create());
       return;
     }
+    if (widget.signInFailed) return;
     // What went wrong with an earlier sign-in says nothing about this one.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ref.read(authControllerProvider.notifier).forgetError();
@@ -86,6 +107,7 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
     setState(() {
       _creating = true;
       _error = null;
+      _tooLate = false;
       _denied = false;
       _code = null;
       _codeStream = null;
@@ -132,7 +154,15 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
       await ref.read(linkCodeServiceProvider).confirmLinkCode(code);
     } on LinkCodeError catch (e) {
       if (!mounted) return;
-      setState(() => _error = e.kind);
+      setState(() {
+        _error = e.kind;
+        _tooLate = switch (e.kind) {
+          LinkCodeErrorKind.failedPrecondition ||
+          LinkCodeErrorKind.notFound =>
+            true,
+          _ => false,
+        };
+      });
     } finally {
       if (mounted) setState(() => _confirming = false);
     }
@@ -484,7 +514,7 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
         StartLead(s.t('start.add_phone.save_body'), centered: true),
         const SizedBox(height: 24),
         SignInHere(
-          origin: RedirectOrigin.save,
+          origin: RedirectOrigin.phone,
           link: ref.watch(artistKindProvider) == ArtistKind.guest,
           onSignedIn: (user) => Navigator.of(context).pop(user),
         ),
@@ -522,6 +552,7 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
       return _newNotice(
           context,
           switch (_error) {
+            _ when _tooLate => 'start.add_phone.expired',
             LinkCodeErrorKind.resourceExhausted => 'start.add_phone.too_many',
             LinkCodeErrorKind.unauthenticated ||
             LinkCodeErrorKind.failedPrecondition =>

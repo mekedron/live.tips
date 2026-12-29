@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -564,18 +565,42 @@ class StripeDashboardButton extends StatelessWidget {
 
 /// A page of 560 pixels at most, as wide as the other payment editors.
 class StripePage extends StatelessWidget {
-  const StripePage({super.key, required this.children});
+  const StripePage(
+      {super.key, required this.children, this.bottom = const []});
 
   final List<Widget> children;
+
+  /// At the end of the page, and never above the end of the screen.
+  final List<Widget> bottom;
 
   @override
   Widget build(BuildContext context) => Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            children: children,
-          ),
+          child: bottom.isEmpty
+              ? ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                  children: children,
+                )
+              : LayoutBuilder(
+                  builder: (context, box) => SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                          minHeight: math.max(0, box.maxHeight - 32)),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          for (final part in [children, bottom])
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: part,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
         ),
       );
 }

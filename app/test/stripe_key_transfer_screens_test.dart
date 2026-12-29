@@ -10,6 +10,7 @@ import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/firebase/link_codes.dart';
 import 'package:live_tips/data/stripe/key_transfer.dart';
 import 'package:live_tips/domain/device_kind.dart';
+import 'package:live_tips/features/cards/cards_screen.dart';
 import 'package:live_tips/features/settings/scan_device_screen.dart';
 import 'package:live_tips/features/settings/settings_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
@@ -907,10 +908,11 @@ void main() {
           await show(tester,
               {phone: () => const Scaffold(body: StripeHomeCard())});
           if (release == NewFlow.everyone) {
-            // Tips still arrive, so there is nothing to do on Home. The key is
-            // asked for when something needs it.
+            // Nobody knows whether Stripe still tells about tips.
             expect(phone.app.stripeReports, isTrue);
-            expect(on(phone, find.byType(Text)), findsNothing);
+            expect(text(phone, 'Card tips may not show here'), findsOneWidget);
+            await tap(tester, phone, 'Connect again');
+            expect(on(phone, find.byType(CardsScreen)), findsOneWidget);
             return;
           }
           expect(text(phone, 'Connect Stripe again'), findsOneWidget);

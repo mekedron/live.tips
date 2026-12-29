@@ -6,10 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/profile_switcher.dart';
+import '../../state/auth_providers.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/new_flow.dart';
 import '../../state/news.dart';
 import '../../state/providers.dart';
+import '../../state/set_settler.dart' show askFirestoreProvider;
 import '../../widgets/live_session_banner.dart';
 import '../../widgets/lt_ui.dart';
 import '../account/terms_notice_gate.dart';
@@ -282,15 +284,37 @@ class _HomeLoading extends ConsumerStatefulWidget {
 }
 
 class _HomeLoadingState extends ConsumerState<_HomeLoading> {
-  late final Timer _patience;
+  static const _again = Duration(seconds: 2);
+
+  late Timer _patience;
   bool _long = false;
+
+  /// How often our server gave no answer, one after the other. One is a slow
+  /// connection, two are none.
+  int _missed = 0;
 
   @override
   void initState() {
     super.initState();
     _patience = Timer(const Duration(seconds: 4), () {
-      if (mounted) setState(() => _long = true);
+      if (!mounted) return;
+      setState(() => _long = true);
+      unawaited(_ask());
     });
+  }
+
+  Future<void> _ask() async {
+    final db = ref.read(firestoreProvider);
+    if (db == null || !ref.read(newFlowProvider)) return;
+    var missed = 0;
+    try {
+      await ref.read(askFirestoreProvider)(db);
+    } catch (_) {
+      missed = _missed + 1;
+    }
+    if (!mounted) return;
+    if (missed != _missed) setState(() => _missed = missed);
+    _patience = Timer(_again, () => unawaited(_ask()));
   }
 
   @override
@@ -322,8 +346,12 @@ class _HomeLoadingState extends ConsumerState<_HomeLoading> {
             children: [
               circle,
               const SizedBox(height: 20),
-              StartHeading(s.t('start.waiting.title'), centered: true),
-              StartLead(s.t('start.waiting.body'), centered: true),
+              if (_missed < 2)
+                StartHeading(s.t('start.waiting.slow'), centered: true)
+              else ...[
+                StartHeading(s.t('start.waiting.title'), centered: true),
+                StartLead(s.t('start.waiting.body'), centered: true),
+              ],
             ],
           ),
         ),

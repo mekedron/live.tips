@@ -124,6 +124,9 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
       appBar:
           AppBar(title: Text(context.s.t('settings.stripe_key.title'))),
       body: StripePage(
+        bottom: connected == null && ref.watch(newFlowProvider)
+            ? _disconnectButton(ref.watch(appStateProvider))
+            : const [],
         children: connected != null
             ? [
                 StripeConnectedView(
@@ -156,7 +159,7 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
     final newFlow = ref.watch(newFlowProvider);
     // The new flow offers both ways to a key where this device has none.
     if (newFlow && moved && !works && !venue) {
-      return [..._keyNeeded(app), ..._disconnectButton(app)];
+      return _keyNeeded(app);
     }
 
     return [
@@ -241,7 +244,7 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
           ),
         ],
       ],
-      ..._disconnectButton(app),
+      if (!newFlow) ..._disconnectButton(app),
     ];
   }
 
@@ -278,7 +281,8 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
   List<Widget> _keyNeeded(AppState app) {
     final c = context.lt;
     final s = context.s;
-    final arrive = app.stripeReports;
+    final refused = app.stripeKeyTrouble == StripeKeyTrouble.dead;
+    final arrive = app.stripeReports && !refused;
     return [
       if (arrive) ...[
         Container(
@@ -303,11 +307,17 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
         const SizedBox(height: 20),
       ],
       Text(
-        s.t(arrive ? 'start.key.why' : 'start.trouble.title'),
+        s.t(arrive
+            ? 'start.key.why'
+            : app.stripeReports
+                ? 'start.trouble.maybe_title'
+                : 'start.trouble.title'),
         style: outfitStyle(20, c.text, weight: FontWeight.w700),
       ),
       StartLead(s.t(!arrive
-          ? 'start.key.missing'
+          ? app.stripeReports
+              ? 'start.key.maybe_missing'
+              : 'start.key.missing'
           : app.apiKey == null
               ? 'start.key.why_body'
               : 'start.key.why_dead')),

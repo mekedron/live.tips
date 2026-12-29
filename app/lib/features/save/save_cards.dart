@@ -392,9 +392,9 @@ Widget? _afterSetCard(BuildContext context, WidgetRef ref) {
   final s = context.s;
   return StepCard(
     icon: Icons.credit_card_rounded,
-    title: s.t('start.cards.title'),
-    body: s.t('start.cards.body', {'app': has.l10nLabel(context)}),
-    action: s.t('start.cards.action'),
+    title: s.t('start.more_ways.title'),
+    body: s.t('start.more_ways.body', {'app': has.l10nLabel(context)}),
+    action: s.t('start.more_ways.action'),
     onAction: () => unawaited(openCards(context)),
     onLater: () =>
         unawaited(ref.read(laterCardsProvider.notifier).later(card)),

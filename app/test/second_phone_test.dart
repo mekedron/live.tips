@@ -43,6 +43,7 @@ class _Codes extends LinkCodeService {
   final LinkCodeErrorKind? refuses;
   final states = StreamController<LinkCodeState>.broadcast();
   String? confirmed;
+  bool tooLate = false;
   int made = 0;
   int redeemed = 0;
 
@@ -61,7 +62,12 @@ class _Codes extends LinkCodeService {
   Stream<LinkCodeState> watchLinkCode(String code) => states.stream;
 
   @override
-  Future<void> confirmLinkCode(String code) async => confirmed = code;
+  Future<void> confirmLinkCode(String code) async {
+    if (tooLate) {
+      throw const LinkCodeError(LinkCodeErrorKind.failedPrecondition);
+    }
+    confirmed = code;
+  }
 
   @override
   Future<String> redeemLinkCode({
@@ -224,9 +230,9 @@ void main() {
       await tap(tester, 'I already use live.tips');
       expect(find.byType(OpenProfileScreen), findsOneWidget);
       await tap(tester, 'Sign in with Google');
-      // This account has no profile yet, so the next page is its name.
+      // This account has no profile yet. The first page of the app says so.
       expect(find.byType(OpenProfileScreen), findsNothing);
-      expect(find.text('What is your artist or band name?'), findsOneWidget);
+      expect(find.text('What is your artist or band name?'), findsNothing);
     });
   });
 
@@ -283,6 +289,21 @@ void main() {
           status: LinkCodeStatus.used, requesterName: 'Safari on iPhone'));
       await settle(tester);
       expect(find.text('Your other phone is signed in'), findsOneWidget);
+    });
+
+    testWidgets('"Sign it in" too late is about the code, not the sign-in',
+        (tester) async {
+      shape(tester, const Size(390, 844));
+      final codes = _Codes()..tooLate = true;
+      await open(tester, const AddDeviceScreen(), codes: codes);
+      codes.states.add(const LinkCodeState(status: LinkCodeStatus.claimed));
+      await settle(tester);
+      await tap(tester, 'Sign it in');
+      expect(text('This code no longer works. Make a new one.'),
+          findsOneWidget);
+      expect(text('signed out'), findsNothing);
+      await tap(tester, 'New code');
+      expect(find.byType(QrBlock), findsOneWidget);
     });
 
     testWidgets('lets nobody in after "This is not my phone"', (tester) async {
@@ -419,6 +440,32 @@ void main() {
       expect(find.byType(StripeGetKeyScreen), findsOneWidget);
     });
 
+    testWidgets('no key on the other phone: there is a way on', (tester) async {
+      final (_, _, second) = await two(tester);
+      shape(tester, const Size(390, 1200));
+      await showOn(tester, second, const StripeKeyScreen());
+      expect(find.text('You need the phone where you pasted the key.'),
+          findsOneWidget);
+      Future<void> creates() async {
+        await tap(tester, 'Create a new key at Stripe');
+        expect(find.byType(CardsScreen), findsOneWidget);
+        expect(find.text('Cards'), findsOneWidget);
+        Navigator.of(tester.element(find.byType(CardsScreen))).pop();
+        await settle(tester);
+      }
+
+      await showOn(tester, second, const StripeGetKeyScreen());
+      expect(text("You don't see this button there?"), findsOneWidget);
+      await creates();
+      await tap(tester, 'Scan with this phone instead');
+      expect(text("You don't see this button there?"), findsOneWidget);
+      await creates();
+      tester.widget<CodeScanner>(find.byType(CodeScanner)).onCode('nonsense');
+      await settle(tester);
+      expect(text('This is not the right code.'), findsOneWidget);
+      await creates();
+    });
+
     testWidgets('goes from the first phone to the second', (tester) async {
       final (w, first, second) = await two(tester);
       shape(tester, const Size(1000, 1600));
@@ -441,7 +488,7 @@ void main() {
       ));
       addTearDown(() => tester.pumpWidget(const SizedBox()));
       await settle(tester);
-      expect(says(second, 'Take your phone and open live.tips.'),
+      expect(says(second, 'Take your other phone and open live.tips.'),
           findsOneWidget);
       expect(says(second, 'Scan with this phone instead'), findsOneWidget);
       expect(says(first, 'Point the camera at the code on the other phone.'),

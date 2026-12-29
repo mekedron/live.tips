@@ -618,7 +618,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen>
         StartLead(s.t('start.save.sheet_note'), centered: true),
       ],
       bottom: [
-        if (saveSignInError(context, auth) case final error?) ...[
+        if (signInErrorText(context, auth) case final error?) ...[
           StartNote(
             icon: Icons.warning_amber_rounded,
             text: error,
