@@ -385,7 +385,8 @@ class RelayClient {
 /// without a client and reused by every publish seam.
 ///
 /// Prices that are numbers in another currency than [jarCurrency] never reach
-/// the page: it gets no songs then, and no price it could refuse.
+/// the page: it gets no songs then, and no price it could refuse. Nor does a
+/// card link that charges another price than the page would show beside it.
 Map<String, dynamic> requestsConfigWire(
   SongRequestSettings settings, {
   required String jarCurrency,
@@ -405,7 +406,8 @@ Map<String, dynamic> requestsConfigWire(
           'title': song.title,
           if (song.artist != null) 'artist': song.artist,
           if (song.priceMinor != null) 'priceMinor': song.priceMinor,
-          if (song.stripe != null) 'stripeUrl': song.stripe!.url,
+          if (settings.linkChargesPriceOf(song, jarCurrency))
+            'stripeUrl': song.stripe!.url,
         },
     ],
   };
