@@ -443,6 +443,25 @@ void main() {
     expect((w.told.last.args['config'] as Map)['enabled'], isTrue);
   });
 
+  testWidgets('a new card link that did not reach the page is sent when the '
+      'app is opened the next time', (tester) async {
+    final w = _World();
+    await w.start({'band_a': _band('jar_a')});
+    await w.open(tester);
+    w.routes['updateJarProfile'] =
+        (_) => throw FakeFunctionsException('unavailable');
+    await w.repo.saveTipJar('band_a', tipLink('https://buy.stripe.com/newer'));
+    await w.keys.followTipLink(w.repo, 'band_a');
+    w.routes.clear();
+    w.backend.calls.clear();
+
+    await w.comeBack(tester);
+    expect(
+        ((w.backend.argsFor('updateJarProfile')['profile'] as Map)['methods']
+            as Map)['stripeUrl'],
+        'https://buy.stripe.com/newer');
+  });
+
   testWidgets('without an account the check waits in the same line',
       (tester) async {
     final w = _World();

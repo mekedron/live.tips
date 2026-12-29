@@ -482,8 +482,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       }, data: data);
 
   /// The card button of the band's fan page follows the tip link. Best effort:
-  /// the page keeps the old address until the next change otherwise, and this is
-  /// false.
+  /// the page keeps the old address until its next refresh otherwise, and this
+  /// is false.
   Future<bool> _pointTipPageAt(
       AccountDataRepository repo, String bandId, TipJar? link) async {
     final jar = repo.readRelayJar(bandId);
@@ -500,9 +500,15 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           );
       return true;
     } catch (_) {
+      if (ref.mounted) await _pageLacksNews(bandId);
       return false;
     }
   }
+
+  /// The tip page of band [bandId] did not get something. Its daily refresh is
+  /// due, and brings it when the app is opened the next time.
+  Future<void> _pageLacksNews(String bandId) =>
+      ref.read(localStoreProvider).clearRelaySeenAt(bandId);
 
   // --- The songs ---
 
@@ -581,19 +587,19 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       return await _publishSongs(data, bandId) != null;
     } catch (e) {
       debugPrint('song requests: ${e.runtimeType}');
+      if (ref.mounted) await _pageLacksNews(bandId);
       return false;
     }
   }
 
-  /// A new page of band [bandId] of [data] knows no songs. When they do not
-  /// arrive, its daily refresh is due and sends them ([RelayKeepalive]).
+  /// A new page of band [bandId] of [data] knows no songs.
   Future<void> _tellNewPageSongs(
       AccountDataRepository data, String bandId) async {
-    final local = ref.read(localStoreProvider);
-    await local.clearRelaySeenAt(bandId);
+    // First: the app can be closed before the page has them.
+    await _pageLacksNews(bandId);
     if (!data.readBandSettings(bandId).songRequests.enabled ||
         await _tellPageSongs(data, bandId)) {
-      await local.writeRelaySeenAt(
+      await ref.read(localStoreProvider).writeRelaySeenAt(
           bandId, DateTime.now().millisecondsSinceEpoch);
     }
   }
