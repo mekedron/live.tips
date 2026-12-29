@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import '../data/firebase/firestore_redialer.dart';
 import '../data/firebase/transact.dart';
 import '../data/relay/jar_claimer.dart';
 import '../data/repository/account_data_repository.dart';
@@ -82,10 +83,12 @@ class CloudSessionCoordinator implements SessionCoordinator {
     required int pollIntervalSec,
     required SessionEvents events,
     required SetSettler settler,
+    FirestoreRedialer? redialer,
     Future<int> Function(List<StripeTipReport> tips)? handOver,
   })  : _db = db,
         _handOver = handOver,
         _settler = settler,
+        _redialer = redialer,
         _uid = uid,
         _bandId = bandId,
         _deviceId = deviceId,
@@ -126,6 +129,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   final int _pollIntervalSec;
   final SessionEvents _events;
   final SetSettler _settler;
+  final FirestoreRedialer? _redialer;
 
   /// Gives polled tips to the server, for a band whose key is on the artist's
   /// devices: there the server is the only one to write card tips. Returns how
@@ -190,6 +194,9 @@ class CloudSessionCoordinator implements SessionCoordinator {
     _sessionId = session.id;
     _sawOwnSession = false;
     _claimed = false;
+    // The app was closed during a stop, see [stop].
+    final stoppedHere = session.endedAt != null;
+    session.endedAt = null;
 
     // The band's other sets are known by the time a tip of theirs comes along.
     _repo.readSessionHistory(_bandId);
@@ -225,7 +232,8 @@ class CloudSessionCoordinator implements SessionCoordinator {
         }
         if (claim is _Superseded) {
           await _giveUp(session, claim.endedAtMs, seen: claim.seen);
-          throw const SessionSupersededException();
+          throw SessionSupersededException(
+              elsewhere: claim.elsewhere && !stoppedHere);
         }
         _claimed = true;
       } catch (e) {
@@ -239,8 +247,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
         }
         debugPrint('cloud session: started without the account: '
             '${e.runtimeType}');
-        _lost = true;
-        _events.onPollError(_noConnection);
+        _markLost();
       }
     }
 
@@ -407,6 +414,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
                   ? startedAtMs
                   : null,
           seen: seen,
+          elsewhere: data != null,
         );
       }
 
@@ -450,14 +458,16 @@ class CloudSessionCoordinator implements SessionCoordinator {
       final claim = await _claim(session, mode, kTransactionPatience);
       if (_disposed) return;
       switch (claim) {
-        case _Refused(:final startedAtMs, :final seen):
+        case _Refused(:final startedAtMs, :final newer, :final seen):
           _teardown();
           await _giveUp(session, startedAtMs, seen: seen);
-          _events.onRemoteEnded();
-        case _Superseded(:final endedAtMs, :final seen):
+          // An older set that still runs did not end one that the account has
+          // never seen.
+          newer || seen ? _events.onRemoteEnded() : _events.onRefused();
+        case _Superseded(:final endedAtMs, :final seen, :final elsewhere):
           _teardown();
           await _giveUp(session, endedAtMs, seen: seen);
-          _events.onRemoteEnded();
+          elsewhere ? _events.onRemoteEnded() : _events.onRefused();
         case _Won(:final leads):
           _claimed = true;
           _markBack();
@@ -478,7 +488,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
       debugPrint('cloud session: claim refused: ${e.runtimeType}');
       _teardown();
       await _repo.clearActiveSession(_bandId);
-      _events.onRemoteEnded();
+      _events.onRefused();
     } finally {
       _claiming = false;
     }
@@ -536,9 +546,18 @@ class CloudSessionCoordinator implements SessionCoordinator {
   @visibleForTesting
   void onSource({required bool fromCache}) {
     if (_disposed) return;
+    final wasFromCache = _fromCache;
     _fromCache = fromCache && _heardServer;
     if (!fromCache) {
       _heardServer = true;
+      // Only a renewal that goes through ends an outage of renewals, so it is
+      // tried at once. A redial makes Firestore answer from the cache and then
+      // from the server, whether it mended anything or not.
+      if (_isLeader && _missedRenewals >= _missesUntilLost) {
+        _leaseDue = true;
+        if (wasFromCache) unawaited(_write());
+        return;
+      }
       _markBack();
     } else if (_heardServer) {
       _markLost();
@@ -548,6 +567,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   void _markLost() {
     if (_lost || _disposed) return;
     _lost = true;
+    _redialer?.lost();
     _events.onPollError(_noConnection);
   }
 
@@ -557,6 +577,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   void _markBack() {
     if (_fromCache || !_lost || !_claimed || _disposed) return;
     _lost = false;
+    _redialer?.back();
     _missedRenewals = 0;
     _settleDue = true;
     if (!_isLeader || _stripeOk) _events.onPollOk();
@@ -639,10 +660,11 @@ class CloudSessionCoordinator implements SessionCoordinator {
   static int? _sizeToSend(
       Map<String, dynamic> fields, Map<String, dynamic> data) {
     final wanted = fields['capacityMinor'];
-    if (wanted is! int Function(int)) return wanted as int?;
+    if (wanted is! SizeInSet) return wanted as int?;
     final goal =
         ((fields['goalMinor'] ?? data['goalMinor']) as num?)?.toInt() ?? 0;
-    final size = goal > 0 ? wanted(goal) : 0;
+    final stored = (data['capacityMinor'] as num?)?.toInt();
+    final size = goal > 0 ? wanted(goal, stored) : 0;
     return size > 0 ? size : null;
   }
 
@@ -1102,7 +1124,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   }
 
   @override
-  void matchCapacity(int Function(int goalMinor) sizeFor) {
+  void matchCapacity(SizeInSet sizeFor) {
     _send({'capacityMinor': sizeFor});
   }
 
@@ -1166,6 +1188,10 @@ class CloudSessionCoordinator implements SessionCoordinator {
 
   @override
   Future<void> stop(LiveSession session, {bool durable = false}) async {
+    if (_stopping) {
+      if (durable) await _saveStopped(session);
+      return;
+    }
     _stopping = true;
     final endedAt = session.endedAt ??= DateTime.now();
     final led = _isLeader || !_claimed;
@@ -1181,7 +1207,13 @@ class CloudSessionCoordinator implements SessionCoordinator {
         );
     // First of all, before anything can hang. Not for a caller that is about to
     // empty this device: a record holds fans' names, and stays.
-    if (!durable) await _settler.add(record(), hold: true);
+    if (!durable) {
+      await _settler.add(record(), hold: true);
+      // Now with its end: if the app is closed before the stop is through,
+      // "Resume session" still knows that the set was stopped here.
+      await _repo.saveActiveSession(
+          _bandId, session, _isLeader ? _source.cursor : null);
+    }
 
     var reached = false;
     try {
@@ -1222,6 +1254,17 @@ class CloudSessionCoordinator implements SessionCoordinator {
     await _commitArchive(
         _sessionDoc.set({...session.toJson(), 'updatedAtMs': _nowMs}));
     await _repo.clearActiveSession(_bandId);
+  }
+
+  /// A sign-out after a normal stop. The settler has the set by now, so it
+  /// goes first. The list is written here only while the set has no end in the
+  /// account: once it has one, the server may have added tips to its list.
+  Future<void> _saveStopped(LiveSession session) async {
+    await _settler.run().timeout(commitTimeout, onTimeout: () {});
+    await _commitArchive(transact<void>(_db, [_sessionDoc], (tx, docs) {
+      if (docs.single.data()?['endedAt'] != null) return;
+      tx.set(_sessionDoc, {...session.toJson(), 'updatedAtMs': _nowMs});
+    }, attempts: 5));
   }
 
   /// The server puts a tip into the running set until the set is marked as
@@ -1305,6 +1348,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
     _timer?.cancel();
     _timer = null;
     _settlePause?.cancel();
+    _redialer?.dispose();
     _docSub?.cancel();
     _docSub = null;
     _tipsSub?.cancel();
@@ -1363,7 +1407,12 @@ class _Refused extends _Claim {
 
 /// Ours is over: stopped on another device, or followed by a newer set.
 class _Superseded extends _Claim {
-  const _Superseded({required this.endedAtMs, required this.seen});
+  const _Superseded(
+      {required this.endedAtMs, required this.seen, required this.elsewhere});
   final int? endedAtMs;
   final bool seen;
+
+  /// Another device did it. Without `live/current` nobody can say so: it goes
+  /// when the account is deleted.
+  final bool elsewhere;
 }

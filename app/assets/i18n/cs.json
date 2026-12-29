@@ -160,6 +160,8 @@
   "live.connecting": "Připojování…",
   "live.connection_trouble": "Potíže s připojením",
   "live.done": "Hotovo",
+  "live.ended_elsewhere_body": "Byl ukončen na jiném zařízení.",
+  "live.ended_elsewhere_title": "Tento set skončil",
   "live.goal_reached_title": "🎉 Cíl splněn!",
   "live.keep_going": "Pokračovat",
   "live.keep_running": "Nechat běžet",

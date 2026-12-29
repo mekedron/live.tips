@@ -359,6 +359,55 @@ describe("tip POST: song requests", () => {
     expect(pendingDocs).toHaveLength(0);
   });
 
+  it("refuses a price the fan did not see, before Turnstile, and says the current one", async () => {
+    jar = requestsJar();
+    allowThrough();
+    const refused: Doc[] = [
+      requestBody({ songId: "s2", votes: 2, shownAmountMinor: 800, shownCurrency: "eur" }),
+      requestBody({ songId: "s2", votes: 2, shownAmountMinor: 1200, shownCurrency: "eur" }),
+      requestBody({ songId: "s2", votes: 2, shownAmountMinor: 1000, shownCurrency: "sek" }),
+      // Too small for euros: still a new currency, not a wrong amount.
+      { amountMinor: 50, shownCurrency: "jpy" },
+    ];
+    for (const body of refused) {
+      const res = fakeRes();
+      await tipHandler(tipPost(XFF, body), res as never);
+      expect([res.statusCode, res.body?.["error"]]).toEqual([409, "price_changed"]);
+      expect(res.body).toMatchObject({ open: true, offer: { requests: { defaultPriceMinor: 300 } } });
+    }
+    expect(verifyTurnstile).not.toHaveBeenCalled();
+    expect(pendingDocs).toHaveLength(0);
+  });
+
+  it("accepts the shown price when it is right, and pages from before that send none", async () => {
+    for (const shown of [{ shownAmountMinor: 1000, shownCurrency: "eur" }, {}]) {
+      jar = requestsJar();
+      rateDoc = undefined;
+      allowThrough();
+      const res = fakeRes();
+      await tipHandler(tipPost(XFF, requestBody({ songId: "s2", votes: 2, ...shown })), res as never);
+      expect(res.body).toMatchObject({ queued: true });
+      expect(pendingDocs.at(-1)).toMatchObject({ amountMinor: 1000 });
+      expect(pendingDocs.at(-1)).not.toHaveProperty("shownCurrency");
+    }
+    // Their refusals stay as they were.
+    const old = fakeRes();
+    await tipHandler(tipPost(XFF, requestBody({ songId: "nope" })), old as never);
+    expect(old.body).toEqual({ error: "unknown song" });
+  });
+
+  it("refuses malformed shown prices", async () => {
+    jar = requestsJar();
+    for (const body of [
+      requestBody({ shownAmountMinor: "300" }), requestBody({ shownCurrency: 5 }),
+      { shownAmountMinor: 500 },
+    ]) {
+      const res = fakeRes();
+      await tipHandler(tipPost(XFF, body), res as never);
+      expect(res.statusCode).toBe(422);
+    }
+  });
+
   it("dedupe: two same-priced requests for DIFFERENT songs both queue", async () => {
     // s1 and s3 both cost the default 300 from the same anonymous fan within
     // the 60s window — identical method/amount/name/message. Without songId
@@ -480,7 +529,27 @@ describe("GET /t/:jarId: the page tells the fan where THIS jar's tips go", () =>
   });
 });
 
+/** Closed is one shape: how to send a normal tip, and nothing about songs. */
+function expectClosed(payload: string) {
+  expect(JSON.parse(payload)).toEqual({ open: false, songs: [], offer: { methods: { revolut: expect.anything() } } });
+  expect(payload).not.toMatch(/Wonderwall|Hallelujah|Yesterday/);
+}
+
 describe("GET /t/:jarId/queue", () => {
+  it("sends open pages exactly the offer that a new page is rendered with", async () => {
+    jar = requestsJar();
+    const page = rawRes();
+    const queue = rawRes();
+    await tipHandler(getReq(`/t/${JAR_ID}`), page as never);
+    await tipHandler(getReq(`/t/${JAR_ID}/queue`), queue as never);
+
+    const attr = (name: string) =>
+      JSON.parse(new RegExp(`${name}="([^"]*)"`).exec(page.payload)![1]!.replace(/&quot;/g, '"')) as Doc;
+    const { offer } = JSON.parse(queue.payload) as { offer: Doc };
+    expect(offer["methods"]).toEqual(attr("data-methods"));
+    expect({ ...(offer["requests"] as Doc), queue: {} }).toEqual(attr("data-requests"));
+  });
+
   it("returns the live standings of an open jar, uncacheable", async () => {
     jar = requestsJar();
     (jar["requestsLive"] as Doc)["updatedAtMs"] = 42;
@@ -502,6 +571,7 @@ describe("GET /t/:jarId/queue", () => {
         { id: "s1", totalMinor: 900, count: 3, status: "q" },
         { id: "s2", totalMinor: 500, count: 1, status: "p" },
       ],
+      offer: expect.objectContaining({ requests: expect.objectContaining({ defaultPriceMinor: 300 }) }),
     });
   });
 
@@ -520,6 +590,7 @@ describe("GET /t/:jarId/queue", () => {
       currency: "eur",
       updatedAtMs: 0,
       songs: [],
+      offer: expect.anything(),
     });
 
     const page = rawRes();
@@ -536,7 +607,7 @@ describe("GET /t/:jarId/queue", () => {
     await tipHandler(getReq(`/t/${JAR_ID}/queue`), res as never);
 
     expect(res.statusCode).toBe(200);
-    expect(JSON.parse(res.payload)).toEqual({ open: false, songs: [] });
+    expectClosed(res.payload);
   });
 
   it("reports a disabled config — and a jar with none — as the same closed shape", async () => {
@@ -544,13 +615,13 @@ describe("GET /t/:jarId/queue", () => {
     (jar["requestsConfig"] as Doc)["enabled"] = false;
     const res = rawRes();
     await tipHandler(getReq(`/t/${JAR_ID}/queue`), res as never);
-    expect(JSON.parse(res.payload)).toEqual({ open: false, songs: [] });
+    expectClosed(res.payload);
 
     jar = plainJar();
     const res2 = rawRes();
     await tipHandler(getReq(`/t/${JAR_ID}/queue`), res2 as never);
     expect(res2.statusCode).toBe(200);
-    expect(JSON.parse(res2.payload)).toEqual({ open: false, songs: [] });
+    expectClosed(res2.payload);
   });
 
   it("serves the page's own 404 for an unknown jar — no enumeration oracle", async () => {

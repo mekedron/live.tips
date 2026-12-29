@@ -159,6 +159,8 @@
   "live.connecting": "Se conectează…",
   "live.connection_trouble": "Probleme de conexiune",
   "live.done": "Gata",
+  "live.ended_elsewhere_body": "A fost oprit pe alt dispozitiv.",
+  "live.ended_elsewhere_title": "Acest set s-a încheiat",
   "live.goal_reached_title": "🎉 Obiectiv atins!",
   "live.keep_going": "Continuă",
   "live.keep_running": "Ține-o pornită",

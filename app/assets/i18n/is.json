@@ -160,6 +160,8 @@
   "live.connecting": "Tengist…",
   "live.connection_trouble": "Tengingarvandræði",
   "live.done": "Lokið",
+  "live.ended_elsewhere_body": "Það var stöðvað í öðru tæki.",
+  "live.ended_elsewhere_title": "Þessu setti er lokið",
   "live.goal_reached_title": "🎉 Markmiði náð!",
   "live.keep_going": "Halda áfram",
   "live.keep_running": "Halda gangandi",

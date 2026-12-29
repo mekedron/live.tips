@@ -159,6 +159,8 @@
   "live.connecting": "Csatlakozás…",
   "live.connection_trouble": "Kapcsolati probléma",
   "live.done": "Kész",
+  "live.ended_elsewhere_body": "Egy másik eszközön fejezték be.",
+  "live.ended_elsewhere_title": "Ennek a fellépésnek vége",
   "live.goal_reached_title": "🎉 Cél elérve!",
   "live.keep_going": "Folytatás",
   "live.keep_running": "Futás folytatása",

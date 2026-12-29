@@ -160,6 +160,8 @@
   "live.connecting": "A ligar…",
   "live.connection_trouble": "Problema de ligação",
   "live.done": "Concluído",
+  "live.ended_elsewhere_body": "Foi terminada noutro dispositivo.",
+  "live.ended_elsewhere_title": "Esta atuação terminou",
   "live.goal_reached_title": "🎉 Meta atingida!",
   "live.keep_going": "Continuar",
   "live.keep_running": "Manter a decorrer",

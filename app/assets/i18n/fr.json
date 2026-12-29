@@ -159,6 +159,8 @@
   "live.connecting": "Connexion…",
   "live.connection_trouble": "Problème de connexion",
   "live.done": "Terminé",
+  "live.ended_elsewhere_body": "Il a été arrêté sur un autre appareil.",
+  "live.ended_elsewhere_title": "Ce set est terminé",
   "live.goal_reached_title": "🎉 Objectif atteint !",
   "live.keep_going": "Continuer",
   "live.keep_running": "Continuer la session",

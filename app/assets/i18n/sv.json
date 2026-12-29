@@ -160,6 +160,8 @@
   "live.connecting": "Ansluter…",
   "live.connection_trouble": "Anslutningsproblem",
   "live.done": "Klar",
+  "live.ended_elsewhere_body": "Det avslutades på en annan enhet.",
+  "live.ended_elsewhere_title": "Det här setet är slut",
   "live.goal_reached_title": "🎉 Målet nått!",
   "live.keep_going": "Fortsätt",
   "live.keep_running": "Fortsätt köra",

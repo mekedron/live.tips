@@ -451,8 +451,43 @@ A set starts, runs and stops without the server, and is put right when it is bac
 - **The status** follows Firestore's `isFromCache` and, for the leader, two failed renewals of the
   lease in a row: Firestore alone does not notice a connection that only went silent for a minute
   and more.
+  A set without an account has no lease. There `FirestoreRedialer` asks Firestore's server for any
+  answer 12 seconds after the last one, so less than 300 times an hour. Each question reads no
+  document and may take 8 seconds, because a slow connection is not a lost one. Two in a row without
+  an answer show the warning, 28 seconds after the connection went silent at the latest. Then only
+  an answer ends it, not a snapshot: Firestore may not have noticed the outage at all.
+- **The return** (`FirestoreRedialer`, also for a set without an account). After a long outage
+  Firestore can wait for minutes before it tries again: its own wait grows to 90 seconds, and on a
+  phone that of the connection below it to about two and a half minutes. While the status says that
+  the connection is gone, the app asks Firestore's server for any answer every 3 seconds, and has
+  Firestore connect again when one comes. In a healthy set with an account it does nothing. Firestore's
+  own off and on keeps the connection below it, and with it that second wait. So the iPhone redials
+  through `AppDelegate.swift`, and Android first ends that wait in `ReconnectableChannels.kt`.
+  A leader that lost its lease renewals counts as back only when one goes through, not when
+  Firestore answers again: every redial makes it answer again.
+  After an update of Firestore or gRPC, repeat the Android test: cut the servers for five minutes
+  without airplane mode. If the update builds connections in another way, nothing else warns that
+  Android is slow again.
 - **History** shows an ended set from its list only. A set without an end is read from its `tips`
   collection. `settleSet` keeps the list complete.
+
+### Leaving an account
+
+On iPhone and Android, Firestore keeps a copy of what it read in the app's files, one per account,
+with fans' names in it. The web keeps none.
+
+- **A sign-out** waits up to 5 s for changes the server does not have yet. Then
+  `AccountSessions.remove` stops that account's Firestore, ends the session, deletes the copy and
+  closes its Firebase app. A deleted or revoked account goes the same way without the wait. The
+  artist may open another account during the wait: the sign-out ends the account it was started for.
+- **What could not be deleted** stays on a list in the device's storage. It never holds up the
+  sign-out, and `clearLeftCopies` tries again at the next start. A device without that list has
+  never cleared anything, so its first start clears every copy that no signed-in account uses.
+- **A session that fails to open at the start** has not ended. It keeps its slot and its copy, with
+  the changes the server does not have, and the next start tries again. The copy goes when the
+  artist signs in to that account anew, or removes it.
+- **The default app** also carries guest tips. Stopping its Firestore ends listeners without a word,
+  so a tip feed that is open listens again (`defaultCleared`).
 
 ## Devices, revocation, and adding one by QR
 
@@ -553,6 +588,15 @@ other one, under the name it is looked for there. When the account was the open
 one, the pages above the first one close, and a key that is being saved at that
 moment is not kept.
 
+The account and the profile without an account each keep their own copy of the
+key until one of them goes, by a sign-out or by the end of the upload. Then the
+newer key stays. For that the keychain has a note beside the keys that says what
+the artist did last and nothing of the key (`LastKeyChange` in
+`secure_store.dart`). A removal in the profile without an account counts for the
+account's copy only when it was the same key, or the one that key had replaced
+there. A key that only the account has is never deleted by it. Without a note,
+the copy of the place that stays is kept.
+
 ## Push notifications (signed-in accounts, opt-in)
 
 Push exists for one case: a tip or song request that lands **while no set is
@@ -639,7 +683,13 @@ go-live and syncs across devices like the goal), and each tip is attributed
 at receipt (`JarTipAttribution`: capacity-relative fill delta, absolute
 fill after, rollovers, plus a goal-relative delta for HUD "big tip"
 treatments) — the renderer only choreographs what it is told, so a WebView
-crash can never lose or invent a cent. All HUD text (session total, goal
+crash can never lose or invent a cent. A vessel's size is a number of
+euros, and `likeEuros` turns it into the set's currency with the usual small tip
+as the measure: a beer mug holds 100 euros, 40,000 forint or 10,000 yen. A
+running set keeps the size it has until the vessel, its amount or the goal under
+"Auto" changes, so a set that an older app started is not counted anew. A device that joins or resumes a set
+compares the size in the account (`isOlderSize`), not its own copy, which can be
+out of date. All HUD text (session total, goal
 progress, trophy line) is native Flutter on top of the WebView.
 
 Runtime resilience lives in `stage_resolver.dart` + `web_stage.dart`: a

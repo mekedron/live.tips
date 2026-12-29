@@ -259,6 +259,11 @@ void main() {
       await pumpRoute(tester);
       expect(container.read(liveSessionProvider), isNull);
       expect(find.byType(LiveScreen, skipOffstage: false), findsNothing);
+      // The message about it lies on top of what is left.
+      expect(find.text('This set is over'), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await pumpRoute(tester);
+      expect(find.text('This set is over'), findsNothing);
     }
 
     testWidgets('closes the stage and the page above it', (tester) async {

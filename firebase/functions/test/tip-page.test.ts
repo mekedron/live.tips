@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { _inlineScriptForTests, renderDemoPage, renderNotFoundPage, renderTipPage as render, tipPageCsp, usualAmounts, type TipPageContext } from "../src/tip-page";
+import { _inlineScriptForTests, renderDemoPage, renderNotFoundPage, renderTipPage as render, tipPageCsp, type TipPageContext } from "../src/tip-page";
+import { usualAmounts } from "../src/validate";
 import type { JarProfile, RequestsConfig, RequestsLive } from "../src/types";
 
 const profile: JarProfile = {
@@ -110,7 +111,7 @@ function openPage(html: string) {
       appendChild(c: El) { el.children.push(c); },
       addEventListener(name: string, fn: () => void) { on[name] = fn; },
       querySelector: () => null, querySelectorAll: () => [],
-      click: () => on["click"]?.(),
+      click: () => on["click"]?.(), input: () => on["input"]?.(),
     };
     Object.defineProperty(el, "textContent", {
       get: () => el._text,
@@ -123,8 +124,8 @@ function openPage(html: string) {
   for (const name of ["progress", "prog-segs", "prog-back", "f-amount", "f-chips", "f-sym-pre", "f-sym-post",
     "tip-cta", "tip-error", "method-list", "s-tip"]) ids[name] = element();
   ids["f-amount"]!.placeholder = /id="f-amount"[^>]*placeholder="([^"]*)"/.exec(html)![1]!;
-  const methods = [...html.matchAll(/data-method="(\w+)" data-label="([^"]*)"(?: data-href="([^"]*)")?/g)]
-    .map((m) => element({ "data-method": m[1]!, "data-label": m[2]!, ...(m[3] ? { "data-href": m[3] } : {}) }));
+  const methods = [...html.matchAll(/data-method="(\w+)" data-label="([^"]*)"/g)]
+    .map((m) => element({ "data-method": m[1]!, "data-label": m[2]! }));
   ids["method-list"]!.querySelectorAll = () => methods;
   ids["method-list"]!.querySelector = () => methods[0] ?? null;
   const main = element({ "data-methods": unescape(/data-methods="([^"]*)"/.exec(html)![1]!) });
@@ -133,15 +134,23 @@ function openPage(html: string) {
       querySelector: () => main, getElementById: (x: string) => ids[x] ?? null,
       createElement: () => element(), addEventListener() {},
     },
-    window: { matchMedia: () => ({ matches: true }), scrollTo() {}, open: (url: string) => opened.push(url) },
-    location: {},
+    window: {
+      matchMedia: () => ({ matches: true }), scrollTo() {}, addEventListener() {},
+      open: (url: string) => { opened.push(url); return {}; },
+    },
+    location: { pathname: "/t/abc" }, setTimeout() {}, clearTimeout() {},
+    // Without an answer the page pays with the link it has. What it does with
+    // one is in tip-page-open.test.ts.
+    fetch: () => Promise.reject(new Error("offline")),
   });
   const buttons = () => ids["f-chips"]!.children;
   return {
     placeholder: /id="f-amount"[^>]*placeholder="([^"]*)"/.exec(html)![1]!,
     amount: ids["f-amount"]!,
     cta: ids["tip-cta"]!,
+    error: ids["tip-error"]!,
     opened,
+    pay: async () => { ids["tip-cta"]!.click(); await new Promise((done) => setImmediate(done)); },
     chips: () => buttons().map((b: El) => b.textContent as string),
     tap: (label: string) => buttons().find((b: El) => b.textContent === label)!.click(),
     choose: (method: string) => methods.find((m) => m.attrs["data-method"] === method)!.click(),
@@ -236,6 +245,35 @@ describe("the suggested amounts", () => {
     expect(p.chips()).toEqual(["2 €", "5 €", "10 €", "Other"]);
   });
 
+  it.each([
+    ["eur", "10001", "Please enter an amount from 1 € to 10000 €."],
+    ["huf", "1000001", "Please enter an amount from 1 Ft to 1000000 Ft."],
+    ["thb", "200001", "Please enter an amount from 1 THB to 200000 THB."],
+    ["jpy", "1000001", "Please enter an amount from ¥1 to ¥1000000."],
+  ])("name the smallest and the largest one to a fan who typed another: %s", (currency, tooMuch, text) => {
+    for (const typed of [tooMuch, "0.4", "", "abc"]) {
+      const p = page({ ...all, currency });
+      p.choose("revolut");
+      p.amount.value = typed;
+      p.cta.click();
+      expect(p.error.textContent, typed).toBe(text);
+    }
+    // MobilePay takes euros on every page.
+    const p = page({ ...all, currency });
+    p.choose("mobilepay");
+    p.amount.value = "10001";
+    p.cta.click();
+    expect(p.error.textContent).toBe("Please enter an amount from 1 € to 10000 €.");
+  });
+
+  it("take 19,000 forint", () => {
+    const p = page({ ...all, currency: "huf" });
+    p.choose("revolut");
+    p.amount.value = "19000";
+    p.amount.input();
+    expect(p.cta.textContent).toBe("Tip 19000 Ft with Revolut →");
+  });
+
   describe("on the card button", () => {
     const URL = "https://buy.stripe.com/abc123";
     const card = (currency: string, amounts: number[], stripeLink?: TipPageContext["stripeLink"]) =>
@@ -243,17 +281,17 @@ describe("the suggested amounts", () => {
         routed: false, url: PAGE_URL, suggestedAmounts: { currency, amounts }, stripeLink,
       }));
 
-    it("go to Stripe, which asked for them again before", () => {
+    it("go to Stripe, which asked for them again before", async () => {
       const p = card("eur", [150, 250, 2000], { url: URL, currency: "eur" });
       expect(p.cta.textContent).toBe("Pay 2.50 € with card →");
-      p.cta.click();
+      await p.pay();
       p.tap("Other");
       expect(p.cta.textContent).toBe("Pay with card →");
-      p.cta.click();
+      await p.pay();
       expect(p.opened).toEqual([`${URL}?prefilled_amount=250`, URL]);
     });
 
-    it("stay away from a link that may take another currency", () => {
+    it("stay away from a link that may take another currency", async () => {
       const cases: Record<string, TipPageContext["stripeLink"]> = {
         "a new link in another currency": { url: URL, currency: "eur" },
         "an old app has put another link there": { url: "https://buy.stripe.com/before", currency: "sek" },
@@ -262,22 +300,22 @@ describe("the suggested amounts", () => {
       for (const [what, stripeLink] of Object.entries(cases)) {
         const p = card("sek", [2000, 5000, 10_000], stripeLink);
         expect(p.cta.textContent, what).toBe("Pay with card →");
-        p.cta.click();
+        await p.pay();
         expect(p.opened, what).toEqual([URL]);
         p.choose("revolut");
         expect(p.cta.textContent, what).toBe("Tip 50 kr with Revolut →");
       }
     });
 
-    it("are not promised below what Stripe accepts", () => {
+    it("are not promised below what Stripe accepts", async () => {
       const p = card("czk", [500, 1700, 1800], { url: URL, currency: "czk" });
       p.tap("5 Kč");
-      p.cta.click();
+      await p.pay();
       p.tap("17 Kč");
       expect(p.cta.textContent).toBe("Pay with card →");
       p.tap("18 Kč");
       expect(p.cta.textContent).toBe("Pay 18 Kč with card →");
-      p.cta.click();
+      await p.pay();
       expect(p.opened).toEqual([URL, `${URL}?prefilled_amount=1800`]);
     });
 
@@ -426,7 +464,8 @@ describe("renderTipPage: song requests", () => {
     expect(html).not.toContain('data-reqmethod="monzo"');
     expect(html).not.toContain('data-reqmethod="mobilepay"'); // not configured on the jar at all
     // The escaped data-requests JSON carries the same filtered list.
-    expect(html).toContain(escapeAttr('"methods":["revolut"]'));
+    const rows = /data-requests="[^"]*&quot;rows&quot;:(\[.*?\])/.exec(html)![1]!.replace(/&quot;/g, '"');
+    expect((JSON.parse(rows) as { key: string }[]).map((r) => r.key)).toEqual(["revolut", "stripe"]);
   });
 
   it("labels a song's action Boost once it has fans, Request while it has none, and hides it once done", () => {

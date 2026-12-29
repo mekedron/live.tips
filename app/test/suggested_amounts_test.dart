@@ -128,7 +128,29 @@ void main() {
       expect(SuggestedAmounts.parse('10000', 'eur'), 1000000);
       expect(SuggestedAmounts.parse('10000.01', 'eur'), isNull);
       expect(SuggestedAmounts.parse('1', 'jpy'), 1);
-      expect(SuggestedAmounts.parse('10001', 'jpy'), isNull);
+      expect(SuggestedAmounts.parse('19000', 'huf'), 1900000);
+      expect(kLargestTips.keys, unorderedEquals(kNewFlowCurrencies));
+      for (final MapEntry(key: currency, value: largest)
+          in kLargestTips.entries) {
+        final (:min, :max) = SuggestedAmounts.limits(currency);
+        expect((min, max), (currency == 'jpy' ? 1 : 100, largest),
+            reason: currency);
+      }
+      // Currencies that the app does not offer.
+      expect(SuggestedAmounts.limits('isk'), (min: 100, max: 1000000));
+      expect(SuggestedAmounts.limits('krw'), (min: 1, max: 1000000));
+    });
+
+    test('keeps saved amounts, up to the largest tip', () {
+      for (final MapEntry(key: currency, value: largest)
+          in kLargestTips.entries) {
+        SuggestedAmounts? read(int most) => SuggestedAmounts.fromJson({
+              'currency': currency,
+              'amounts': [500, 1000, most],
+            });
+        expect(read(largest)?.amounts, [500, 1000, largest], reason: currency);
+        expect(read(largest + 1), isNull, reason: currency);
+      }
     });
 
     test('survives storage; anything the server would refuse is dropped', () {
@@ -244,7 +266,7 @@ void main() {
       final t = await _pump(tester, page: _page(currency: 'jpy'));
       await _type(tester, ['300', '2.5', '900']);
       expect(
-          find.text('Enter a whole number from ¥1 to ¥10000, without a comma '
+          find.text('Enter a whole number from ¥1 to ¥1000000, without a comma '
               'or a point.'),
           findsOneWidget);
       expect(t.backend.calls, isEmpty);

@@ -160,6 +160,8 @@
   "live.connecting": "Bağlanıyor…",
   "live.connection_trouble": "Bağlantı sorunu",
   "live.done": "Bitti",
+  "live.ended_elsewhere_body": "Başka bir cihazda bitirildi.",
+  "live.ended_elsewhere_title": "Bu set bitti",
   "live.goal_reached_title": "🎉 Hedefe ulaşıldı!",
   "live.keep_going": "Devam et",
   "live.keep_running": "Çalışmaya devam et",

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/data/firebase/firestore_redialer.dart';
 import 'package:live_tips/data/relay/firestore_tip_channel.dart';
 import 'package:live_tips/data/tip_channel.dart';
 import 'package:live_tips/domain/tip.dart';
@@ -41,6 +42,9 @@ Map<String, dynamic> _pendingTip({
   FakeCallables? backend,
   String? uid = 'uid_relay',
   PendingTipsWatch? watch,
+  Stream<void>? listenersEnded,
+  FirestoreRedialer? redialer,
+  Duration? Function(int attempt)? backoff,
 }) {
   final calls = backend ?? FakeCallables();
   final auth = FakeRelayAuth(uid: uid);
@@ -51,9 +55,11 @@ Map<String, dynamic> _pendingTip({
       client: fakeRelayClient(calls, auth: auth),
       jarId: _jarId,
       secret: 'sec',
+      redialer: redialer,
       watch: watch,
+      listenersEnded: listenersEnded,
       // No retries in tests: a failure should be observable, not a timer.
-      backoff: (_) => null,
+      backoff: backoff ?? (_) => null,
     ),
     backend: calls,
   );
@@ -98,6 +104,17 @@ class _ListenRecordingCollection extends Fake
     listens.add(includeMetadataChanges);
     return inner.snapshots(includeMetadataChanges: includeMetadataChanges);
   }
+}
+
+/// A server that takes the call and never answers while it is not [up].
+class _HangingCallables extends FakeCallables {
+  _HangingCallables(this.up);
+
+  final bool Function() up;
+
+  @override
+  Future<Map<String, dynamic>> call(String name, Map<String, dynamic> args) =>
+      up() ? super.call(name, args) : Completer<Map<String, dynamic>>().future;
 }
 
 void main() {
@@ -306,6 +323,33 @@ void main() {
     expect(statuses.last, RelayHealth.unauthorized);
   });
 
+  test('listens again after the database under it was stopped, which tells the '
+      'listener nothing', () async {
+    final ended = StreamController<void>.broadcast();
+    addTearDown(ended.close);
+    var listens = 0;
+    final (channel: channel, backend: _) = _channel(
+      FakeFirebaseFirestore(),
+      listenersEnded: ended.stream,
+      watch: () {
+        listens++;
+        return const Stream<QuerySnapshot<Map<String, dynamic>>>.empty();
+      },
+    );
+    channel.start();
+    await pumpEventQueue();
+    expect(listens, 1);
+
+    ended.add(null);
+    await pumpEventQueue();
+    expect(listens, 2);
+
+    await channel.dispose();
+    ended.add(null);
+    await pumpEventQueue();
+    expect(listens, 2);
+  });
+
   test('any other listener error is down, not unauthorized', () async {
     final db = FakeFirebaseFirestore();
     final controller =
@@ -497,5 +541,164 @@ void main() {
     await pumpEventQueue();
 
     expect(tips, isEmpty);
+  });
+
+  group('after an outage', () {
+    ({FirestoreRedialer redialer, List<String> log}) redialerFor(
+        FirebaseFirestore db, bool Function() up) {
+      final log = <String>[];
+      return (
+        redialer: FirestoreRedialer(
+          db: db,
+          probe: () async {
+            log.add('probe');
+            if (!up()) throw TimeoutException('offline');
+          },
+          redial: () async => log.add('redial'),
+        ),
+        log: log,
+      );
+    }
+
+    testWidgets('Firestore is made to connect again, and only then',
+        (tester) async {
+      final db = _ListenRecordingFirestore(FakeFirebaseFirestore());
+      var up = true;
+      final (:redialer, :log) = redialerFor(db, () => up);
+      final (:channel, :backend) = _channel(db, redialer: redialer);
+      channel.start();
+      await tester.pump(const Duration(minutes: 5));
+      expect(log.toSet(), {'probe'}, reason: 'never in a healthy set');
+      log.clear();
+
+      up = false;
+      channel.applySnapshot([], fromCache: true);
+      await tester.pump(FirestoreRedialer.every);
+      expect(log, ['probe']);
+      up = true;
+      await tester.pump(FirestoreRedialer.every);
+      expect(log, ['probe', 'probe', 'redial']);
+
+      channel.applySnapshot([], fromCache: false);
+      await tester.pump(const Duration(minutes: 5));
+      expect(log.where((l) => l == 'redial'), hasLength(1));
+      expect(backend.names, ['claimJar']);
+      expect(db.listens, [true],
+          reason: 'a listener that is there is not replaced');
+
+      channel.applySnapshot([], fromCache: true);
+      await channel.dispose();
+      log.clear();
+      await tester.pump(const Duration(minutes: 5));
+      expect(log, isEmpty);
+    });
+
+    testWidgets('that Firestore does not notice, the warning comes, stays and '
+        'goes', (tester) async {
+      final db = _ListenRecordingFirestore(FakeFirebaseFirestore());
+      var up = true;
+      final (:redialer, :log) = redialerFor(db, () => up);
+      final (:channel, backend: _) = _channel(db, redialer: redialer);
+      final statuses = <RelayHealth>[];
+      channel.status.listen(statuses.add);
+      channel.start();
+      await tester.pump(const Duration(minutes: 5));
+      expect(statuses, [RelayHealth.connecting, RelayHealth.ok]);
+
+      up = false;
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(statuses.last, RelayHealth.down);
+
+      // Our own delete makes Firestore call its data fresh.
+      channel.applySnapshot([], fromCache: false);
+      await tester.pump(const Duration(seconds: 30));
+      expect(statuses, hasLength(3), reason: 'nobody answered yet');
+      expect(db.listens, [true]);
+
+      // Firestore has nothing new to say to the old listener.
+      up = true;
+      await tester.pump(FirestoreRedialer.every);
+      await tester.pump();
+      expect(statuses, [
+        RelayHealth.connecting,
+        RelayHealth.ok,
+        RelayHealth.down,
+        RelayHealth.ok,
+      ]);
+      expect(db.listens, [true, true]);
+      expect(log.where((l) => l == 'redial'), hasLength(1));
+
+      // The next outage is noticed, too.
+      up = false;
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(statuses.last, RelayHealth.down);
+      await channel.dispose();
+    });
+
+    testWidgets('that began before the set, the claim that hangs is not waited '
+        'for', (tester) async {
+      final db = FakeFirebaseFirestore();
+      var up = false;
+      final backend = _HangingCallables(() => up);
+      final (:redialer, log: _) = redialerFor(db, () => up);
+      final (:channel, backend: _) =
+          _channel(db, backend: backend, redialer: redialer);
+      final statuses = <RelayHealth>[];
+      channel.status.listen(statuses.add);
+      channel.start();
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(statuses, [RelayHealth.connecting, RelayHealth.down]);
+      up = true;
+      await tester.pump(FirestoreRedialer.every);
+      await tester.pump();
+      expect(statuses.last, RelayHealth.ok);
+      await channel.dispose();
+    });
+
+    testWidgets('nothing is asked for a page that is gone for good',
+        (tester) async {
+      final db = FakeFirebaseFirestore();
+      final (:redialer, :log) = redialerFor(db, () => true);
+      final (:channel, backend: _) = _channel(db,
+          backend: FakeCallables({
+            'claimJar': (_) => throw FakeFunctionsException('not-found'),
+          }),
+          redialer: redialer);
+      channel.start();
+      await tester.pump(const Duration(minutes: 5));
+      expect(log, isEmpty);
+      await channel.dispose();
+    });
+
+    testWidgets('a page that could not be claimed offline is claimed at once',
+        (tester) async {
+      final db = FakeFirebaseFirestore();
+      var up = false;
+      final backend = FakeCallables({
+        'claimJar': (_) =>
+            up ? const {} : throw TimeoutException('offline'),
+      });
+      final (:redialer, log: _) = redialerFor(db, () => up);
+      final (:channel, backend: _) = _channel(db,
+          backend: backend,
+          redialer: redialer,
+          backoff: (_) => const Duration(seconds: 36));
+      final statuses = <RelayHealth>[];
+      channel.status.listen(statuses.add);
+      channel.start();
+      await tester.pump(const Duration(seconds: 30));
+      expect(statuses, [RelayHealth.connecting, RelayHealth.down]);
+      up = true;
+      await tester.pump(FirestoreRedialer.every);
+      await tester.pump();
+      expect(statuses.last, RelayHealth.ok);
+      await channel.dispose();
+    });
   });
 }

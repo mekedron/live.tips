@@ -160,6 +160,8 @@
   "live.connecting": "Подключение…",
   "live.connection_trouble": "Проблемы с соединением",
   "live.done": "Готово",
+  "live.ended_elsewhere_body": "Его завершили на другом устройстве.",
+  "live.ended_elsewhere_title": "Этот сет завершён",
   "live.goal_reached_title": "🎉 Цель достигнута!",
   "live.keep_going": "Продолжить",
   "live.keep_running": "Оставить активной",

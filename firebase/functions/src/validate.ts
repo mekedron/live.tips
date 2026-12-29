@@ -82,8 +82,41 @@ export const ZERO_DECIMAL = new Set([
   "ugx", "vnd", "vuv", "xaf", "xof", "xpf",
 ]);
 
+/** A usual small tip, about 5 euro, where 5 of the currency is next to nothing.
+ * The app has the same list (`suggested_amounts.dart`, `smallTip`). */
+const SMALL_TIPS: Record<string, number> = {
+  huf: 2000, inr: 500,
+  czk: 100, mxn: 100, thb: 100,
+  sek: 50, nok: 50, dkk: 50, hkd: 50,
+  pln: 20, ron: 20, brl: 20, myr: 20, aed: 20, ils: 20,
+};
+
+/** A usual small tip in [currency], in minor units. */
+function smallTip(currency: string): number {
+  return ZERO_DECIMAL.has(currency) ? 500 : (SMALL_TIPS[currency] ?? 5) * 100;
+}
+
+/** The three buttons, in minor units, of an artist who chose none. */
+export function usualAmounts(currency: string): number[] {
+  if (ZERO_DECIMAL.has(currency)) return [500, 1000, 2000];
+  const tip = smallTip(currency);
+  return [(tip * 2) / 5, tip, tip * 2];
+}
+
+/** The largest tip, as a number of usual small tips: 10,000 euro. */
+const MAX_SMALL_TIPS = 2_000;
+
+/** The app cuts a tip from this page at this many minor units
+ * (`suggested_amounts.dart`, `kMaxRelayTipMinor`). */
+const APP_MAX_MINOR = 100_000_000;
+
+/** What a tip in [currency] may be, in minor units. The app has the same limits
+ * (`suggested_amounts.dart`, `SuggestedAmounts.limits`). */
 export function amountBounds(currency: string): { min: number; max: number } {
-  return ZERO_DECIMAL.has(currency) ? { min: 1, max: 10_000 } : { min: 100, max: 1_000_000 };
+  return {
+    min: ZERO_DECIMAL.has(currency) ? 1 : 100,
+    max: Math.min(smallTip(currency) * MAX_SMALL_TIPS, APP_MAX_MINOR),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -391,8 +424,13 @@ export function validateRequestsStatuses(
 // against the profile and applies per-jar rate limits)
 
 // songId/votes stay OPTIONAL members of the strict key set: pages cached from
-// before the requests feature keep POSTing plain tips unchanged.
-const TIP_KEYS = ["method", "amountMinor", "name", "message", "turnstileToken", "songId", "votes"] as const;
+// before the requests feature keep POSTing plain tips unchanged. So do the
+// shown* members, for pages that were open before they existed.
+const TIP_KEYS = ["method", "amountMinor", "name", "message", "turnstileToken", "songId", "votes",
+  "shownCurrency", "shownAmountMinor"] as const;
+
+/** The page showed the fan another price or currency than the current one. */
+const priceChanged = err(409, "price_changed");
 
 export function validateTip(
   body: Record<string, unknown>,
@@ -405,6 +443,15 @@ export function validateTip(
   const method = body["method"];
   if (method !== "revolut" && method !== "mobilepay" && method !== "monzo") {
     return err(422, "method must be revolut, mobilepay or monzo");
+  }
+
+  // Before the amount is looked at: 500 yen are not an invalid 5 euros.
+  const shownCurrency = body["shownCurrency"];
+  if (shownCurrency !== undefined) {
+    if (typeof shownCurrency !== "string" || !CURRENCY.test(shownCurrency)) {
+      return err(422, "shownCurrency must be a 3-letter code");
+    }
+    if (shownCurrency !== methodCurrency(method, jarCurrency)) return priceChanged;
   }
 
   let amountMinor: number;
@@ -441,6 +488,13 @@ export function validateTip(
     }
     const { min, max } = amountBounds(jarCurrency);
     amountMinor = (song.priceMinor ?? requestsConfig.defaultPriceMinor) * votes;
+    const shown = body["shownAmountMinor"];
+    if (shown !== undefined) {
+      if (typeof shown !== "number" || !Number.isSafeInteger(shown)) {
+        return err(422, "shownAmountMinor must be an integer");
+      }
+      if (shown !== amountMinor) return priceChanged;
+    }
     if (amountMinor < min || amountMinor > max) {
       return err(422, `votes price the request outside ${min}–${max}`);
     }
@@ -448,6 +502,7 @@ export function validateTip(
     songTitle = song.title;
   } else {
     if (body["votes"] !== undefined) return err(422, "votes require a songId");
+    if (body["shownAmountMinor"] !== undefined) return err(422, "shownAmountMinor requires a songId");
     // The amount is denominated in the currency the METHOD collects — EUR for
     // a MobilePay Box, GBP for Monzo — not necessarily the jar's. Bounds (and
     // the zero-decimal question) have to follow it, or a JPY jar would

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart'
-    show DocumentSnapshot, GetOptions, Source;
+    show DocumentSnapshot, FirebaseFirestore, GetOptions, Source;
 import 'package:flutter/foundation.dart' show debugPrint, listEquals, setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import '../core/countries.dart';
 import '../data/tip_source.dart';
 import '../data/firebase/callables.dart';
+import '../data/firebase/firestore_redialer.dart';
 import '../data/firebase/transact.dart';
 import '../data/fx_source.dart';
 import '../data/local_store.dart';
@@ -1538,6 +1539,21 @@ class AppStateNotifier extends Notifier<AppState> {
 
     final repo = ref.read(accountDataRepositoryProvider);
 
+    // What was done to the key in a profile that goes says nothing about the
+    // account that has the band, too. The note must be gone before the band's
+    // entry is, or the next start takes this for a finished upload and may
+    // delete the account's key. First of all, because a locked keychain refuses
+    // the removal here, and then nothing may be gone.
+    if (repo is! FirestoreRepository &&
+        ref.read(localStoreProvider).accountHasToo(id)) {
+      try {
+        await _forgetKeyChange(id);
+      } catch (_) {
+        state = state.copyWith(switching: false);
+        return false;
+      }
+    }
+
     // Best effort: retire the band's connected-mode jar on the relay so the
     // public fan page dies with the local copy. Failures are ignored —
     // jar retirement must never block the removal.
@@ -1578,6 +1594,11 @@ class AppStateNotifier extends Notifier<AppState> {
     await repo.removeBandEntry(id);
     await _landAfterRemoval(id, registry);
     return true;
+  }
+
+  Future<void> _forgetKeyChange(String id) {
+    final secure = ref.read(secureStoreProvider);
+    return secure.inTurn(id, () => secure.deleteLastKeyChange(id));
   }
 
   /// The tail of a removal: land the app on a surviving band and drop [id]'s
@@ -1719,6 +1740,7 @@ class AppStateNotifier extends Notifier<AppState> {
     try {
       if (await repo.readApiKey(id) != null) return;
       if (await repo.readRelaySecret(id) != null) return;
+      if (repo is! FirestoreRepository) await _forgetKeyChange(id);
     } catch (_) {
       return;
     }
@@ -1897,6 +1919,12 @@ final relayClientProvider = Provider<RelayClient>(
   ),
 );
 
+/// Builds what brings Firestore back quickly after an outage, one per set. A
+/// seam: a test has no server to ask.
+final firestoreRedialerFactoryProvider =
+    Provider<FirestoreRedialer Function(FirebaseFirestore db)>(
+        (ref) => (db) => FirestoreRedialer(db: db));
+
 /// Builds the relay push tip feed for a session — a seam mirroring
 /// [tipSourceFactoryProvider] so controller tests can hand in a fake
 /// channel. Null means "this session has no relay feed": demo sessions
@@ -1921,6 +1949,8 @@ final relayChannelFactoryProvider = Provider<RelayChannelFactory>(
       client: ref.read(relayClientProvider),
       jarId: jar.jarId,
       secret: secret,
+      redialer: ref.read(firestoreRedialerFactoryProvider)(db),
+      listenersEnded: ref.read(accountSessionsProvider).defaultCleared,
     );
   },
 );
@@ -2023,6 +2053,7 @@ final sessionCoordinatorFactoryProvider =
           pollIntervalSec: app.settings.pollIntervalSec,
           events: events,
           settler: ref.read(setSettlerProvider),
+          redialer: ref.read(firestoreRedialerFactoryProvider)(db),
           handOver: app.stripeMoved
               ? (tips) => StripeHookApi(ref.read(accountCallablesProvider)(uid))
                   .catchUp(app.accountId, tips)

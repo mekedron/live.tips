@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
+import 'package:live_tips/data/firebase/firestore_redialer.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/data/tip_source.dart';
@@ -14,6 +15,9 @@ import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/domain/tip_method.dart';
+import 'package:live_tips/features/live/stage/stage_resolver.dart';
+import 'package:live_tips/features/live/stage/web_stage/stage_bridge_codec.dart';
+import 'package:live_tips/features/live/stage/web_stage/stage_transport.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/jar_requests_publisher.dart';
 import 'package:live_tips/state/live_session_controller.dart';
@@ -312,6 +316,15 @@ class MemoryPrefs extends Fake implements SharedPreferences {
   Future<bool> remove(String key) async => values.remove(key) != null;
 }
 
+class SilentStage extends StageTransport {
+  @override
+  Future<void> send(StageOutMessage msg) async {}
+  @override
+  Future<void> reload() async {}
+  @override
+  void dispose() {}
+}
+
 /// Stripe, as one device sees it.
 class ScriptedStripe extends TipSource {
   final List<Tip> next = [];
@@ -438,7 +451,9 @@ class OfflineWorld {
   /// The Stripe keys on the devices, by the name they are stored under.
   final keys = {'${SecureStore.kApiKeyBase}_$band': 'sk_test_key'};
 
-  Future<Device> device(String id, {MemoryPrefs? prefs}) async {
+  /// With [stage3d] its stage is the 3D one, and the page in it never answers.
+  Future<Device> device(String id,
+      {MemoryPrefs? prefs, bool stage3d = false}) async {
     final kind = guest ? AccountKind.anonymous : AccountKind.google;
     final own = prefs ?? MemoryPrefs();
     final store = LocalStore(own);
@@ -461,6 +476,22 @@ class OfflineWorld {
       authServiceProvider.overrideWithValue(FakeAuthService(
           user: AuthUser(uid: uid, kind: kind))),
       deviceIdProvider.overrideWithValue(id),
+      stageCapabilityProvider.overrideWithValue(stage3d),
+      stageTransportFactoryProvider.overrideWithValue(SilentStage.new),
+      firestoreRedialerFactoryProvider.overrideWithValue(
+          (db) => FirestoreRedialer(
+                db: db,
+                probe: () async {
+                  if (!device.serverAnswers) throw firestoreError('unavailable');
+                },
+                redial: () async {
+                  device.redials++;
+                  device.firestore.deaf = false;
+                  // Firestore tells of its own reconnect as of an outage.
+                  await device.firestore.hear(fromCache: true);
+                  await device.firestore.hear(fromCache: false);
+                },
+              )),
       initialApiKeyProvider.overrideWithValue('sk_test_key'),
       if (stripe case final stripe?)
         stripeHttpClientProvider.overrideWithValue(stripe.client)
@@ -510,6 +541,12 @@ class Device {
   final LocalStore store;
   final DeviceFirestore firestore;
   final stripe = ScriptedStripe();
+
+  /// Firestore's server answers a plain question, whatever Firestore does.
+  bool serverAnswers = false;
+
+  /// How often the set had Firestore connect again.
+  int redials = 0;
   late ProviderContainer container;
 
   /// Whether each word to the fan page on open requests also clears its queue.

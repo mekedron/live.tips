@@ -160,6 +160,8 @@
   "live.connecting": "Kobler til…",
   "live.connection_trouble": "Tilkoblingsproblemer",
   "live.done": "Ferdig",
+  "live.ended_elsewhere_body": "Det ble stoppet på en annen enhet.",
+  "live.ended_elsewhere_title": "Dette settet er over",
   "live.goal_reached_title": "🎉 Mål nådd!",
   "live.keep_going": "Fortsett",
   "live.keep_running": "La den gå",

@@ -24,6 +24,7 @@ import '../../widgets/tip_tile.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/method_badges.dart';
 import '../shell/app_shell.dart';
+import '../stripe/offline_retry.dart';
 import '../stripe/stripe_key_sheet.dart';
 import '../stripe/stripe_tips_line.dart';
 import 'session_detail_screen.dart';
@@ -114,7 +115,7 @@ class HistoryScreen extends ConsumerStatefulWidget {
 }
 
 class _HistoryScreenState extends ConsumerState<HistoryScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, OfflineRetry {
   _HistoryTab _tab = _HistoryTab.sessions;
 
   /// The band for which the artist chose [_tab]. Null while the app does.
@@ -129,12 +130,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
   /// The last answer of Stripe for this band and key. It outlives a failed
   /// attempt to read the list again.
   BandTipReader? _lastRead;
-
-  /// The artist looks at this tab of the shell.
-  bool _visible = true;
-
-  /// No page or dialog lies over the screen.
-  bool _uncovered = true;
 
   /// Something new waits until the artist is back at the top: the list never
   /// changes above the place where they are reading.
@@ -157,18 +152,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
   StripeProblem? _moreProblem;
   bool get _moreFailed => _moreProblem != null;
 
-  /// The next try while the connection is gone. Nothing tells the app that it
-  /// is back, so History asks again, less and less often.
-  Timer? _retry;
-  static const _shortestPause = Duration(seconds: 2);
-  static const _longestPause = Duration(seconds: 15);
-  Duration _pause = _shortestPause;
   final _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _scrollController.addListener(() {
       if (_tab == _HistoryTab.tips &&
           !_moreFailed &&
@@ -189,43 +177,28 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
   void _catchUp() {
     if (_due &&
         _canChange &&
-        _visible &&
+        visible &&
         ref.read(liveSessionProvider) == null) {
       _loadMore(
           reset: true, keep: true, quiet: _problem == StripeProblem.offline);
     }
   }
 
-  /// The artist looks at card tips that lack a connection.
-  bool get _waitsForConnection {
-    final front = WidgetsBinding.instance.lifecycleState;
-    return (_problem ?? _moreProblem) == StripeProblem.offline &&
-        _tab == _HistoryTab.tips &&
-        _visible &&
-        _uncovered &&
-        (front == null || front == AppLifecycleState.resumed) &&
-        ref.read(liveSessionProvider) == null;
-  }
+  @override
+  bool get lacksConnection =>
+      (_problem ?? _moreProblem) == StripeProblem.offline &&
+      _tab == _HistoryTab.tips;
 
-  /// Plans the next try, or none. To be called when anything changed that
-  /// [_waitsForConnection] asks about.
-  void _planRetry() {
-    _retry?.cancel();
-    if (_loading) return;
-    if (!_waitsForConnection) {
-      _pause = _shortestPause;
-      return;
+  @override
+  bool get asking => _loading;
+
+  @override
+  void retry() {
+    if (_problem != null) {
+      _refresh();
+    } else {
+      _loadMore(quiet: true);
     }
-    _retry = Timer(_pause, () {
-      if (!mounted || !_waitsForConnection) return;
-      final next = _pause * 2;
-      _pause = next < _longestPause ? next : _longestPause;
-      if (_problem != null) {
-        _refresh();
-      } else {
-        _loadMore(quiet: true);
-      }
-    });
   }
 
   /// Once the top is laid out. A list that changes in the same frame keeps its
@@ -241,7 +214,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
       _tab = tab;
       _chosenIn = ref.read(appStateProvider).accountId;
     });
-    _planRetry();
+    planRetry();
     _catchUpAfterFrame();
   }
 
@@ -249,12 +222,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
   /// the list has to say so when the connection is gone by now.
   @override
   void didChangeDependencies() {
+    final hidden = !visible;
     super.didChangeDependencies();
-    final visible = Visibility.of(context);
-    final returned = visible && !_visible;
-    _visible = visible;
-    _uncovered = ModalRoute.isCurrentOf(context) ?? true;
-    _planRetry();
+    final returned = visible && hidden;
     if (!returned || ref.read(liveSessionProvider) != null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _refresh();
@@ -263,8 +233,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
 
   @override
   void dispose() {
-    _retry?.cancel();
-    WidgetsBinding.instance.removeObserver(this);
     _scrollController.dispose();
     super.dispose();
   }
@@ -272,7 +240,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
   /// Whatever the list says about Stripe may be over when the artist returns.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _planRetry();
+    super.didChangeAppLifecycleState(state);
     if (state != AppLifecycleState.resumed ||
         ref.read(liveSessionProvider) != null) {
       return;
@@ -349,7 +317,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
           unawaited(_loadMore(reset: true));
         } else {
           _catchUp();
-          _planRetry();
+          planRetry();
         }
       }
     }
