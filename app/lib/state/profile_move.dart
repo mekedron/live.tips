@@ -39,17 +39,20 @@ class ProfileMoveNotifier extends Notifier<int> {
   void tell() => state++;
 
   /// The text key of the sentence, once. Null when no move was cut off, or none
-  /// of its profiles is on this device.
-  String? takeKept() {
+  /// of its profiles is on this device. After another device signed this one
+  /// out ([revoked]), a sign-in alone ends at once: "Add device" comes first,
+  /// and the message it stands in says so.
+  String? takeKept({bool revoked = false}) {
     final move = _move;
     _move = null;
     if (move == null || move.confirmed) return null;
     final registry = ref.read(localStoreProvider).readAccountsRegistry();
+    final why = revoked ? 'revoked' : 'signed_out';
     return switch (move.bandIds.where((id) => registry?.contains(id) ?? false)
         .length) {
       0 => null,
-      1 => 'account.profile_upload.kept_signed_out_one',
-      _ => 'account.profile_upload.kept_signed_out_many',
+      1 => 'account.profile_upload.kept_${why}_one',
+      _ => 'account.profile_upload.kept_${why}_many',
     };
   }
 }

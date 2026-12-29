@@ -1,4 +1,6 @@
 {
+  "account.profile_upload.kept_revoked_many": "I tuoi profili sono ancora su questo dispositivo. Dopo potrai spostarli.",
+  "account.profile_upload.kept_revoked_one": "Il tuo profilo è ancora su questo dispositivo. Dopo potrai spostarlo.",
   "account.profile_upload.kept_signed_out_many": "I tuoi profili sono ancora su questo dispositivo. Accedi di nuovo per spostarli.",
   "account.profile_upload.kept_signed_out_one": "Il tuo profilo è ancora su questo dispositivo. Accedi di nuovo per spostarlo.",
   "account.profile_upload.stripe_key": "Se un profilo usa Stripe, la sua chiave Stripe resta su questo dispositivo. Noi non la vediamo mai.",

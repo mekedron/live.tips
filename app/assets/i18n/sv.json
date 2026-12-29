@@ -1,4 +1,6 @@
 {
+  "account.profile_upload.kept_revoked_many": "Dina profiler finns kvar på den här enheten. Du kan flytta dem efteråt.",
+  "account.profile_upload.kept_revoked_one": "Din profil finns kvar på den här enheten. Du kan flytta den efteråt.",
   "account.profile_upload.kept_signed_out_many": "Dina profiler finns kvar på den här enheten. Logga in igen för att flytta dem.",
   "account.profile_upload.kept_signed_out_one": "Din profil finns kvar på den här enheten. Logga in igen för att flytta den.",
   "account.profile_upload.stripe_key": "Om en profil använder Stripe stannar dess Stripe-nyckel på den här enheten. Vi ser den aldrig.",

@@ -1,4 +1,6 @@
 {
+  "account.profile_upload.kept_revoked_many": "Ваши профили всё ещё на этом устройстве. После этого их можно перенести.",
+  "account.profile_upload.kept_revoked_one": "Ваш профиль всё ещё на этом устройстве. После этого его можно перенести.",
   "account.profile_upload.kept_signed_out_many": "Ваши профили всё ещё на этом устройстве. Войдите снова, чтобы перенести их.",
   "account.profile_upload.kept_signed_out_one": "Ваш профиль всё ещё на этом устройстве. Войдите снова, чтобы перенести его.",
   "account.profile_upload.stripe_key": "Если профиль использует Stripe, его ключ Stripe остаётся на этом устройстве. Мы его никогда не видим.",

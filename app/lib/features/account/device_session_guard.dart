@@ -225,7 +225,8 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
   /// What the artist has to know after an account left: that another device
   /// signed this one out ([revoked]), and that a move was cut off by it.
   void _tellSignedOut({bool revoked = false}) {
-    final kept = ref.read(profileMoveProvider.notifier).takeKept();
+    final kept =
+        ref.read(profileMoveProvider.notifier).takeKept(revoked: revoked);
     final texts = [
       if (revoked) context.s.t('settings.security.revoked_notice'),
       if (kept != null) context.s.t(kept),

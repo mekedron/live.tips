@@ -48,8 +48,10 @@ const _moved = 'Your profiles now live in your account.';
 const _revoked = 'This device was signed out of your account';
 const _keptOne =
     'Your profile is still on this device. Sign in again to move it.';
-const _keptMany =
-    'Your profiles are still on this device. Sign in again to move them.';
+const _keptOneRevoked =
+    'Your profile is still on this device. You can move it after that.';
+const _keptManyRevoked =
+    'Your profiles are still on this device. You can move them after that.';
 
 /// Where a move waits for the server.
 enum _Step { band, history, secret, confirmation }
@@ -254,6 +256,9 @@ class _Phone {
   AuthUser next = _ana;
   _Step? holdAt;
 
+  /// What the server says about every account.
+  AccountStanding standing = AccountStanding.stands;
+
   Future<void> start() async {
     tester.view.physicalSize = const Size(1200, 2400);
     tester.view.devicePixelRatio = 1;
@@ -304,7 +309,7 @@ class _Phone {
       initialApiKeyProvider.overrideWithValue(null),
       accountSessionsProvider.overrideWithValue(sessions),
       accountStandingProvider
-          .overrideWithValue((_) async => AccountStanding.stands),
+          .overrideWithValue((_) async => standing),
       ownDeviceRevokedProvider.overrideWith((_) => Stream.value(false)),
       ownEntryMissingProvider.overrideWith((_) => Stream.value(false)),
       slotAuthServiceFactoryProvider.overrideWith((_) =>
@@ -452,7 +457,7 @@ void main() {
           p.expectFirstScreen();
           p.expectWhole(_first);
           expect(find.textContaining(_revoked), findsOneWidget);
-          expect(find.textContaining(_keptOne), findsOneWidget);
+          expect(find.textContaining(_keptOneRevoked), findsOneWidget);
           expect(find.textContaining('move your profiles'), findsNothing);
           expect(p.local.readCloudUploadPending(), isNull);
         });
@@ -499,7 +504,7 @@ void main() {
       p.revoke();
       await p.settle();
       p.expectFirstScreen();
-      final kept = find.textContaining(_keptOne).evaluate().isNotEmpty;
+      final kept = find.textContaining(_keptOneRevoked).evaluate().isNotEmpty;
       if (find.text(_moved).evaluate().isNotEmpty) {
         // The two messages come one after the other.
         await tester.pump(const Duration(seconds: 4));
@@ -525,6 +530,20 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
+  testWidgets('the account is deleted during the move', (tester) async {
+    final p = await phone(tester, holdAt: _Step.history);
+    await doors['the question']!(p);
+    p.standing = AccountStanding.gone;
+    unawaited(
+        p.container.read(deletedAccountsProvider).look(suspect: _ana.uid));
+    await p.settle();
+    p.expectFirstScreen();
+    p.expectWhole(_first);
+    expect(find.textContaining('Your account and everything in it are gone'),
+        findsOneWidget);
+    expect(find.textContaining(_keptOne), findsOneWidget);
+  });
+
   testWidgets('several profiles: the message says so', (tester) async {
     final p = await phone(tester, holdAt: _Step.history);
     await p.addSecond();
@@ -535,7 +554,7 @@ void main() {
     p.expectFirstScreen();
     expect(p.here, [_first, _second]);
     expect(find.textContaining(_revoked), findsOneWidget);
-    expect(find.textContaining(_keptMany), findsOneWidget);
+    expect(find.textContaining(_keptManyRevoked), findsOneWidget);
   });
 
   testWidgets('a sign-out without a move says nothing about profiles',
@@ -575,7 +594,7 @@ void main() {
         final p = await cutOff(tester, signOut: signOut);
         await p.signIn();
         expect(find.byType(SnackBar), findsNothing,
-            reason: '"Sign in again" is done');
+            reason: 'what it said is done');
         expect(find.text(_question), findsOneWidget);
         await p.tap('The Other Band');
         await p.tap('Move 1 profile');

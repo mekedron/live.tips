@@ -1,4 +1,6 @@
 {
+  "account.profile_upload.kept_revoked_many": "Profilene dine er fortsatt på denne enheten. Du kan flytte dem etterpå.",
+  "account.profile_upload.kept_revoked_one": "Profilen din er fortsatt på denne enheten. Du kan flytte den etterpå.",
   "account.profile_upload.kept_signed_out_many": "Profilene dine er fortsatt på denne enheten. Logg inn igjen for å flytte dem.",
   "account.profile_upload.kept_signed_out_one": "Profilen din er fortsatt på denne enheten. Logg inn igjen for å flytte den.",
   "account.profile_upload.stripe_key": "Hvis en profil bruker Stripe, blir Stripe-nøkkelen værende på denne enheten. Vi ser den aldri.",
