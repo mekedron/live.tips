@@ -31,6 +31,24 @@ String formatSuggestedAmounts(SuggestedAmounts amounts) => [
       for (final a in amounts.amounts) formatAmount(a, amounts.currency),
     ].join(' · ');
 
+/// The smallest and the largest amount in [currency], as the texts name them.
+Map<String, String> _limits(String currency) {
+  final (:min, :max) = SuggestedAmounts.limits(currency);
+  // "€10,000" reads like ten euros where a comma marks the cents.
+  String plain(int amount) =>
+      formatAmount(amount, currency).replaceAll(',', '');
+  return {'min': plain(min), 'max': plain(max)};
+}
+
+/// What an artist reads who typed an amount that [SuggestedAmounts.parse]
+/// refuses.
+String amountRangeError(BuildContext context, String currency) => context.s.t(
+      minorUnitsPerMajor(currency) == 1
+          ? 'settings.amounts.error_whole'
+          : 'settings.amounts.error_range',
+      _limits(currency),
+    );
+
 /// The three amounts fans can tap on the tip page of the open band.
 ///
 /// The tip page is changed first and the band only when that worked, so the
@@ -73,17 +91,8 @@ class _SuggestedAmountsScreenState
     super.dispose();
   }
 
-  Map<String, String> _limits() {
-    final (:min, :max) = SuggestedAmounts.limits(_currency);
-    // "€10,000" reads like ten euros where a comma marks the cents.
-    String plain(int amount) =>
-        formatAmount(amount, _currency).replaceAll(',', '');
-    return {'min': plain(min), 'max': plain(max)};
-  }
-
   void _submit() {
     final s = context.s;
-    final whole = minorUnitsPerMajor(_currency) == 1;
     final amounts = [
       for (final field in _fields)
         SuggestedAmounts.parse(field.text, _currency),
@@ -93,12 +102,7 @@ class _SuggestedAmountsScreenState
       for (var i = 0; i < 3; i++) {
         final amount = amounts[i];
         _errors[i] = amount == null
-            ? s.t(
-                whole
-                    ? 'settings.amounts.error_whole'
-                    : 'settings.amounts.error_range',
-                _limits(),
-              )
+            ? amountRangeError(context, _currency)
             : amounts.indexOf(amount) < i
                 ? s.t('settings.amounts.error_same')
                 : null;
@@ -269,7 +273,7 @@ class _SuggestedAmountsScreenState
                       const SizedBox(height: 14),
                     ],
                     Text(
-                      s.t('settings.amounts.limits', _limits()),
+                      s.t('settings.amounts.limits', _limits(_currency)),
                       style: muted,
                     ),
                     if (_error case final error?) ...[

@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { _inlineScriptForTests, renderDemoPage, renderNotFoundPage, renderTipPage as render, tipPageCsp, usualAmounts, type TipPageContext } from "../src/tip-page";
+import { _inlineScriptForTests, renderDemoPage, renderNotFoundPage, renderTipPage as render, tipPageCsp, type TipPageContext } from "../src/tip-page";
+import { usualAmounts } from "../src/validate";
 import type { JarProfile, RequestsConfig, RequestsLive } from "../src/types";
 
 const profile: JarProfile = {
@@ -110,7 +111,7 @@ function openPage(html: string) {
       appendChild(c: El) { el.children.push(c); },
       addEventListener(name: string, fn: () => void) { on[name] = fn; },
       querySelector: () => null, querySelectorAll: () => [],
-      click: () => on["click"]?.(),
+      click: () => on["click"]?.(), input: () => on["input"]?.(),
     };
     Object.defineProperty(el, "textContent", {
       get: () => el._text,
@@ -127,21 +128,46 @@ function openPage(html: string) {
     .map((m) => element({ "data-method": m[1]!, "data-label": m[2]!, ...(m[3] ? { "data-href": m[3] } : {}) }));
   ids["method-list"]!.querySelectorAll = () => methods;
   ids["method-list"]!.querySelector = () => methods[0] ?? null;
-  const main = element({ "data-methods": unescape(/data-methods="([^"]*)"/.exec(html)![1]!) });
+  const requests = /data-requests="([^"]*)"/.exec(html)?.[1];
+  const rows = (name: string, pattern: RegExp) => [...html.matchAll(pattern)]
+    .map((m) => element({ [name]: m[1]!, "data-label": m[2] ?? "" }));
+  const songs = rows("data-song", /class="song"[^>]*data-song="(\w+)"/g);
+  const reqMethods = rows("data-reqmethod", /data-reqmethod="(\w+)" data-label="([^"]*)"/g);
+  if (requests) {
+    for (const [, name] of html.matchAll(/ id="((?:r|req|requests|s|f|success|tab)(?:-[\w-]+)?)"/g)) ids[name!] ??= element();
+    ids["requests"]!.querySelectorAll = () => songs;
+    ids["req-method-list"]!.querySelectorAll = () => reqMethods;
+    ids["req-method-list"]!.querySelector = (q: string) =>
+      reqMethods.find((m) => q === `[data-reqmethod="${m.attrs["data-reqmethod"]}"]` || q.startsWith(".method")) ?? null;
+  }
+  const main = element({
+    "data-methods": unescape(/data-methods="([^"]*)"/.exec(html)![1]!),
+    ...(requests ? { "data-requests": unescape(requests) } : {}),
+  });
   runInNewContext(_inlineScriptForTests, {
     document: {
       querySelector: () => main, getElementById: (x: string) => ids[x] ?? null,
       createElement: () => element(), addEventListener() {},
     },
     window: { matchMedia: () => ({ matches: true }), scrollTo() {}, open: (url: string) => opened.push(url) },
-    location: {},
+    location: {}, setInterval() {},
   });
   const buttons = () => ids["f-chips"]!.children;
   return {
     placeholder: /id="f-amount"[^>]*placeholder="([^"]*)"/.exec(html)![1]!,
     amount: ids["f-amount"]!,
     cta: ids["tip-cta"]!,
+    error: ids["tip-error"]!,
     opened,
+    request: (song: string, votes: number, method: string) => {
+      songs.find((s) => s.attrs["data-song"] === song)!.click();
+      for (let i = 1; i < votes; i++) ids["r-plus"]!.click();
+      reqMethods.find((m) => m.attrs["data-reqmethod"] === method)!.click();
+      ids["req-error"]!.textContent = "";
+      ids["f-title"]!.textContent = "";
+      ids["req-continue"]!.click();
+      return { error: ids["req-error"]!.textContent as string, details: ids["f-title"]!.textContent as string };
+    },
     chips: () => buttons().map((b: El) => b.textContent as string),
     tap: (label: string) => buttons().find((b: El) => b.textContent === label)!.click(),
     choose: (method: string) => methods.find((m) => m.attrs["data-method"] === method)!.click(),
@@ -234,6 +260,35 @@ describe("the suggested amounts", () => {
     expect(p.chips()).toEqual(["¥500", "¥1000", "¥2000", "Other"]);
     p.choose("mobilepay");
     expect(p.chips()).toEqual(["2 €", "5 €", "10 €", "Other"]);
+  });
+
+  it.each([
+    ["eur", "10001", "Please enter an amount from 1 € to 10000 €."],
+    ["huf", "1000001", "Please enter an amount from 1 Ft to 1000000 Ft."],
+    ["thb", "200001", "Please enter an amount from 1 THB to 200000 THB."],
+    ["jpy", "1000001", "Please enter an amount from ¥1 to ¥1000000."],
+  ])("name the smallest and the largest one to a fan who typed another: %s", (currency, tooMuch, text) => {
+    for (const typed of [tooMuch, "0.4", "", "abc"]) {
+      const p = page({ ...all, currency });
+      p.choose("revolut");
+      p.amount.value = typed;
+      p.cta.click();
+      expect(p.error.textContent, typed).toBe(text);
+    }
+    // MobilePay takes euros on every page.
+    const p = page({ ...all, currency });
+    p.choose("mobilepay");
+    p.amount.value = "10001";
+    p.cta.click();
+    expect(p.error.textContent).toBe("Please enter an amount from 1 € to 10000 €.");
+  });
+
+  it("take 19,000 forint", () => {
+    const p = page({ ...all, currency: "huf" });
+    p.choose("revolut");
+    p.amount.value = "19000";
+    p.amount.input();
+    expect(p.cta.textContent).toBe("Tip 19000 Ft with Revolut →");
   });
 
   describe("on the card button", () => {
@@ -403,6 +458,23 @@ describe("renderTipPage: song requests", () => {
     expect(disabled).toBe(plain);
     const noLive = renderTipPage(profile, "sitekey", hostileConfig, undefined);
     expect(noLive).toBe(plain);
+  });
+
+  it("says how many votes are possible when they add up to more than the largest tip", () => {
+    const songs = [
+      { id: "s1", title: "Wonderwall", priceMinor: 5_000_000, stripeUrl: "https://buy.stripe.com/xyz789" },
+      { id: "s2", title: "Hallelujah", priceMinor: 60_000_000 },
+    ];
+    const config: RequestsConfig = { enabled: true, defaultPriceMinor: 200_000, methods: ["stripe", "revolut"], songs };
+    const p = openPage(renderTipPage({ ...profile, currency: "huf" }, "k", config, openLive({ currency: "huf" })));
+    expect(p.request("s1", 21, "revolut")).toEqual({
+      error: "You can send at most 1000000 Ft at once. Please choose 20 votes or fewer.", details: "",
+    });
+    expect(p.request("s2", 2, "revolut").error).toBe("You can send at most 1000000 Ft at once. Please choose 1 vote.");
+    expect(p.request("s1", 20, "revolut")).toEqual({ error: "", details: "Wonderwall · 20 votes · 1000000 Ft" });
+    // Card payments never reach our server: the fan sets the quantity at Stripe.
+    expect(p.request("s1", 21, "stripe").error).toBe("");
+    expect(p.opened).toEqual(["https://buy.stripe.com/xyz789"]);
   });
 
   it("escapes hostile song titles and artists", () => {
