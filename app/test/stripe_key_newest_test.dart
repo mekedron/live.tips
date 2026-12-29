@@ -158,12 +158,12 @@ void main() {
       await expectOnly(inAccount: newest);
     });
 
-    test('a key removed in the profile without an account stays away',
+    test('a key removed in the profile without an account stays in the account',
         () async {
       await without().deleteApiKey(band);
       await finishUpload();
-      await expectOnly();
-      expect(phone.app.apiKey, isNull);
+      await expectOnly(inAccount: first);
+      expect(phone.app.apiKey, first);
     });
   });
 
@@ -221,26 +221,29 @@ void main() {
       });
     });
 
+    // Removed in the profile without an account: it stays away from there, and
+    // the account goes on with its own.
+    final left = end == 'a sign-out' ? null : first;
+
     group('$end, and both had the key:', () {
-      test('replaced, then removed in the profile without an account: none '
-          'comes back', () async {
+      test('replaced, then removed in the profile without an account', () async {
         await without().writeApiKey(band, newer);
         await without().deleteApiKey(band);
-        expect(await finish(), isNull);
+        expect(await finish(), left);
       });
 
-      test('removed there twice: none comes back', () async {
+      test('removed there twice', () async {
         await without().deleteApiKey(band);
         await without().deleteApiKey(band);
-        expect(await finish(), isNull);
+        expect(await finish(), left);
       });
 
-      test('removed, connected again and removed there: none comes back',
+      test('removed, connected again and removed there',
           () async {
         await without().deleteApiKey(band);
         await without().writeApiKey(band, newer);
         await without().deleteApiKey(band);
-        expect(await finish(), isNull);
+        expect(await finish(), left);
       });
 
       test('replaced in the account, then the old one removed in the profile '
