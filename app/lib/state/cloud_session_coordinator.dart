@@ -753,10 +753,15 @@ class CloudSessionCoordinator implements SessionCoordinator {
 
   /// Takes in every tip the account has by now. After a lost connection this
   /// device can lack some, and would count too few full vessels for everybody.
+  ///
+  /// The limit makes it another question than the one this set listens to. That
+  /// one Firestore would answer with what the listener heard last, also over a
+  /// connection that is dead without anybody knowing.
   Future<bool> _hearTips() async {
     try {
       final snap = await _tipsCol
           .orderBy('createdAt')
+          .limit(_moreThanASet)
           .get(const GetOptions(source: Source.server))
           .timeout(kTransactionPatience);
       if (_disposed) return false;
@@ -767,6 +772,8 @@ class CloudSessionCoordinator implements SessionCoordinator {
       return false;
     }
   }
+
+  static const _moreThanASet = 100000;
 
   /// The size among [fields], worked out only now: after a lost connection the
   /// goal and the vessel can be other ones than when the size was asked for.
