@@ -1,4 +1,5 @@
 {
+  "account.profile_upload.failed": "Tvoje profily se nepodařilo přesunout. Zůstávají v tomto zařízení.",
   "account.profile_upload.stripe_key": "Pokud profil používá Stripe, jeho klíč ke Stripe zůstane na tomto zařízení. My ho nikdy neuvidíme.",
   "common.cancel": "Zrušit",
   "common.open": "Otevřít",

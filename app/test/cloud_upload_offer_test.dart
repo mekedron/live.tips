@@ -238,12 +238,12 @@ void main() {
     expect(app.accounts.map((a) => a.name), contains('Solo Act'));
   });
 
-  testWidgets('a move that CANNOT succeed says so, with the reason, and '
+  testWidgets('a move that CANNOT succeed says so in plain words, and '
       'promises no resume', (tester) async {
     // #30: the exception was caught and dropped on the floor, so a permanent
     // failure (a denied write) wore the same sentence as a flaky network —
     // "it will resume on the next launch" — and resumed into the same wall
-    // forever. Nobody, the artist and us included, could see what threw.
+    // forever. What threw is in the log.
     await _pump(tester, runner: (uid, {selectedBandIds, onProgress}) async {
       throw CloudUploadException(
         FirebaseException(
@@ -258,10 +258,12 @@ void main() {
     await tester.tap(find.text('Move profiles'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Missing or insufficient permissions'),
-        findsOneWidget,
-        reason: 'the artist is told what actually went wrong');
-    expect(find.textContaining('still on this device'), findsOneWidget);
+    expect(find.textContaining('permission'), findsNothing,
+        reason: 'what the database says is for the log');
+    expect(
+        find.text(
+            "We couldn't move your profiles. They are still on this device."),
+        findsOneWidget);
     expect(find.textContaining('resume'), findsNothing,
         reason: 'a permanent failure must not promise a resume it cannot keep');
   });

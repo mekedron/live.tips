@@ -1,4 +1,5 @@
 {
+  "account.profile_upload.failed": "Vi kunne ikke flytte profilene dine. De er fortsatt på denne enheten.",
   "account.profile_upload.stripe_key": "Hvis en profil bruker Stripe, blir Stripe-nøkkelen værende på denne enheten. Vi ser den aldri.",
   "common.cancel": "Avbryt",
   "common.open": "Åpne",

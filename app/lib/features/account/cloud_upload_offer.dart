@@ -338,7 +338,7 @@ Future<void> runCloudUpload(
     content: Text(switch (failure) {
       null => s.t('account.profile_upload.done'),
       final f when f.transient => s.t('account.profile_upload.failed_offline'),
-      final f => s.t('account.profile_upload.failed', {'reason': f.message}),
+      _ => s.t('account.profile_upload.failed'),
     }),
   ));
   if (failure == null && migratedBandId != null) {

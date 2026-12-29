@@ -16,7 +16,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
 import '../onboarding/onboarding_flow.dart';
-import '../settings/relay_method_screen.dart' show changeRelayMethod;
+import '../settings/relay_method_screen.dart' show NameProfileButton, ProfileWithoutName, changeRelayMethod;
 import 'qr_ready_screen.dart';
 import 'start_widgets.dart';
 import 'way_value.dart';
@@ -46,6 +46,7 @@ class _WayFieldScreenState extends ConsumerState<WayFieldScreen> {
   bool _judge = false;
   Timer? _pause;
   String? _failure;
+  bool _nameless = false;
 
   TipMethod get _way => widget.way;
 
@@ -133,6 +134,7 @@ class _WayFieldScreenState extends ConsumerState<WayFieldScreen> {
     setState(() {
       _busy = true;
       _failure = null;
+      _nameless = false;
     });
     try {
       await changeRelayMethod(
@@ -153,6 +155,13 @@ class _WayFieldScreenState extends ConsumerState<WayFieldScreen> {
       }
     } on BandGone {
       // Deleted meanwhile, and its page with it.
+    } on ProfileWithoutName {
+      if (mounted) {
+        setState(() {
+          _nameless = true;
+          _failure = s.t('settings.account_details.error_name_required');
+        });
+      }
     } on RelayNetworkException {
       if (mounted) {
         setState(() => _failure = s.t('start.field.offline'));
@@ -211,6 +220,10 @@ class _WayFieldScreenState extends ConsumerState<WayFieldScreen> {
           onChanged: (_) => _typed(),
           onSubmitted: (_) => _continue(),
         ),
+        if (_nameless) ...[
+          const SizedBox(height: 14),
+          const NameProfileButton(),
+        ],
         const SizedBox(height: 14),
         LtCard(
           child: Column(

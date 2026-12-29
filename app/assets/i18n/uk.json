@@ -1,4 +1,5 @@
 {
+  "account.profile_upload.failed": "Не вдалося перенести ваші профілі. Вони залишилися на цьому пристрої.",
   "account.profile_upload.stripe_key": "Якщо профіль використовує Stripe, його ключ Stripe лишається на цьому пристрої. Ми ніколи його не бачимо.",
   "common.cancel": "Скасувати",
   "common.open": "Відкрити",

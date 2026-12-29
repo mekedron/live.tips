@@ -15,6 +15,7 @@ import '../../l10n/enum_labels.dart';
 import '../../state/auth_providers.dart';
 import '../../state/new_flow.dart';
 import '../../state/providers.dart';
+import '../../state/root_world.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
@@ -22,6 +23,7 @@ import '../../widgets/provider_terms_warning.dart';
 import '../first_start/way_value.dart';
 import '../onboarding/relay_setup_screen.dart'
     show parseRelayMethodValue, relayMethodHint;
+import 'account_details_screen.dart';
 
 /// Edits a single connected-mode payment method — Revolut, MobilePay or Monzo
 /// — on its own full-page screen (back arrow), mirroring the Stripe key editor.
@@ -60,6 +62,11 @@ Map<TipMethod, String?> _valuesAfter(
 bool _noneSet(Map<TipMethod, String?> values) =>
     values.values.every((v) => v == null || v.isEmpty);
 
+/// The profile has no name, and fans would see a page without one.
+class ProfileWithoutName implements Exception {
+  const ProfileWithoutName();
+}
+
 /// Puts [value] on a band's tip page as [method], or takes the method off when
 /// it is null. A band without a tip page gets one with the first method, and
 /// with [retires] loses it with the last. Returns the text that says what
@@ -91,10 +98,12 @@ Future<String> changeRelayMethod(
     if (page == null) {
       // Removed on another device meanwhile.
       if (value == null) return 'disconnected_snack';
+      final name = StripeKeyController.nameOf(repo, app.accountId);
+      if (name.isEmpty) throw const ProfileWithoutName();
       // First tip-page method for this band: register a fresh jar. Name,
       // currency and message ride along from what's already configured.
       final result = await client.createJar(
-        artistName: StripeKeyController.nameOf(repo, app.accountId),
+        artistName: name,
         currency: link?.currency ?? app.currency,
         message: link?.thankYouMessage ?? message,
         stripeLink: link,
@@ -156,6 +165,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
   bool _busy = false;
   bool _removing = false;
   String? _error;
+  bool _nameless = false;
 
   /// The band the field was filled from.
   late final String _bandId;
@@ -267,6 +277,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
       _busy = true;
       _removing = removing;
       _error = null;
+      _nameless = false;
     });
     try {
       final done = await changeRelayMethod(
@@ -281,10 +292,19 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
       _finish(s.t('settings.relay_method.$done', {'method': methodLabel}));
     } on BandGone {
       // Deleted meanwhile, and its page with it.
+    } on ProfileWithoutName {
+      if (mounted) {
+        setState(() {
+          _nameless = true;
+          _error = s.t('settings.account_details.error_name_required');
+        });
+      }
     } on RelayApiException catch (e) {
-      if (mounted) setState(() => _error = e.friendlyMessage);
-    } on RelayNetworkException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      // What the server says is for the log.
+      debugPrint('tip page not changed: $e');
+      if (mounted) setState(() => _error = s.t('settings.error_server'));
+    } on RelayNetworkException {
+      if (mounted) setState(() => _error = s.t('stripe.error.no_connection'));
     } finally {
       if (mounted) {
         setState(() {
@@ -389,6 +409,10 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
                 const LegalNotice(),
                 const SizedBox(height: 14),
               ],
+              if (_nameless) ...[
+                const NameProfileButton(),
+                const SizedBox(height: 14),
+              ],
               LtPrimaryButton(
                 label: context.s.t('settings.relay_method.save_button'),
                 busy: _busy && !_removing,
@@ -410,6 +434,19 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
       ),
     );
   }
+}
+
+/// The way to the name that [ProfileWithoutName] asks for.
+class NameProfileButton extends StatelessWidget {
+  const NameProfileButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+        onPressed: () => Navigator.of(context).push(
+          RootBoundRoute(builder: (_) => const AccountDetailsScreen()),
+        ),
+        child: Text(context.s.t('settings.account_details.name_label')),
+      );
 }
 
 class _FieldLabel extends StatelessWidget {

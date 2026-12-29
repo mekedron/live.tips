@@ -1,4 +1,5 @@
 {
+  "account.profile_upload.failed": "Non siamo riusciti a spostare i tuoi profili. Sono ancora su questo dispositivo.",
   "account.profile_upload.stripe_key": "Se un profilo usa Stripe, la sua chiave Stripe resta su questo dispositivo. Noi non la vediamo mai.",
   "common.cancel": "Annulla",
   "common.open": "Apri",
