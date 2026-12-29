@@ -339,8 +339,11 @@ class _Far extends Fake implements CollectionReference<Map<String, dynamic>> {
   }
 
   @override
-  Query<Map<String, dynamic>> limit(int limit) =>
-      _Far(inner, db, (_query ?? inner).limit(limit), '$_asked $limit');
+  Query<Map<String, dynamic>> limit(int limit) {
+    // The live Firestore refuses more, the emulator does not.
+    if (limit > 10000) throw firestoreError('invalid-argument');
+    return _Far(inner, db, (_query ?? inner).limit(limit), '$_asked $limit');
+  }
 
   @override
   Stream<QuerySnapshot<Map<String, dynamic>>> snapshots({

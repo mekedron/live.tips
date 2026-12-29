@@ -773,7 +773,8 @@ class CloudSessionCoordinator implements SessionCoordinator {
     }
   }
 
-  static const _moreThanASet = 100000;
+  /// The highest limit that Firestore accepts. The emulator accepts more.
+  static const _moreThanASet = 10000;
 
   /// The size among [fields], worked out only now: after a lost connection the
   /// goal and the vessel can be other ones than when the size was asked for.
