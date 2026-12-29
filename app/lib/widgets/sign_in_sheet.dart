@@ -123,7 +123,7 @@ class _SignInSheet extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                 child: Text(
-                  auth.error!,
+                  auth.error!.text(context.s),
                   style: TextStyle(
                     fontFamily: kFontBody,
                     fontSize: 12.5,

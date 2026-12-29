@@ -10,6 +10,7 @@ import '../core/countries.dart';
 import '../data/tip_source.dart';
 import '../data/firebase/callables.dart';
 import '../data/firebase/firestore_redialer.dart';
+import '../data/firebase/reconnect_now.dart';
 import '../data/firebase/transact.dart';
 import '../data/fx_source.dart';
 import '../data/local_store.dart';
@@ -2072,6 +2073,11 @@ final relayClientProvider = Provider<RelayClient>(
 final firestoreRedialerFactoryProvider =
     Provider<FirestoreRedialer Function(FirebaseFirestore db)>(
         (ref) => (db) => FirestoreRedialer(db: db));
+
+/// Builds what a tap on "Try again" uses. A seam for the same reason.
+final reconnectNowFactoryProvider =
+    Provider<ReconnectNow Function(FirebaseFirestore db)>(
+        (ref) => (db) => ReconnectNow(db: db));
 
 /// Builds the relay push tip feed for a session — a seam mirroring
 /// [tipSourceFactoryProvider] so controller tests can hand in a fake

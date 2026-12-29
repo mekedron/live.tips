@@ -24,6 +24,7 @@ import 'device_providers.dart';
 import 'onboarding_draft.dart';
 import 'providers.dart';
 import 'set_settler.dart';
+import 'sign_in_error.dart';
 
 /// The per-account Firebase stacks, overridden in main() on platforms that
 /// have Firebase. The default refuses everything — tests and the platforms
@@ -97,6 +98,14 @@ final bridgeResponseProvider = Provider<BridgeResponse?>((ref) => null);
 /// away and cannot run under a test.
 final bridgeLauncherProvider =
     Provider<Future<void> Function(Uri)>((ref) => launchAuthBridge);
+
+/// Completes when the page that left for the bridge is back without an answer,
+/// see [pageBroughtBack]. A seam: a test has no browser.
+final pageBroughtBackProvider =
+    Provider<Future<void> Function()>((ref) => pageBroughtBack);
+
+/// Starts the app anew. A seam like the one above.
+final pageReloaderProvider = Provider<void Function()>((ref) => reloadPage);
 
 /// Mints the custom token a LINK carries to the bridge — the guest's own
 /// session, riding along so `linkWithRedirect` upgrades that uid instead of
@@ -247,14 +256,14 @@ class AuthState {
   /// A sign-in/out is in flight — buttons disable, spinners spin.
   final bool busy;
 
-  /// The last sign-in failure, user-facing. Cleared on the next attempt.
-  final String? error;
+  /// The last sign-in failure. Cleared on the next attempt.
+  final SignInError? error;
 
   AuthState copyWith({
     AuthUser? user,
     bool clearUser = false,
     bool? busy,
-    String? error,
+    SignInError? error,
     bool clearError = false,
   }) =>
       AuthState(
@@ -345,7 +354,9 @@ class AuthController extends Notifier<AuthState> {
           ? _startRedirect(OAuthProviderKind.apple,
               link: link, origin: origin, termsLanguage: termsLanguage)
           : _run((s) => s.signInWithApple(link: link),
-              inPlace: link, termsLanguage: termsLanguage);
+              provider: OAuthProviderKind.apple,
+              inPlace: link,
+              termsLanguage: termsLanguage);
 
   Future<AuthUser?> signInWithGoogle({
     bool link = false,
@@ -356,7 +367,9 @@ class AuthController extends Notifier<AuthState> {
           ? _startRedirect(OAuthProviderKind.google,
               link: link, origin: origin, termsLanguage: termsLanguage)
           : _run((s) => s.signInWithGoogle(link: link),
-              inPlace: link, termsLanguage: termsLanguage);
+              provider: OAuthProviderKind.google,
+              inPlace: link,
+              termsLanguage: termsLanguage);
 
   /// A guest account needs no provider page, so it never redirects — the same
   /// in-page sign-in on every platform.
@@ -402,6 +415,7 @@ class AuthController extends Notifier<AuthState> {
   /// — today's single-session behavior, unchanged.
   Future<AuthUser?> _run(
     Future<AuthUser?> Function(AuthService) attempt, {
+    OAuthProviderKind? provider,
     bool inPlace = false,
     String? termsLanguage,
   }) async {
@@ -441,7 +455,12 @@ class AuthController extends Notifier<AuthState> {
     } catch (e) {
       if (pending != null) unawaited(sessions.abandon(pending));
       debugPrint('sign-in failed: $e');
-      state = state.copyWith(busy: false, error: friendlyAuthError(e));
+      state = state.copyWith(
+          busy: false,
+          // Android reports the closed page of Apple as an error.
+          error: e is FirebaseException && SignInError.isCancel(e.code)
+              ? null
+              : SignInError.of(e, provider: provider?.name));
       return null;
     } finally {
       _signingIn = false;
@@ -507,6 +526,13 @@ class AuthController extends Notifier<AuthState> {
         nonce: nonce,
         linkToken: linkToken,
       ));
+      // The browser may keep this page and bring it back later, also after the
+      // sign-in has finished in a newer one. What it knows is old by then, and
+      // it would save its old list of accounts over the new one. So it starts
+      // anew, busy until then: the start ends an open sign-in and puts the
+      // onboarding draft back.
+      final reload = ref.read(pageReloaderProvider);
+      unawaited(ref.read(pageBroughtBackProvider)().then((_) => reload()));
       // The page is on its way out; the spinner rides along with it. If the
       // navigation somehow never happens, the record is still on disk and the
       // next boot clears it (a redirect with no response is "nothing happened").
@@ -515,7 +541,7 @@ class AuthController extends Notifier<AuthState> {
       if (pending != null) unawaited(sessions.abandon(pending));
       await store.clearPendingRedirect();
       debugPrint('redirect sign-in failed to start: $e');
-      state = state.copyWith(busy: false, error: friendlyAuthError(e));
+      state = state.copyWith(busy: false, error: SignInError.of(e));
       return null;
     } finally {
       _signingIn = false;
@@ -559,15 +585,26 @@ class AuthController extends Notifier<AuthState> {
       if (response == null ||
           response.nonce != record.nonce ||
           record.nonce.isEmpty ||
-          response.cancelled) {
+          response.cancelled ||
+          SignInError.isCancel(response.error ?? '')) {
         state = state.copyWith(busy: false);
         return RedirectResume(record: record, user: null);
       }
       final failure = response.error;
       if (failure != null) {
-        final message = friendlyBridgeError(failure, provider: record.provider);
-        state = state.copyWith(busy: false, error: message);
-        return RedirectResume(record: record, user: null, error: message);
+        final user = state.user;
+        if (failure == 'auth/provider-already-linked' &&
+            user != null &&
+            _hasLinked(record, user)) {
+          // An attempt before this one went through after its time limit.
+          state = state.copyWith(busy: false);
+          await _adopt(user);
+          return RedirectResume(record: record, user: user);
+        }
+        debugPrint('redirect sign-in refused: $failure');
+        final error = SignInError.ofCode(failure, provider: record.provider);
+        state = state.copyWith(busy: false, error: error);
+        return RedirectResume(record: record, user: null, error: error);
       }
       final AuthService service;
       if (!record.link && sessions.available) {
@@ -584,9 +621,14 @@ class AuthController extends Notifier<AuthState> {
       }
       // A hard ceiling on the one await that stands between the user and the
       // app: whatever happens to the network, the boot spinner ends.
-      final user = await service
-          .signInWithCustomToken(response.token!)
-          .timeout(const Duration(seconds: 30));
+      final signIn = service.signInWithCustomToken(response.token!);
+      final user = await signIn.timeout(const Duration(seconds: 30),
+          onTimeout: () {
+        // Only a link: the app of a new sign-in is closed below, and with it
+        // nothing can come of the answer any more.
+        if (record.link) unawaited(_linkedLate(signIn, record));
+        throw TimeoutException('no answer to the sign-in');
+      });
       if (user == null) {
         if (pending != null) await sessions.abandon(pending);
         state = state.copyWith(busy: false);
@@ -597,8 +639,7 @@ class AuthController extends Notifier<AuthState> {
         // guest uid, now actually carrying the provider. Claiming success on
         // anything less would tell someone their guest account became a
         // Google/Apple account when it did not.
-        final sameUid = record.uid == null || user.uid == record.uid;
-        if (!sameUid || user.kind.name != record.provider) {
+        if (!_hasLinked(record, user)) {
           state = state.copyWith(busy: false);
           return RedirectResume(record: record, user: null);
         }
@@ -615,11 +656,39 @@ class AuthController extends Notifier<AuthState> {
       if (pending != null) unawaited(sessions.abandon(pending));
       await store.clearPendingRedirect();
       debugPrint('redirect sign-in failed: $e');
-      final message = friendlyAuthError(e);
-      state = state.copyWith(busy: false, error: message);
-      return RedirectResume(record: record, user: null, error: message);
+      final error = SignInError.of(e);
+      state = state.copyWith(busy: false, error: error);
+      return RedirectResume(record: record, user: null, error: error);
     } finally {
       _signingIn = false;
+    }
+  }
+
+  /// Whether [user] is the account that [record] wanted to link, with the
+  /// sign-in it wanted.
+  bool _hasLinked(PendingRedirect record, AuthUser user) =>
+      record.link &&
+      (record.uid == null || user.uid == record.uid) &&
+      {user.kind, ...user.providers}
+          .any((kind) => kind.name == record.provider);
+
+  /// The answer to a link that came after the time limit. The sign-in page had
+  /// linked the account before the app even asked, so it counts. Not when
+  /// another account is open by now.
+  Future<void> _linkedLate(
+      Future<AuthUser?> signIn, PendingRedirect record) async {
+    try {
+      final user = await signIn;
+      if (!ref.mounted ||
+          user == null ||
+          !_hasLinked(record, user) ||
+          ref.read(accountsDirectoryProvider).activeAccountId != user.uid) {
+        return;
+      }
+      state = state.copyWith(user: user, clearError: true);
+      await _adopt(user);
+    } catch (e) {
+      debugPrint('late link failed: $e');
     }
   }
 
@@ -697,7 +766,7 @@ class AuthController extends Notifier<AuthState> {
       return true;
     } catch (e) {
       debugPrint('unlink failed: $e');
-      state = state.copyWith(busy: false, error: friendlyAuthError(e));
+      state = state.copyWith(busy: false, error: SignInError.of(e));
       return false;
     }
   }
@@ -1140,47 +1209,8 @@ class RedirectResume {
 
   final PendingRedirect record;
   final AuthUser? user;
-  final String? error;
+  final SignInError? error;
 }
 
 final authControllerProvider =
     NotifierProvider<AuthController, AuthState>(AuthController.new);
-
-/// Reduces a bridge error code (`auth/...`, the only thing a URL fragment can
-/// carry across origins) to something worth showing on a button.
-///
-/// [provider] is the pending record's provider name ('apple' | 'google'),
-/// so a permanent refusal can name the method it refuses.
-String friendlyBridgeError(String code, {String? provider}) => switch (code) {
-      'auth/account-exists-with-different-credential' =>
-        'That email already belongs to an account with a different sign-in '
-            'method.',
-      'auth/credential-already-in-use' || 'auth/email-already-in-use' =>
-        'That account is already in use.',
-      'auth/user-disabled' => 'This account has been disabled.',
-      'auth/network-request-failed' =>
-        'The network dropped mid sign-in. Try again.',
-      // A provider the project has not enabled/configured. Permanent: it will
-      // fail the same way on every attempt until the CONSOLE changes, so
-      // "try again" — the fallback's advice — would be a lie here (#57).
-      'auth/operation-not-allowed' =>
-        '${_bridgeProviderLabel(provider)} sign-in is not available right '
-            'now — the fix is on our side, not yours. Use another method.',
-      _ => 'Sign-in failed ($code). Try again.',
-    };
-
-String _bridgeProviderLabel(String? provider) => switch (provider) {
-      'apple' => 'Apple',
-      'google' => 'Google',
-      _ => 'That',
-    };
-
-/// Reduces provider/SDK exceptions to something worth showing on a button.
-String friendlyAuthError(Object e) {
-  if (e is AuthUnavailableException) return e.message;
-  final text = e.toString();
-  // FirebaseAuthException.toString() leads with the bracketed code — keep
-  // the human sentence after it when there is one.
-  final match = RegExp(r'\]\s*(.+)$').firstMatch(text);
-  return match?.group(1) ?? text;
-}
