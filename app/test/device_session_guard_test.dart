@@ -20,6 +20,7 @@ import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
 import 'package:live_tips/state/set_settler.dart';
+import 'package:live_tips/state/stripe_key_controller.dart';
 
 import 'helpers.dart';
 
@@ -123,6 +124,13 @@ class _ServerEntry extends Fake
       server.refusing ? Stream.error(_Server.refused) : inner.snapshots();
 }
 
+class _LeavingStripe extends StripeKeyController {
+  bool leaving = false;
+
+  @override
+  bool isLeaving(String uid) => leaving;
+}
+
 /// The mutable Firestore handle the harness flips mid-test — riverpod 3 has
 /// no StateProvider, so this is the two-line equivalent.
 class _DbSwitch extends Notifier<FirebaseFirestore?> {
@@ -158,6 +166,7 @@ void main() {
     AccountSessions? sessions,
     Map<String, AccountStanding>? standing,
     Stream<ActiveSessionInfo?>? running,
+    StripeKeyController? stripe,
   }) async {
     final local = await seededStore();
     final container = ProviderContainer(overrides: [
@@ -182,6 +191,7 @@ void main() {
       if (tipSource != null)
         tipSourceFactoryProvider.overrideWithValue(
             ({required demo, required apiKey, required jar}) => tipSource),
+      if (stripe != null) stripeKeyProvider.overrideWith(() => stripe),
       if (running != null)
         activeSessionProvider.overrideWith((ref) => running),
     ]);
@@ -344,9 +354,14 @@ void main() {
         (await server.inner.doc('users/$uid/devices/$deviceId').get()).data();
 
     Future<ProviderContainer> start(WidgetTester tester,
-        {Stream<ActiveSessionInfo?>? running}) async {
+        {Stream<ActiveSessionInfo?>? running,
+        StripeKeyController? stripe}) async {
       final container = await pumpGuard(tester,
-          initialDb: server, auth: auth, standing: standing, running: running);
+          initialDb: server,
+          auth: auth,
+          standing: standing,
+          running: running,
+          stripe: stripe);
       container.listen(devicesProvider, (_, _) {});
       // As the sign-in left it.
       await container.read(accountsDirectoryProvider.notifier).upsert(
@@ -444,6 +459,27 @@ void main() {
       expect(await entry(),
           {'name': 'Test phone', 'revoked': true, 'lastSeenAtMs': 1});
       expect(server.asked.length, asked);
+      await unmount(tester);
+    });
+
+    testWidgets('is not tried again while the app leaves the account',
+        (tester) async {
+      final stripe = _LeavingStripe();
+      final container = await start(tester, stripe: stripe);
+      container.read(stripeKeyProvider);
+      final asked = server.asked.length;
+      stripe.leaving = true;
+      server.refusing = false;
+      await pass(tester, const Duration(seconds: 1));
+      await pass(tester, const Duration(minutes: 6));
+      expect(server.asked.length, asked);
+      expect(await entry(), isNull);
+
+      // It stayed after all.
+      stripe.leaving = false;
+      await pass(tester, const Duration(minutes: 5));
+      expect((await entry())?['revoked'], isFalse);
+      expect(container.read(authControllerProvider).user, isNotNull);
       await unmount(tester);
     });
 

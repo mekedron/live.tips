@@ -12,6 +12,7 @@ import '../../state/providers.dart';
 import '../../state/session_coordinator.dart';
 import '../../state/set_settler.dart';
 import '../../state/sign_out_others.dart';
+import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import 'sign_out_others_result.dart';
 
@@ -174,6 +175,11 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
   /// "Sign out everywhere else" cannot mark it.
   Future<void> _register(String uid) async {
     if (_registeredUid == uid) return;
+    // It would start the account's database again while its files are deleted.
+    if (ref.exists(stripeKeyProvider) &&
+        ref.read(stripeKeyProvider.notifier).isLeaving(uid)) {
+      return;
+    }
     final attempt = (uid, ref.read(deviceRegistryProvider));
     if (_registering == attempt) return;
     _registerAgain?.cancel();

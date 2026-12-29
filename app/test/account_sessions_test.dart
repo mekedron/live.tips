@@ -37,7 +37,8 @@ void main() {
   Future<AccountSession> signIn(AccountSessions sessions, String uid) async {
     final pending = await sessions.begin();
     // Stand in for the provider flow: sign a user into the slot's auth.
-    await (pending.auth as MockFirebaseAuth).signInWithCustomToken('t');
+    await ((pending.auth as MockFirebaseAuth)..mockUser = MockUser(uid: uid))
+        .signInWithCustomToken('t');
     return sessions.commit(pending, uid);
   }
 
@@ -75,8 +76,43 @@ void main() {
     final sessions = build();
     final first = await signIn(sessions, 'uid_a');
     final again = await signIn(sessions, 'uid_a');
-    expect(again.appName, first.appName);
+    expect(again, same(first));
+    expect(sessions.sessionFor('uid_a'), same(first));
     expect(sessions.liveUids, ['uid_a']);
+    expect(first.auth.currentUser?.uid, 'uid_a');
+    expect(closed, ['acct_slot_1']);
+  });
+
+  test('a session that ended by itself makes way for the new sign-in',
+      () async {
+    final sessions = build();
+    final b = await signIn(sessions, 'uid_b');
+    final first = await signIn(sessions, 'uid_a');
+    expect(sessions.isSignedIn('uid_a'), isTrue);
+    await first.auth.signOut();
+    expect(sessions.isSignedIn('uid_a'), isFalse);
+
+    var told = 0;
+    sessions.changes.listen((_) => told++);
+    final again = await signIn(sessions, 'uid_a');
+    await pumpEventQueue();
+    expect(again.appName, isNot(first.appName));
+    expect(sessions.sessionFor('uid_a'), same(again));
+    expect(sessions.isSignedIn('uid_a'), isTrue);
+    expect(told, 1);
+    expect(closed, [first.appName]);
+    expect(slots, {'uid_a': again.appName, 'uid_b': b.appName});
+    expect(b.auth.currentUser, isNotNull);
+  });
+
+  test('an ended session leaves room at the cap, and only one', () async {
+    final sessions = build(max: 2);
+    final a = await signIn(sessions, 'uid_a');
+    await signIn(sessions, 'uid_b');
+    await a.auth.signOut();
+    await signIn(sessions, 'uid_a');
+    expect(sessions.isSignedIn('uid_a'), isTrue);
+    expect(sessions.begin, throwsA(isA<AccountLimitException>()));
   });
 
   test('a closed slot is never re-opened in the same run — a deleted app is '
@@ -385,6 +421,52 @@ void main() {
       expect(log.where((l) => l.startsWith('close ${AccountSessions.defaultSlot}')),
           isEmpty);
       expect(told, 1);
+    });
+
+    test('of a session that ended by itself goes with the next sign-in, and '
+        'the new one stays', () async {
+      final sessions = device();
+      final first = await signIn(sessions, 'uid_a');
+      final a = first.appName;
+      copies[a]!.running = true;
+      final noted = <List<String>>[];
+      copies[a]!.onStop = () => noted.add(List.of(uncleared!));
+      await first.auth.signOut();
+      final again = await signIn(sessions, 'uid_a');
+
+      expect(log, ['stop $a', 'clear $a', 'stop $a', 'close $a']);
+      expect(noted.first, [a], reason: 'a killed app finishes it');
+      expect(copies[a]!.files, isFalse);
+      expect(copies[again.appName]!.files, isTrue);
+      expect(uncleared, isEmpty);
+    });
+
+    test('of an ended session on the default app goes, and guest tips go on',
+        () async {
+      final sessions = device();
+      final auth =
+          apps[AccountSessions.defaultSlot]!.auth as MockFirebaseAuth
+            ..mockUser = MockUser(uid: 'uid_old');
+      await auth.signInWithCustomToken('t');
+      await sessions.adoptDefault('uid_old');
+      expect(sessions.isSignedIn('uid_old'), isTrue);
+      await auth.signOut();
+      // Who reads the guest tips.
+      auth.mockUser = MockUser(uid: 'uid_guest', isAnonymous: true);
+      await auth.signInAnonymously();
+      expect(sessions.isSignedIn('uid_old'), isFalse);
+
+      var told = 0;
+      sessions.defaultCleared.listen((_) => told++);
+      final again = await signIn(sessions, 'uid_old');
+      await pumpEventQueue();
+      expect(again.appName, isNot(AccountSessions.defaultSlot));
+      expect(slots, {'uid_old': again.appName});
+      expect(copies[AccountSessions.defaultSlot]!.files, isFalse);
+      expect(copies[again.appName]!.files, isTrue);
+      expect(log.where((l) => l.startsWith('close')), isEmpty);
+      expect(auth.currentUser?.uid, 'uid_guest');
+      expect(told, 1, reason: 'an open tip feed has to listen again');
     });
 
     test('a slot that was closed in this run is left to the next start',
