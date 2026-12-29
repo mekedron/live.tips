@@ -252,6 +252,21 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets('every page of the steps is called "Cards"', (tester) async {
+    final phone = await _start(tester);
+    phone.world.stripe.allow(_key);
+    final title = find.descendant(
+        of: find.byType(AppBar).last, matching: find.text('Cards'));
+    await _open(tester);
+    expect(title, findsOneWidget);
+    await _tap(tester, 'Not now');
+    expect(title, findsOneWidget);
+    await _tap(tester, 'Open Stripe');
+    expect(title, findsOneWidget);
+    expect(find.text('Let every fan tip you'), findsNothing);
+    await _end(tester);
+  });
+
   testWidgets('a sign-in: the profile is saved first, then seven rights',
       (tester) async {
     final phone = await _start(tester);
