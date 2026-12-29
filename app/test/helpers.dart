@@ -571,6 +571,14 @@ class FakeCallables {
         (queue == null || resetBy is! String || !_setId.hasMatch(resetBy))) {
       throw FakeFunctionsException('invalid-argument', 'bad resetBy');
     }
+    final closeOf = args['closeOf'];
+    if (closeOf != null &&
+        (args.length != 4 ||
+            args['open'] != false ||
+            closeOf is! String ||
+            !_setId.hasMatch(closeOf))) {
+      throw FakeFunctionsException('invalid-argument', 'bad closeOf');
+    }
     if (queue is! Map) return;
     if (queue.length > 150) {
       throw FakeFunctionsException(

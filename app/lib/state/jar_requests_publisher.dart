@@ -334,11 +334,12 @@ class JarRequestsPublisher {
     if (_timer == null) unawaited(_publish());
   }
 
-  void _close(RelayClient client) {
+  void _close(RelayClient client, {String? closeOf}) {
     final jar = _jar;
     final secret = _secret;
     if (jar == null || secret == null) return;
-    final call = client.setJarRequests(jar: jar, secret: secret, open: false);
+    final call = client.setJarRequests(
+        jar: jar, secret: secret, open: false, closeOf: closeOf);
     _line
       .._speaker = this
       .._track(call);
@@ -357,8 +358,11 @@ class JarRequestsPublisher {
         if (!stoppedHere) return;
       }
     }
-    // The next set has the word.
-    if (_line._speaker == this) _close(_clientNow());
+    // The next set has the word. One on another device can begin while this is
+    // on its way, so the close names its set, and the server drops it then.
+    if (_line._speaker != this) return;
+    _close(_clientNow(),
+        closeOf: _serverComputesTotals ? session?.id : null);
   }
 
   /// The server's own no. Everything else — no connection, no answer, a

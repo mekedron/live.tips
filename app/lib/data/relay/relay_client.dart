@@ -309,6 +309,9 @@ class RelayClient {
   ///
   /// [resetBy] is the id of a fresh set whose [queue] replaces last night's.
   /// The server does that once per set; a repeat brings only its verdicts.
+  ///
+  /// [closeOf], with [open] false, is the id of the set that is over. The
+  /// server ignores the close when another set has reset the page since.
   Future<void> setJarRequests({
     required RelayJar jar,
     required String secret,
@@ -316,6 +319,7 @@ class RelayClient {
     bool? open,
     Map<String, dynamic>? queue,
     String? resetBy,
+    String? closeOf,
     Map<String, dynamic>? statuses,
   }) async {
     await _send('setJarRequests', {
@@ -325,6 +329,7 @@ class RelayClient {
       'open': ?open,
       'queue': ?queue,
       'resetBy': ?resetBy,
+      'closeOf': ?closeOf,
       'statuses': ?statuses,
     });
   }

@@ -49,6 +49,9 @@ class _FanPage {
   /// The message arrives and only its answer does not.
   bool losesAnswers = false;
 
+  /// A server from before `closeOf` closes whatever set runs.
+  bool knowsCloseOf = true;
+
   /// The server's own refusal.
   String? refuses;
 
@@ -72,6 +75,13 @@ class _FanPage {
     }
     if (refuses case final code?) throw FakeFunctionsException(code);
     heard.add(args);
+    final closeOf = args['closeOf'] as String?;
+    if (knowsCloseOf &&
+        closeOf != null &&
+        resetBy != null &&
+        closeOf != resetBy) {
+      return const {};
+    }
     final queue = args['queue'] as Map<String, dynamic>?;
     final reset = args['resetBy'] as String?;
     if (queue != null && (reset == null || reset != resetBy)) {
@@ -427,6 +437,28 @@ void main() {
       await _wait();
       expect(page.open, isFalse);
     });
+
+    for (final knows in [true, false]) {
+      test('starts a new set while the last close is on its way, with '
+          '${knows ? 'this' : 'the old'} server', () async {
+        final page = _FanPage()..knowsCloseOf = knows;
+        final publisher =
+            _publisher(page, whereIsSet: (_) async => SetInAccount.over);
+        publisher.onOpenChanged(_set('ses_1'), resetQueue: true);
+        await _wait();
+        page.holds = true;
+        publisher.dispose();
+        await _wait(1);
+        page.holds = false;
+
+        _publisher(page).onOpenChanged(_set('ses_2'), resetQueue: true);
+        await _wait();
+        page.held.single.complete();
+        await _wait();
+        expect(page.heard.last['closeOf'], 'ses_1');
+        expect(page.open, knows);
+      });
+    }
 
     test('runs a new set: this one does not close it', () async {
       final page = _FanPage();
