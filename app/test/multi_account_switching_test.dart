@@ -164,7 +164,9 @@ void main() {
         openApp: (_) async => SessionHandles(
             auth: MockFirebaseAuth(mockUser: MockUser(uid: 'uid_ana')),
             firestore: _Connection(db)),
-        closeApp: (_) async {},
+        // Long enough for the app to hear of the new session before the commit
+        // is through.
+        closeApp: (_) => Future.delayed(const Duration(milliseconds: 20)),
       );
       container = ProviderContainer(overrides: [
         localStoreProvider.overrideWithValue(await seededStore()),

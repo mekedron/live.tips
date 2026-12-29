@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart'
+    show FirebaseAuthException;
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/firebase/account_sessions.dart';
@@ -105,6 +107,88 @@ void main() {
     expect(b.auth.currentUser, isNotNull);
   });
 
+  group('a session that the app takes for a working one', () {
+    late AccountSessions sessions;
+    late AccountSession first;
+    late _User user;
+
+    Future<void> start() async {
+      sessions = build();
+      final pending = await sessions.begin();
+      user = _User('uid_a');
+      await ((pending.auth as MockFirebaseAuth)..mockUser = user)
+          .signInWithCustomToken('t');
+      first = await sessions.commit(pending, 'uid_a');
+    }
+
+    for (final code in [
+      'user-token-expired',
+      'user-disabled',
+      'user-not-found',
+      'invalid-user-token',
+    ]) {
+      test('makes way when the server says $code', () async {
+        await start();
+        user.renew = () => throw FirebaseAuthException(code: code);
+        final again = await signIn(sessions, 'uid_a');
+        expect(user.asked, [true]);
+        expect(again, isNot(same(first)));
+        expect(sessions.sessionFor('uid_a'), same(again));
+        expect(again.auth.currentUser?.uid, 'uid_a');
+        expect(first.auth.currentUser, isNull);
+        expect(slots, {'uid_a': again.appName});
+        expect(closed, [first.appName]);
+      });
+    }
+
+    for (final (name, error) in [
+      ('there is no internet',
+          FirebaseAuthException(code: 'network-request-failed')),
+      ('the server is busy', FirebaseAuthException(code: 'too-many-requests')),
+      ('something else fails', StateError('for a moment')),
+    ]) {
+      test('stays when $name', () async {
+        await start();
+        user.renew = () => throw error;
+        expect(await signIn(sessions, 'uid_a'), same(first));
+        expect(user.asked, [true]);
+        expect(first.auth.currentUser?.uid, 'uid_a');
+        expect(slots, {'uid_a': first.appName});
+        expect(closed, isNot(contains(first.appName)));
+      });
+    }
+
+    test('stays when the server does not answer within 5 seconds', () {
+      fakeAsync((async) {
+        unawaited(start());
+        async.elapse(const Duration(seconds: 1));
+        user.renew = () => Completer<String>().future;
+        AccountSession? again;
+        unawaited(signIn(sessions, 'uid_a').then((s) => again = s));
+        async.elapse(const Duration(seconds: 4));
+        expect(again, isNull);
+        async.elapse(const Duration(seconds: 2));
+        expect(again, same(first));
+        expect(first.auth.currentUser?.uid, 'uid_a');
+      });
+    });
+
+    test('does not come back when it was signed out meanwhile', () async {
+      await start();
+      final answer = Completer<String>();
+      user.renew = () => answer.future;
+      final signingIn = signIn(sessions, 'uid_a');
+      await pumpEventQueue();
+      expect(user.asked, [true]);
+      await sessions.remove('uid_a');
+      answer.complete('token');
+      final again = await signingIn;
+      expect(again, isNot(same(first)));
+      expect(sessions.isSignedIn('uid_a'), isTrue);
+      expect(slots, {'uid_a': again.appName});
+    });
+  });
+
   test('an ended session leaves room at the cap, and only one', () async {
     final sessions = build(max: 2);
     final a = await signIn(sessions, 'uid_a');
@@ -168,6 +252,7 @@ void main() {
     late Map<String, _FakeCopy> copies;
     late List<String> log;
     late Set<String> failing;
+    late bool noteFails;
 
     _FakeCopy copyOf(String name) =>
         copies.putIfAbsent(name, () => _FakeCopy(name, log));
@@ -176,7 +261,9 @@ void main() {
           readSlots: () => slots,
           saveSlots: (next) async => slots = Map.of(next),
           readUncleared: () => uncleared,
-          saveUncleared: (next) async => uncleared = List.of(next),
+          saveUncleared: (next) async => noteFails
+              ? throw StateError('storage is full')
+              : uncleared = List.of(next),
           defaultHandles: SessionHandles(
             auth: apps
                 .putIfAbsent(AccountSessions.defaultSlot,
@@ -202,6 +289,7 @@ void main() {
       copies = {};
       log = [];
       failing = {};
+      noteFails = false;
     });
 
     /// A device where uid_a is signed in, after a start that could not open its
@@ -441,20 +529,71 @@ void main() {
       expect(uncleared, isEmpty);
     });
 
-    test('of an ended session on the default app goes, and guest tips go on',
-        () async {
+    /// uid_old is signed in on the default app.
+    Future<(AccountSessions, MockFirebaseAuth, _User)> onDefault() async {
       final sessions = device();
-      final auth =
-          apps[AccountSessions.defaultSlot]!.auth as MockFirebaseAuth
-            ..mockUser = MockUser(uid: 'uid_old');
+      final user = _User('uid_old');
+      final auth = apps[AccountSessions.defaultSlot]!.auth as MockFirebaseAuth
+        ..mockUser = user;
       await auth.signInWithCustomToken('t');
       await sessions.adoptDefault('uid_old');
       expect(sessions.isSignedIn('uid_old'), isTrue);
+      return (sessions, auth, user);
+    }
+
+    /// The session of uid_old ended, and the one who reads the guest tips is
+    /// signed in there now.
+    Future<(AccountSessions, MockFirebaseAuth)> guestOnDefault() async {
+      final (sessions, auth, _) = await onDefault();
       await auth.signOut();
-      // Who reads the guest tips.
       auth.mockUser = MockUser(uid: 'uid_guest', isAnonymous: true);
       await auth.signInAnonymously();
       expect(sessions.isSignedIn('uid_old'), isFalse);
+      return (sessions, auth);
+    }
+
+    test('of a session on the default app that only the server knows to be over '
+        'goes, and guest tips go on', () async {
+      final (sessions, auth, user) = await onDefault();
+      user.renew = () => throw FirebaseAuthException(code: 'user-disabled');
+      var told = 0;
+      sessions.defaultCleared.listen((_) => told++);
+      final again = await signIn(sessions, 'uid_old');
+      await pumpEventQueue();
+      expect(again.appName, isNot(AccountSessions.defaultSlot));
+      expect(slots, {'uid_old': again.appName});
+      expect(auth.currentUser, isNull,
+          reason: 'the app stays open, and the next start would find it there');
+      expect(copies[AccountSessions.defaultSlot]!.files, isFalse);
+      expect(log.where((l) => l.startsWith('close')), isEmpty);
+      expect(told, 1, reason: 'an open tip feed has to listen again');
+    });
+
+    test('of an ended account goes with it, and guest tips go on', () async {
+      final (sessions, auth) = await guestOnDefault();
+      await sessions.remove('uid_old');
+      expect(auth.currentUser?.uid, 'uid_guest');
+      expect(copies[AccountSessions.defaultSlot]!.files, isFalse);
+      expect(slots, isEmpty);
+    });
+
+    test('goes, and the new sign-in stays, when the note of it fails',
+        () async {
+      final sessions = device();
+      final first = await signIn(sessions, 'uid_a');
+      await first.auth.signOut();
+      noteFails = true;
+      final again = await signIn(sessions, 'uid_a');
+      expect(sessions.sessionFor('uid_a'), same(again));
+      expect(sessions.isSignedIn('uid_a'), isTrue);
+      expect(slots, {'uid_a': again.appName});
+      expect(copies[first.appName]!.files, isFalse);
+      expect(log.last, 'close ${first.appName}');
+    });
+
+    test('of an ended session on the default app goes, and guest tips go on',
+        () async {
+      final (sessions, auth) = await guestOnDefault();
 
       var told = 0;
       sessions.defaultCleared.listen((_) => told++);
@@ -539,6 +678,23 @@ void main() {
       });
     });
   });
+}
+
+// ignore: must_be_immutable
+class _User extends MockUser {
+  _User(String uid) : super(uid: uid);
+
+  /// What the server answers when the sign-in is renewed.
+  Future<String> Function() renew = () async => 'token';
+
+  /// Each question, and whether it went to the server.
+  final asked = <bool>[];
+
+  @override
+  Future<String> getIdToken([bool forceRefresh = false]) async {
+    asked.add(forceRefresh);
+    return renew();
+  }
 }
 
 /// Like the real one: only a stopped instance can be cleared, and any use
