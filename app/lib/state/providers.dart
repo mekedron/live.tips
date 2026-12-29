@@ -1117,24 +1117,40 @@ class AppStateNotifier extends Notifier<AppState> {
     state = state.copyWith(relayJar: null, relaySecret: null);
   }
 
-  /// Persists a replacement jar minted by the keep-alive when the old one was
-  /// gone (404) or its secret was stale (401), for [accountId] (which may not
-  /// be the active band). Records the old tip URL so the artist is told to
-  /// reprint, and updates live state when it's the active band's jar.
-  Future<void> adoptRelinkedJar(
+  /// Band [accountId] of [repo] gets [jar], made by the keep-alive, in place of
+  /// [gone], which is not there any more or refuses the band's secret. Records
+  /// the old tip URL so the artist is told to reprint, and updates live state
+  /// when it's the active band's jar.
+  ///
+  /// False, with nothing saved, when the band has another page by now or is
+  /// gone itself: [jar] is then nobody's.
+  Future<bool> adoptRelinkedJar(
+    AccountDataRepository repo,
     String accountId,
     RelayJar jar,
-    String secret,
-    String oldTipUrl,
-  ) async {
-    final repo = ref.read(accountDataRepositoryProvider);
-    await repo.writeRelaySecret(accountId, secret);
-    await repo.saveRelayJar(accountId, jar);
-    await repo.writeRelayLinkReplaced(accountId, oldTipUrl);
+    String secret, {
+    required RelayJar gone,
+    bool Function()? wanted,
+  }) async {
+    if (!hasBand(repo, accountId)) return false;
+    if (repo is FirestoreRepository) {
+      // Another device may have replaced it a moment ago, and that page is on
+      // the artist's posters already.
+      if (!await repo.replaceGonePage(accountId,
+          gone: gone.jarId, page: jar, secret: secret, wanted: wanted)) {
+        return false;
+      }
+    } else {
+      await repo.writeRelaySecret(accountId, secret);
+      await repo.saveRelayJar(accountId, jar);
+    }
+    await repo.writeRelayLinkReplaced(accountId, gone.tipUrl);
+    if (!ref.mounted) return true;
     ref.read(relayLinkNoticeProvider.notifier).refresh();
     if (state.accountId == accountId) {
       state = state.copyWith(relayJar: jar, relaySecret: secret);
     }
+    return true;
   }
 
   /// Dismisses the "your tip page link changed, please reprint" notice.

@@ -612,6 +612,11 @@ class LocalStore {
     await _prefs.setInt(accountKey(kRelaySeenAtBase, accountId), ms);
   }
 
+  Future<void> clearRelaySeenAt(String accountId) async {
+    if (!_owned(accountId)) return;
+    await _prefs.remove(accountKey(kRelaySeenAtBase, accountId));
+  }
+
   /// The device-local presented-tips watermark (#71): the `createdAt` (ms)
   /// of the newest tip THIS device has actually shown on stage for the band,
   /// plus the ids of the tips sitting AT that exact millisecond.

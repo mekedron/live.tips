@@ -55,11 +55,12 @@ void main() {
       jar: _jar,
       secret: 's',
       client: client,
+      songs: const SongRequestSettings(),
       stripeLink: tipLink('https://buy.stripe.com/test_abc'),
       now: () => t0,
     );
 
-    expect(backend.names, ['updateJarProfile']);
+    expect(backend.names, ['updateJarProfile', 'setJarRequests']);
     final args = backend.argsFor('updateJarProfile');
     expect(args['jarId'], 'jar_ping');
     expect(args['secret'], 's');
@@ -79,6 +80,7 @@ void main() {
       jar: _jar,
       secret: 's',
       client: client,
+      songs: const SongRequestSettings(),
       now: () => t0.add(const Duration(hours: 23, minutes: 59)),
     );
 
@@ -101,7 +103,8 @@ void main() {
       jar: _jar,
       secret: 's',
       client: client,
-      onRelinked: (a, b, cc) async => relinked = true,
+      songs: const SongRequestSettings(),
+      onRelinked: (_, _) async => relinked = true,
       now: () => t0,
     );
 
@@ -122,6 +125,7 @@ void main() {
       jar: _jar,
       secret: 's',
       client: client,
+      songs: const SongRequestSettings(),
       now: () => t0,
     );
 
@@ -129,8 +133,7 @@ void main() {
   });
 
   for (final code in ['not-found', 'unauthenticated', 'permission-denied']) {
-    test('a dead jar ($code) is recreated with the same profile and the old '
-        'URL is reported', () async {
+    test('a dead jar ($code) is recreated with the same profile', () async {
       final store = await seededStore();
       final (client, backend) = _client({
         'updateJarProfile': (_) => throw FakeFunctionsException(code, 'gone'),
@@ -138,7 +141,6 @@ void main() {
       });
       RelayJar? newJar;
       String? newSecret;
-      String? oldUrl;
 
       await service.maybePing(
         store: store,
@@ -146,11 +148,11 @@ void main() {
         jar: _jar,
         secret: 's',
         client: client,
+      songs: const SongRequestSettings(),
         stripeLink: tipLink('https://buy.stripe.com/test_abc'),
-        onRelinked: (j, s, old) async {
+        onRelinked: (j, s) async {
           newJar = j;
           newSecret = s;
-          oldUrl = old;
         },
         now: () => t0,
       );
@@ -163,7 +165,6 @@ void main() {
       expect(methods['stripeUrl'], 'https://buy.stripe.com/test_abc');
       expect(newJar?.jarId, 'jar_new');
       expect(newSecret, 'newsecret');
-      expect(oldUrl, 'https://tip.live.tips/t/jar_ping');
       expect(store.readRelaySeenAt(kTestAccountId), t0.millisecondsSinceEpoch);
     });
   }
@@ -180,6 +181,7 @@ void main() {
       jar: _jar,
       secret: 's',
       client: client,
+      songs: const SongRequestSettings(),
       now: () => t0,
     );
 
@@ -201,7 +203,8 @@ void main() {
       jar: _jar,
       secret: 's',
       client: client,
-      onRelinked: (a, b, cc) async => relinked = true,
+      songs: const SongRequestSettings(),
+      onRelinked: (_, _) async => relinked = true,
       now: () => t0,
     );
 
@@ -223,7 +226,8 @@ void main() {
       jar: _jar,
       secret: 's',
       client: client,
-      onRelinked: (a, b, cc) async => relinked = true,
+      songs: const SongRequestSettings(),
+      onRelinked: (_, _) async => relinked = true,
       now: () => t0,
     );
 
@@ -244,7 +248,9 @@ void main() {
           kTestAccountId, BandSettings(songRequests: requests));
       // The daily ping finds the jar gone and relinks it.
       final backend = FakeCallables({
-        'updateJarProfile': (_) => throw FakeFunctionsException('not-found'),
+        'updateJarProfile': (args) => args['jarId'] == 'jar_new'
+            ? const {}
+            : throw FakeFunctionsException('not-found'),
         'createJar': _createdJar,
       });
       await tester.pumpWidget(
@@ -288,7 +294,7 @@ void main() {
       );
 
       expect(backend.names,
-          ['updateJarProfile', 'createJar', 'setJarRequests']);
+          ['updateJarProfile', 'createJar', 'updateJarProfile', 'setJarRequests']);
       final args = backend.argsFor('setJarRequests');
       // Aimed at the NEW jar with the NEW secret — the old pair is dead.
       expect(args['jarId'], 'jar_new');

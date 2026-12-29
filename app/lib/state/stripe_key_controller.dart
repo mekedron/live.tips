@@ -328,11 +328,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         final done = await change(page, secret, link);
         unawaited(_retireReplacedLinks(data, bandId));
         final now = data.readRelayJar(bandId);
-        if (now != null &&
-            now.jarId != page?.jarId &&
-            data.readBandSettings(bandId).songRequests.enabled) {
-          // A new page knows no songs.
-          await _tellPageSongs(data, bandId);
+        if (now != null && now.jarId != page?.jarId) {
+          await _tellNewPageSongs(data, bandId);
         }
         return done;
       }
@@ -578,12 +575,26 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     return gone;
   }
 
-  /// [_publishSongs], best effort.
-  Future<void> _tellPageSongs(AccountDataRepository data, String bandId) async {
+  /// [_publishSongs], best effort. False when the page may not have them.
+  Future<bool> _tellPageSongs(AccountDataRepository data, String bandId) async {
     try {
-      await _publishSongs(data, bandId);
+      return await _publishSongs(data, bandId) != null;
     } catch (e) {
       debugPrint('song requests: ${e.runtimeType}');
+      return false;
+    }
+  }
+
+  /// A new page of band [bandId] of [data] knows no songs. When they do not
+  /// arrive, its daily refresh is due and sends them ([RelayKeepalive]).
+  Future<void> _tellNewPageSongs(
+      AccountDataRepository data, String bandId) async {
+    final local = ref.read(localStoreProvider);
+    await local.clearRelaySeenAt(bandId);
+    if (!data.readBandSettings(bandId).songRequests.enabled ||
+        await _tellPageSongs(data, bandId)) {
+      await local.writeRelaySeenAt(
+          bandId, DateTime.now().millisecondsSinceEpoch);
     }
   }
 
