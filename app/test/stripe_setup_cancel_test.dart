@@ -432,7 +432,7 @@ void main() {
 
     void expectSofter(bool softer) {
       Matcher shown(bool yes) => yes ? findsOneWidget : findsNothing;
-      expect(find.textContaining('nowhere else'), shown(!softer));
+      expect(find.textContaining('there is no other copy'), shown(!softer));
       expect(find.text(_t('settings.main.delete_profile_subtitle_local')),
           shown(!softer));
       expect(

@@ -196,7 +196,7 @@ void main() {
       expect(w.stripe.endpoints, isEmpty);
       expect(find.text('Your account and everything in it are gone.'),
           findsOneWidget);
-      expect(find.textContaining('could not be removed'), findsNothing);
+      expect(find.textContaining('Stripe may still tell live.tips'), findsNothing);
       expect(find.text('Clean up in Stripe'), findsNothing);
       expect(phone.secure.values, isEmpty);
     });
@@ -1216,7 +1216,7 @@ void main() {
           await moved(tester, withKey: false, account: account);
       await open(tester, tablet, const SecurityScreen());
       await deleteAccount(tester);
-      expect(find.textContaining('This session is too old'), findsOneWidget);
+      expect(find.textContaining('you signed in too long ago'), findsOneWidget);
       expect(saved(tablet), isNull);
 
       account.fails = AccountCallErrorKind.network;

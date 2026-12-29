@@ -35,10 +35,6 @@
   ]
  },
  "app/assets/i18n/en.json": {
-  "account.profile_upload.body": [
-   "sync",
-   "synced"
-  ],
   "onboarding.account_step.guest": [
    "anonymous cloud account",
    "cloud account"
@@ -61,31 +57,14 @@
   "provider_terms.personal_account": [
    "provider"
   ],
-  "settings.account.header": [
-   "cloud account"
-  ],
   "settings.account.move_profiles_subtitle": [
    "sync"
-  ],
-  "settings.account.rename_explain": [
-   "cloud account"
-  ],
-  "settings.account.session_gone": [
-   "session"
-  ],
-  "settings.account.sign_out_anonymous_body": [
-   "provider",
-   "server"
   ],
   "settings.account_details.intro": [
    "sync"
   ],
   "settings.add_device.claimed_risk": [
    "session"
-  ],
-  "settings.device_kind.change_body": [
-   "cache",
-   "cloud account"
   ],
   "settings.main.remove_profile_body_stripe": [
    "API"
@@ -102,26 +81,6 @@
   "settings.notifications.test_unreachable": [
    "push",
    "registration"
-  ],
-  "settings.security.intro": [
-   "sync"
-  ],
-  "settings.security.reauth_failed": [
-   "session"
-  ],
-  "settings.security.sign_out_others_guest": [
-   "session"
-  ],
-  "settings.sign_in_methods.delete_dialog_body_moved": [
-   "database",
-   "session"
-  ],
-  "settings.sign_in_methods.delete_stale": [
-   "session"
-  ],
-  "settings.sign_in_methods.delete_stripe_leftover": [
-   "endpoint",
-   "webhook"
   ],
   "settings.stripe_key.error_format": [
    "rk_"

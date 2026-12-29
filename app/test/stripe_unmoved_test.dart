@@ -441,7 +441,7 @@ void main() {
           await tester.pump();
           await tester.tap(find.widgetWithText(FilledButton, 'Delete forever'));
           await settle(tester);
-          expect(find.textContaining('could not be removed'), findsNothing,
+          expect(find.textContaining('Stripe may still tell live.tips'), findsNothing,
               reason: 'the sheet names it');
           await expectLeft(tester, w);
         });
@@ -939,7 +939,7 @@ void main() {
         await tester.pumpAndSettle();
         await deleteAccount(tester);
         expect(named(address), findsOneWidget);
-        expect(find.textContaining('could not be removed'), findsNothing);
+        expect(find.textContaining('Stripe may still tell live.tips'), findsNothing);
       });
     });
   }

@@ -163,7 +163,7 @@ void main() {
     expect(h.local.readCloudUploadOfferedBands('uid_test'),
         contains(kTestAccountId));
     expect(h.uploads, ['uid_test']);
-    expect(find.text('Your profiles now live in your account.'), findsOneWidget);
+    expect(find.text('Your profiles are in your account now.'), findsOneWidget);
   });
 
   testWidgets('an account that answered about these profiles is not re-asked '
@@ -173,7 +173,7 @@ void main() {
     expect(find.text(_title), findsNothing);
     // The switch happened anyway: without a word it reads, to the artist,
     // as "my band is gone".
-    expect(find.textContaining('Your local profiles stayed on this device'),
+    expect(find.textContaining('The others stayed on this device'),
         findsOneWidget);
   });
 

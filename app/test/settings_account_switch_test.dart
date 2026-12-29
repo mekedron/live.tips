@@ -198,7 +198,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Casey'), findsOneWidget);
-    expect(find.text('Session ended — selecting it signs in again'),
+    expect(find.text('Signed out. Tap to sign in again.'),
         findsOneWidget);
 
     await tester.tap(find.text('Casey'));

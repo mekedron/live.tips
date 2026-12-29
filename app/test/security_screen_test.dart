@@ -12,6 +12,7 @@ import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/features/settings/scan_device_screen.dart';
 import 'package:live_tips/features/settings/security_screen.dart';
 import 'package:live_tips/state/root_world.dart';
+import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/device_providers.dart';
 import 'package:live_tips/state/providers.dart';
@@ -109,6 +110,7 @@ Future<(RecordingLinkCodeService, WatchingAuthService)> _pump(
   AccountKind kind = AccountKind.google,
   String? ownDeviceId,
   bool tokenFails = false,
+  bool newFlow = false,
 }) async {
   await tester.binding.setSurfaceSize(const Size(600, 1200));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -138,6 +140,8 @@ Future<(RecordingLinkCodeService, WatchingAuthService)> _pump(
         initialApiKeyProvider.overrideWithValue(null),
         authServiceProvider.overrideWithValue(auth),
         linkCodeServiceProvider.overrideWithValue(service),
+        newFlowReleaseProvider
+            .overrideWithValue(newFlow ? NewFlow.everyone : NewFlow.off),
         devicesProvider.overrideWith((ref) => Stream.value(devices)),
         if (ownDeviceId != null)
           deviceRegistryProvider.overrideWithValue(
@@ -285,16 +289,33 @@ void main() {
     await tester.pumpAndSettle();
 
     // The dialog is honest about what revoking can and cannot do.
-    expect(find.text('Revoke Old Pixel?'), findsOneWidget);
-    expect(find.textContaining('If it stays offline, it keeps the key.'),
+    expect(find.text('Sign out Old Pixel?'), findsOneWidget);
+    expect(find.textContaining('Without internet it keeps the key. You can add'),
+        findsOneWidget);
+    // The button on this screen, by its name in this flow.
+    expect(find.text('Add device'), findsOneWidget);
+    expect(find.textContaining('add it back later with “Add device”'),
         findsOneWidget);
     expect(service.revoked, isEmpty); // nothing happened yet
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Revoke'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
     await tester.pumpAndSettle();
 
     expect(service.revoked, ['dev_b']);
     expect(find.text('That device was asked to sign out.'), findsOneWidget);
+  });
+
+  testWidgets('the new flow quotes its own button, “Add a phone”',
+      (tester) async {
+    await _pump(tester, newFlow: true, devices: [
+      _device(id: 'dev_a', name: "Casey's iPhone", isCurrent: true),
+      _device(id: 'dev_b', name: 'Old Pixel', platform: 'android'),
+    ]);
+    expect(find.text('Add a phone'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.logout_rounded));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('add it back later with “Add a phone”'),
+        findsOneWidget);
   });
 
   testWidgets('cancelling the confirm dialog revokes nothing', (tester) async {
@@ -308,7 +329,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(service.revoked, isEmpty);
-    expect(find.text('Revoke Old Pixel?'), findsNothing);
+    expect(find.text('Sign out Old Pixel?'), findsNothing);
   });
 
   testWidgets(
@@ -320,10 +341,10 @@ void main() {
       _device(id: 'dev_b', name: 'Old Pixel', platform: 'android'),
     ]);
 
-    // A bare "Revoke" is exactly the production bug: one unlabeled tap with
+    // A bare "Sign out" is exactly the production bug: one unlabeled tap with
     // no way to tell which device it kills.
-    expect(find.bySemanticsLabel('Revoke'), findsNothing);
-    expect(find.bySemanticsLabel('Revoke Old Pixel'), findsOneWidget);
+    expect(find.bySemanticsLabel('Sign out'), findsNothing);
+    expect(find.bySemanticsLabel('Sign out Old Pixel'), findsOneWidget);
     semantics.dispose();
   });
 
@@ -417,7 +438,7 @@ void main() {
     expect(auth.signOuts, 0);
     expect(auth.user?.uid, 'uid_1');
     expect(auth.providerSignIns, 0);
-    expect(find.textContaining('you are still signed in here'), findsOneWidget);
+    expect(find.textContaining('You are still signed in here'), findsOneWidget);
     expect(find.text("Casey's iPhone"), findsOneWidget);
     // And the token is still good, so the artist gets another go at it.
     expect(find.text('Try again'), findsOneWidget);
@@ -443,7 +464,7 @@ void main() {
     );
 
     expect(find.textContaining('Link Apple or Google first'), findsNothing);
-    expect(find.textContaining('works on a guest account too'), findsOneWidget);
+    expect(find.textContaining('works for a guest account too'), findsOneWidget);
     final button = tester.widget<OutlinedButton>(
       find.ancestor(
         of: find.text('Sign out everywhere else'),
@@ -611,7 +632,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.textContaining('could not be removed from your Stripe account'),
+      find.textContaining('Stripe may still tell live.tips about your payments'),
       findsOneWidget,
     );
   });

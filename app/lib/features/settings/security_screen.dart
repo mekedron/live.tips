@@ -76,7 +76,9 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
         scrollable: true,
         title: Text(s.t('settings.security.revoke_title', {'name': name})),
         content: DialogWithWarning(
-          s.t('settings.security.revoke_body'),
+          s.t('settings.security.revoke_body', {
+            'add': addDeviceLabel(s, newFlow: ref.read(newFlowProvider)),
+          }),
           warning: revokeStripeWarning(context, ref, lost),
         ),
         actions: [
@@ -168,7 +170,9 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(s.t('settings.security.sign_out_others_title')),
-        content: Text(s.t('settings.security.sign_out_others_body')),
+        content: Text(s.t('settings.security.sign_out_others_body', {
+          'add': addDeviceLabel(s, newFlow: ref.read(newFlowProvider)),
+        })),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),

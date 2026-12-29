@@ -557,7 +557,7 @@ void main() {
     ]) {
       testWidgets('says so, and a tap signs in again: $name', (tester) async {
         await pump(tester, open: open);
-        const ended = 'Session ended — selecting it signs in again';
+        const ended = 'Signed out. Tap to sign in again.';
         expect(find.text(ended), findsOneWidget);
         expect(find.byType(LegalNotice), findsOneWidget);
 
