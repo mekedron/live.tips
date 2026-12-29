@@ -420,11 +420,16 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   }
 
   /// Whether the tip page is gone or refuses the change, and would do so for
-  /// ever.
+  /// ever. Only what the server says for good: on an iPhone a lost connection
+  /// comes as `unknown`.
   static bool _refusedByPage(Object e) =>
       e is RelayApiException &&
-      e.code != 'internal' &&
-      e.code != 'resource-exhausted';
+      const {
+        'not-found',
+        'permission-denied',
+        'invalid-argument',
+        'failed-precondition',
+      }.contains(e.code);
 
   static SongRequestSettings _withoutLinks(
           SongRequestSettings requests, Iterable<String>? gone) =>
@@ -902,6 +907,25 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           for (final link in notes.replacedLinks)
             if (!links.contains(link)) link,
         ]));
+  }
+
+  /// Band [bandId] was disconnected before a change of its Stripe account was
+  /// finished. [links] of the account it was leaving are off, or in the list of
+  /// the disconnect: the next check must not list them again.
+  Future<void> _forgetLeavingLinks(String bandId, Set<String> links) async {
+    final local = ref.read(localStoreProvider);
+    final notes = local.readStripeDeviceState(bandId);
+    if (notes.leavingLinks.isEmpty) return;
+    final left = [
+      for (final link in notes.leavingLinks)
+        if (!links.contains(link)) link,
+    ];
+    await local.saveStripeDeviceState(
+        bandId,
+        notes.copyWith(
+            leavingLinks: left,
+            // The webhooks went, or were listed, with them.
+            staleEndpoints: left.isEmpty ? const [] : null));
   }
 
   /// When Stripe last did not answer a switch-off for a band. For a while after
@@ -2118,6 +2142,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       await leftovers.confirm(attempt);
       // Off, or in that list.
       await _forgetReplacedLinks(bandId, _replacedLinks(bandId).toSet());
+      // Without a tip link the list has no links.
+      if (jar != null) {
+        await _forgetLeavingLinks(bandId, {
+          for (final cleanUp in attempt.cleanUps) ...cleanUp.linkIds,
+        });
+      }
     }
     if (repo != null) await leftovers.closeDisconnect(repo.uid, bandId);
     if (onServer && stranded.isNotEmpty) {
@@ -2524,10 +2554,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         uid: _ofAccount(kept) ? null : kept.uid));
     if (bandGone) return;
     // Those are off, or in that list. The rest was replaced since.
-    await _forgetReplacedLinks(bandId, {
+    final done = {
       ...kept.unconfirmed!.linkIds,
       for (final link in left.linkList) link.id,
-    });
+    };
+    await _forgetReplacedLinks(bandId, done);
+    await _forgetLeavingLinks(bandId, done);
     try {
       await _dropReplacedLinks(repo, bandId, _stripeHere(repo, bandId),
           last: true);

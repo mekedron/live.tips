@@ -384,6 +384,24 @@ void main() {
       expect(s.device.local.readStripeLeftovers(), isEmpty);
     });
 
+    testWidgets('no connection to the fan page, as an iPhone says it: the old '
+        'links stay on, and the list waits', (tester) async {
+      final s = await scene(tester);
+      s.fans.refuses = 'unknown';
+      s.w.stripe.keys.remove(oldKey);
+      await replace(tester, s);
+      expect(s.linksOn, containsAll([s.tip, s.song]));
+      expect(cleanUp, findsNothing);
+      await restart(tester, s);
+      expect(cleanUp, findsNothing, reason: 'the page still shows them');
+
+      s.fans.refuses = null;
+      await restart(tester, s);
+      expectInB(s);
+      expectListed(s);
+      expect(s.fans.deadEnds, isEmpty);
+    });
+
     testWidgets('closed between the new key and the new link: the next start '
         'gives the band the link, and lists the old ones', (tester) async {
       final s = await scene(tester);
@@ -630,6 +648,26 @@ void main() {
       });
     }
 
+    // An iPhone without a connection, and a session that can recover.
+    for (final code in ['unknown', 'unauthenticated']) {
+      test('a fan page call that ends with $code: the old links stay on, and '
+          'the next check does the rest', () async {
+        final s = await account();
+        s.fans.refuses = code;
+        await expectLater(moves(s), throwsA(anything));
+        await pumpEventQueue(times: 200);
+        expect(await s.device.key, oldKey);
+        expect(s.linksOn, containsAll([s.tip, s.song]));
+
+        s.fans.refuses = null;
+        await s.device.stripe.check();
+        await pumpEventQueue(times: 300);
+        expect(await s.device.key, newKey);
+        expect(s.linksOn, s.fans.links.values.toSet());
+        expect(s.fans.deadEnds, isEmpty);
+      });
+    }
+
     group('the fan page does not answer, and then', () {
       /// The phone has moved the band to B, but still has the key of A.
       Future<(_Scene, StripeDevice)> stuck() async {
@@ -729,6 +767,19 @@ void main() {
         for (final link in kept?.left.linkList ?? const <StripeLeftLink>[])
           link.id,
       }, containsAll([s.tip, s.song]));
+
+      // They are not listed again once the artist has done it.
+      await s.device.container
+          .read(stripeLeftoversProvider.notifier)
+          .read([kept!]);
+      s.fans.offline = false;
+      await s.device.stripe.check();
+      await pumpEventQueue(times: 300);
+      expect(s.device.local.readStripeLeftovers(), isEmpty);
+      await s.device.stripe.connect(newKey, draft: StripeDevice.draft);
+      await pumpEventQueue(times: 300);
+      expect(s.device.local.readStripeLeftovers(), isEmpty);
+      expect(s.linksOn, contains(s.device.app.tipJar!.paymentLinkId));
     });
   });
 }
