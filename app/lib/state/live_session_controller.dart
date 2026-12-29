@@ -448,7 +448,8 @@ class LiveSessionController extends Notifier<LiveState?> {
   void _publishOpen() {
     final current = state;
     if (current == null || !(_coordinator?.publishesRequests ?? false)) return;
-    _publisher?.onOpenChanged(current.session);
+    _publisher?.onOpenChanged(current.session, resetQueue: _resetQueueLater);
+    _resetQueueLater = false;
   }
 
   void _makePublisher(SessionCoordinator coordinator) {
@@ -461,7 +462,9 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// running set, the new page hears where the requests stand, with everything
   /// fans have asked for so far: it knows nothing. Only the publishing device
   /// says it. One that takes over later says it then, because the old leader
-  /// may not have come to it.
+  /// may not have come to it. While requests are off, it waits until they go on.
+  ///
+  /// Without an account the set also hears of tips from the page itself.
   void followPage() {
     final current = state;
     final coordinator = _coordinator;
@@ -476,11 +479,61 @@ class LiveSessionController extends Notifier<LiveState?> {
     // Not [JarRequestsPublisher.onStop]: the old page is deleted.
     _publisher?.dispose();
     _makePublisher(coordinator);
-    _resetQueueLater = !coordinator.publishesRequests;
-    if (coordinator.publishesRequests &&
-        (current.session.requestsOpen || app.takesSongRequests)) {
-      _publisher?.onOpenChanged(current.session, resetQueue: true);
+    _resetQueueLater = true;
+    if (current.session.requestsOpen || app.takesSongRequests) _publishOpen();
+    if (coordinator is LocalSessionCoordinator) {
+      final relay = ref.read(relayChannelFactoryProvider)(
+          demo: app.demo, jar: app.effectiveRelayJar, secret: app.relaySecret);
+      if (relay != null) coordinator.addRelay(relay);
     }
+  }
+
+  /// [tips] of set [sessionId] of band [bandId], from a tip page that the band
+  /// has no more ([OldTipPages]). The set may be running, wait to be resumed or
+  /// be over. Completes when they are saved, and throws when they are not. A tip
+  /// that the set has already counts once.
+  Future<void> addLateTips(AccountDataRepository repo, String bandId,
+      String sessionId, List<Tip> tips) async {
+    if (tips.isEmpty) return;
+    final ending = _ending;
+    if (ending?.session.id == sessionId) {
+      try {
+        await ending!.stop;
+      } catch (_) {
+        // Its own caller hears of it.
+      }
+    }
+    final running = state?.session;
+    if (running?.id == sessionId) {
+      _ingest(tips);
+      await repo.saveActiveSession(bandId, running!, null);
+      return;
+    }
+    // Read and written without a pause: the set can be resumed any moment.
+    final stored = repo.readActiveSession(bandId);
+    if (stored?.id == sessionId) {
+      stored!.fx = ref.read(fxRatesProvider);
+      tips.forEach(stored.addTipAttributed);
+      final saved = repo.saveActiveSession(bandId, stored, null);
+      ref.read(storedSessionProvider.notifier).refresh();
+      await saved;
+    } else {
+      LiveSession? past;
+      for (final set in repo.readSessionHistory(bandId)) {
+        if (set.id == sessionId) past = set;
+      }
+      if (past != null) {
+        past.fx = ref.read(fxRatesProvider);
+        tips.forEach(past.addTipAttributed);
+        await repo.appendSessionToHistory(bandId, past);
+      } else if (repo is FirestoreRepository) {
+        // The account's sets may not be here yet.
+        throw StateError('set not found');
+      }
+      // A set the artist has discarded: History still shows its tips.
+    }
+    await repo.appendRelayHistory(bandId, tips);
+    ref.read(relayHistoryProvider.notifier).refresh();
   }
 
   /// This device took a dead leader's session over (cloud only): it is the

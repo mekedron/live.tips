@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,10 +9,12 @@ import '../data/relay/jar_claimer.dart';
 import '../data/relay/relay_client.dart';
 import '../data/repository/account_data_repository.dart';
 import '../data/repository/firestore_repository.dart';
+import '../domain/band_settings.dart';
 import '../domain/relay_jar.dart';
 import '../domain/song_request_settings.dart';
 import '../domain/suggested_amounts.dart';
 import '../domain/tip_jar.dart';
+import 'old_tip_pages.dart';
 import 'providers.dart';
 import 'stripe_key_controller.dart';
 
@@ -48,6 +53,8 @@ class SeenPingService {
   /// (`unauthenticated` / `permission-denied`) counts as gone, too.
   ///
   /// [wanted] is asked before each call: once it says no, nothing more is sent.
+  /// [arrived] is asked when everything was sent: the day counts only if it
+  /// agrees.
   Future<void> maybePing({
     required LocalStore store,
     required String accountId,
@@ -60,6 +67,7 @@ class SeenPingService {
     Future<void> Function(RelayJar newJar, String newSecret)? onRelinked,
     bool replacesRefused = true,
     bool Function()? wanted,
+    Future<bool> Function()? arrived,
     DateTime Function()? now,
   }) async {
     if (!isDue(store: store, accountId: accountId, now: now)) return;
@@ -85,7 +93,7 @@ class SeenPingService {
             ? requestsConfigWire(songs, jarCurrency: jar.currency)
             : kNoSongsWire,
       );
-      if (stopped()) return;
+      if (stopped() || !(await arrived?.call() ?? true)) return;
       await store.writeRelaySeenAt(accountId, nowMs);
     } on RelayApiException catch (e) {
       // A gone jar or dead secret is the only thing worth recreating — an
@@ -96,7 +104,7 @@ class SeenPingService {
           !stopped() &&
           (e.isNotFound || replacesRefused && e.isAuthError)) {
         await _relink(store, accountId, jar, client, stripeLink,
-            suggestedAmounts, onRelinked, nowMs);
+            suggestedAmounts, onRelinked, arrived, nowMs);
       }
       // Otherwise swallow: retry on the next resume, timestamp untouched.
     } catch (_) {
@@ -112,6 +120,7 @@ class SeenPingService {
     TipJar? stripeLink,
     SuggestedAmounts? suggestedAmounts,
     Future<void> Function(RelayJar, String) onRelinked,
+    Future<bool> Function()? arrived,
     int nowMs,
   ) async {
     try {
@@ -126,12 +135,21 @@ class SeenPingService {
         suggestedAmounts: suggestedAmounts,
       );
       await onRelinked(created.jar, created.secret);
+      if (!(await arrived?.call() ?? true)) return;
       await store.writeRelaySeenAt(accountId, nowMs);
     } catch (_) {
       // Recreate failed (offline, rate-limited) — try again next launch.
     }
   }
 }
+
+/// What a band's page is to show, and how to tell it.
+typedef _Shown = ({
+  RelayJar? page,
+  String? secret,
+  TipJar? link,
+  BandSettings settings,
+});
 
 /// Invisible wrapper that fires [SeenPingService.maybePing] after launch and
 /// on every return to the foreground — for EVERY band with a relay jar of the
@@ -166,6 +184,13 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
   /// front. News from the account must not repeat what has just failed.
   final _tried = <String>{};
 
+  /// Whose pages are being refreshed now, and whether there was news meanwhile.
+  AccountDataRepository? _refreshing;
+  bool _newsMeanwhile = false;
+
+  /// How often a page is told in one turn when the band changes meanwhile.
+  static const _mostTries = 3;
+
   late final LocalStore _local;
 
   @override
@@ -179,6 +204,7 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _refreshPages();
       _connectPages();
+      _emptyOldPages();
     });
   }
 
@@ -195,6 +221,7 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
     if (state != AppLifecycleState.resumed) return;
     _tried.clear();
     _refreshPages();
+    _emptyOldPages();
     // A refusal is not always for good: an overloaded server refuses too, and
     // a phone can keep the app open for weeks.
     _claimers.removeWhere((_, claimer) {
@@ -252,14 +279,34 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
     }
   }
 
-  /// Each page in a turn of its own, so that the artist's own changes come in
-  /// between.
+  void _emptyOldPages() => unawaited(ref.read(oldTipPagesProvider).empty());
+
+  /// One page after the other, so that the artist's own changes come in between.
   Future<void> _refreshPages() async {
     if (!mounted) return;
     final repo = ref.read(accountDataRepositoryProvider);
+    if (identical(repo, _refreshing)) {
+      _newsMeanwhile = true;
+      return;
+    }
+    _refreshing = repo;
+    try {
+      do {
+        _newsMeanwhile = false;
+        await _refreshPagesOf(repo);
+      } while (_newsMeanwhile && _isOpen(repo));
+    } finally {
+      if (identical(repo, _refreshing)) _refreshing = null;
+    }
+  }
+
+  Future<void> _refreshPagesOf(AccountDataRepository repo) async {
     // Offline there is nothing to do. The server's first word comes through
     // [repoRevisionProvider].
     if (repo is FirestoreRepository && !repo.serverAnswered) return;
+    final app = ref.read(appStateProvider.notifier);
+    await app.settleRelinkedPages(repo);
+    if (!_isOpen(repo)) return;
     for (final band in repo.listBands()) {
       if (repo is FirestoreRepository && _isOnThisDevice(band.id)) continue;
       if (repo.readRelayJar(band.id) == null ||
@@ -288,46 +335,92 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
 
   Future<void> _refreshPage(AccountDataRepository repo, String bandId,
       RelayJar? page, String? secret, TipJar? link) async {
-    if (!_isOpen(repo)) return;
-    var settings = repo.readBandSettings(bandId);
-    if (repo is FirestoreRepository) {
+    Future<_Shown> now() async {
+      if (repo is! FirestoreRepository) {
+        return (
+          page: repo.readRelayJar(bandId),
+          secret: secret,
+          link: repo.readTipJar(bandId),
+          settings: repo.readBandSettings(bandId),
+        );
+      }
       // The copy on this device can be from yesterday, or ahead of the server
       // by a change that it may refuse.
-      final now = await repo.fetchTipPage(bandId);
-      if (!_isOpen(repo)) return;
-      page = now.page;
-      secret = now.secret ?? secret;
-      link = now.link;
-      settings = now.settings;
+      final band = await repo.fetchTipPage(bandId);
+      return (
+        page: band.page,
+        secret: band.secret ?? secret,
+        link: band.link,
+        settings: band.settings,
+      );
     }
-    if (page == null || secret == null) return;
-    final gone = page;
-    final client = ref.read(relayClientProvider);
-    await _service.maybePing(
-      store: _local,
-      accountId: bandId,
-      jar: page,
-      secret: secret,
-      client: client,
-      songs: settings.songRequests,
-      stripeLink: link,
-      suggestedAmounts: settings.suggestedAmounts,
-      wanted: () => _isOpen(repo),
-      // An account's page refuses a session that has ended, or a secret that
-      // is being replaced. The page is still there, and so is its QR code.
-      replacesRefused: repo is! FirestoreRepository,
-      onRelinked: (made, newSecret) async {
-        // Its songs follow with the end of the turn.
-        if (_isOpen(repo) &&
-            await ref.read(appStateProvider.notifier).adoptRelinkedJar(
-                repo, bandId, made, newSecret,
-                gone: gone, wanted: () => _isOpen(repo))) {
-          return;
-        }
-        await client.deleteJar(jarId: made.jarId, secret: newSecret);
-        throw const BandGone();
-      },
-    );
+
+    if (!_isOpen(repo)) return;
+    final keys = ref.read(stripeKeyProvider.notifier);
+    var shown = await now();
+    for (var tries = 1; tries <= _mostTries; tries++) {
+      var changed = false;
+      // An artist who saves something does not wait for more than the message
+      // that is under way.
+      bool wanted() => _isOpen(repo) && !keys.othersWait(repo);
+      if (shown.page == null || shown.secret == null || !wanted()) break;
+      final gone = shown.page!;
+      final client = ref.read(relayClientProvider);
+      await _service.maybePing(
+        store: _local,
+        accountId: bandId,
+        jar: gone,
+        secret: shown.secret!,
+        client: client,
+        songs: shown.settings.songRequests,
+        stripeLink: shown.link,
+        suggestedAmounts: shown.settings.suggestedAmounts,
+        wanted: wanted,
+        // Another device may have changed the band and told the page meanwhile,
+        // and what was sent here came after that.
+        arrived: () async {
+          if (!_isOpen(repo)) return false;
+          final before = _whatFansSee(shown);
+          shown = await now();
+          changed = _whatFansSee(shown) != before;
+          return !changed;
+        },
+        // An account's page refuses a session that has ended, or a secret that
+        // is being replaced. The page is still there, and so is its QR code.
+        replacesRefused: repo is! FirestoreRepository,
+        onRelinked: (made, newSecret) async {
+          // Its songs follow with the end of the turn.
+          if (_isOpen(repo) &&
+              await ref.read(appStateProvider.notifier).adoptRelinkedJar(
+                  repo, bandId, made, newSecret,
+                  gone: gone, wanted: () => _isOpen(repo))) {
+            secret = newSecret;
+            return;
+          }
+          await client.deleteJar(jarId: made.jarId, secret: newSecret);
+          throw const BandGone();
+        },
+      );
+      if (!changed) break;
+    }
+    // Its turn comes again after theirs.
+    if (_isOpen(repo) &&
+        keys.othersWait(repo) &&
+        _service.isDue(store: _local, accountId: bandId)) {
+      _tried.remove(bandId);
+      _newsMeanwhile = true;
+    }
+  }
+
+  static String _whatFansSee(_Shown shown) {
+    final page = shown.page;
+    return jsonEncode([
+      // A page can have been replaced: its address is not the matter here.
+      page?.copyWith(jarId: '', tipUrl: '', createdAtMs: 0).toJson(),
+      shown.link?.toJson(),
+      shown.settings.suggestedAmounts?.toJson(),
+      shown.settings.songRequests.toJson(),
+    ]);
   }
 
   @override
@@ -336,6 +429,7 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
       _dropClaimers();
       _tried.clear();
       _onNews();
+      _emptyOldPages();
     });
     ref.listen(repoRevisionProvider, (previous, next) => _onNews());
     ref.listen(appStateProvider.select((s) => s.relayJar?.jarId),

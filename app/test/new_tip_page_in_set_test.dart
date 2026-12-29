@@ -268,6 +268,31 @@ void main() {
     expect(server.pages['jar_2']!.open, isTrue);
   });
 
+  test('while the band takes no requests at all: switched on again, the new '
+      'page has the queue of the set', () async {
+    final a = await device('dev_a');
+    final set = a.read(liveSessionProvider.notifier);
+    Future<void> takeRequests(bool on) async {
+      final app = a.read(appStateProvider);
+      await a.read(appStateProvider.notifier).updateBand(app.band.copyWith(
+          songRequests: app.band.songRequests.copyWith(enabled: on)));
+      set.setRequestsOpen(on);
+      await _settle();
+    }
+
+    await set.start(goalMinor: 10000);
+    await _settle();
+    await request('jar_1');
+    await takeRequests(false);
+    await newLink(a);
+    expect(server.pages['jar_2']!.open, isFalse);
+    await takeRequests(true);
+    expect(server.pages['jar_2']!.open, isTrue);
+    expect(server.pages['jar_2']!.songs, {
+      'sng_1': {'t': 700, 'c': 1, 's': 'q'},
+    });
+  });
+
   test('without an account', () async {
     await store.saveAccountsDirectory(AccountsDirectory(
         accounts: [AppAccount.localProfile()],

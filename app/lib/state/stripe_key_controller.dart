@@ -27,6 +27,7 @@ import '../domain/tip_method.dart';
 import 'auth_providers.dart';
 import 'device_providers.dart';
 import 'live_session_controller.dart';
+import 'old_tip_pages.dart';
 import 'providers.dart';
 import 'stripe_leftovers.dart';
 import 'venue_providers.dart';
@@ -44,6 +45,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// nothing of one that was left holds up the next. Nothing in a line waits for
   /// the database without a limit: offline it does not answer.
   final _last = <String, Future<void>>{};
+
+  /// How many in each line have not ended.
+  final _inLine = <String, int>{};
 
   /// The check of each account that is still in line. It is about the band that
   /// is open when its turn comes, so nobody needs a second one.
@@ -72,9 +76,15 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     final of = data ?? _repo;
     final account = of is FirestoreRepository ? of.uid : '';
     final result = (_last[account] ?? Future.value()).then((_) => work());
-    _last[account] = result.then((_) {}, onError: (_) {});
+    _inLine.update(account, (n) => n + 1, ifAbsent: () => 1);
+    void ended(Object? _) => _inLine.update(account, (n) => n - 1);
+    _last[account] = result.then(ended, onError: ended);
     return result;
   }
+
+  /// Whether something waits for the turn that runs now in the line of [data].
+  bool othersWait(AccountDataRepository data) =>
+      (_inLine[data is FirestoreRepository ? data.uid : ''] ?? 0) > 1;
 
   /// Null for a profile without an account, which has no server to deal with.
   FirestoreRepository? get _repo {
@@ -358,7 +368,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// Gives band [bandId] of [data] a new tip page, made with [client], in place
   /// of the one it has. The old page is deleted once the account's database has
   /// confirmed the new one. When it refuses, now or later, the band keeps the
-  /// old page and the new one is deleted.
+  /// old page and the new one is deleted. During a set without an account the
+  /// old page goes only when its tips are in the set ([OldTipPages]).
   ///
   /// Null when the band has no page. Throws when it did not get the new one:
   /// [BandGone] when the band was deleted. What is returned fails when the
@@ -366,6 +377,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   Future<TipPageReplaced?> replaceTipPage(
       AccountDataRepository data, String bandId, RelayClient client) {
     final notifier = ref.read(appStateProvider.notifier);
+    final oldPages = ref.read(oldTipPagesProvider);
     return changeTipPage(data, bandId, (old, secret, link) async {
       if (old == null || secret == null) return null;
       final made = await client.createJar(
@@ -393,20 +405,33 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         }
       }
 
+      // Also one that was cut off and waits to be resumed. Without Firestore no
+      // tip can be read from a page.
+      final set = data is FirestoreRepository ||
+              ref.read(firestoreProvider) == null
+          ? null
+          : data.readActiveSession(bandId);
       final ({Future<void> confirmed})? given;
       try {
+        if (set != null) {
+          await oldPages.keep(
+              (bandId: bandId, jarId: old.jarId, sessionId: set.id), secret);
+        }
         given =
             await notifier.giveRelayJar(data, bandId, made.jar, made.secret);
       } catch (_) {
+        if (set != null) await oldPages.forget(old.jarId);
         await refused();
         rethrow;
       }
       if (given == null) {
+        if (set != null) await oldPages.forget(old.jarId);
         await delete(made.jar, made.secret);
         throw const BandGone();
       }
       return (
-        confirmed: given.confirmed.then((_) => delete(old, secret),
+        confirmed: given.confirmed.then(
+            (_) => set == null ? delete(old, secret) : oldPages.empty(),
             onError: (Object e, StackTrace stack) async {
           await _inTurn(refused, data: data);
           Error.throwWithStackTrace(e, stack);
@@ -539,7 +564,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// can go off, and with [retires] they do ([_retireReplacedLinks]). Null when
   /// the page may still show them.
   Future<Set<String>?> _publishSongs(AccountDataRepository data, String bandId,
-      {bool none = false, bool retires = true}) async {
+      {bool none = false,
+      bool retires = true,
+      bool Function()? wanted}) async {
     // Not those that the band has now, although a new one is noted, too: they
     // are what the page gets.
     Set<String> replaced() => {..._replacedLinks(bandId)}
@@ -573,6 +600,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         stripeLink: link,
       );
     }
+    if (!(wanted?.call() ?? true)) return null;
     await client.setJarRequests(jar: page, secret: secret, config: config);
     if (none) return null;
     if (retires) {
@@ -582,9 +610,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   }
 
   /// [_publishSongs], best effort. False when the page may not have them.
-  Future<bool> _tellPageSongs(AccountDataRepository data, String bandId) async {
+  Future<bool> _tellPageSongs(AccountDataRepository data, String bandId,
+      {bool Function()? wanted}) async {
     try {
-      return await _publishSongs(data, bandId) != null;
+      return await _publishSongs(data, bandId, wanted: wanted) != null;
     } catch (e) {
       debugPrint('song requests: ${e.runtimeType}');
       if (ref.mounted) await _pageLacksNews(bandId);
@@ -597,8 +626,14 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       AccountDataRepository data, String bandId) async {
     // First: the app can be closed before the page has them.
     await _pageLacksNews(bandId);
+    // The server is told by the account that is open: nothing goes out in the
+    // name of the next one.
+    bool isOpen() =>
+        ref.mounted &&
+        identical(_nowOf(data), ref.read(accountDataRepositoryProvider));
+    if (!isOpen()) return;
     if (!data.readBandSettings(bandId).songRequests.enabled ||
-        await _tellPageSongs(data, bandId)) {
+        await _tellPageSongs(data, bandId, wanted: isOpen)) {
       await ref.read(localStoreProvider).writeRelaySeenAt(
           bandId, DateTime.now().millisecondsSinceEpoch);
     }

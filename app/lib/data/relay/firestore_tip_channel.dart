@@ -354,6 +354,26 @@ class FirestoreTipChannel implements TipChannel {
   }
 }
 
+/// The tips that wait on page [jarId], oldest first, as the server has them.
+/// They stay there. Throws while the server does not answer.
+Future<List<Tip>> readPendingTips({
+  required FirebaseFirestore db,
+  required RelayAuth auth,
+  required RelayClient client,
+  required String jarId,
+  required String secret,
+}) async {
+  if (await auth.ensureRelayUid() == null) throw StateError('not signed in');
+  await client.claimJar(jarId: jarId, secret: secret);
+  final docs = await db
+      .collection('jars/$jarId/pendingTips')
+      .get(const GetOptions(source: Source.server))
+      .timeout(const Duration(seconds: 15));
+  return [
+    for (final doc in docs.docs) ?_tipFromDoc(doc.id, doc.data()),
+  ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+}
+
 const int _kMinAmountMinor = 1;
 
 /// Decodes one `pendingTips` doc. Everything from the server is treated as

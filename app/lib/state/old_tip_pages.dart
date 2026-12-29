@@ -1,0 +1,153 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/local_store.dart';
+import '../data/relay/firestore_tip_channel.dart';
+import '../data/relay/relay_client.dart';
+import '../data/repository/account_data_repository.dart';
+import '../data/secure_store.dart';
+import 'auth_providers.dart';
+import 'live_session_controller.dart';
+import 'providers.dart';
+
+/// The tip pages that a band without an account got a new link for during a
+/// set. Tips can still wait on such a page, and they are nowhere else. So it is
+/// read once more, its tips go into the set, and only then it is deleted. While
+/// that fails, it stays, also after the set and after a restart.
+///
+/// An account needs none of this: the server writes its tips into the set.
+class OldTipPages {
+  OldTipPages(this._ref) {
+    _ref.onDispose(() => _retry?.cancel());
+  }
+
+  final Ref _ref;
+  Timer? _retry;
+  Duration _pause = firstPause;
+  bool _running = false;
+  bool _again = false;
+
+  static const firstPause = Duration(seconds: 10);
+  static const longestPause = Duration(minutes: 5);
+
+  LocalStore get _local => _ref.read(localStoreProvider);
+  SecureStore get _secure => _ref.read(secureStoreProvider);
+
+  /// To be called before the band has another page: the secret would be lost.
+  Future<void> keep(OldTipPage page, String secret) async {
+    // In the slot of a band, under the name of the page.
+    await _secure.writeRelaySecret(page.jarId, secret);
+    await _local.saveOldTipPages([
+      for (final other in _local.readOldTipPages())
+        if (other.jarId != page.jarId) other,
+      page,
+    ]);
+  }
+
+  Future<void> forget(String jarId) async {
+    await _local.saveOldTipPages([
+      for (final page in _local.readOldTipPages())
+        if (page.jarId != jarId) page,
+    ]);
+    try {
+      await _secure.deleteRelaySecret(jarId);
+    } catch (_) {
+      // Locked keychain. It opens nothing any more.
+    }
+  }
+
+  /// Band [bandId] is being deleted, and its sets with it.
+  Future<void> dropBand(String bandId) async {
+    for (final page in _local.readOldTipPages()) {
+      if (page.bandId != bandId) continue;
+      try {
+        final secret = await _secure.readRelaySecret(page.jarId);
+        if (secret != null) {
+          await _ref
+              .read(relayClientProvider)
+              .deleteJar(jarId: page.jarId, secret: secret);
+        }
+      } catch (_) {
+        // Best effort, like the band's own page.
+      }
+      await forget(page.jarId);
+    }
+  }
+
+  /// Empties and deletes what can be reached now. The rest is tried again
+  /// later, by itself.
+  Future<void> empty() async {
+    if (_running) {
+      _again = true;
+      return;
+    }
+    _running = true;
+    _retry?.cancel();
+    var left = false;
+    try {
+      do {
+        _again = false;
+        left = false;
+        for (final page in _local.readOldTipPages()) {
+          final done = await _empty(page);
+          if (!_ref.mounted) return;
+          left = left || !done;
+        }
+      } while (_again);
+    } finally {
+      _running = false;
+    }
+    if (!left) {
+      _pause = firstPause;
+      return;
+    }
+    _retry = Timer(_pause, empty);
+    _pause = _pause * 2 > longestPause ? longestPause : _pause * 2;
+  }
+
+  /// False when it has to be tried again.
+  Future<bool> _empty(OldTipPage page) async {
+    final repo = _ref.read(accountDataRepositoryProvider);
+    final db = _ref.read(firestoreProvider);
+    if (db == null ||
+        // Its turn comes when its band can be seen again.
+        !_ref.read(appStateProvider.notifier).hasBand(repo, page.bandId) ||
+        // The new page is not there yet, or never came.
+        repo.readRelayJar(page.bandId)?.jarId == page.jarId) {
+      return true;
+    }
+    final client = _ref.read(relayClientProvider);
+    try {
+      final secret = await _secure.readRelaySecret(page.jarId);
+      if (secret != null) {
+        final tips = await readPendingTips(
+          db: db,
+          auth: _ref.read(relayAuthProvider),
+          client: client,
+          jarId: page.jarId,
+          secret: secret,
+        );
+        if (!_isOpen(repo)) return true;
+        await _ref
+            .read(liveSessionProvider.notifier)
+            .addLateTips(repo, page.bandId, page.sessionId, tips);
+        if (!_isOpen(repo)) return true;
+        await client.deleteJar(jarId: page.jarId, secret: secret);
+      }
+    } catch (e) {
+      debugPrint('old tip page: ${e.runtimeType}');
+      if (!_ref.mounted) return true;
+      if (e is! RelayApiException || !e.isNotFound) return false;
+      // Gone, and its tips with it.
+    }
+    await forget(page.jarId);
+    return true;
+  }
+
+  bool _isOpen(AccountDataRepository repo) =>
+      _ref.mounted && identical(repo, _ref.read(accountDataRepositoryProvider));
+}
+
+final oldTipPagesProvider = Provider<OldTipPages>(OldTipPages.new);

@@ -66,13 +66,31 @@ Map<String, dynamic> _band(
               .toJson(),
     };
 
+class _Db extends FakeFirebaseFirestore {
+  /// Runs when a transaction is saved, before the app hears of it.
+  Future<void> Function()? saved;
+
+  @override
+  Future<T> runTransaction<T>(TransactionHandler<T> transactionHandler,
+      {Duration timeout = const Duration(seconds: 30),
+      int maxAttempts = 5}) async {
+    final result = await super.runTransaction(transactionHandler,
+        timeout: timeout, maxAttempts: maxAttempts);
+    await saved?.call();
+    return result;
+  }
+}
+
 class _World {
-  final db = FakeFirebaseFirestore();
+  final db = _Db();
   final secrets = <String, String>{};
   final auth = FakeAuthService(user: _maya);
   final Map<String, Map<String, dynamic> Function(Map<String, dynamic>)>
       routes = {};
   late final backend = FakeCallables(routes);
+
+  /// Holds back the server's answer.
+  Future<void> Function(String name, Map<String, dynamic> args)? before;
   late final LocalStore store;
   late final ProviderContainer container;
 
@@ -115,7 +133,12 @@ class _World {
       authServiceProvider.overrideWithValue(auth),
       deviceIdProvider.overrideWithValue('dev_a'),
       relayClientProvider.overrideWith((ref) => RelayClient(
-          auth: ref.watch(relayAuthProvider), invoke: backend.call)),
+          auth: ref.watch(relayAuthProvider),
+          invoke: (name, args) async {
+            final answer = await backend.call(name, args);
+            await before?.call(name, args);
+            return answer;
+          })),
     ]);
     addTearDown(container.dispose);
   }
@@ -418,6 +441,125 @@ void main() {
         expect(w.store.readRelaySeenAt('band_a'), isNull);
       });
     }
+  });
+
+  group('another device changes the band meanwhile', () {
+    String linkOf(RelayCall call) => ((call.args['profile'] as Map)['methods']
+        as Map)['stripeUrl'] as String;
+
+    testWidgets('the page ends with what the band has', (tester) async {
+      final w = _World();
+      var first = true;
+      w.routes['updateJarProfile'] = (_) {
+        // The other device has told the page already, and this comes after it.
+        if (first) {
+          unawaited(w.band('band_a').set({
+            'tipJar': tipLink('https://buy.stripe.com/newer').toJson(),
+          }, SetOptions(merge: true)));
+        }
+        first = false;
+        return const {};
+      };
+      await w.start({'band_a': _band('jar_a')});
+      await w.open(tester);
+      expect(linkOf(w.told.lastWhere((c) => c.name == 'updateJarProfile')),
+          'https://buy.stripe.com/newer');
+      expect(w.names, [
+        for (var i = 0; i < 2; i++) ...['updateJarProfile', 'setJarRequests'],
+      ]);
+      expect(w.store.readRelaySeenAt('band_a'), isNotNull);
+    });
+
+    testWidgets('again and again: it gives up for now, and the day does not '
+        'count', (tester) async {
+      final w = _World();
+      var n = 0;
+      w.routes['updateJarProfile'] = (_) {
+        unawaited(w.band('band_a').set({
+          'tipJar': tipLink('https://buy.stripe.com/${n++}').toJson(),
+        }, SetOptions(merge: true)));
+        return const {};
+      };
+      await w.start({'band_a': _band('jar_a')});
+      await w.open(tester);
+      expect(n, inInclusiveRange(2, 5));
+      expect(w.store.readRelaySeenAt('band_a'), isNull);
+    });
+  });
+
+  testWidgets('a save of the artist waits for one page at most, and for no '
+      'songs', (tester) async {
+    final w = _World();
+    final bands = ['band_a', 'band_b', 'band_c', 'band_d'];
+    await w.start({for (final id in bands) id: _band('jar_$id')});
+    final answer = Completer<void>();
+    w.before = (name, args) async {
+      if (name == 'updateJarProfile') await answer.future;
+    };
+    await w.open(tester);
+    // News from the account while the first page does not answer.
+    for (final id in bands) {
+      await w.band(id).set({'updatedAtMs': 2}, SetOptions(merge: true));
+      await tester.pumpAndSettle();
+    }
+    List<String>? before;
+    final save = w.keys.changeTipPage(
+        w.repo, 'band_a', (_, _, _) async => before = [...w.names]);
+    await tester.pumpAndSettle();
+    expect(before, isNull);
+
+    answer.complete();
+    await save;
+    expect(before, ['updateJarProfile']);
+
+    // And afterwards every page gets everything.
+    await tester.pumpAndSettle();
+    for (final id in bands) {
+      expect(w.told.where((c) => c.args['jarId'] == 'jar_$id').last.name,
+          'setJarRequests');
+      expect(w.store.readRelaySeenAt(id), isNotNull);
+    }
+  });
+
+  testWidgets('the account has the new page, but its answer is lost: the '
+      'artist still hears that the old link is dead', (tester) async {
+    final w = _World();
+    w.routes
+      ..['updateJarProfile'] = _gone
+      ..['createJar'] = _newPage;
+    w.db.saved = () async => throw FirebaseException(
+        plugin: 'cloud_firestore', code: 'unavailable');
+    await w.start({'band_a': _band('jar_a')});
+    await w.open(tester);
+    w.db.saved = null;
+    await w.comeBack(tester);
+    expect(w.container.read(appStateProvider).relayJar?.jarId, 'jar_new');
+    expect(w.container.read(relayLinkNoticeProvider),
+        'https://tip.live.tips/t/jar_a');
+
+    // Once.
+    await w.container.read(appStateProvider.notifier).dismissRelayLinkNotice();
+    await w.comeBack(tester);
+    expect(w.container.read(relayLinkNoticeProvider), isNull);
+  });
+
+  testWidgets('another account is opened right after the page was replaced: '
+      'its songs do not go out in the name of that one', (tester) async {
+    final w = _World();
+    w.routes
+      ..['updateJarProfile'] = _gone
+      ..['createJar'] = _newPage;
+    w.db.saved = () async {
+      w.db.saved = null;
+      w.auth.nextUser = _other;
+      await w.container.read(authControllerProvider.notifier).signInWithGoogle();
+    };
+    await w.start({'band_a': _band('jar_a')});
+    await w.open(tester);
+    expect(((await w.band('band_a').get()).data()!['relayJar'] as Map)['jarId'],
+        'jar_new');
+    expect(w.names, ['updateJarProfile', 'createJar']);
+    expect(w.store.readRelaySeenAt('band_a'), isNull);
   });
 
   testWidgets('"New tip page link": songs that did not reach the new page are '

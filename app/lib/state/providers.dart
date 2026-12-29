@@ -46,6 +46,7 @@ import 'cloud_session_coordinator.dart';
 import 'device_providers.dart';
 import 'jar_requests_publisher.dart';
 import 'live_session_controller.dart';
+import 'old_tip_pages.dart';
 import 'onboarding_draft.dart';
 import 'session_coordinator.dart';
 import 'set_settler.dart';
@@ -1169,8 +1170,15 @@ class AppStateNotifier extends Notifier<AppState> {
     if (repo is FirestoreRepository) {
       // Another device may have replaced it a moment ago, and that page is on
       // the artist's posters already.
+      //
+      // First of all a note: when the answer is lost, the account may have the
+      // new page all the same ([settleRelinkedPages]).
+      final local = ref.read(localStoreProvider);
+      await local.writeRelayLinkPending(accountId,
+          goneTipUrl: gone.tipUrl, madeJarId: jar.jarId);
       if (!await repo.replaceGonePage(accountId,
           gone: gone.jarId, page: jar, secret: secret, wanted: wanted)) {
+        await local.clearRelayLinkPending(accountId);
         return false;
       }
     } else {
@@ -1179,12 +1187,30 @@ class AppStateNotifier extends Notifier<AppState> {
     }
     await repo.writeRelayLinkReplaced(accountId, gone.tipUrl);
     if (!ref.mounted) return true;
+    await ref.read(localStoreProvider).clearRelayLinkPending(accountId);
     ref.read(_relayLinkWritesProvider.notifier).bump();
     if (state.accountId == accountId) {
       state = state.copyWith(relayJar: jar, relaySecret: secret);
       ref.read(liveSessionProvider.notifier).followPage();
     }
     return true;
+  }
+
+  /// The bands of [repo] whose new page the account took without this device
+  /// hearing of it ([adoptRelinkedJar]): the artist is told now.
+  Future<void> settleRelinkedPages(AccountDataRepository repo) async {
+    final local = ref.read(localStoreProvider);
+    for (final band in repo.listBands()) {
+      final pending = local.readRelayLinkPending(band.id);
+      if (pending == null ||
+          repo.readRelayJar(band.id)?.jarId != pending.madeJarId) {
+        continue;
+      }
+      await repo.writeRelayLinkReplaced(band.id, pending.goneTipUrl);
+      await local.clearRelayLinkPending(band.id);
+      if (!ref.mounted) return;
+      ref.read(_relayLinkWritesProvider.notifier).bump();
+    }
   }
 
   /// Dismisses the "your tip page link changed, please reprint" notice.
@@ -1655,6 +1681,8 @@ class AppStateNotifier extends Notifier<AppState> {
         // Offline, already gone, or a rotated secret — nothing more to do.
       }
     }
+
+    await ref.read(oldTipPagesProvider).dropBand(id);
 
     // Subtree first, band entry second: the cloud repository enumerates a
     // band's session/tip/secret docs by its collections, and deleting the
