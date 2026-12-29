@@ -30,7 +30,9 @@ typedef StoppedSetCards = Future<List<StripeTipReport>?> Function(
 /// during the set and that no device saw.
 ///
 /// A set waits as a [StoppedSet] in the device's storage until all of that is
-/// done, so it survives a dead connection, a closed tab and a restart.
+/// done, so it survives a dead connection, a closed tab and a restart. A
+/// sign-out waits a moment for that ([finish]) and leaves a [StoppedSetNote] of
+/// what is not done. After the next sign-in the set is ended from there.
 class SetSettler {
   SetSettler({
     required LocalStore store,
@@ -59,11 +61,11 @@ class SetSettler {
   static const retryEvery = Duration(seconds: 30);
 
   /// Sets whose stop is still collecting their last tips.
-  final Set<String> _held = {};
+  final Map<String, Completer<void>> _held = {};
 
   /// Sets that are finished in the account. Only Stripe is still to be asked.
   final Set<String> _unread = {};
-  bool _reading = false;
+  Future<void>? _reading;
   Timer? _retry;
   Future<void>? _running;
   bool _again = false;
@@ -76,12 +78,20 @@ class SetSettler {
   bool holds(String uid, String sessionId) =>
       _store.hasStoppedSet(uid, sessionId);
 
+  /// The same, also when the account signed out here since then.
+  bool stoppedHere(String uid, String sessionId) =>
+      holds(uid, sessionId) || _store.hasStoppedSetNote(uid, sessionId);
+
   Iterable<StoppedSet> _of(String uid, String bandId) => _store
       .readStoppedSets()
       .where((set) => set.uid == uid && set.bandId == bandId);
 
   /// Whether a stopped set of the band is not finished yet.
-  bool waits(String uid, String bandId) => _of(uid, bandId).isNotEmpty;
+  bool waits(String uid, String bandId) =>
+      _of(uid, bandId).isNotEmpty ||
+      _store
+          .readStoppedSetNotes()
+          .any((note) => note.uid == uid && note.bandId == bandId);
 
   /// Whether a stopped set of the band still asks Stripe for a card tip paid at
   /// [paidAtMs].
@@ -98,7 +108,7 @@ class SetSettler {
 
   /// Keeps [set]. With [hold] nothing is done with it before [release].
   Future<void> add(StoppedSet set, {bool hold = false}) async {
-    if (hold) _held.add(set.session.id);
+    if (hold) _held[set.session.id] ??= Completer();
     _unread.remove(_key(set));
     await _store.saveStoppedSet(set);
     _changed();
@@ -106,8 +116,42 @@ class SetSettler {
   }
 
   void release(String sessionId) {
-    _held.remove(sessionId);
+    _held.remove(sessionId)?.complete();
     unawaited(run());
+  }
+
+  /// Finishes the sets of account [uid], which is about to sign out, and waits
+  /// for that no longer than [patience]. Never throws.
+  Future<void> finish(String uid, {required Duration patience}) async {
+    var wanted = true;
+    bool waiting() =>
+        wanted &&
+        !_disposed &&
+        signedIn(uid) &&
+        (_store.readStoppedSets().any((set) => set.uid == uid) ||
+            _store.readStoppedSetNotes().any((note) => note.uid == uid));
+    Future<void> work() async {
+      while (waiting()) {
+        await run();
+        await _reading;
+        if (!waiting()) return;
+        // The connection may come back any moment, and so may the end of a stop
+        // that is still under way.
+        await Future.any([
+          Future<void>.delayed(const Duration(seconds: 1)),
+          for (final set in _store.readStoppedSets())
+            if (set.uid == uid) ?_held[set.session.id]?.future,
+        ]);
+      }
+    }
+
+    try {
+      await work().timeout(patience);
+    } catch (e) {
+      debugPrint('stopped sets not finished: ${e.runtimeType}');
+    } finally {
+      wanted = false;
+    }
   }
 
   void _changed() {
@@ -133,8 +177,12 @@ class SetSettler {
   void _plan() {
     _retry?.cancel();
     _retry = null;
-    if (_disposed || _store.readStoppedSets().isEmpty) return;
-    _retry = Timer(retryEvery, run);
+    if (_disposed) return;
+    // A note of an account that is not signed in has nothing to wait for.
+    if (_store.readStoppedSets().isNotEmpty ||
+        _store.readStoppedSetNotes().any((note) => signedIn(note.uid))) {
+      _retry = Timer(retryEvery, run);
+    }
   }
 
   Future<void> _runAll() async {
@@ -142,19 +190,22 @@ class SetSettler {
       _again = false;
       // An account that cannot be reached is not asked for every single set.
       final unreachable = <String>{};
-      for (final set in _store.readStoppedSets()) {
+      for (final (note, set) in [
+        for (final note in _store.readStoppedSetNotes()) (note, null),
+        for (final set in _store.readStoppedSets()) (set.note, set),
+      ]) {
         if (_disposed) return;
-        if (_held.contains(set.session.id) ||
-            _unread.contains(_key(set)) ||
-            unreachable.contains(set.uid)) {
+        if (_held.containsKey(note.sessionId) ||
+            set != null && _unread.contains(_key(set)) ||
+            unreachable.contains(note.uid)) {
           continue;
         }
-        final db = _dbFor(set.uid);
+        final db = _dbFor(note.uid);
         if (db == null) continue;
         bool done;
         var inAccount = false;
         try {
-          final ended = await _finish(db, set);
+          final ended = await _finish(db, note, set);
           done = ended != _Ended.later;
           inAccount = ended == _Ended.inAccount;
         } on TransactionAbandoned {
@@ -163,10 +214,13 @@ class SetSettler {
           done = _isFinal(e);
           debugPrint('stopped set: ${done ? 'given up' : 'later'}: '
               '${e.runtimeType}');
-          if (!done) unreachable.add(set.uid);
+          if (!done) unreachable.add(note.uid);
         }
-        if (!done || !_mine(db, set)) continue;
-        if (inAccount && _mayLackCards(set)) {
+        if (!done || !_mine(db, note, set)) continue;
+        if (set == null) {
+          await _store.removeStoppedSetNote(note.uid, note.sessionId);
+          _changed();
+        } else if (inAccount && _mayLackCards(set)) {
           _unread.add(_key(set));
         } else {
           await _remove(set);
@@ -192,48 +246,49 @@ class SetSettler {
       DateTime.now().difference(set.session.endedAt!) < _eventDays;
 
   /// Asks Stripe for every set in [_unread]. Never throws.
-  Future<void> _readAll() async {
-    if (_reading) return;
-    _reading = true;
-    try {
-      // Again from the start after each one: more may have come meanwhile.
-      final tried = <String>{};
-      for (;;) {
-        final set = _store
-            .readStoppedSets()
-            .where((set) =>
-                _unread.contains(_key(set)) && !tried.contains(_key(set)))
-            .firstOrNull;
-        if (set == null || _disposed) return;
-        tried.add(_key(set));
-        final db = _dbFor(set.uid);
-        if (db == null) continue;
-        bool done;
-        try {
-          done = await _addUnseen(db, set);
-        } on TransactionAbandoned {
-          continue;
-        } catch (e) {
-          // Without a working key the set stays as it is.
-          done = _isFinal(e) || stripeProblemOf(e).needsNewKey;
-          debugPrint('stopped set: Stripe ${done ? 'given up' : 'later'}: '
-              '${e.runtimeType}');
-        }
-        if (!_mayLackCards(set)) done = true;
-        if (done && _mine(db, set)) await _remove(set);
+  Future<void> _readAll() => _reading ??= _readUnread().whenComplete(() {
+        _reading = null;
+        _plan();
+      });
+
+  Future<void> _readUnread() async {
+    // Again from the start after each one: more may have come meanwhile.
+    final tried = <String>{};
+    for (;;) {
+      final set = _store
+          .readStoppedSets()
+          .where((set) =>
+              _unread.contains(_key(set)) && !tried.contains(_key(set)))
+          .firstOrNull;
+      if (set == null || _disposed) return;
+      tried.add(_key(set));
+      final db = _dbFor(set.uid);
+      if (db == null) continue;
+      bool done;
+      try {
+        done = await _addUnseen(db, set);
+      } on TransactionAbandoned {
+        continue;
+      } catch (e) {
+        // Without a working key the set stays as it is.
+        done = _isFinal(e) || stripeProblemOf(e).needsNewKey;
+        debugPrint('stopped set: Stripe ${done ? 'given up' : 'later'}: '
+            '${e.runtimeType}');
       }
-    } finally {
-      _reading = false;
-      _plan();
+      if (!_mayLackCards(set)) done = true;
+      if (done && _mine(db, set.note, set)) await _remove(set);
     }
   }
 
-  /// The set still waits, and its account is still the one we write to. Both
-  /// can end during any wait: a sign-out deletes the sets of its account.
-  bool _mine(FirebaseFirestore db, StoppedSet set) =>
+  /// The set, or only its [note], still waits, and its account is still the one
+  /// we write to. Both can end during any wait: a sign-out deletes the sets of
+  /// its account.
+  bool _mine(FirebaseFirestore db, StoppedSetNote note, StoppedSet? set) =>
       !_disposed &&
-      holds(set.uid, set.session.id) &&
-      identical(_dbFor(set.uid), db);
+      (set == null
+          ? _store.hasStoppedSetNote(note.uid, note.sessionId)
+          : holds(note.uid, note.sessionId)) &&
+      identical(_dbFor(note.uid), db);
 
   /// Firestore says no. Trying again gives the same answer.
   static bool _isFinal(Object error) =>
@@ -241,12 +296,15 @@ class SetSettler {
       error is! FirebaseFunctionsException &&
       const {'permission-denied', 'unauthenticated'}.contains(error.code);
 
-  /// Ends [set] in the account.
-  Future<_Ended> _finish(FirebaseFirestore db, StoppedSet set) async {
-    final id = set.session.id;
-    final band = db.doc('users/${set.uid}/bands/${set.bandId}');
+  /// Ends a set in the account. Without the [set] itself only its [note] is
+  /// left. Then the end is all that is written, and the server completes the
+  /// list from the set's `tips` collection.
+  Future<_Ended> _finish(
+      FirebaseFirestore db, StoppedSetNote note, StoppedSet? set) async {
+    final id = note.sessionId;
+    final band = db.doc('users/${note.uid}/bands/${note.bandId}');
     final doc = band.collection('sessions').doc(id);
-    final live = db.doc('users/${set.uid}/live/current');
+    final live = db.doc('users/${note.uid}/live/current');
 
     // Null: there is nothing to finish. Otherwise when the set ended, and
     // whether the account had an end that stays.
@@ -266,15 +324,16 @@ class SetSettler {
         return null; // Another device plays on. The set is that one's to end.
       }
 
-      var session = set.session;
+      var session = set?.session;
+      var end = note.endedAt;
       if (!named) {
         // Another set began before this one was stopped here. One account has
         // one running set, so this one ended there.
         final next = DateTime.fromMillisecondsSinceEpoch(
             _ms(current, 'startedAtMs'));
-        if (next.isAfter(session.startedAt) &&
-            next.isBefore(session.endedAt!)) {
-          session = endSession(session, next);
+        if (next.isAfter(note.startedAt) && next.isBefore(end)) {
+          end = next;
+          if (session != null) session = endSession(session, end);
         }
       }
 
@@ -283,10 +342,10 @@ class SetSettler {
       // Once another set has begun, nobody can tell any more whether a device
       // took over from this one. Then the end that is there stays.
       final wrong = thereEnd != null &&
-          set.led &&
+          note.led &&
           named &&
           !elsewhere &&
-          thereEnd < session.endedAt!.millisecondsSinceEpoch;
+          thereEnd < end.millisecondsSinceEpoch;
       if (thereEnd != null && !wrong) {
         if (named && active) {
           tx.update(live, {'active': false, 'endedAtMs': thereEnd});
@@ -296,8 +355,8 @@ class SetSettler {
           wasThere: true,
         );
       }
-      if (wrong) {
-        session = endSession(session, session.endedAt!);
+      if (wrong && session != null) {
+        session = endSession(session, end);
         for (final tip in _tipsOf(there!)) {
           session.addTip(tip);
         }
@@ -306,17 +365,24 @@ class SetSettler {
       if (named && (active || wrong)) {
         tx.update(live, {
           'active': false,
-          'endedAtMs': session.endedAt!.millisecondsSinceEpoch,
+          'endedAtMs': end.millisecondsSinceEpoch,
         });
       }
-      tx.set(doc, {...session.toJson(), 'updatedAtMs': now});
-      return (at: session.endedAt!, wasThere: false);
-    }, attempts: 3, wanted: () => _mine(db, set));
+      if (session != null) {
+        tx.set(doc, {...session.toJson(), 'updatedAtMs': now});
+      } else if (setSnap.exists) {
+        tx.update(doc,
+            {'endedAt': end.millisecondsSinceEpoch, 'updatedAtMs': now});
+      } else {
+        return null; // The account never heard of the set.
+      }
+      return (at: end, wasThere: false);
+    }, attempts: 3, wanted: () => _mine(db, note, set));
     if (end == null) return _Ended.nothing;
 
-    if (end.wasThere) await _addMissing(db, doc, set, end.at);
-    if (!_mine(db, set)) return _Ended.later;
-    return await settle(set.uid, set.bandId, id)
+    if (end.wasThere && set != null) await _addMissing(db, doc, set, end.at);
+    if (!_mine(db, note, set)) return _Ended.later;
+    return await settle(note.uid, note.bandId, id)
         ? _Ended.inAccount
         : _Ended.later;
   }
@@ -359,7 +425,7 @@ class SetSettler {
         .timeout(kTransactionPatience);
     final known = {for (final tip in there.docs) tip.id};
     own.removeWhere((tip) => known.contains(tip.id));
-    if (own.isEmpty || !_mine(db, set)) return;
+    if (own.isEmpty || !_mine(db, set.note, set)) return;
     final now = DateTime.now().millisecondsSinceEpoch;
     for (var i = 0; i < own.length; i += 400) {
       final batch = db.batch();
@@ -381,7 +447,7 @@ class SetSettler {
     if (!band.exists) return true;
     final paid = await _readCards(set, band);
     if (paid == null || paid.isEmpty) return true;
-    if (!_mine(db, set)) return false;
+    if (!_mine(db, set.note, set)) return false;
 
     final doc = bandRef.collection('sessions').doc(set.session.id);
     final own =
@@ -436,9 +502,9 @@ class SetSettler {
           ...tip.toJson(),
           'updatedAtMs': DateTime.now().millisecondsSinceEpoch,
         });
-      }, attempts: 3, wanted: () => _mine(db, set));
+      }, attempts: 3, wanted: () => _mine(db, set.note, set));
     }
-    if (!_mine(db, set)) return false;
+    if (!_mine(db, set.note, set)) return false;
     // The server completes the list, which is all the history shows.
     return settle(set.uid, set.bandId, set.session.id);
   }
@@ -568,6 +634,8 @@ class StoppedSetsNotifier extends Notifier<Set<String>> {
   Set<String> _read() => {
         for (final set in ref.read(localStoreProvider).readStoppedSets())
           set.session.id,
+        for (final note in ref.read(localStoreProvider).readStoppedSetNotes())
+          note.sessionId,
       };
 
   void refresh() {

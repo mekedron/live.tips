@@ -227,13 +227,14 @@ class AccountSessions {
         FirebaseFirestore.instanceFor(app: await _app(appName, options)));
   }
 
-  static const _patience = Duration(seconds: 5);
+  /// How long a sign-out waits for the server.
+  static const patience = Duration(seconds: 5);
 
   /// Waits until the server has every change of [uid], but not for long: the
   /// changes that are still here when the session ends are lost.
   Future<void> flush(String uid) async {
     try {
-      await _sessions[uid]?.handles.storedCopy?.flush().timeout(_patience);
+      await _sessions[uid]?.handles.storedCopy?.flush().timeout(patience);
     } catch (e) {
       debugPrint('changes not sent: $e');
     }
@@ -241,7 +242,7 @@ class AccountSessions {
 
   Future<void> _stop(StoredCopy? copy) async {
     try {
-      await copy?.stop().timeout(_patience);
+      await copy?.stop().timeout(patience);
     } catch (e) {
       debugPrint('firestore stop failed: $e');
     }
@@ -263,7 +264,7 @@ class AccountSessions {
     // something starts it again.
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
-        await copy.clear().timeout(_patience);
+        await copy.clear().timeout(patience);
         final names = _readUncleared();
         if (names != null) {
           await _saveUncleared([...names]..remove(appName));
@@ -526,7 +527,7 @@ class AccountSessions {
       return AccountSession(
           uid: uid,
           appName: appName,
-          handles: await _open(appName).timeout(_patience));
+          handles: await _open(appName).timeout(patience));
     } catch (e) {
       debugPrint('session of $uid not opened to end it: $e');
       if (_defaultHandles?.storedCopy?.hasFiles ?? false) {

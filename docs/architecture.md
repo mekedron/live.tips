@@ -471,10 +471,18 @@ A set starts, runs and stops without the server, and is put right when it is bac
 On iPhone and Android, Firestore keeps a copy of what it read in the app's files, one per account,
 with fans' names in it. The web keeps none.
 
-- **A sign-out** waits up to 5 s for changes the server does not have yet. Then
+- **A sign-out** waits up to 5 s for changes the server does not have yet, and in the same 5 s
+  `SetSettler.finish` finishes the sets that were stopped here. Then
   `AccountSessions.remove` stops that account's Firestore, ends the session, deletes the copy and
   closes its Firebase app. A deleted or revoked account goes the same way without the wait. The
   artist may open another account during the wait: the sign-out ends the account it was started for.
+- **A stopped set that was not finished in time** leaves a `StoppedSetNote`: account, band and set
+  IDs, start, end, and whether this device led. Nothing about fans, songs or the band. The next
+  sign-in to that account on this device ends the set by the same rules as a record, but writes only
+  the end. `settleSet` completes the list from the set's `tips` collection. A card tip that only
+  this device knew stays out of the set, and Stripe has it. Without a note, another device shows the
+  set as live until its lease runs out, and the next set or the first device's next sign-in ends it.
+  A venue device, a guest and a deleted or revoked account leave no note.
 - **What could not be deleted** stays on a list in the device's storage. It never holds up the
   sign-out, and `clearLeftCopies` tries again at the next start. A device without that list has
   never cleared anything, so its first start clears every copy that no signed-in account uses.
