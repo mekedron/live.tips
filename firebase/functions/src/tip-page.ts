@@ -293,6 +293,7 @@ const INLINE_SCRIPT = `(function () {
     if (!changed) return;
     changes.currency = true;
     changes.reset = !!fill;
+    changes.note = ''; // it named amounts of the currency before
     amountEl.blur(); // the next key still belongs to the number before
   }
   function selectMethod(btn) {

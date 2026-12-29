@@ -774,6 +774,17 @@ describe("the artist changes something while the fan is on the page", () => {
     expect(p.text("tip-error")).toBe(`${EURO} ${USUAL}`);
   });
 
+  it("a message about the amount goes away with its currency", async () => {
+    const p = await openPage();
+    p.type("f-amount", "1000001");
+    p.click(p.method("revolut"));
+    await p.pay("tip-cta");
+    expect(p.text("tip-error")).toContain("Please enter an amount from 1\u00a0Ft");
+    toEuro();
+    await p.poll();
+    expect(p.text("tip-error")).toBe(`${EURO} ${USUAL}`);
+  });
+
   it("names only the currency of now, after there and back", async () => {
     const p = await openPage();
     p.type("f-amount", "5000");
