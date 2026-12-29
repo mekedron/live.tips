@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/firebase/firestore_redialer.dart';
+import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
@@ -463,6 +464,69 @@ void main() {
       expect(a.settled.length, settled + 1);
       await w.wait(const Duration(minutes: 5));
       expect(a.redials, 1);
+    });
+
+    /// [a] led a set with requests open, was cut off, and [b] took over.
+    Future<Device> cutOff(OfflineWorld w) async {
+      final a = await w.device('dev_a', realPublisher: true);
+      final app = a.container.read(appStateProvider);
+      unawaited(a.container.read(appStateProvider.notifier).updateBand(app.band
+          .copyWith(songRequests: const SongRequestSettings(enabled: true))));
+      await w.wait();
+      await a.goLive();
+      expect(a.saidOpen, [true]);
+      a.firestore.offline();
+      await a.firestore.hear(fromCache: true);
+      await w.live.update({
+        'leaderDeviceId': 'dev_b',
+        'leaderLeaseUntilMs': inFuture(const Duration(seconds: 45)),
+      });
+      a.controller.setRequestsOpen(false);
+      await w.wait(const Duration(seconds: 20));
+      return a;
+    }
+
+    Future<void> back(OfflineWorld w, Device a) async {
+      a.firestore.online();
+      await a.firestore.hear(fromCache: false);
+      await w.wait(const Duration(seconds: 30));
+    }
+
+    offlineTest('a former leader does not renew the lease of the new one',
+        (w) async {
+      final a = await cutOff(w);
+      final lease = (await w.liveData())['leaderLeaseUntilMs'];
+      await back(w, a);
+
+      final live = await w.liveData();
+      expect(live['leaderDeviceId'], 'dev_b');
+      expect(live['leaderLeaseUntilMs'], lease);
+      expect((live['requests'] as Map)['open'], isFalse,
+          reason: 'the new leader hears of the pause and tells the page');
+      expect(a.saidOpen, [true]);
+      expect(a.stage!.health, PollHealth.ok);
+    });
+
+    offlineTest(
+        'a former leader that is left alone leads again, and its offline pause '
+        'reaches the fan page', (w) async {
+      final a = await cutOff(w);
+      await back(w, a);
+      expect(a.saidOpen, [true]);
+      final settled = a.settled.length;
+
+      // The other device is gone, and its lease runs out.
+      await w.live.update({
+        'leaderLeaseUntilMs': inFuture(-const Duration(minutes: 3)),
+      });
+      await w.wait(const Duration(seconds: 20));
+
+      final live = await w.liveData();
+      expect(live['leaderDeviceId'], 'dev_a');
+      expect(live['leaderLeaseUntilMs'], greaterThan(inFuture(Duration.zero)));
+      expect(a.saidOpen, [true, false]);
+      expect(a.settled.length, settled + 1,
+          reason: 'nobody led for a while: once, not with every renewal');
     });
 
     offlineTest('so does a set started without internet, until it ends',

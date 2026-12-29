@@ -49,6 +49,9 @@ class _FanPage {
   /// The message arrives and only its answer does not.
   bool losesAnswers = false;
 
+  /// A server from before `closeOf` closes whatever set runs.
+  bool knowsCloseOf = true;
+
   /// The server's own refusal.
   String? refuses;
 
@@ -72,6 +75,13 @@ class _FanPage {
     }
     if (refuses case final code?) throw FakeFunctionsException(code);
     heard.add(args);
+    final closeOf = args['closeOf'] as String?;
+    if (knowsCloseOf &&
+        closeOf != null &&
+        resetBy != null &&
+        closeOf != resetBy) {
+      return const {};
+    }
     final queue = args['queue'] as Map<String, dynamic>?;
     final reset = args['resetBy'] as String?;
     if (queue != null && (reset == null || reset != resetBy)) {
@@ -89,9 +99,11 @@ JarRequestsPublisher _publisher(
   bool routed = true,
   Future<SetInAccount> Function(String)? whereIsSet,
   JarRequestsLine? line,
+  RelayClient Function()? clientNow,
 }) {
   final publisher = JarRequestsPublisher(
     client: page.client,
+    clientNow: clientNow,
     jar: _jar,
     secret: 'sec_1',
     serverComputesTotals: routed,
@@ -249,6 +261,27 @@ void main() {
       expect(page.open, isFalse);
     });
 
+    test('nor after Stop and a sign-out: today\'s client says it', () async {
+      final page = _FanPage()..holds = true;
+      final publisher = _publisher(page,
+          whereIsSet: (_) => throw StateError('signed out'),
+          clientNow: () =>
+              RelayClient(auth: FakeRelayAuth(), invoke: (name, args) {
+                expect(args['open'], isFalse);
+                page.open = false;
+                return Future.value(const {});
+              }));
+      publisher.onOpenChanged(_set('ses_1'));
+      await _wait(1);
+      page.holds = false;
+      publisher.onStop();
+      await _wait(1);
+      page.held.single.complete();
+      await _wait();
+      expect(page.heard, hasLength(2), reason: 'the late one and Stop');
+      expect(page.open, isFalse);
+    });
+
     test('does not close the next set', () async {
       final page = _FanPage();
       final line = JarRequestsLine();
@@ -316,6 +349,82 @@ void main() {
       expect(page.open, isTrue);
     });
 
+    test('took over and went away: a press here still goes out, at once',
+        () async {
+      final page = _FanPage()..offline = true;
+      final publisher =
+          _publisher(page, whereIsSet: (_) async => SetInAccount.ledElsewhere);
+      final set = _set('ses_1');
+      publisher.onQueueChanged(set);
+      await _wait();
+      page
+        ..offline = false
+        ..open = true;
+      await _wait();
+      expect(page.heard, isEmpty);
+
+      publisher.onOpenChanged(set..requestsOpen = false);
+      await Future<void>.delayed(Duration.zero);
+      expect(page.open, isFalse);
+      publisher.onOpenChanged(set..requestsOpen = true);
+      await Future<void>.delayed(Duration.zero);
+      expect(page.open, isTrue);
+    });
+
+    test('an account that never answers does not hold a press back', () async {
+      final page = _FanPage()..offline = true;
+      final asked = <Completer<SetInAccount>>[];
+      final publisher = _publisher(page, whereIsSet: (_) {
+        asked.add(Completer());
+        return asked.last.future;
+      });
+      final set = _set('ses_1');
+      publisher.onOpenChanged(set);
+      await _wait();
+      expect(asked, hasLength(1));
+      page
+        ..offline = false
+        ..open = true;
+
+      publisher.onOpenChanged(set..requestsOpen = false);
+      await Future<void>.delayed(Duration.zero);
+      expect(page.open, isFalse);
+
+      // The late answer repeats nothing.
+      asked.single.complete(SetInAccount.ledHere);
+      await _wait();
+      expect(page.heard, hasLength(1));
+    });
+
+    test('a press that failed is repeated like anything else', () async {
+      final page = _FanPage()..offline = true;
+      var asked = 0;
+      final publisher = _publisher(page, whereIsSet: (_) async {
+        asked++;
+        return SetInAccount.ledElsewhere;
+      });
+      publisher.onOpenChanged(_set('ses_1'));
+      await _wait();
+      page.offline = false;
+      await _wait();
+      expect(asked, 1);
+      expect(page.heard, isEmpty);
+    });
+
+    test('a press during a message without an answer goes out right after it',
+        () async {
+      final page = _FanPage()..holds = true;
+      final publisher = _publisher(page,
+          whereIsSet: (_) => Completer<SetInAccount>().future);
+      final set = _set('ses_1');
+      publisher.onOpenChanged(set);
+      await _wait(1);
+      publisher.onOpenChanged(set..requestsOpen = false);
+      page.holds = false;
+      await _wait(2);
+      expect(page.heard.single['open'], isFalse);
+    });
+
     test('stopped the set while an opening message was on its way', () async {
       final page = _FanPage()..holds = true;
       final publisher =
@@ -328,6 +437,28 @@ void main() {
       await _wait();
       expect(page.open, isFalse);
     });
+
+    for (final knows in [true, false]) {
+      test('starts a new set while the last close is on its way, with '
+          '${knows ? 'this' : 'the old'} server', () async {
+        final page = _FanPage()..knowsCloseOf = knows;
+        final publisher =
+            _publisher(page, whereIsSet: (_) async => SetInAccount.over);
+        publisher.onOpenChanged(_set('ses_1'), resetQueue: true);
+        await _wait();
+        page.holds = true;
+        publisher.dispose();
+        await _wait(1);
+        page.holds = false;
+
+        _publisher(page).onOpenChanged(_set('ses_2'), resetQueue: true);
+        await _wait();
+        page.held.single.complete();
+        await _wait();
+        expect(page.heard.last['closeOf'], 'ses_1');
+        expect(page.open, knows);
+      });
+    }
 
     test('runs a new set: this one does not close it', () async {
       final page = _FanPage();

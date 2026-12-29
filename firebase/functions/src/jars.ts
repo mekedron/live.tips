@@ -308,6 +308,10 @@ export const REQUESTS_OPEN_MS = 12 * 3_600_000;
  * once per set: the app repeats a call whose answer was lost, and fans may have
  * paid for songs since. In a transaction, so that no tip and no second copy of
  * the call falls between the look at the jar and the write.
+ *
+ * `closeOf` names the set that a late close is for. It is ignored when another
+ * set has reset the page since: that one may just have opened. A close without
+ * it, as from Stop and from older apps, always closes.
  */
 export async function setJarRequestsHandler(request: CallableRequest): Promise<{ ok: true }> {
   const uid = requireUid(request);
@@ -327,6 +331,13 @@ export async function setJarRequestsHandler(request: CallableRequest): Promise<{
 
   if (data["resetBy"] !== undefined && (queueRaw === undefined || !isValidSetId(data["resetBy"]))) {
     throw new HttpsError("invalid-argument", "resetBy must be a set id and needs a queue");
+  }
+
+  if (data["closeOf"] !== undefined) {
+    const closesOnly = openRaw === false && configRaw === undefined && queueRaw === undefined && statusesRaw === undefined;
+    if (!closesOnly || !isValidSetId(data["closeOf"])) {
+      throw new HttpsError("invalid-argument", "closeOf must be a set id and goes with open: false alone");
+    }
   }
 
   const { viaSecret } = await authorizeJar(jarId, uid, data["secret"]);
@@ -367,6 +378,9 @@ function requestsUpdate(data: Record<string, unknown>, jar: JarDoc, now: number)
   let statusesRaw = data["statuses"];
 
   const update: Record<string, unknown> = {};
+
+  const runs = jar.requestsLive?.resetBy;
+  if (data["closeOf"] !== undefined && runs !== undefined && runs !== data["closeOf"]) return update;
 
   if (configRaw !== undefined) {
     if (typeof configRaw !== "object" || configRaw === null || Array.isArray(configRaw)) {

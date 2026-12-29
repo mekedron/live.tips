@@ -650,6 +650,49 @@ describe("setJarRequests reset of a fresh set", () => {
   });
 });
 
+describe("setJarRequests close of one set", () => {
+  const seed = (resetBy?: string) =>
+    seedOwnedJar({
+      requestsLive: {
+        openUntilMs: Date.now() + 3_600_000, updatedAtMs: 1, currency: "eur", songs: {},
+        ...(resetBy !== undefined && { resetBy }),
+      },
+    });
+  const send = (data: object) =>
+    setJarRequestsHandler(signedIn(OWNER, { jarId: JAR_ID, open: false, ...data }, nowSec()));
+
+  it("leaves the page of another set alone", async () => {
+    seed("ses_2");
+    const before = structuredClone(live());
+
+    await send({ closeOf: "ses_1" });
+
+    expect(live()).toEqual(before);
+  });
+
+  it("closes its own set, and one that nobody named", async () => {
+    for (const resetBy of ["ses_1", undefined]) {
+      seed(resetBy);
+      await send({ closeOf: "ses_1" });
+      expect(live()!["openUntilMs"]).toBe(0);
+    }
+  });
+
+  it("the plain close of Stop and of older apps closes any set", async () => {
+    seed("ses_2");
+    await send({});
+    expect(live()!["openUntilMs"]).toBe(0);
+  });
+
+  it("refuses a bad id and anything but a plain close beside it", async () => {
+    seed("ses_1");
+    for (const bad of [{ closeOf: "a.b" }, { closeOf: "ses_1", open: true }, { closeOf: "ses_1", queue: {} }]) {
+      await expect(send(bad)).rejects.toMatchObject({ code: "invalid-argument" });
+    }
+    expect(live()!["openUntilMs"] as number).toBeGreaterThan(Date.now());
+  });
+});
+
 // ---------------------------------------------------------------------------
 // The statuses-only publish (#71 Phase 3): on a routed jar the server computes
 // t/c at tip-accept time (tip.test.ts), and the leader's queue publish shrinks
