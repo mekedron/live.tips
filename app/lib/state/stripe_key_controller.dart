@@ -326,6 +326,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           link == null ||
           page.currency == link.currency) {
         final done = await change(page, secret, link);
+        unawaited(_retireReplacedLinks(data, bandId));
         final now = data.readRelayJar(bandId);
         if (now != null &&
             now.jarId != page?.jarId &&
@@ -342,6 +343,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         return await _withoutSongs(data, bandId, link.currency, (songs) async {
           final done = await change(
               page.copyWith(currency: link.currency), secret, link);
+          unawaited(_retireReplacedLinks(data, bandId));
           final now = songs?.now();
           if (now != null && requests != null) {
             off = _retireSongLinksOf(requests, data, bandId,
@@ -454,12 +456,15 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   }
 
   Future<String?> _pageSecret(AccountDataRepository data, String bandId) async {
+    String? secret;
     try {
-      return await data.readRelaySecret(bandId);
+      secret = await data.readRelaySecret(bandId);
     } catch (_) {
-      // Locked keychain: the app still has the open band's.
-      return _isOpen(bandId) ? ref.read(appStateProvider).relaySecret : null;
+      // Locked keychain.
     }
+    // The app may still have the open band's.
+    return secret ??
+        (_isOpen(bandId) ? ref.read(appStateProvider).relaySecret : null);
   }
 
   /// The card button of the fan page follows a tip link that band [bandId] of
@@ -480,14 +485,15 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       }, data: data);
 
   /// The card button of the band's fan page follows the tip link. Best effort:
-  /// the page keeps the old address until the next change otherwise.
-  Future<void> _pointTipPageAt(
+  /// the page keeps the old address until the next change otherwise, and this is
+  /// false.
+  Future<bool> _pointTipPageAt(
       AccountDataRepository repo, String bandId, TipJar? link) async {
     final jar = repo.readRelayJar(bandId);
-    if (jar == null) return;
+    if (jar == null) return true;
     try {
       final secret = await _pageSecret(repo, bandId);
-      if (secret == null) return;
+      if (secret == null) return false;
       await ref.read(relayClientProvider).updateJar(
             jar: jar,
             secret: secret,
@@ -495,7 +501,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             message: jar.message,
             stripeLink: link,
           );
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   // --- The songs ---
@@ -515,43 +524,41 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// them now, after every change that is under way. Throws when it could not
   /// be told.
   ///
-  /// [last] is what the caller knows of them. It counts when the account has
-  /// left this device meanwhile: some of their old links can be off by then.
-  Future<void> publishSongs(
-    AccountDataRepository data,
-    String bandId, {
-    required ({RelayJar? page, String? secret, SongRequestSettings requests})
-        last,
-  }) =>
+  /// Once the account has left this device the page stays as it is: all its
+  /// links are on, and nobody knows what of a change the account has.
+  Future<void> publishSongs(AccountDataRepository data, String bandId) =>
       _inTurn(() async {
-        final (:page, :secret, :requests) = last;
-        if (_signedIn(data)) {
-          return _publishSongs(data, bandId, secret: secret);
-        }
-        if (page == null || secret == null) return;
-        await ref.read(relayClientProvider).setJarRequests(
-              jar: page,
-              secret: secret,
-              config: requestsConfigWire(requests, jarCurrency: page.currency),
-            );
+        if (!ref.read(appStateProvider.notifier).hasBand(data, bandId)) return;
+        await _publishSongs(data, bandId);
       }, data: data);
 
-  Future<void> _publishSongs(AccountDataRepository data, String bandId,
-      {bool none = false, String? secret}) async {
+  /// The links the band has replaced by then and the page shows no more. They
+  /// can go off, and with [retires] they do ([_retireReplacedLinks]). Null when
+  /// the page may still show them.
+  Future<Set<String>?> _publishSongs(AccountDataRepository data, String bandId,
+      {bool none = false, bool retires = true}) async {
+    // Not those that the band has now, although a new one is noted, too: they
+    // are what the page gets.
+    Set<String> replaced() => {..._replacedLinks(bandId)}
+      ..removeAll(_linksOf(_stripeHere(data, bandId)));
     final page = data.readRelayJar(bandId);
-    if (page == null) return;
-    secret = await _pageSecret(data, bandId) ?? secret;
+    if (page == null) return replaced();
+    final secret = await _pageSecret(data, bandId);
     if (secret == null) {
       // The page would go on selling them.
       if (none) throw const DetailsNotSaved();
-      return;
+      return null;
     }
     final client = ref.read(relayClientProvider);
+    // All of one moment: the band can change while the page is told.
+    final gone = replaced();
+    final link = data.readTipJar(bandId);
     final config = none
         ? kNoSongsWire
         : requestsConfigWire(data.readBandSettings(bandId).songRequests,
             jarCurrency: page.currency);
-    if (config['enabled'] == true) {
+    if (config['enabled'] == true ||
+        !none && _replacedLinks(bandId).isNotEmpty) {
       // The page can have another currency than this device knows of, when only
       // the answer to a change was lost. It has the known one before it gets
       // prices in it.
@@ -560,10 +567,15 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         secret: secret,
         artistName: page.artistName,
         message: page.message,
-        stripeLink: data.readTipJar(bandId),
+        stripeLink: link,
       );
     }
     await client.setJarRequests(jar: page, secret: secret, config: config);
+    if (none) return null;
+    if (retires) {
+      unawaited(_retireReplacedLinks(data, bandId, offPage: gone));
+    }
+    return gone;
   }
 
   /// [_publishSongs], best effort.
@@ -683,6 +695,194 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
 
   // --- Links ---
 
+  List<String> _replacedLinks(String bandId) =>
+      ref.read(localStoreProvider).readStripeDeviceState(bandId).replacedLinks;
+
+  /// Has to run before band [bandId] gets another link in place of one of
+  /// [links]: from then on only this note knows the old one. A new link can be
+  /// among them. It goes off when the band does not get it.
+  Future<void> _noteReplacedLinks(
+      String bandId, Iterable<String> links) async {
+    if (_replacedLinks(bandId).toSet().containsAll(links)) return;
+    final local = ref.read(localStoreProvider);
+    final notes = local.readStripeDeviceState(bandId);
+    await local.saveStripeDeviceState(
+        bandId,
+        notes.copyWith(
+            replacedLinks: {...notes.replacedLinks, ...links}.toList()));
+  }
+
+  Future<void> _forgetReplacedLinks(
+      String bandId, Set<String> links) async {
+    final local = ref.read(localStoreProvider);
+    final notes = local.readStripeDeviceState(bandId);
+    await local.saveStripeDeviceState(
+        bandId,
+        notes.copyWith(replacedLinks: [
+          for (final link in notes.replacedLinks)
+            if (!links.contains(link)) link,
+        ]));
+  }
+
+  /// When Stripe last did not answer a switch-off for a band. For a while after
+  /// that the app does not ask again, or every change of the band would wait for
+  /// Stripe. The next start of the app does.
+  final _unanswered = <String, Stopwatch>{};
+
+  bool _pauses(String bandId) {
+    final since = _unanswered[bandId];
+    return since != null && since.elapsed < ref.read(oldLinksPauseProvider);
+  }
+
+  /// Whether [band] was disconnected. A band that moves to another account, or
+  /// that a guest has connected, has one of the two.
+  static bool _isDisconnected(StripeBand band) =>
+      band.connection == null && band.tipJar == null;
+
+  /// Whether [band], which is band [bandId], uses nothing any more that this
+  /// device's key can reach: it was disconnected, or it went to another Stripe
+  /// account.
+  bool _hasLeft(String bandId, StripeBand band) =>
+      _isDisconnected(band) || _unfit(bandId, band.tipJar);
+
+  /// In a turn, when band [bandId] of [repo] has left the Stripe account of this
+  /// device's key ([_hasLeft]; [band] is what the server has): its replaced links
+  /// go off, whatever its fan page shows. The device that took it away does not
+  /// know them, and nothing here uses the key any more. What this one cannot switch off is kept for the artist. It
+  /// throws when that may pass, and the links stay noted; not when it is the
+  /// [last] chance, because the key is about to go.
+  Future<void> _dropReplacedLinks(
+      FirestoreRepository repo, String bandId, StripeBand band,
+      {bool last = false}) async {
+    final links = {..._replacedLinks(bandId)}..removeAll(_linksOf(band));
+    if (links.isNotEmpty) {
+      final key = await repo.readApiKey(bandId);
+      final all = StripeLeftovers.listing(
+        bandName: nameOf(repo, bandId),
+        linkList: [for (final id in links) StripeLeftLink(id, song: '')],
+        livemode: key == null || stripeKeyIsLive(key),
+      );
+      final cleanUp = StripeCleanUp(
+        requests: key == null ? null : StripeRequests(_client(key)),
+        all: all,
+        linkIds: links.toList(),
+      );
+      StripeLeftovers left;
+      try {
+        left = await cleanUp.run();
+      } catch (e) {
+        if (!last && stripeProblemOf(e) != StripeProblem.dead) rethrow;
+        left = all;
+      }
+      if (!left.isEmpty) {
+        await ref.read(localStoreProvider).keepStripeLeftovers(
+            KeptLeftovers(links.first, left, uid: repo.uid));
+      }
+    }
+    await _forgetReplacedLinks(bandId, _replacedLinks(bandId).toSet());
+    await _showLeftovers();
+  }
+
+  /// Switches off the links that band [bandId] of [data] has replaced, once
+  /// neither the band nor its fan page uses them: the account's database has
+  /// confirmed the band as this device knows it, and then the page is told what
+  /// the band has. That is not needed for the links in [offPage], which the
+  /// caller knows to be gone from the page. While any of it is in doubt they all
+  /// stay on, and noted for the next change or [check].
+  ///
+  /// Never waited for in a turn: each link is a turn of its own, so that other
+  /// saves do not wait for all of them. The band can get other links between
+  /// two turns, so only those go off that were unused at the first one.
+  ///
+  /// When the band has left the Stripe account they go off all the same
+  /// ([_dropReplacedLinks]).
+  Future<void> _retireReplacedLinks(AccountDataRepository data, String bandId,
+      {Iterable<String>? offPage}) async {
+    if (!ref.mounted || _replacedLinks(bandId).isEmpty) return;
+    final app = ref.read(appStateProvider.notifier);
+    StripeRequests? requests;
+    Set<String>? unused;
+
+    /// False when there is nothing left to do.
+    Future<bool> next() async {
+      if (!ref.mounted) return false;
+      final now = _nowOf(data);
+      // Nothing waits in line behind a band that is disconnected.
+      if (_pauses(bandId) && !_isDisconnected(_stripeHere(now, bandId))) {
+        return false;
+      }
+      if (!app.hasBand(now, bandId)) return false;
+      Set<String> used() => _linksOf(_stripeHere(now, bandId)).toSet();
+      if (unused == null) {
+        if (_replacedLinks(bandId).isEmpty) return false;
+        if (now is FirestoreRepository) {
+          final band = await now.fetchStripeBand(bandId, confirmed: true);
+          if (band != null && _hasLeft(bandId, band)) {
+            await _dropReplacedLinks(now, bandId, band);
+            return false;
+          }
+          if (band == null || !setEquals(_linksOf(band).toSet(), used())) {
+            return false;
+          }
+        }
+        await _forgetReplacedLinks(bandId, used());
+        unused = offPage?.toSet() ??
+            await _publishSongs(now, bandId, retires: false);
+        if (unused == null) return false;
+      }
+      if (!ref.mounted || !app.hasBand(now, bandId)) return false;
+      final link = _replacedLinks(bandId)
+          .where(unused!.difference(used()).contains)
+          .firstOrNull;
+      if (link == null) return false;
+      requests ??= await _requestsFor(now, bandId);
+      if (requests == null) return false;
+      try {
+        try {
+          await requests!.deactivatePaymentLink(link);
+        } on StripeApiException catch (e) {
+          if (!e.isNotFound) rethrow;
+          // Of a Stripe account the band has left, unless it is the key that
+          // does not fit the band.
+          final jar = now.readTipJar(bandId);
+          if (jar != null && !await requests!.linkVisible(jar.paymentLinkId)) {
+            return false;
+          }
+        }
+      } on StripeNetworkException {
+        _unanswered[bandId] = Stopwatch()..start();
+        rethrow;
+      }
+      if (ref.mounted) await _forgetReplacedLinks(bandId, {link});
+      return true;
+    }
+
+    try {
+      while (await _inTurn(next, data: data)) {}
+    } catch (e) {
+      debugPrint('stripe old links: ${e.runtimeType}');
+    } finally {
+      requests?.close();
+    }
+  }
+
+  /// A client for band [bandId] of [data] whose key fits it, as far as this
+  /// device knows ([_requestsNow]). Null when it has none.
+  Future<StripeRequests?> _requestsFor(
+      AccountDataRepository data, String bandId) async {
+    if (_isOpen(bandId) && ref.read(accountDataRepositoryProvider) == data) {
+      final asked = ref.read(stripeRequestsFactoryProvider)();
+      return asked == null
+          ? null
+          : _requestsNow(asked, data, bandId, changes: false);
+    }
+    final key = await data.readApiKey(bandId);
+    return key == null
+        ? null
+        : _requestsNow(StripeRequests(_client(key)), data, bandId,
+            changes: false);
+  }
+
   /// Has to run before a tip link this device just created for band [bandId] of
   /// [data] is saved or shown: the server counts only payments through links it
   /// knows. When that fails the fresh link is retired again and the error
@@ -748,6 +948,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// The tip page takes the currency of the link. When that is another one, the
   /// song requests go off ([_withoutSongs]), and `songs` ends when their old
   /// links are off: until then the client is needed.
+  ///
+  /// The link in [replaces] goes off by itself, once nobody uses it any more
+  /// ([_retireReplacedLinks]).
   Future<
       ({
         StripeRequests? requests,
@@ -771,19 +974,26 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           return (requests: now, given: null, songs: null);
         }
         final app = ref.read(appStateProvider.notifier);
+        final old =
+            replaces == null || replaces.isDemo ? null : replaces.paymentLinkId;
         try {
           return await _withoutSongs(data, bandId, jar.currency,
               (songs) async {
             await _reportTipLink(data, bandId, jar);
             final paged = await _pageTakesCurrency(data, bandId, jar);
+            await _noteReplacedLinks(bandId, [?old]);
             final off = songs?.now();
             if (paged != null) {
               app.updateRelayJarLocal(data, bandId, paged).ignore();
             }
             final given = app.setTipJar(data, bandId, jar)..ignore();
             // In this turn: a check that hears of the new link comes next in
-            // line, and the caller switches the old one off.
-            if (paged == null) await _pointTipPageAt(data, bandId, jar);
+            // line.
+            final shown =
+                paged != null || await _pointTipPageAt(data, bandId, jar);
+            unawaited(given.then((_) => true, onError: (_) => false).then(
+                (confirmed) => _retireReplacedLinks(data, bandId,
+                    offPage: shown && confirmed ? [?old] : null)));
             return (
               requests: now,
               given: given,
@@ -837,7 +1047,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
 
   /// Makes the links of the songs of band [bandId] of [data] at Stripe match
   /// what the band has, with [requests] of that band, which are closed
-  /// afterwards. The links of [removed] songs go off.
+  /// afterwards. The links that others replace, and those of [removed] songs, go
+  /// off once the band's fan page has heard of it ([publishSongs]).
   ///
   /// Each song is one turn, with the report of its link to the server, so no
   /// connect of this device comes between them, and other saves do not wait for
@@ -847,8 +1058,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// Null without [requests], or when their key does not fit the band any more:
   /// this device cannot change anything at Stripe. When Stripe cannot say
   /// whether it fits, nothing changes there, which counts as a failure. New
-  /// links are switched off again when the band was deleted meanwhile. [using]
-  /// is told the key.
+  /// links are switched off again when the band was deleted meanwhile, or when
+  /// this device was signed out before it could save them: the band then keeps
+  /// its old ones. [using] is told the key.
   Future<SongLinkSyncOutcome?> syncSongLinks(
     StripeRequests? requests,
     AccountDataRepository data,
@@ -856,14 +1068,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     List<SongEntry> removed = const [],
     StripeKeyUsed? using,
   }) async {
+    await _noteReplacedLinks(
+        bandId, [for (final song in removed) ?song.stripe?.paymentLinkId]);
     if (requests == null) return null;
     final app = ref.read(appStateProvider.notifier);
     StripeRequests? client = requests;
     var songs = data.readBandSettings(bandId).songRequests.songs;
-    final gone = [
-      for (final song in removed)
-        if (song.stripe != null) song,
-    ];
     final seen = <String>{};
     final made = <String>[];
     final writes = <Future<void>>[];
@@ -888,12 +1098,11 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
               song,
       ];
       if (offline) {
-        failures += gone.length + open.length;
+        failures += open.length;
         return false;
       }
-      final old = gone.isEmpty ? null : gone.removeLast();
-      if (old == null && open.isEmpty) return false;
-      final song = old == null ? open.first : null;
+      if (open.isEmpty) return false;
+      final song = open.first;
 
       final link = data.readTipJar(bandId)?.paymentLinkId;
       final asked = client!;
@@ -917,13 +1126,15 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       final done = await StripeSongLinkSync(
         now,
         capReached: capReached,
-        announce: data is! FirestoreRepository ||
-                !(data.readStripeConnection(bandId)?.onDevices ?? false)
-            ? null
-            : (links) => _syncLinks(data, bandId, requestLinks: links),
+        announce: (links) async {
+          await _noteReplacedLinks(bandId, links.keys);
+          if (data is FirestoreRepository &&
+              (data.readStripeConnection(bandId)?.onDevices ?? false)) {
+            await _syncLinks(data, bandId, requestLinks: links);
+          }
+        },
       ).sync(
-        previousSongs: [?old],
-        next: settings.copyWith(songs: [?song]),
+        next: settings.copyWith(songs: [song]),
         currency: currency,
       );
       failures += done.failures;
@@ -931,7 +1142,6 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       offline = done.offline;
       tooCheap.addAll(done.tooCheap);
       keyProblem ??= done.keyProblem;
-      if (song == null) return true;
       seen.add(song.id);
 
       final record = done.songs.single.stripe;
@@ -939,9 +1149,13 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       final fresh = record?.paymentLinkId != song.stripe?.paymentLinkId
           ? record?.paymentLinkId
           : null;
+      if (song.stripe?.paymentLinkId case final old?
+          when old != record?.paymentLinkId) {
+        await _noteReplacedLinks(bandId, [old]);
+      }
       // Read again: the artist goes on while Stripe is asked.
       final current = data.readBandSettings(bandId).songRequests;
-      if (app.bandDeleted(data, bandId) ||
+      if (!app.hasBand(data, bandId) ||
           !current.songs.any((other) => other.id == song.id)) {
         if (fresh != null) await _switchOff(now, [fresh]);
         return true;
@@ -962,6 +1176,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       // Without a network the database may take for ever: the line goes on.
       await Future.wait(writes);
       if (app.bandDeleted(data, bandId)) await _switchOff(client, made);
+      if (data.readRelayJar(bandId) == null) {
+        unawaited(_retireReplacedLinks(data, bandId));
+      }
       return unfit
           ? null
           : SongLinkSyncOutcome(
@@ -974,6 +1191,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             );
     } catch (_) {
       if (app.bandDeleted(data, bandId)) await _switchOff(client, made);
+      unawaited(_retireReplacedLinks(data, bandId));
       rethrow;
     } finally {
       client?.close();
@@ -1051,9 +1269,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// has answered.
   ///
   /// Another currency switches the song requests off ([_withoutSongs]), and
-  /// takes another tip link. The old one is switched off once
-  /// the account's database has confirmed the new one; when the band cannot take
-  /// it, the new one is switched off again. Throws when the band did not get its
+  /// takes another tip link. The old one is switched off once the band and its
+  /// fan page have the new one; when the band cannot take it, the new one is
+  /// switched off again ([_retireReplacedLinks]). Throws when the band did not get its
   /// whole change: [BandGone] when the band was deleted.
   ///
   /// It does not wait for the database, which answers only with a network: the
@@ -1104,6 +1322,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         displayName: name,
         thankYouMessage: thankYouMessage,
       );
+      await _noteReplacedLinks(
+          bandId, [jar!.paymentLinkId, next.paymentLinkId]);
       await announceTipLink(requests, data, bandId, next);
       try {
         mustStand();
@@ -1121,6 +1341,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     return _inTurn(() async {
       ({TipJar jar, Future<void> saved})? link;
       ({List<String> links, Future<void> saved})? off;
+      var shown = false;
 
       Future<DetailsSave> change(_SongsOff? songs) async {
         mustStand();
@@ -1162,7 +1383,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
               message: thankYouMessage,
               stripeLink: data.readTipJar(bandId),
             );
+            shown = true;
           }
+        } else {
+          shown = true;
         }
         // Together with the currency, or the other way round a song could be
         // sold for the old number.
@@ -1185,10 +1409,13 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         return await _withoutSongs(data, bandId, currency, change);
       } finally {
         final stripe = requests;
+        unawaited((link?.saved ?? Future<void>.value())
+            .then((_) => true, onError: (_) => false)
+            .then((confirmed) => _retireReplacedLinks(data, bandId,
+                offPage: shown && confirmed && link != null
+                    ? [jar!.paymentLinkId]
+                    : null)));
         unawaited(Future.wait([
-          if (link case final link?)
-            _retireOldLink(stripe!, data, bandId,
-                old: jar!, next: link.jar, saved: link.saved),
           if (off case final off? when stripe != null)
             _retireSongLinksOf(stripe, data, bandId,
                 links: off.links,
@@ -1196,34 +1423,6 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         ]).whenComplete(() => stripe?.close()));
       }
     });
-  }
-
-  /// Switches [old] off once the database has confirmed that band [bandId] of
-  /// [data] has [next], however long that takes: nothing waits for it. Without
-  /// a confirmation [old] stays, since the band may go on using it.
-  Future<void> _retireOldLink(
-      StripeRequests requests, AccountDataRepository data, String bandId,
-      {required TipJar old,
-      required TipJar next,
-      required Future<void> saved}) async {
-    var confirmed = true;
-    try {
-      await saved;
-    } catch (_) {
-      confirmed = false;
-    }
-    if (!ref.mounted || !_signedIn(data)) return;
-    final now = _nowOf(data);
-    final link = now.readTipJar(bandId)?.paymentLinkId;
-    final TipJar left;
-    if (confirmed) {
-      left = old;
-    } else if (now.readRelayJar(bandId) == null) {
-      left = next;
-    } else {
-      return; // The fan page may lead there.
-    }
-    if (link != left.paymentLinkId) await requests.retireOrphan(left);
   }
 
   // --- Checking ---
@@ -1258,7 +1457,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       if (repo?.uid != account) return true;
       var app = ref.read(appStateProvider);
       final bandId = app.accountId;
-      if (repo == null || app.demo || bandId.isEmpty) return true;
+      if (app.demo || bandId.isEmpty) return true;
+      if (repo == null) {
+        unawaited(_retireReplacedLinks(
+            ref.read(accountDataRepositoryProvider), bandId));
+        return true;
+      }
       if (!repo.isWarm) return false;
       // A device whose key is missing or does not work can do some of this,
       // too.
@@ -1280,6 +1484,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             // A repair would work against the disconnect that is not finished
             // ([settleLeftovers]).
             (app.tipLinkOff || app.stripeKeyTrouble == StripeKeyTrouble.dead)) {
+          if (_isDisconnected(_stripeHere(repo, bandId))) {
+            unawaited(_retireReplacedLinks(repo, bandId));
+          }
           return reported;
         }
         final verdict = await _connector(repo).check(bandId);
@@ -1291,6 +1498,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         if (!_isOpen(bandId)) return true;
         state = verdict;
         await publishKeys();
+        unawaited(_retireReplacedLinks(repo, bandId));
         if (verdict == StripeCheckVerdict.healthy) {
           unawaited(_afterCheck(repo, bandId));
           if (ref
@@ -1416,8 +1624,11 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         api: _api(repo),
         bandId: bandId,
         jar: jar,
-        songLinks:
-            repo.readBandSettings(bandId).songRequests.stripeLinkTargets.keys,
+        // Until the replaced ones are off, a fan can pay through them.
+        songLinks: [
+          ...repo.readBandSettings(bandId).songRequests.stripeLinkTargets.keys,
+          ...notes.replacedLinks,
+        ],
       ).run(since: since);
       if (done == null) return;
       final now = local.readStripeDeviceState(bandId);
@@ -1484,6 +1695,21 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     final repo = ref.read(accountDataRepositoryProvider);
     final bandId = ref.read(appStateProvider).accountId;
     return _inTurn(() async {
+      final here = _stripeHere(repo, bandId);
+      if (repo is FirestoreRepository &&
+          _hasLeft(bandId, here) &&
+          _replacedLinks(bandId).isNotEmpty) {
+        StripeBand? band = here;
+        try {
+          band = await repo.fetchStripeBand(bandId);
+        } catch (_) {
+          // The key goes all the same.
+        }
+        // Connected again: the usual rules.
+        if (band != null && _hasLeft(bandId, band)) {
+          await _dropReplacedLinks(repo, bandId, band, last: true);
+        }
+      }
       await ref.read(appStateProvider.notifier).removeStripeKey(repo, bandId);
       if (_isOpen(bandId)) state = null;
       await publishKeys();
@@ -1680,7 +1906,11 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       if (linkOff) throw const StripeTipLinkOff();
       rethrow;
     }
-    if (attempt != null) await leftovers.confirm(attempt);
+    if (attempt != null) {
+      await leftovers.confirm(attempt);
+      // Off, or in that list.
+      await _forgetReplacedLinks(bandId, _replacedLinks(bandId).toSet());
+    }
     if (repo != null) await leftovers.closeDisconnect(repo.uid, bandId);
     if (onServer && stranded.isNotEmpty) {
       left = StripeLeftovers(
@@ -1962,10 +2192,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         if (key != null && _fitsJar(bandId, key, band.tipJar)) {
           final links = _linksOf(band);
           // If the app is closed now and the band is disconnected meanwhile,
-          // they are switched off again ([_finish]).
-          await ref
-              .read(localStoreProvider)
-              .keepStripeLeftovers(kept.withLinksOn(links));
+          // they are switched off again ([_finish]). So are the ones the band
+          // has replaced: the disconnect may not have got to them.
+          await ref.read(localStoreProvider).keepStripeLeftovers(
+              kept.withLinksOn({...links, ..._replacedLinks(bandId)}.toList()));
           requests = StripeRequests(_client(key));
           for (final id in links) {
             try {
@@ -1978,8 +2208,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           // it two steps.
           await Future<void>.delayed(ref.read(stripeRepairDelayProvider));
           final now = await repo.fetchStripeBand(bandId);
-          final used = now?.connection == null ? const [] : _linksOf(now!);
-          for (final id in links) {
+          final gone = now?.connection == null;
+          final used = gone ? const [] : _linksOf(now!);
+          // While the band is connected its fan page may show a replaced one.
+          for (final id in {...links, if (gone) ..._replacedLinks(bandId)}) {
             if (!used.contains(id)) await requests.deactivatePaymentLink(id);
           }
         }
@@ -2083,6 +2315,17 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         kept.id, left,
         uid: _ofAccount(kept) ? null : kept.uid));
     if (bandGone) return;
+    // Those are off, or in that list. The rest was replaced since.
+    await _forgetReplacedLinks(bandId, {
+      ...kept.unconfirmed!.linkIds,
+      for (final link in left.linkList) link.id,
+    });
+    try {
+      await _dropReplacedLinks(repo, bandId, _stripeHere(repo, bandId),
+          last: true);
+    } catch (_) {
+      // Locked keychain: they stay noted.
+    }
     repo.noteStripeConnection(bandId, null);
     try {
       await repo.deleteApiKey(bandId);
@@ -2303,6 +2546,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     }
     final notes = ref.read(localStoreProvider).readStripeDeviceState(bandId);
     final songLinks = settings.songRequests.stripeLinkTargets;
+    final replaced = {...notes.replacedLinks}..removeAll(_linksOf(band));
     final endpointId = connection?.endpointId;
     final endpointIds = {?endpointId, ...notes.staleEndpoints}.toList();
     String? key;
@@ -2320,6 +2564,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     // Already switched off, and no song has one.
     final linksDone = !usable &&
         songLinks.isEmpty &&
+        replaced.isEmpty &&
         ref
             .read(localStoreProvider)
             .readOffTipLinks()
@@ -2338,12 +2583,13 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             StripeLeftLink(jar.paymentLinkId),
             for (final MapEntry(key: id, value: song) in songLinks.entries)
               StripeLeftLink(id, song: song.title),
+            for (final id in replaced) StripeLeftLink(id, song: ''),
           ],
         ],
         livemode: connection?.livemode ?? jar?.livemode ?? true,
       ),
       endpointIds: endpointIds,
-      linkIds: [?jar?.paymentLinkId, ...songLinks.keys],
+      linkIds: [?jar?.paymentLinkId, ...songLinks.keys, ...replaced],
       bandId: bandId,
       connectionId: connectionId,
     );
@@ -2390,6 +2636,11 @@ class StripeTipLinkOff implements Exception {
 /// See [StripeConnector.repairDelay].
 final stripeRepairDelayProvider =
     Provider<Duration>((ref) => const Duration(seconds: 3));
+
+/// How long the app leaves replaced links on after Stripe did not answer when it
+/// was to switch one off.
+final oldLinksPauseProvider =
+    Provider<Duration>((ref) => const Duration(minutes: 5));
 
 /// The accounts that turned out to be deleted since the app started: whatever
 /// still waits for an answer has to know it after the app has left them, too.

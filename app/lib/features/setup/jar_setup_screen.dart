@@ -174,8 +174,8 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
     return app.accountId == _bandId && app.canChangeStripe;
   }
 
-  /// Commits the new jar to the band; when recreating, retires the old link
-  /// then, so stale QR codes stop working predictably. The link was shown for
+  /// Commits the new jar to the band. The old link goes off once nothing uses it
+  /// any more, so stale QR codes stop working. The link was shown for
   /// a while: when the band has got another link or Stripe account since, the
   /// new one is switched off, and the artist starts again.
   Future<void> _finish({ShellTab? thenOpen}) async {
@@ -221,11 +221,11 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
         return;
       }
       if (!await given) {
-        await requests.retireOrphan(jar);
+        // After a sign-out the band and its fan page may have the new link.
+        if (notifier.bandDeleted(_repo, _bandId)) {
+          await requests.retireOrphan(jar);
+        }
         return;
-      }
-      if (widget.recreate && _previousJar != null && !_previousJar!.isDemo) {
-        await requests.retireOrphan(_previousJar!);
       }
     } catch (e) {
       if (notifier.bandDeleted(_repo, _bandId)) await maker.retireOrphan(jar);
