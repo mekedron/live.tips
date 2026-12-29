@@ -127,9 +127,8 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         ? s.t('settings.main.this_profile_fallback')
         : app.displayName;
     // Gathered now: the key goes with the profile.
-    final cleanUp = await ref
-        .read(stripeKeyProvider.notifier)
-        .cleanUpFor(app.accountId);
+    final keys = ref.read(stripeKeyProvider.notifier);
+    var cleanUp = await keys.cleanUpFor(app.accountId);
     if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -154,6 +153,15 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final leftovers = ref.read(stripeLeftoversProvider.notifier);
     final notifier = ref.read(appStateProvider.notifier);
+    try {
+      cleanUp = await keys.askForWebhook(cleanUp);
+    } on Exception {
+      // The server was not reached or refused, and nothing was removed.
+      messenger.showSnackBar(
+        SnackBar(content: Text(s.t('settings.main.delete_offline_snack'))),
+      );
+      return;
+    }
     final attempt = await leftovers.begin(StripeLeaving.profile, [cleanUp]);
     final bool removed;
     try {

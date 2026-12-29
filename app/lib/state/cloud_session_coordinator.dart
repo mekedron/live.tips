@@ -37,10 +37,10 @@ import 'set_settler.dart';
 ///   archive entry the history mirror reads — stop must NOT also append via
 ///   the repository, or the night would be archived twice.
 ///
-/// One device — the leader — runs the Stripe poll. While the server holds the
-/// band's key, or there is no webhook, it writes its fresh tips to the tips
-/// subcollection; for a band whose key is on the artist's devices it shows
-/// them and hands them to the server, the one writer of card tips there. Fan-page (relay) tips do NOT pass through the
+/// One device — the leader — runs the Stripe poll. Without a webhook it writes
+/// its fresh tips to the tips subcollection; with one it shows them and hands
+/// them to the server, the one writer of card tips there. A band that has not
+/// moved has no poll. Fan-page (relay) tips do NOT pass through the
 /// leader at all (#71): the SERVER writes them straight into the same
 /// subcollection, so no client runs a relay channel and no queue needs a
 /// reader — a dead leader can no longer strand fan money. EVERY device (the

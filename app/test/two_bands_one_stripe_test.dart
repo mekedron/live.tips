@@ -21,8 +21,8 @@ import 'package:live_tips/widgets/tip_tile.dart';
 import 'helpers.dart';
 import 'stripe_world.dart';
 
-/// Where the key is, which decides how the list of Stripe is read.
-enum _Key { onDevice, onServer }
+/// Whose bands they are, which decides where the app keeps them.
+enum _Key { noAccount, account }
 
 const _other = 'acc_other';
 
@@ -39,7 +39,7 @@ class _Case {
   late final String othersSong = w.stripe.addLink();
   int _clock = 1000;
 
-  String get band => kind == _Key.onDevice ? kTestAccountId : StripeWorld.band;
+  String get band => kind == _Key.noAccount ? kTestAccountId : StripeWorld.band;
 
   AccountDataRepository get repo =>
       container.read(accountDataRepositoryProvider);
@@ -63,18 +63,20 @@ class _Case {
         ),
       ]),
     );
-    if (kind == _Key.onServer) {
-      w.liveTips.serverKey = key;
-      await w.addBand(link: own, connection: StripeWorld.onServer('both'));
+    if (kind == _Key.account) {
+      await w.addBand(link: own);
       if (twoBands) {
         await w.addBand(
             id: _other,
             name: 'Quiet Owls',
             link: others,
-            connection: StripeWorld.onServer('both'),
             settings: settings.toJson());
       }
-      final device = await w.device();
+      // A guest's connection leaves no trace on the server.
+      final before = await w.device(guest: true);
+      await before.secure.writeDeviceKey(band, key);
+      if (twoBands) await before.secure.writeDeviceKey(_other, key);
+      final device = await w.device(restarts: before, guest: true);
       container = device.container;
       await container.read(appStateProvider.notifier).switchAccount(band);
       await pumpEventQueue();
@@ -407,7 +409,7 @@ void main() {
       () {
     /// On the server only: the device has not asked for it yet.
     Future<_Case> late() async {
-      final c = _Case(_Key.onServer);
+      final c = _Case(_Key.account);
       await c.start();
       final old = c.w.stripe.addLink();
       c.pay(c.own, 'Fox');

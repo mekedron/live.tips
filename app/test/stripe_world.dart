@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' show UserInfo;
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -15,7 +17,6 @@ import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/repository/account_data_repository.dart';
-import 'package:live_tips/data/stripe/stripe_client.dart';
 import 'package:live_tips/data/stripe/stripe_requests.dart';
 import 'package:live_tips/data/stripe/stripe_song_link_sync.dart';
 import 'package:live_tips/domain/app_account.dart';
@@ -379,11 +380,10 @@ class FakeLiveTips {
   /// How many of the next catch-up calls the server is not ready for.
   int waiting = 0;
 
-  /// The key the server holds for a band that has not moved.
-  String? serverKey;
-
-  /// Webhooks the server says it could not remove, of a key it held.
-  List<String> stranded = const [];
+  /// The webhooks of bands that have not moved, by the band's path. Only the
+  /// server knows them, and it forgets them with the connection.
+  final oldWebhooks =
+      <String, ({String connectionId, String endpointId, String url})>{};
 
   /// The tips the server has stored from a catch-up.
   final stored = <String>{};
@@ -425,66 +425,24 @@ class FakeLiveTips {
         return answer;
       };
 
-  /// stripe-proxy.ts, for the lists and for one change.
-  Future<Map<String, dynamic>> _proxy(Map<String, dynamic> args) async {
-    final client = StripeClient(serverKey!, httpClient: stripe.client());
-    try {
-      final params = args['params'] as Map;
-      final query = {'limit': '${params['limit']}'};
-      switch (args['op']) {
-        case 'listTips':
-          final page = await client.get('checkout/sessions', query: {
-            ...query,
-            'starting_after': ?params['startingAfter'],
-          });
-          final all = page['data'] as List;
-          return {
-            'sessions': [
-              for (final s in all) if ((s as Map)['payment_status'] == 'paid') s,
-            ],
-            'hasMore': page['has_more'],
-            'nextCursor': (all.lastOrNull as Map?)?['id'],
-          };
-        case 'listEvents':
-          final page = await client.get('events', query: {
-            ...query,
-            'ending_before': ?params['endingBefore'],
-            'starting_after': ?params['startingAfter'],
-            if (params['createdGte'] case final from?) 'created[gte]': '$from',
-          });
-          return {
-            'events': [
-              for (final e in page['data'] as List)
-                {
-                  'id': (e as Map)['id'],
-                  'type': e['type'],
-                  'created': e['created'],
-                  'object': (e['data'] as Map)['object'],
-                },
-            ],
-            'hasMore': page['has_more'],
-          };
-        default:
-          return await client.post('products/p', {});
-      }
-    } on StripeApiException catch (e) {
-      throw _Passed(e);
-    } on StripeNetworkException {
-      throw FakeFunctionsException('unavailable', 'could not reach Stripe');
-    }
-  }
-
   Future<Map<String, dynamic>> _run(
       String uid, String name, Map<String, dynamic> args) async {
     final band = db.doc('users/$uid/bands/${args['bandId']}');
     final now = (await band.get()).data()?['stripeConnection'] as Map?;
+    final old = oldWebhooks[band.path];
     switch (name) {
+      case 'stripeWebhookAddress':
+        return {
+          'webhook': old == null
+              ? null
+              : {'endpointId': old.endpointId, 'url': old.url},
+        };
       case 'stripeHookReserve':
         final id = 'conn_${++_n}';
         return {
           'connectionId': id,
           'url': 'https://tip.live.tips/stripe/webhook/$id',
-          'replaces': now?['connectionId'],
+          'replaces': now?['connectionId'] ?? old?.connectionId,
           'active': now?['custody'] == 'device'
               ? {
                   'connectionId': now!['connectionId'],
@@ -504,10 +462,13 @@ class FakeLiveTips {
         final id = args['connectionId'] as String;
         final replaced = now?['connectionId'] == id
             ? connections[id]!['replacedEndpointId']
-            : connections[now?['connectionId']]?['endpointId'];
-        if (now?['connectionId'] != id && now?['connectionId'] != args['replaces']) {
+            : connections[now?['connectionId']]?['endpointId'] ??
+                old?.endpointId;
+        if (now?['connectionId'] != id &&
+            (now?['connectionId'] ?? old?.connectionId) != args['replaces']) {
           throw _Refused('replaced');
         }
+        oldWebhooks.remove(band.path);
         // A new connection knows the links it is told, and those of the one
         // before only when both have the same tip link.
         final before = connections[now?['connectionId']];
@@ -556,16 +517,18 @@ class FakeLiveTips {
         if (tipLink != null) connection['paymentLinkId'] = tipLink;
         (connection['links'] as Set<String>).addAll([?tipLink, ...songs]);
         return const {'ok': true};
-      case 'stripeProxy' when serverKey != null:
-        return _proxy(args);
       case 'stripeDisconnect':
-        // stripe-connect.ts: a named connection that is not the current one.
+        // stripe-disconnect.ts: a named connection that is not the current one.
         final named = args['connectionId'];
         if (named != null && now != null && now['connectionId'] != named) {
           throw _Refused('replaced');
         }
+        oldWebhooks.remove(band.path);
         await band.update({'stripeConnection': FieldValue.delete()});
-        return {'ok': true, 'strandedEndpoints': stranded};
+        return {
+          'ok': true,
+          'strandedEndpoints': [?old?.endpointId],
+        };
       case 'stripeCatchUp':
         final waits = waiting > 0;
         if (waits) waiting--;
@@ -585,23 +548,13 @@ class FakeLiveTips {
               {'id': (tip as Map)['id'], 'status': store(tip)},
           ],
         };
+      case 'stripeProxy' || 'stripeConnect':
+        // No such functions any more, and no app may ask for them.
+        throw FakeFunctionsException('not-found', 'NOT_FOUND');
       default:
         return const {};
     }
   }
-}
-
-/// Stripe's no on its way through the server, stripe-connect.ts
-/// `stripeToHttpsError`.
-class _Passed extends FakeFunctionsException {
-  _Passed(this.error)
-      : super(error.isAuthError ? 'failed-precondition' : 'invalid-argument',
-            'Stripe rejected the stored key');
-  final StripeApiException error;
-
-  @override
-  Object? get details =>
-      {'stripeStatus': error.statusCode, 'stripeCode': error.code};
 }
 
 /// The server's no, with its reason.
@@ -683,7 +636,24 @@ class StripeWorld {
         'bandSettings': ?settings,
       });
 
-  /// A band whose key the server still holds.
+  /// The webhook that the server registered for a band when it still had the
+  /// key. Returns the address, which is all that Stripe's list shows.
+  String addOldWebhook([String id = band]) {
+    final (connectionId, endpointId) = ('old_$id', 'we_old_$id');
+    final url = 'https://tip.live.tips/stripe/webhook/$connectionId';
+    stripe.endpoints[endpointId] = {
+      'id': endpointId,
+      'account': 'A',
+      'url': url,
+      'status': 'enabled',
+      'enabled_events': ['checkout.session.completed'],
+    };
+    liveTips.oldWebhooks[bandDoc(id).path] =
+        (connectionId: connectionId, endpointId: endpointId, url: url);
+    return url;
+  }
+
+  /// A band that was connected in an earlier version and has not moved.
   static Map<String, dynamic> onServer(String tail, {bool live = false}) =>
       {'livemode': live, 'keyHint': 'rk_${live ? 'live' : 'test'}_…$tail'};
 
@@ -927,4 +897,27 @@ class _EndableEntry extends Fake
     );
     return out.stream;
   }
+}
+
+/// Two accounts signed in on one device: that of [StripeWorld] and `uid_b`.
+AccountSessions twoAccountSessions() {
+  var slots = {StripeWorld.uid: 'acct_slot_0', 'uid_b': 'acct_slot_1'};
+  return AccountSessions(
+    readSlots: () => slots,
+    saveSlots: (next) async => slots = Map.of(next),
+    openApp: (name) async => SessionHandles(
+        auth: MockFirebaseAuth(
+            signedIn: true,
+            mockUser: MockUser(
+                uid: name == 'acct_slot_0' ? StripeWorld.uid : 'uid_b',
+                providerData: [
+              UserInfo.fromJson(const {
+                'providerId': 'google.com',
+                'uid': 'g',
+                'isAnonymous': false,
+                'isEmailVerified': true,
+              }),
+            ]))),
+    closeApp: (_) async {},
+  );
 }

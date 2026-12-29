@@ -219,29 +219,6 @@ void main() {
       }
     });
 
-    testWidgets('names the key we hold only while we hold one',
-        (tester) async {
-      for (final onServer in [true, false]) {
-        final w = StripeWorld();
-        late StripeDevice phone;
-        await tester.runAsync(() async {
-          await w.addBand(
-              link: 'plink_1',
-              connection: onServer ? StripeWorld.onServer('wxyz') : null);
-          phone = await w.device();
-        });
-        await open(tester, phone, const SecurityScreen());
-        final held = find.textContaining('the Stripe key we hold');
-        expect(held, onServer ? findsOneWidget : findsNothing);
-        await tester.tap(find.widgetWithText(OutlinedButton, 'Delete account'));
-        await settle(tester);
-        expect(find.textContaining('live in YOUR Stripe account'),
-            findsOneWidget);
-        expect(held, onServer ? findsNWidgets(2) : findsNothing);
-        await tester.pumpWidget(const SizedBox());
-      }
-    });
-
     testWidgets('before the bands are known: the keys go all the same',
         (tester) async {
       final w = StripeWorld();

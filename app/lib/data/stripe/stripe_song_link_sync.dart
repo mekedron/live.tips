@@ -1,4 +1,3 @@
-import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../domain/song_request_settings.dart';
 import 'stripe_client.dart';
@@ -75,16 +74,11 @@ class StripeSongLinkSync {
   /// retired again.
   final Future<void> Function(StripeSongLinks links)? announce;
 
-  /// The server's lifetime song-link cap refusing a create — the
-  /// `failed-precondition` the stripeProxy `createSongLink` op throws once a
-  /// connection tracks its 200th link (deactivated ones included), and
-  /// `stripeLinksSync` for a key on the device. A profile without an account
-  /// has no cap.
+  /// The server's lifetime song-link cap: `stripeLinksSync` refuses once a
+  /// connection tracks its 200th link (deactivated ones included). A profile
+  /// without an account has no cap.
   static bool isCapError(Object error) =>
-      error is StripeHookRefusal && error.reason == 'song-link-cap' ||
-      error is FirebaseFunctionsException &&
-          error.details is Map &&
-          (error.details as Map)['reason'] == 'song-link-cap';
+      error is StripeHookRefusal && error.reason == 'song-link-cap';
 
   /// Whether [sync] would have anything to do at Stripe for [song].
   static bool concerns(

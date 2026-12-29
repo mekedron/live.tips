@@ -540,14 +540,13 @@ void main() {
     expect(repo.readStripeConnection(_bandId), isNotNull);
   });
 
-  test('disconnectStripe asks the server, names what stays at Stripe and '
-      'leaves the key alone', () async {
+  test('disconnectStripe asks the server and leaves the key alone', () async {
     await bandDoc().set(onDevices);
     final repo = makeRepo();
     await pumpEventQueue();
     await repo.writeApiKey(_bandId, 'rk_live_0001');
 
-    expect(await repo.disconnectStripe(_bandId), ['we_left']);
+    await repo.disconnectStripe(_bandId);
 
     expect(custodyCalls.single.$1, 'stripeDisconnect');
     expect(custodyCalls.single.$2, {'bandId': _bandId});

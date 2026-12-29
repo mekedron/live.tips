@@ -34,11 +34,12 @@ List<DeviceInfo>? otherDevicesWithKey(
         : null;
 
 /// The devices this one can get the open band's key from. One with the same
-/// broken key as here is no help. Those that can scan a code come first.
+/// broken key as here is no help. Those that can scan a code come first. None
+/// has the key of a band that has not moved.
 /// Null while the list is not known.
 List<DeviceInfo>? devicesToAskForKey(
     AsyncValue<List<DeviceInfo>> devices, AppState app) {
-  if (app.artist != ArtistKind.signedIn) return const [];
+  if (app.artist != ArtistKind.signedIn || app.stripeUnmoved) return const [];
   final key = app.apiKey;
   final broken = app.stripeKeyTrouble == null || key == null
       ? null
@@ -192,7 +193,9 @@ class _StripeKeySheet extends ConsumerWidget {
     final venue = ref.watch(venueModeActiveProvider);
     final guest = app.artist == ArtistKind.guest;
     final verified = app.stripeConnection?.verified ?? false;
-    final others = guest || venue
+    // No device has the key of a band that has not moved.
+    final unmoved = app.stripeUnmoved;
+    final others = guest || venue || unmoved
         ? const <DeviceInfo>[]
         : otherDevicesWithKey(ref.watch(devicesProvider), app.accountId);
     final trouble = app.stripeKeyTrouble;
@@ -208,7 +211,7 @@ class _StripeKeySheet extends ConsumerWidget {
     // the steps for a key on this device do not apply.
     final create = noPermission ||
         trouble == StripeKeyTrouble.dead &&
-            (app.stripeOnServer || app.artist == ArtistKind.noAccount);
+            app.artist == ArtistKind.noAccount;
     // The key fits again, so there is nothing left to say.
     ref.listen(appStateProvider.select((app) => app.stripeKeyTrouble),
         (previous, now) {
@@ -247,7 +250,7 @@ class _StripeKeySheet extends ConsumerWidget {
               ),
             null => (
                 s.t('stripe.sheet.title'),
-                guest
+                guest && !unmoved
                     ? s.t('stripe.sheet.body_guest')
                     : others != null && others.isEmpty
                         ? s.t('stripe.sheet.nowhere')
@@ -289,7 +292,7 @@ class _StripeKeySheet extends ConsumerWidget {
                 label: s.t('stripe.venue.ok'),
                 onPressed: () => Navigator.of(context).pop(),
               )
-            else if (create)
+            else if (create || unmoved)
               LtPrimaryButton(
                 label: s.t('onboarding.connect.title'),
                 onPressed: () => choose(_SheetChoice.create),

@@ -21,6 +21,7 @@ class StripeDeviceState {
     this.linkSaved = false,
     this.givenUp = false,
     this.staleEndpoints = const [],
+    this.leftWebhook,
     this.caughtUpToMs,
     this.sawWebhook = false,
     this.reportedTo,
@@ -81,6 +82,11 @@ class StripeDeviceState {
 
   /// Webhook endpoints of ours that still have to be deleted at Stripe.
   final List<String> staleEndpoints;
+
+  /// The address of the webhook the band had when this device began to leave
+  /// it. When that broke off after the server let go of the connection, nobody
+  /// else knows it any more.
+  final String? leftWebhook;
 
   /// Everything paid before this moment has been handed to the server.
   final int? caughtUpToMs;
@@ -145,6 +151,7 @@ class StripeDeviceState {
     bool? linkSaved,
     bool? givenUp,
     List<String>? staleEndpoints,
+    Object? leftWebhook = _unset,
     Object? caughtUpToMs = _unset,
     bool? sawWebhook,
     String? reportedTo,
@@ -177,6 +184,8 @@ class StripeDeviceState {
         linkSaved: linkSaved ?? this.linkSaved,
         givenUp: givenUp ?? this.givenUp,
         staleEndpoints: staleEndpoints ?? this.staleEndpoints,
+        leftWebhook:
+            leftWebhook == _unset ? this.leftWebhook : leftWebhook as String?,
         caughtUpToMs:
             caughtUpToMs == _unset ? this.caughtUpToMs : caughtUpToMs as int?,
         sawWebhook: sawWebhook ?? this.sawWebhook,
@@ -213,6 +222,7 @@ class StripeDeviceState {
           for (final id in json['staleEndpoints'] as List? ?? const [])
             if (id is String) id,
         ],
+        leftWebhook: json['leftWebhook'] as String?,
         caughtUpToMs: (json['caughtUpToMs'] as num?)?.toInt(),
         sawWebhook: json['sawWebhook'] == true,
         reportedTo: json['reportedTo'] as String?,
@@ -243,6 +253,7 @@ class StripeDeviceState {
         if (linkSaved) 'linkSaved': true,
         if (givenUp) 'givenUp': true,
         if (staleEndpoints.isNotEmpty) 'staleEndpoints': staleEndpoints,
+        'leftWebhook': ?leftWebhook,
         'caughtUpToMs': ?caughtUpToMs,
         if (sawWebhook) 'sawWebhook': true,
         'reportedTo': ?reportedTo,

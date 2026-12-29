@@ -1,13 +1,12 @@
-/// Envelope encryption for the Stripe secrets a cloud account parks with us —
-/// the restricted key and the webhook signing secret. The design goal is
-/// stated once and holds everywhere: a Firestore dump ALONE must be worthless.
+/// Envelope encryption for the one Stripe secret we keep, the signing secret of
+/// a band's webhook. The design goal is stated once and holds everywhere: a Firestore dump ALONE must be worthless.
 ///
 /// Shape: each secret is sealed with a fresh one-shot AES-256-GCM data key
 /// (DEK), and only the DEK — never the secret — goes to Cloud KMS to be
 /// wrapped. What Firestore stores is {wrapped DEK, IV, ciphertext+tag}, so
 /// reading a secret back requires BOTH the Firestore document and a
 /// cryptoKeys.decrypt call that only the functions' service account may make.
-/// KMS never sees a Stripe key; Firestore never sees a usable one.
+/// KMS never sees the secret; Firestore never sees a usable one.
 ///
 /// Fail closed: any malformed envelope, any KMS refusal, any GCM tag mismatch
 /// is a thrown error, never a fallback to plaintext or a partial value.
@@ -79,7 +78,7 @@ export async function sealSecret(plaintext: string, wrapper: KeyWrapper): Promis
 /**
  * Opens one envelope. The GCM tag makes this authenticated: a flipped bit
  * anywhere in the ciphertext, IV, or DEK surfaces as a throw, not as a
- * silently corrupted key that would then be sent to Stripe.
+ * silently corrupted secret.
  */
 export async function openSecret(envelope: unknown, wrapper: KeyWrapper): Promise<string> {
   if (!isEnvelope(envelope)) throw new Error("malformed secret envelope");
@@ -96,4 +95,15 @@ export async function openSecret(envelope: unknown, wrapper: KeyWrapper): Promis
   } finally {
     dek.fill(0);
   }
+}
+
+/** Seals, then opens what it sealed, so that a KMS that wraps but will not
+ * unwrap (an IAM grant with only half the role) fails here and not at the
+ * artist's first tip. */
+export async function sealVerified(secret: string, wrapper: KeyWrapper): Promise<Envelope> {
+  const envelope = await sealSecret(secret, wrapper);
+  if ((await openSecret(envelope, wrapper)) !== secret) {
+    throw new Error("sealed secret did not open to the same value");
+  }
+  return envelope;
 }

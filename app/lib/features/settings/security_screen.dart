@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../data/firebase/account_service.dart';
 import '../../data/firebase/device_registry.dart';
 import '../../data/firebase/link_codes.dart';
+import '../../data/stripe/stripe_client.dart';
 import '../../domain/app_account.dart';
 import '../../domain/stripe_leftovers.dart';
 import '../../l10n/app_localizations.dart';
@@ -232,24 +233,24 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       return;
     }
     final word = s.t('settings.sign_in_methods.delete_word');
-    final onServer = _keysOnServer();
     // Gathered now: the keys go with the account.
-    final cleanUps =
-        await ref.read(stripeKeyProvider.notifier).cleanUpsForAccount();
+    final keys = ref.read(stripeKeyProvider.notifier);
+    var cleanUps = await keys.cleanUpsForAccount();
     if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => _DeleteAccountDialog(
           word: word,
-          onServer: onServer,
           keyHere: cleanUps.any((cleanUp) => cleanUp.possible),
           warning: deleteStripeWarning(context, cleanUps)),
     );
     if (confirmed != true || !mounted) return;
 
+    // Taken now: the artist can leave this screen, the change of the account
+    // closes it, and what is still to do must not depend on it.
+    final deletion = accountDeletion(ref);
+    if (deletion == null) return;
     setState(() => _busy = true);
-    // Taken now: the change of the account closes this screen, and what is
-    // still to do must not depend on it.
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final leftovers = ref.read(stripeLeftoversProvider.notifier);
@@ -259,32 +260,47 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           // Long enough to read all of it.
           duration: const Duration(seconds: 10),
         ));
-    final attempt = await leftovers.begin(StripeLeaving.account, cleanUps);
-    // Closed already, and nobody was asked.
-    if (!mounted) return leftovers.refused(attempt);
+    void failed({required bool stale}) {
+      if (mounted) setState(() => _busy = false);
+      tell(stale
+          ? 'settings.sign_in_methods.delete_stale'
+          : 'settings.sign_in_methods.delete_failed');
+    }
+
+    try {
+      // After the deletion nobody could say any more which webhook is whose.
+      cleanUps = await Future.wait(cleanUps.map(keys.askForWebhook));
+    } on Exception catch (e) {
+      // The deletion was not asked for. An earlier one may have come through.
+      final again = leftovers.maybeDeleted(deletion.uid);
+      failed(
+          stale: !again &&
+              e is StripeApiException &&
+              e.code == 'unauthenticated');
+      if (again) await keys.settleLeftovers(ask: true);
+      return;
+    }
+    final attempt = await leftovers.begin(StripeLeaving.account, cleanUps,
+        of: deletion.uid);
     final List<String> stranded;
     final bool wasOpen;
     try {
-      (:stranded, :wasOpen) = await runAccountDelete(ref,
-          onDeleted: () => leftovers.confirm(attempt));
+      (:stranded, :wasOpen) =
+          await deletion.run(onDeleted: () => leftovers.confirm(attempt));
     } on AccountCallError catch (e) {
-      if (mounted) setState(() => _busy = false);
       // Only this refusal comes before the server starts. After any other
       // error it may be deleting the account, or have done it already. So may
       // an earlier try, which is then why this one is refused.
       final refused = e.kind == AccountCallErrorKind.unauthenticated;
-      tell(refused && !attempt.again
-          ? 'settings.sign_in_methods.delete_stale'
-          : 'settings.sign_in_methods.delete_failed');
+      failed(stale: refused && !attempt.again);
       await (refused ? leftovers.refused(attempt) : leftovers.unclear(attempt));
       return;
     }
     // Not when the artist is somewhere else by now, or in another account.
     if (mounted) navigator.popUntil((route) => route.isFirst);
     // The one residue we could not clear, named rather than buried: an
-    // endpoint on the artist's own Stripe account that a revoked key kept us
-    // from deleting. The server names the ones this device removes too: it has
-    // no key for those.
+    // endpoint on the artist's own Stripe account. The server has no key, so
+    // it names the ones this device removes too.
     final ours = {for (final cleanUp in cleanUps) ...cleanUp.endpointIds};
     if (!ours.containsAll(stranded)) {
       tell('settings.sign_in_methods.delete_stripe_leftover');
@@ -293,15 +309,6 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       tell('settings.sign_in_methods.deleted_snack');
     }
     await leftovers.cleanUp(cleanUps);
-  }
-
-  /// Whether the server still holds a Stripe key of this account.
-  bool _keysOnServer() {
-    final repo = ref.read(accountDataRepositoryProvider);
-    return repo.listBands().any((band) {
-      final connection = repo.readStripeConnection(band.id);
-      return connection != null && !connection.onDevices;
-    });
   }
 
   @override
@@ -488,9 +495,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                               s.t('settings.sign_in_methods.delete_header')),
                           const SizedBox(height: 8),
                           Text(
-                            s.t(_keysOnServer()
-                                ? 'settings.sign_in_methods.delete_body'
-                                : 'settings.sign_in_methods.delete_body_moved'),
+                            s.t('settings.sign_in_methods.delete_body_moved'),
                             style: TextStyle(
                               fontFamily: kFontBody,
                               fontSize: 12.5,
@@ -522,14 +527,10 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
 class _DeleteAccountDialog extends StatefulWidget {
   const _DeleteAccountDialog(
       {required this.word,
-      required this.onServer,
       required this.keyHere,
       this.warning});
 
   final String word;
-
-  /// Whether the server holds a Stripe key, which goes too.
-  final bool onServer;
 
   /// Whether this device holds one, and so can end Stripe's reports.
   final bool keyHere;
@@ -561,13 +562,11 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.onServer
-                ? s.t('settings.sign_in_methods.delete_dialog_body')
-                : s.t('settings.sign_in_methods.delete_dialog_body_moved', {
-                    'key': widget.keyHere
-                        ? '\n• ${s.t('settings.sign_in_methods.delete_dialog_key')}'
-                        : '',
-                  })),
+            Text(s.t('settings.sign_in_methods.delete_dialog_body_moved', {
+              'key': widget.keyHere
+                  ? '\n• ${s.t('settings.sign_in_methods.delete_dialog_key')}'
+                  : '',
+            })),
             if (widget.warning != null) ...[
               const SizedBox(height: 16),
               widget.warning!,

@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The switch for the move of Stripe keys off the server: the last day to move,
-/// as `YYYY-MM-DD` and the same for everyone. Empty means that nobody is asked
-/// to move, and nothing tells of it.
+/// The last day to move a Stripe key off the server, as `YYYY-MM-DD` and the
+/// same for everyone. An artist who has not moved reads it on the card that
+/// asks for a new key. Empty means that no day is named, and that the news and
+/// the public change log do not tell of the move.
 ///
-/// It is one switch for the card in the app, the news in the app and the public
-/// change log: the website build reads this line too (`key_move_ends` in
+/// The website build reads this line too (`key_move_ends` in
 /// scripts/site_common.py). On the day it is set, the date of the news entry
 /// with `withKeyMove` in assets/news.json becomes that day.
 const kStripeKeyMoveLastDay = '2027-01-14';

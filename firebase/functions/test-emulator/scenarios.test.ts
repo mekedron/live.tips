@@ -7,8 +7,9 @@
 
 import { createHmac, randomBytes } from "node:crypto";
 import { initializeApp } from "firebase-admin/app";
-import { getFirestore, type DocumentData } from "firebase-admin/firestore";
+import { FieldValue, getFirestore, type DocumentData } from "firebase-admin/firestore";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { run } from "./scripts-setup";
 
 const PROJECT = process.env["GCLOUD_PROJECT"] ?? "demo-livetips";
 const FUNCTIONS = `http://127.0.0.1:${process.env["FUNCTIONS_PORT"] ?? 5001}/${PROJECT}/europe-west1`;
@@ -21,7 +22,7 @@ const LINK = "plink_Tip1";
 const SONG = "plink_Song1";
 const A = "band_a";
 const B = "band_b";
-// Assembled, never written whole (see test/stripe-api.test.ts).
+// Assembled, never written whole (see test/stripe-hook.test.ts).
 const KEY = `rk_test_51${"Stored"}BCDEFGHJKLMNPQRSTUVWXYZ0123`;
 
 const app = initializeApp({ projectId: PROJECT });
@@ -450,61 +451,81 @@ describe("two bands on one Stripe account", () => {
 });
 
 describe("older builds, and bands that have not moved", () => {
-  it("30: a moved band looks connected; its lists are empty; Stripe changes say Update the app", async () => {
-    await connect(A);
-    expect(await ok("stripeProxy", { bandId: A, op: "listEvents", params: { limit: 100 } })).toEqual({ events: [], hasMore: false });
-    expect(await ok("stripeProxy", { bandId: A, op: "listTips", params: { limit: 25 } })).toEqual({ sessions: [], hasMore: false, nextCursor: null });
-    const change = await call("stripeProxy", {
-      bandId: A, op: "updateTipJarDetails",
-      params: { productId: "prod_1", paymentLinkId: LINK, displayName: "A", thankYouMessage: "Thanks" },
+  /** What a connection from before looks like: a stored key, no `state`, and a
+   * webhook only if the key had been allowed to make one. */
+  async function notMoved(bandId: string, webhook: boolean, extra = {}) {
+    const hook = await connect(bandId, extra);
+    const ref = db.doc(`stripeConnections/${hook.id}`);
+    await ref.update({
+      state: FieldValue.delete(), key: { v: 1, kmsKeyName: "local-demo", wrappedDek: "eA==", iv: "eA==", ciphertext: "eA==" },
+      ledgerBuiltAtMs: FieldValue.delete(), ledgerVersion: FieldValue.delete(), accountTag: FieldValue.delete(),
+      ...(webhook ? {} : { webhookEndpointId: null, webhookSecret: null }),
     });
-    expect(change.error?.message).toContain("Update the app");
-    expect((await call("stripeConnect", { bandId: A, key: KEY })).error).toMatchObject({ details: { reason: "update-app" } });
-  });
+    await band(bandId).update({ stripeConnection: { livemode: false, keyHint: "rk_test_…0123", connectedAtMs: 1 } });
+    return { ...hook, ref };
+  }
 
-  it("31: an older build can connect no key any more, for any band, and nothing is stored", async () => {
-    await connect(A);
-    const guest = await signUp({});
-    await db.doc(`users/${guest.uid}/bands/${A}`).set({ name: "Guest" });
-    for (const [bandId, as] of [[A, token], [B, token], [A, guest.token]] as const) {
-      for (const key of [KEY, KEY.replace("_test_", "_live_")]) {
-        const { error, result } = await call("stripeConnect", { bandId, key, paymentLinkId: LINK, retirePreviousLink: true }, as);
-        expect(result).toBeUndefined();
-        expect(error).toMatchObject({
-          status: "FAILED_PRECONDITION", message: "This version of live.tips is too old to connect Stripe. Reload the page and try again.", details: { reason: "update-app" },
-        });
-      }
+  it("the functions that took or used a key are gone", async () => {
+    for (const name of ["stripeConnect", "stripeProxy"]) {
+      const res = await fetch(`${FUNCTIONS}/${name}`, {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ data: { bandId: A, key: KEY } }),
+      });
+      expect(res.status, name).toBe(404);
     }
-    expect(await connectionId(B)).toBeUndefined();
-    expect((await band(B).get()).data()).toEqual({ name: "B" });
-    expect((await db.collection("stripeConnections").where("uid", "==", guest.uid).get()).size).toBe(0);
-    const mine = await db.collection("stripeConnections").where("uid", "==", uid).get();
-    expect(mine.docs.filter((d) => d.get("key") !== undefined)).toEqual([]);
   });
 
-  it("31: a band whose key is stored keeps its connection", async () => {
-    await band(A).collection("secrets").doc("v1").set({ stripeKey: KEY });
-    await until("the trigger seals the key", async () => (await connectionId(A)) !== undefined);
-    const id = await connectionId(A);
-    expect((await call("stripeConnect", { bandId: A, key: KEY })).error?.details?.reason).toBe("update-app");
-    expect(await connectionId(A)).toBe(id);
-    expect(await data(`stripeConnections/${id}`)).toHaveProperty("key");
+  it("an old build's tombstone disconnects a band that has not moved, and only that", async () => {
+    const old = await notMoved(A, true);
+    const hook = await connect(B);
+    for (const id of [B, A]) await band(id).collection("secrets").doc("v1").set({ stripeKeyDeletedAtMs: Date.now() });
+    await until("the connection is gone", async () => !(await old.ref.get()).exists && (await connectionId(A)) === undefined);
+    expect((await band(A).get()).get("stripeConnection")).toBeUndefined();
+    expect(await connectionId(B)).toBe(hook.id);
   });
 
-  it("32: a readable key of an unmoved band is sealed; a moved band is left as it is", async () => {
-    await band(A).collection("secrets").doc("v1").set({ stripeKey: KEY });
-    await until("the trigger seals the key", async () => (await connectionId(A)) !== undefined);
-    expect((await band(A).collection("secrets").doc("v1").get()).data()).not.toHaveProperty("stripeKey");
-    const sealedId = await connectionId(A);
-    expect(await data(`stripeConnections/${sealedId}`)).toHaveProperty("key");
+  it("34: all stored keys go; webhooks go on, and a late song payment counts after connecting again", async () => {
+    const withHook = await notMoved(A, true);
+    // The song is no longer in the band document, only on the connection.
+    const without = await notMoved(B, false, { paymentLinkId: "plink_TipB", requestLinks: { plink_OldSong: { songId: "old", title: "Removed" } } });
+    await band(A).collection("secrets").doc("v1").set({ relaySecret: "keep", stripeKey: KEY, stripeKeyDeletedAtMs: 5 });
+    await band(B).collection("secrets").doc("v1").set({ stripeKey: { odd: "value" } });
+    const before = await Promise.all([withHook, without].map(async (c) => (await c.ref.get()).data()!));
 
-    // The same band moves: the sealed key goes with its document.
-    const hook = await connect(A);
-    expect(await data(`stripeConnections/${sealedId}`)).toBeUndefined();
-    await band(A).collection("secrets").doc("v1").set({ stripeKeyDeletedAtMs: Date.now() });
-    await band(B).collection("secrets").doc("v1").set({ stripeKey: KEY });
-    await until("the trigger ran for the later write", async () => (await connectionId(B)) !== undefined);
-    expect(await connectionId(A)).toBe(hook.id);
+    const env = { PROJECT_ID: PROJECT };
+    const dry = await run("delete-stored-keys.mjs", [], env);
+    expect(dry).toMatchObject({ code: 0, out: expect.stringContaining("stored keys: 2 sealed, 2 readable") });
+    expect((await withHook.ref.get()).data()).toEqual(before[0]);
+    const real = await run("delete-stored-keys.mjs", ["--apply"], env);
+    expect(real).toMatchObject({ code: 0, out: expect.stringMatching(/deleted: 4, .*still stored: 0/) });
+
+    for (const [i, c] of [withHook, without].entries()) {
+      const { key: _key, ...rest } = before[i]!;
+      expect((await c.ref.get()).data()).toEqual(rest);
+    }
+    expect((await db.collection("stripeConnections").get()).docs.filter((d) => d.get("key") !== undefined)).toEqual([]);
+    expect((await band(A).collection("secrets").doc("v1").get()).data()).toEqual({ relaySecret: "keep" });
+    expect((await band(B).collection("secrets").doc("v1").get()).data()).toEqual({});
+
+    expect((await deliver(withHook, checkout("cs_after", NOW - MIN))).status).toBe(200);
+    expect(await copiesOf("cs_after")).toEqual(["band_a/archive"]);
+    // The trigger has run for the deletion too, and left the connections alone.
+    expect([await connectionId(A), await connectionId(B)]).toEqual([withHook.id, without.id]);
+
+    const again = await connect(B, { paymentLinkId: "plink_TipB", requestLinks: {} });
+    expect((await deliver(again, checkout("cs_song", NOW - MIN, "plink_OldSong"))).status).toBe(200);
+    expect(await copiesOf("cs_song")).toEqual(["band_b/archive"]);
+    expect((await band(B).collection("relayTips").doc("cs_song").get()).data()).toMatchObject({ songId: "old", songTitle: "Removed" });
+  });
+
+  it("the address of the webhook is the one the app was told to register, and it hears Stripe", async () => {
+    const reserved = await ok("stripeHookReserve", { bandId: A });
+    const input = activation(A, reserved);
+    await ok("stripeHookActivate", input);
+    expect(await ok("stripeWebhookAddress", { bandId: A })).toEqual({ webhook: { endpointId: input.endpointId, url: reserved.url } });
+    const id = reserved.url.split("/").at(-1);
+    expect((await deliver({ id, secret: input.signingSecret }, checkout("cs_1", NOW))).status).toBe(200);
+    expect(await ok("stripeWebhookAddress", { bandId: B })).toEqual({ webhook: null });
   });
 
   it("a disconnect that names a replaced connection leaves the new one working", async () => {

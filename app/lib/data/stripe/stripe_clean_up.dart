@@ -2,6 +2,10 @@ import '../../domain/stripe_leftovers.dart';
 import 'stripe_client.dart';
 import 'stripe_requests.dart';
 
+/// A webhook by its id, which Stripe's API takes, and by its address, which
+/// Stripe's own list shows.
+typedef StripeWebhookAddress = ({String endpointId, String url});
+
 /// Removes a band's webhook and deactivates its payment links. Everything it
 /// needs is gathered beforehand, so it can run after the band is gone.
 class StripeCleanUp {
@@ -12,6 +16,7 @@ class StripeCleanUp {
     this.linkIds = const [],
     this.bandId = '',
     this.connectionId,
+    this.unmoved = false,
   });
 
   /// Null when this device has no key that could do it.
@@ -22,11 +27,28 @@ class StripeCleanUp {
   final List<String> endpointIds;
   final List<String> linkIds;
 
-  /// Whose it is, and through which connection.
+  /// Whose it is, and through which connection. That is empty for one of an
+  /// earlier version, which has no id the app knows.
   final String bandId;
   final String? connectionId;
 
+  /// The band has not moved: whether it has a webhook, only the server knows.
+  final bool unmoved;
+
   bool get possible => requests != null;
+
+  /// Once the server has named the webhook.
+  StripeCleanUp withWebhook(StripeWebhookAddress webhook) {
+    final ids = {...endpointIds, webhook.endpointId}.toList();
+    return StripeCleanUp(
+      requests: requests,
+      all: all.withWebhook(webhook.url, ids),
+      endpointIds: ids,
+      linkIds: linkIds,
+      bandId: bandId,
+      connectionId: connectionId,
+    );
+  }
 
   /// See [KeptLeftovers.id].
   String get id => linkIds.firstOrNull ?? all.webhook ?? '';

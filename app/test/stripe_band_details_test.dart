@@ -1,8 +1,6 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseFirestore;
-import 'package:firebase_auth/firebase_auth.dart' show UserInfo;
-import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -334,7 +332,7 @@ void main() {
         (tester) async {
       var stops = 0;
       for (var n = 1;; n++) {
-        final sessions = _twoAccounts();
+        final sessions = twoAccountSessions();
         await tester.runAsync(sessions.restore);
         final s = await scene(tester, sessions: sessions);
         await tester.runAsync(() => addOtherAccount(s));
@@ -660,7 +658,7 @@ void main() {
     }
 
     Future<_Scene> twoAccounts(WidgetTester tester) async {
-      final sessions = _twoAccounts();
+      final sessions = twoAccountSessions();
       await tester.runAsync(sessions.restore);
       final s = await scene(tester, sessions: sessions);
       await tester.runAsync(() => addOtherAccount(s));
@@ -1186,7 +1184,7 @@ void main() {
 
     testWidgets('is saved nowhere when another account is open by its turn',
         (tester) async {
-      final sessions = _twoAccounts();
+      final sessions = twoAccountSessions();
       await tester.runAsync(sessions.restore);
       final s = await scene(tester, sessions: sessions);
       s.w.stripe.allow(keyNew, account: 'A');
@@ -1307,7 +1305,7 @@ void main() {
         ];
 
     test('never answers: nothing behind the save waits for it', () async {
-      final sessions = _twoAccounts();
+      final sessions = twoAccountSessions();
       await sessions.restore();
       final (:w, :d, :db) = await two(sessions: sessions);
       final app = d.container.read(appStateProvider.notifier);
@@ -1351,7 +1349,7 @@ void main() {
     });
 
     test('a call of the account that was left holds up no other one', () async {
-      final sessions = _twoAccounts();
+      final sessions = twoAccountSessions();
       await sessions.restore();
       final (:w, :d, db: _) = await two(sessions: sessions);
       final go = Completer<void>();
@@ -3404,26 +3402,4 @@ class _Scene {
       'secret': 'secret_new',
     };
   }
-}
-
-AccountSessions _twoAccounts() {
-  var slots = {StripeWorld.uid: 'acct_slot_0', 'uid_b': 'acct_slot_1'};
-  return AccountSessions(
-    readSlots: () => slots,
-    saveSlots: (next) async => slots = Map.of(next),
-    openApp: (name) async => SessionHandles(
-        auth: MockFirebaseAuth(
-            signedIn: true,
-            mockUser: MockUser(
-                uid: name == 'acct_slot_0' ? StripeWorld.uid : 'uid_b',
-                providerData: [
-              UserInfo.fromJson(const {
-                'providerId': 'google.com',
-                'uid': 'g',
-                'isAnonymous': false,
-                'isEmailVerified': true,
-              }),
-            ]))),
-    closeApp: (_) async {},
-  );
 }

@@ -3,9 +3,6 @@
   "settings.main.remove_body_stripe": [
    "API"
   ],
-  "settings.sign_in_methods.delete_dialog_body": [
-   "webhook"
-  ],
   "settings.stripe_key.error_format": [
    "rk_"
   ],
@@ -16,10 +13,6 @@
  "app/assets/i18n/da.json": {
   "settings.main.remove_body_stripe": [
    "API"
-  ],
-  "settings.sign_in_methods.delete_dialog_body": [
-   "database",
-   "webhook"
   ],
   "settings.sign_in_methods.delete_dialog_body_moved": [
    "database"
@@ -35,9 +28,6 @@
   "settings.main.remove_body_stripe": [
    "API"
   ],
-  "settings.sign_in_methods.delete_dialog_body": [
-   "webhook"
-  ],
   "settings.stripe_key.error_format": [
    "rk_"
   ],
@@ -48,9 +38,6 @@
  "app/assets/i18n/el.json": {
   "settings.main.remove_body_stripe": [
    "API"
-  ],
-  "settings.sign_in_methods.delete_dialog_body": [
-   "webhook"
   ],
   "settings.stripe_key.error_format": [
    "rk_"
@@ -215,14 +202,6 @@
   "settings.security.sign_out_others_guest": [
    "session"
   ],
-  "settings.sign_in_methods.delete_body": [
-   "webhook"
-  ],
-  "settings.sign_in_methods.delete_dialog_body": [
-   "database",
-   "session",
-   "webhook"
-  ],
   "settings.sign_in_methods.delete_dialog_body_moved": [
    "database",
    "session"
@@ -288,9 +267,6 @@
   "settings.main.remove_body_stripe": [
    "API"
   ],
-  "settings.sign_in_methods.delete_dialog_body": [
-   "webhook"
-  ],
   "settings.stripe_key.error_format": [
    "rk_"
   ],
@@ -301,9 +277,6 @@
  "app/assets/i18n/fi.json": {
   "settings.main.remove_body_stripe": [
    "API"
-  ],
-  "settings.sign_in_methods.delete_dialog_body": [
-   "webhook"
   ],
   "settings.stripe_key.error_format": [
    "rk_"
@@ -316,9 +289,6 @@
   "settings.main.remove_body_stripe": [
    "API"
   ],
-  "settings.sign_in_methods.delete_dialog_body": [
-   "webhook"
-  ],
   "settings.stripe_key.error_format": [
    "rk_"
   ],
@@ -329,9 +299,6 @@
  "app/assets/i18n/hu.json": {
   "settings.main.remove_body_stripe": [
    "API"
-  ],
-  "settings.sign_in_methods.delete_dialog_body": [
-   "webhook"
   ],
   "settings.stripe_key.error_format": [
    "rk_"
@@ -344,9 +311,6 @@
   "settings.main.remove_body_stripe": [
    "API"
   ],
-  "settings.sign_in_methods.delete_dialog_body": [
-   "webhook"
-  ],
   "settings.stripe_key.error_format": [
    "rk_"
   ],
@@ -357,10 +321,6 @@
  "app/assets/i18n/it.json": {
   "settings.main.remove_body_stripe": [
    "API"
-  ],
-  "settings.sign_in_methods.delete_dialog_body": [
-   "database",
-   "webhook"
   ],
   "settings.sign_in_methods.delete_dialog_body_moved": [
    "database"
@@ -376,10 +336,6 @@
   "settings.main.remove_body_stripe": [
    "API"
   ],
-  "settings.sign_in_methods.delete_dialog_body": [
-   "database",
-   "webhook"
-  ],
   "settings.sign_in_methods.delete_dialog_body_moved": [
    "database"
   ],
@@ -393,10 +349,6 @@
  "app/assets/i18n/no.json": {
   "settings.main.remove_body_stripe": [
    "API"
-  ],
-  "settings.sign_in_methods.delete_dialog_body": [
-   "database",
-   "webhook"
   ],
   "settings.sign_in_methods.delete_dialog_body_moved": [
    "database"
@@ -412,9 +364,6 @@
   "settings.main.remove_body_stripe": [
    "API"
   ],
-  "settings.sign_in_methods.delete_dialog_body": [
-   "webhook"
-  ],
   "settings.stripe_key.error_format": [
    "rk_"
   ],
@@ -426,9 +375,6 @@
   "settings.main.remove_body_stripe": [
    "API"
   ],
-  "settings.sign_in_methods.delete_dialog_body": [
-   "webhook"
-  ],
   "settings.stripe_key.error_format": [
    "rk_"
   ],
@@ -439,9 +385,6 @@
  "app/assets/i18n/ro.json": {
   "settings.main.remove_body_stripe": [
    "API"
-  ],
-  "settings.sign_in_methods.delete_dialog_body": [
-   "webhook"
   ],
   "settings.stripe_key.error_format": [
    "rk_"
@@ -465,10 +408,6 @@
   "settings.main.remove_body_stripe": [
    "API"
   ],
-  "settings.sign_in_methods.delete_dialog_body": [
-   "database",
-   "webhook"
-  ],
   "settings.sign_in_methods.delete_dialog_body_moved": [
    "database"
   ],
@@ -482,9 +421,6 @@
  "app/assets/i18n/tr.json": {
   "settings.main.remove_body_stripe": [
    "API"
-  ],
-  "settings.sign_in_methods.delete_dialog_body": [
-   "webhook"
   ],
   "settings.stripe_key.error_format": [
    "rk_"

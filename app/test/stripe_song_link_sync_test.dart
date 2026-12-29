@@ -1,21 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
+import 'package:live_tips/data/stripe/stripe_hook_api.dart';
 import 'package:live_tips/data/stripe/stripe_requests.dart';
 import 'package:live_tips/data/stripe/stripe_song_link_sync.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 
-import 'helpers.dart';
 
 // Assembled, never literal — see stripe_requests_test.dart.
 final _apiKey = ['rk', 'test', 'sync_fake'].join('_');
-
-/// The server's refusal at its 200th link, told by its reason.
-class _CapRefusal extends FakeFunctionsException {
-  _CapRefusal() : super('failed-precondition', 'too many links');
-
-  @override
-  Object? get details => {'reason': 'song-link-cap'};
-}
 
 /// Scripted minter: records every call, mints predictable ids, and fails
 /// exactly the songs the test names.
@@ -35,7 +27,7 @@ class _FakeMinter extends StripeRequests {
   final Set<String> failDeactivations;
 
   /// After this many successful creates, every further create throws the
-  /// server proxy's lifetime-cap refusal.
+  /// server's lifetime-cap refusal.
   final int? capAfter;
 
   /// What Stripe says the links charge in, 'eur' unless it is said here.
@@ -76,7 +68,7 @@ class _FakeMinter extends StripeRequests {
       throw const StripeApiException(statusCode: 402, message: 'no');
     }
     if (capAfter != null && created.length >= capAfter!) {
-      throw _CapRefusal();
+      throw const StripeHookRefusal('song-link-cap');
     }
     created.add(
         (songId: songId, title: title, priceMinor: priceMinor, currency: currency));

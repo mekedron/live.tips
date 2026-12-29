@@ -4,7 +4,8 @@
 ///
 ///  * the public tip page. A client that is offline from the relay, or has
 ///    lost the jar secret, leaves it up and taking money for nobody;
-///  * the Stripe connection: endpoint, tip link, sealed key;
+///  * the Stripe connection. Its endpoint and tip link at Stripe are the app's
+///    to remove, before it deletes the band;
 ///  * anything left under the band's path;
 ///  * the band's entries in the bell feed.
 ///
@@ -28,8 +29,8 @@ import type { FirestoreEvent } from "firebase-functions/v2/firestore";
 import { purgeJar } from "./jars";
 import { notificationsCol } from "./notifications";
 import { db, holdsJar, jarRef, type JarDoc } from "./store";
-import { clearConnectionTraces, tearDownConnection } from "./stripe-custody";
-import { bandRef, type StripeConnectionDoc } from "./stripe-store";
+import { clearConnectionTraces } from "./stripe-disconnect";
+import { bandRef } from "./stripe-store";
 import { isValidJarId } from "./validate";
 
 type BandDeletedEvent = FirestoreEvent<DocumentSnapshot | undefined, { uid: string; bandId: string }>;
@@ -86,17 +87,14 @@ async function purgeBandJars(
 }
 
 /** Queried, not looked up through the pointer: a connection the pointer lost
- * still holds a sealed key and perhaps a live endpoint. */
+ * still takes tips at its address. */
 async function tearDownBandConnections(firestore: Firestore, uid: string, bandId: string): Promise<void> {
   const connections = await firestore.collection("stripeConnections")
     .where("uid", "==", uid)
     .where("bandId", "==", bandId)
     .get();
   for (const snap of connections.docs) {
-    await tearDownConnection(firestore, snap.id, snap.data() as StripeConnectionDoc, {
-      deactivateLink: true,
-      context: "bandDeleted",
-    });
+    await snap.ref.delete();
     await clearConnectionTraces(firestore, uid, bandId);
   }
 }

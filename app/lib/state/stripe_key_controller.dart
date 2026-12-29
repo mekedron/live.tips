@@ -12,7 +12,6 @@ import '../data/stripe/stripe_catch_up.dart';
 import '../data/stripe/stripe_clean_up.dart';
 import '../data/stripe/stripe_client.dart';
 import '../data/stripe/stripe_connector.dart';
-import '../data/stripe/stripe_custody.dart';
 import '../data/stripe/stripe_hook_api.dart';
 import '../data/stripe/stripe_problem.dart';
 import '../data/stripe/stripe_requests.dart';
@@ -1005,7 +1004,6 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   Future<StripeRequests?> _requestsNow(
       StripeRequests asked, AccountDataRepository data, String bandId,
       {bool changes = true, StripeKeyUsed? using}) async {
-    if (asked is ProxyStripeRequests) return asked;
     final jar = data.readTipJar(bandId);
     StripeRequests? requests;
     try {
@@ -1013,7 +1011,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       asked.close();
       if (key != null && _fitsJar(bandId, key, jar)) {
         requests = StripeRequests(_client(key));
-        using?.call((bandId: bandId, key: key, server: null));
+        using?.call((bandId: bandId, key: key));
       }
     } catch (_) {
       // Locked keychain: the key from before has to do.
@@ -1275,6 +1273,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       // Then a refusal can be about the key that is not confirmed yet.
       var resumes = true;
       try {
+        await _forgetReplacedWebhooks(repo);
         resumes = await repo.readPendingKey(bandId) != null;
         if (!resumes &&
             // A repair would work against the disconnect that is not finished
@@ -1575,8 +1574,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// are removed at Stripe first; when Stripe cannot be reached nothing
   /// happens at all, and the error is thrown: [StripeTipLinkOff] when it was
   /// too late for that. The app then finishes by itself as soon as it can
-  /// ([settleLeftovers]), also after a restart. Returns what stays there, held
-  /// for the caller to show.
+  /// ([settleLeftovers]), also after a restart. The error is also thrown when
+  /// the server cannot name the webhook of a band that has not moved. Returns
+  /// what stays there, held for the caller to show.
   Future<KeptLeftovers?> disconnect(String bandId) {
     final data = ref.read(accountDataRepositoryProvider);
     return _inTurn(() async {
@@ -1602,35 +1602,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     var linkOff = false;
     final leftovers = ref.read(stripeLeftoversProvider.notifier);
     StripeLeavingAttempt? attempt;
-    final onServer = connection != null && !connection.onDevices;
-    if (onServer) {
-      // The server's key cleans up the webhook; the link goes first.
-      final requests = repo == null
-          ? null
-          : ProxyStripeRequests(
-              invoke: ref.read(accountCallablesProvider)(repo.uid),
-              bandId: bandId,
-              livemode: connection.livemode,
-            );
-      try {
-        if (jar != null) {
-          await requests?.deactivatePaymentLink(jar.paymentLinkId);
-          linkOff = requests != null;
-          // One that is resumed has this note already.
-          if (repo != null && resumes == null) {
-            await leftovers.tipLinkIsOffFor(repo.uid, bandId,
-                linkId: jar.paymentLinkId,
-                connectedAtMs: connection.connectedAtMs);
-          }
-        }
-      } catch (_) {
-      } finally {
-        requests?.close();
-      }
-    } else if (repo != null) {
-      final cleanUp = await cleanUpFor(bandId);
+    if (repo != null) {
+      final cleanUp = await askForWebhook(await cleanUpFor(bandId), of: repo);
       attempt = await leftovers.begin(StripeLeaving.disconnect, [cleanUp],
-          resumes: resumes != null);
+          of: repo.uid, resumes: resumes != null);
       try {
         left = await cleanUp.run(
             onTipLinkOff: () => leftovers.tipLinkIsOff(attempt!));
@@ -1650,7 +1625,6 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       }
       linkOff = cleanUp.tipLinkOff;
     }
-    final List<String> stranded;
     try {
       if (resumes != null) {
         final now = await repo!.fetchStripeBand(bandId);
@@ -1663,7 +1637,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           throw const StripeNetworkException('The band has changed.');
         }
       }
-      stranded = await ref
+      await ref
           .read(appStateProvider.notifier)
           // The one from the start: another device may have connected the band
           // again while Stripe was asked.
@@ -1682,13 +1656,6 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     }
     if (attempt != null) await leftovers.confirm(attempt);
     if (repo != null) await leftovers.closeDisconnect(repo.uid, bandId);
-    if (onServer && stranded.isNotEmpty) {
-      left = StripeLeftovers(
-          bandName: nameOf(data, bandId),
-          webhook: stranded.join(', '),
-          webhookIds: stranded,
-          livemode: connection.livemode);
-    }
     final kept = left.isEmpty
         ? null
         : KeptLeftovers(
@@ -1716,6 +1683,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// The steps after the server has disconnected [bandId].
   Future<void> _afterDisconnect(
       AccountDataRepository repo, String bandId) async {
+    await _forgetOldWebhook(bandId);
     await _pointTipPageAt(repo, bandId, null);
     await _dropSongLinks(repo, bandId);
     if (_isOpen(bandId)) {
@@ -1879,9 +1847,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     final link = band.tipJar?.paymentLinkId;
     if (link != null && link != kept.id) return false;
     if (band.connection case final connection?) {
-      return connection.connectionId == before &&
-              (connection.onDevices ||
-                  connection.connectedAtMs == kept.unconfirmed!.connectedAtMs)
+      // No connection of an earlier version can be made any more: one that
+      // stands is the one from then.
+      return !connection.onDevices || connection.connectionId == before
           ? null
           : false;
     }
@@ -2265,8 +2233,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   }
 
   /// What has to be removed at Stripe when [bandId] goes, together with the
-  /// key that can do it when this device has one. Without an account: nothing,
-  /// when an account has the band, too, and may use the same links.
+  /// key that can do it when this device has one. The webhook of a band that
+  /// has not moved is missing: only the server knows it ([askForWebhook]).
+  /// Without an account: nothing, when an account has the band, too, and may
+  /// use the same links.
   Future<StripeCleanUp> cleanUpFor(String bandId) async {
     final repo = ref.read(accountDataRepositoryProvider);
     final name = repo
@@ -2287,12 +2257,6 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   Future<StripeCleanUp> _cleanUpOfBand(AccountDataRepository repo, String bandId,
       String name, StripeBand band) async {
     final (:connection, tipJar: jar, :settings) = band;
-    if (connection != null && !connection.onDevices) {
-      // Nothing for this device to do: the server has the key and cleans up
-      // itself.
-      return StripeCleanUp(
-          requests: null, all: StripeLeftovers(bandName: name));
-    }
     final notes = ref.read(localStoreProvider).readStripeDeviceState(bandId);
     final songLinks = settings.songRequests.stripeLinkTargets;
     final endpointId = connection?.endpointId;
@@ -2321,10 +2285,15 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       all: StripeLeftovers.listing(
         bandName: name,
         pageName: jar?.displayName,
-        webhook: connectionId == null ? null : stripeWebhookUrl(connectionId),
+        webhook: connectionId == null
+            ? notes.leftWebhook
+            : stripeWebhookUrl(connectionId),
         // Without the one of the connection they would pass for all there is.
-        webhookIds:
-            connectionId == null || endpointId == null ? const [] : endpointIds,
+        webhookIds: (connectionId == null
+                ? notes.leftWebhook == null
+                : endpointId == null)
+            ? const []
+            : endpointIds,
         linkList: [
           if (jar != null && !linksDone) ...[
             StripeLeftLink(jar.paymentLinkId),
@@ -2337,8 +2306,58 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       endpointIds: endpointIds,
       linkIds: [?jar?.paymentLinkId, ...songLinks.keys],
       bandId: bandId,
-      connectionId: connectionId,
+      connectionId: connection == null ? null : connectionId ?? '',
+      unmoved: connection != null && !connection.onDevices,
     );
+  }
+
+  /// Before a band is left: [cleanUp] with the webhook that only the server
+  /// knows. It is noted on this device as well, for a try that breaks off after
+  /// the server let go of the band. Throws, with nothing changed, when the
+  /// server cannot be reached.
+  ///
+  /// The band is one of [of], or of the account that is open at the call.
+  Future<StripeCleanUp> askForWebhook(StripeCleanUp cleanUp,
+      {FirestoreRepository? of}) async {
+    final repo = of ?? _repo;
+    if (repo == null || !cleanUp.unmoved) return cleanUp;
+    final local = ref.read(localStoreProvider);
+    final bandId = cleanUp.bandId;
+    final webhook = await repo.stripeWebhook(bandId);
+    if (webhook == null) return cleanUp;
+    // Or the note would stay when the account is deleted: the server may have
+    // taken the band out of the account's list by then.
+    await local.noteStripeKeyBand(repo.uid, bandId);
+    final notes = local.readStripeDeviceState(bandId);
+    await local.saveStripeDeviceState(
+        bandId,
+        notes.copyWith(
+          leftWebhook: webhook.url,
+          staleEndpoints:
+              {...notes.staleEndpoints, webhook.endpointId}.toList(),
+        ));
+    return cleanUp.withWebhook(webhook);
+  }
+
+  /// The note of [askForWebhook], once nobody needs it any more.
+  Future<void> _forgetOldWebhook(String bandId) async {
+    final local = ref.read(localStoreProvider);
+    final notes = local.readStripeDeviceState(bandId);
+    if (notes.leftWebhook == null) return;
+    await local.saveStripeDeviceState(
+        bandId, notes.copyWith(leftWebhook: null));
+  }
+
+  /// The same for bands that have moved since, on whichever device: the move
+  /// has replaced that webhook. A move this device has not finished still needs
+  /// the note.
+  Future<void> _forgetReplacedWebhooks(FirestoreRepository repo) async {
+    for (final band in repo.listBands()) {
+      if ((repo.readStripeConnection(band.id)?.onDevices ?? false) &&
+          await repo.readPendingKey(band.id) == null) {
+        await _forgetOldWebhook(band.id);
+      }
+    }
   }
 }
 

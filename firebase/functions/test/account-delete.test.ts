@@ -1,10 +1,10 @@
 /// deleteAccount, driven through the real handler over an in-memory Firestore
-/// stand-in and a fake Stripe (revocation.test.ts shape). What is pinned here is what #33 says a delete has to actually be:
+/// stand-in (revocation.test.ts shape). What is pinned here is what #33 says a delete has to actually be:
 ///
 ///  - every surface goes — bands and their sessions/relayTips/secrets, the
-///    relay jars behind the PUBLIC tip pages, the sealed Stripe key AND the
-///    webhook endpoint on the artist's own account, the devices, the link
-///    codes, the watermark, the Auth user;
+///    relay jars behind the PUBLIC tip pages, the Stripe connections (naming the
+///    endpoints that stay at Stripe), the devices, the link codes, the
+///    watermark, the Auth user;
 ///  - a GUEST can do it (its jar is not ownerUid-pinned — an ownerUid query
 ///    alone would leave the public page up forever);
 ///  - an orphaned Stripe connection (#19(c)) is collected too: nothing else
@@ -15,7 +15,6 @@
 ///    user is gone.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { sealSecret } from "../src/stripe-crypto";
 import type { StripeConnectionDoc } from "../src/stripe-store";
 
 // ---------------------------------------------------------------------------
@@ -123,51 +122,20 @@ vi.mock("firebase-functions/params", () => ({
   defineSecret: (_name: string) => ({ value: () => "" }),
 }));
 
-/** An identity "KMS": the envelope logic around it
- * is real, only the wrap is not. */
-const { testWrapper } = vi.hoisted(() => ({
-  testWrapper: {
-    kmsKeyName: "projects/test/locations/x/keyRings/r/cryptoKeys/k",
-    wrap: async (dek: Buffer) => Buffer.from(dek),
-    unwrap: async (wrapped: Buffer) => Buffer.from(wrapped),
-  },
-}));
-
-vi.mock("../src/kms", () => ({ kmsKeyWrapper: () => testWrapper }));
-
 const deleteUser = vi.fn<(uid: string) => Promise<void>>();
 vi.mock("firebase-admin/auth", () => ({ getAuth: () => ({ deleteUser }) }));
 
 import { closeAccountDeletions, deleteAccountHandler, resumeAccountDeletions } from "../src/account";
 
 // ---------------------------------------------------------------------------
-// The fake Stripe: endpoint deletes are what we care about.
 
 const UID = "uid_artist";
 const BAND = "acc_band1";
 const CONN = "c".repeat(24);
 const ORPHAN = "d".repeat(24);
-const KEY = `rk_test_51${"AccountA"}BCDEFGHJKLMNPQRSTUVWXYZ0123`;
 
-/** Every request the teardown made, as "METHOD path". */
-let stripeRequests: string[] = [];
-/** Endpoint ids Stripe refuses to delete (a key the artist already revoked). */
-let undeletableEndpoints = new Set<string>();
-
-const fakeStripeFetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
-  const method = init?.method ?? "GET";
-  const path = String(url).replace("https://api.stripe.com/v1/", "").split("?")[0]!;
-  stripeRequests.push(`${method} ${path}`);
-  if (method === "DELETE") {
-    const id = path.slice("webhook_endpoints/".length);
-    if (undeletableEndpoints.has(id)) {
-      return new Response(JSON.stringify({ error: { message: "Invalid API Key", type: "invalid_request_error" } }), { status: 401 });
-    }
-    return new Response(JSON.stringify({ deleted: true }), { status: 200 });
-  }
-  // payment_links/{id} deactivation
-  return new Response(JSON.stringify({ id: "plink_x", object: "payment_link", active: false }), { status: 200 });
-}) as typeof fetch;
+/** Stripe, which must never be called. */
+const stripe = vi.fn();
 
 // ---------------------------------------------------------------------------
 
@@ -190,10 +158,10 @@ async function seedConnection(connectionId: string, endpointId: string, pointed:
   const doc: StripeConnectionDoc = {
     uid: UID,
     bandId: BAND,
-    key: await sealSecret(KEY, testWrapper),
+    key: { v: 1 },
     livemode: false,
     webhookEndpointId: endpointId,
-    webhookSecret: await sealSecret("whsec_test", testWrapper),
+    webhookSecret: { v: 1 } as never,
     paymentLinkId: "plink_x",
     createdAtMs: Date.now(),
   };
@@ -230,7 +198,7 @@ async function seedAccount({ ownedJar = true }: { ownedJar?: boolean } = {}) {
   docs.set(`jars/${"j".repeat(24)}/pendingTips/p1`, { amountMinor: 300 });
   docs.set(`linkCodes/${"A".repeat(22)}`, { uid: UID, status: "pending" });
   docs.set("rateLimits/create-uid-uid_artist", { hourBucket: 1, count: 3 });
-  docs.set(`rateLimits/stripe-proxy-${UID}`, { hourBucket: 1, count: 9 });
+  docs.set(`rateLimits/stripe-hooks-${UID}`, { hourBucket: 1, count: 9 });
   docs.set(`rateLimits/jar-requests-${UID}`, { hourBucket: 1, count: 5 });
   docs.set(`rateLimits/test-push-${UID}`, { hourBucket: 1, count: 1 });
   docs.set("rateLimits/test-push-uid_other", { hourBucket: 1, count: 1 });
@@ -244,11 +212,10 @@ async function seedAccount({ ownedJar = true }: { ownedJar?: boolean } = {}) {
 beforeEach(() => {
   docs.clear();
   recursiveDeleteFailsUnder = null;
-  stripeRequests = [];
-  undeletableEndpoints = new Set();
+  stripe.mockClear();
   deleteUser.mockReset();
   deleteUser.mockResolvedValue(undefined);
-  vi.stubGlobal("fetch", fakeStripeFetch);
+  vi.stubGlobal("fetch", stripe);
 });
 
 /** What a finished deletion leaves: no name, no address, no list of stages. */
@@ -259,17 +226,16 @@ function expectOnlyTheNote() {
 describe("deleteAccount erases the whole account", () => {
   it("takes every surface with it — and nobody else's", async () => {
     await seedAccount();
-    // The orphan of #19(c): a sealed key and a LIVE endpoint that the pointer
-    // can no longer see. Nothing but a uid query would ever collect it.
+    // The orphan of #19(c): a connection that the pointer can no longer see.
+    // Nothing but a uid query would ever collect it.
     await seedConnection(ORPHAN, "we_orphan", false);
 
     const result = await deleteAccountHandler(signedIn());
 
-    expect(result).toEqual({ ok: true, strandedEndpoints: [] });
-
-    // Stripe: BOTH endpoints came off the artist's own account.
-    expect(stripeRequests).toContain("DELETE webhook_endpoints/we_pointed");
-    expect(stripeRequests).toContain("DELETE webhook_endpoints/we_orphan");
+    // Both endpoints stay on the artist's own Stripe account, and are NAMED:
+    // the server has no key to remove them with.
+    expect(result).toEqual({ ok: true, strandedEndpoints: ["we_pointed", "we_orphan"] });
+    expect(stripe).not.toHaveBeenCalled();
     expect(docs.has(`stripeConnections/${CONN}`)).toBe(false);
     expect(docs.has(`stripeConnections/${ORPHAN}`)).toBe(false);
     expect(docs.has(`users/${UID}/private/stripe`)).toBe(false);
@@ -323,21 +289,6 @@ describe("deleteAccount erases the whole account", () => {
     expect(docs.has(`jars/${unowned}`)).toBe(true);
     expect(docs.has(`jars/${"j".repeat(24)}`)).toBe(false);
   });
-
-  it("an endpoint Stripe will not remove is NAMED, not hidden", async () => {
-    // The artist revoked the key in their dashboard first: we can no longer
-    // delete the endpoint, and a delete that quietly shrugged would leave a
-    // live webhook on their account with nothing anywhere saying so.
-    await seedAccount();
-    undeletableEndpoints.add("we_pointed");
-
-    const result = await deleteAccountHandler(signedIn());
-
-    expect(result).toEqual({ ok: true, strandedEndpoints: ["we_pointed"] });
-    // Our side is still cleaned up regardless — a dead key must not keep the
-    // ciphertext alive.
-    expect(docs.has(`stripeConnections/${CONN}`)).toBe(false);
-  });
 });
 
 describe("the guards", () => {
@@ -354,7 +305,6 @@ describe("the guards", () => {
     expect(docs.size).toBe(before);
     expect(docs.has(`accountDeletions/${UID}`)).toBe(false);
     expect(deleteUser).not.toHaveBeenCalled();
-    expect(stripeRequests).toEqual([]);
   });
 
   it("refuses a caller with no session at all", async () => {
@@ -391,15 +341,12 @@ describe("a partial delete is recorded, never reported as done, and resumes", ()
     // The sweep takes it over — the artist may have no session left to retry
     // with, and a deletion in the ledger is a deletion owed.
     recursiveDeleteFailsUnder = null;
-    stripeRequests = [];
     const finished = await resumeAccountDeletions(fakeDb as never, Date.now(), 0);
 
     expect(finished).toBe(1);
     expect([...docs.keys()].filter((p) => p.startsWith(`users/${UID}`))).toEqual([]);
     expect(deleteUser).toHaveBeenCalledWith(UID);
     expectOnlyTheNote();
-    // The finished stages are not redone: no second Stripe round trip.
-    expect(stripeRequests).toEqual([]);
   });
 
   it("a retry from the client resumes the same ledger", async () => {

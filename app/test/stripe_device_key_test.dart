@@ -127,7 +127,7 @@ void main() {
       final link = w.stripe.addLink();
       await w.addBand(link: link, connection: StripeWorld.onServer('wxyz'));
       final phone = await w.device();
-      expect(phone.app.stripeOnServer, isTrue);
+      expect(phone.app.stripeUnmoved, isTrue);
 
       final result = await phone.stripe.connect(key, draft: StripeDevice.draft);
 
@@ -270,7 +270,7 @@ void main() {
           failsWith(StripeConnectFailure.server));
       expect(w.stripe.endpoints, hasLength(1));
       expect(await phone.key, isNull, reason: 'not confirmed yet');
-      expect(phone.app.stripeOnServer, isTrue);
+      expect(phone.app.stripeUnmoved, isTrue);
 
       w.liveTips.unreachable = null;
       await phone.stripe.check();

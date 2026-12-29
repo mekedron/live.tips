@@ -16,6 +16,7 @@ import '../../domain/tip_jar.dart';
 import '../local_store.dart';
 import '../relay/relay_client.dart' show CallableInvoker;
 import '../secure_store.dart';
+import '../stripe/stripe_clean_up.dart' show StripeWebhookAddress;
 import '../stripe/stripe_client.dart';
 import '../stripe/stripe_custody.dart';
 import 'account_data_repository.dart';
@@ -55,10 +56,10 @@ bool provesTermsAccepted(DocumentSnapshot<Map<String, dynamic>> snap) {
 ///   [accountHasData] both wait for it.
 ///
 /// The Stripe key is NOT a synced secret. It lives in this device's own key
-/// store and never travels through here. A band that has not moved yet is the
-/// exception: its key is on the server ([StripeConnection.onDevices] is
-/// false), and this device has none. `secrets/v1.stripeKey` is only ever READ,
-/// for an account whose key the server has not sealed yet.
+/// store and never travels through here. A band that has not moved
+/// ([StripeConnection.onDevices] is false) has none on any device.
+/// `secrets/v1.stripeKey` is only ever READ: the oldest versions left a key
+/// there.
 ///
 /// Nothing the server says removes a key from this device. A missing
 /// connection, a tombstone or somebody else's disconnect only change what the
@@ -457,17 +458,17 @@ class FirestoreRepository implements AccountDataRepository {
 
   /// A key under the name used before keys belonged to devices. A profile
   /// uploaded from the no-account mode has one, and it moves to the new name.
-  /// For a band whose key the server still holds it is a leftover copy, and it
-  /// goes. Either way the copy stays while the profile without an account has
-  /// the band, too, because its upload was cut off: it reads the key there.
-  /// Only on the server's word, and once per band and run: a cache proves what
-  /// exists, never what is absent.
+  /// For a band that has not moved it is a leftover copy, and it goes. Either
+  /// way the copy stays while the profile without an account has the band, too,
+  /// because its upload was cut off: it reads the key there. Only on the
+  /// server's word, and once per band and run: a cache proves what exists,
+  /// never what is absent.
   void _tidyOldKey(String bandId, StripeConnection? connection,
       {required bool fromCache}) {
     if (fromCache || !_oldKeysTidied.add(bandId)) return;
-    final onServer = connection != null && !connection.onDevices;
+    final unmoved = connection != null && !connection.onDevices;
     _keychainBestEffort(() => _secure.inTurn(
-        bandId, () => onServer ? _dropOldKey(bandId) : _adoptOldKey(bandId)));
+        bandId, () => unmoved ? _dropOldKey(bandId) : _adoptOldKey(bandId)));
   }
 
   bool _alsoWithoutAccount(String bandId) =>
@@ -971,7 +972,7 @@ class FirestoreRepository implements AccountDataRepository {
   @override
   Future<String?> readApiKey(String accountId) async {
     final connection = readStripeConnection(accountId);
-    // Still on the server: this device has nothing to use directly.
+    // Not moved: whatever is on this device is not the band's key.
     if (connection != null && !connection.onDevices) return null;
     String? own;
     try {
@@ -1127,22 +1128,31 @@ class FirestoreRepository implements AccountDataRepository {
   Future<DocumentSnapshot<Map<String, dynamic>>> Function(
       DocumentReference<Map<String, dynamic>> doc)? serverDocOverride;
 
+  /// The webhook of the band as the server knows it. Changes nothing. Throws
+  /// when the server cannot be reached.
+  Future<StripeWebhookAddress?> stripeWebhook(String bandId) async {
+    final answer = await _custody('stripeWebhookAddress', {'bandId': bandId});
+    final webhook = answer['webhook'];
+    return webhook is Map
+        ? (
+            endpointId: webhook['endpointId'] as String,
+            url: webhook['url'] as String,
+          )
+        : null;
+  }
+
   /// The server forgets the band's Stripe connection, whichever kind it is.
-  /// Throws, with nothing changed, when it cannot be reached. Returns the
-  /// webhook endpoints it could not remove at Stripe.
+  /// Throws, with nothing changed, when it cannot be reached.
   ///
   /// [connectionId] is the connection that is meant. When the band has another
   /// one by now, the server refuses, and this throws, too.
-  Future<List<String>> disconnectStripe(String bandId,
-      {String? connectionId}) async {
-    final answer = await _custody('stripeDisconnect',
+  Future<void> disconnectStripe(String bandId, {String? connectionId}) async {
+    await _custody('stripeDisconnect',
         {'bandId': bandId, 'connectionId': ?connectionId});
     noteStripeConnection(bandId, null);
     _secrets.putIfAbsent(bandId, _SecretsMirror.new)
       ..stripeKey = null
       ..hadPaymentMethod = true;
-    final left = answer['strandedEndpoints'];
-    return left is List ? left.whereType<String>().toList() : const [];
   }
 
   Future<Map<String, dynamic>> _custody(

@@ -93,14 +93,13 @@ final newsMarksProvider =
 
 /// Everything that is true about the artist, for entries that address some.
 Set<NewsAudience> _audience(Ref ref) {
-  final (:demo, :stripe, :onServer) = ref.watch(appStateProvider.select((s) =>
-      (demo: s.demo, stripe: s.hasStripe, onServer: s.stripeOnServer)));
+  final (:demo, :stripe) = ref.watch(
+      appStateProvider.select((s) => (demo: s.demo, stripe: s.hasStripe)));
   final account =
       ref.watch(accountsDirectoryProvider.select((d) => !d.active.isLocal));
   return {
     if (stripe && !demo) NewsAudience.stripe,
     if (account && !demo) NewsAudience.account,
-    if (onServer && !demo) NewsAudience.stripeOnServer,
   };
 }
 

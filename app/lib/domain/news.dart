@@ -9,7 +9,9 @@ enum NewsAudience {
   /// The open profile belongs to an account, a guest account included.
   account,
 
-  /// The server still holds the Stripe key of the open profile.
+  /// The server holds the Stripe key of the open profile. That is over: an
+  /// entry for these artists stays in the list of those who have read it, and
+  /// the card on Home speaks to an artist who has not moved.
   stripeOnServer,
 }
 

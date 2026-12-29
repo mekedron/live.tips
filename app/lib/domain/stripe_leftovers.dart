@@ -64,6 +64,19 @@ class StripeLeftovers {
 
   bool get isEmpty => webhook == null && !links;
 
+  /// With the webhook [ids].
+  StripeLeftovers withWebhook(String address, List<String> ids) =>
+      StripeLeftovers(
+        bandName: bandName,
+        pageName: pageName,
+        webhook: address,
+        webhookIds: ids,
+        links: links,
+        songs: songs,
+        linkList: linkList,
+        livemode: livemode,
+      );
+
   StripeLeftovers withoutWebhook() => StripeLeftovers(
         bandName: bandName,
         pageName: pageName,
@@ -151,11 +164,12 @@ class UnconfirmedLeaving {
           const Duration(days: 1).inMilliseconds;
 
   /// The band's connection at that time. Another one now means that the artist
-  /// has connected Stripe again since.
+  /// has connected Stripe again since. Empty for one of an earlier version,
+  /// null when there was none.
   final String? connectionId;
 
-  /// Tells apart the connections of a key the server holds, which have no id.
-  /// Null for every other band.
+  /// Only in a note of an earlier version, about a band that had not moved. It
+  /// has no [connectionId].
   final int? connectedAtMs;
 
   /// A disconnect stopped after the band's tip link was switched off: fans

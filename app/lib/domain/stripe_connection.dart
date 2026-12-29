@@ -1,11 +1,13 @@
 /// How a band of an account is connected to Stripe, as every signed-in device
 /// may know it. The server is the only writer of this record on the band doc.
 ///
-/// Two kinds exist while the old one is on its way out:
+/// Two kinds exist:
 ///  - [onDevices]: the key lives on the artist's devices only. The server has
 ///    the webhook's signing secret and stores the tips Stripe reports.
-///  - otherwise the server still holds the key (functions `stripe-custody.ts`)
-///    until the artist moves it.
+///  - otherwise the artist connected in an earlier version, which gave the key
+///    to the server, and has not moved. Nobody can use that key any more, and
+///    the artist creates a new one. A webhook such a band has goes on
+///    reporting tips. The record does not say whether there is one.
 class StripeConnection {
   const StripeConnection({
     required this.livemode,
@@ -23,7 +25,7 @@ class StripeConnection {
   final String keyHint;
   final int? connectedAtMs;
 
-  /// `device`, or absent for a key the server holds.
+  /// `device`, or absent for a band that has not moved.
   final String? custody;
   final String? connectionId;
 

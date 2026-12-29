@@ -517,28 +517,23 @@ void main() {
     expect(a.store.readStoppedSets(), isEmpty);
   });
 
-  cardTest('a key the server still holds reads through the server', (w) async {
+  cardTest('a band that has not moved: nobody is asked, and the set is not '
+      'kept', (w) async {
     await w.db.doc('users/$uid/bands/$band').update({
       'stripeConnection': {'livemode': false, 'keyHint': 'rk_test_…abcd'},
     });
     final a = await device(w);
     pay('cs_1', at: after(2));
-    final bands = <Object?>[];
+    final asked = <String>[];
     a.onCall = (name, args) async {
-      if (name != 'stripeProxy' || args['op'] != 'listEvents') return const {};
-      bands.add(args['bandId']);
-      return {
-        'events': [
-          for (final e in stripe.events)
-            {...e, 'object': (e['data'] as Map)['object']},
-        ],
-        'hasMore': false,
-      };
+      asked.add(name);
+      return const {};
     };
     await settlerOf(a).add(stopped(5));
     await w.wait();
-    expect(await w.listOf('ses_1'), ['cs_1']);
-    expect(bands, [band]);
+    expect(await w.listOf('ses_1'), isEmpty);
+    expect(asked, isEmpty);
+    expect(stripe.requests, isEmpty);
     expect(a.store.readStoppedSets(), isEmpty);
   });
 

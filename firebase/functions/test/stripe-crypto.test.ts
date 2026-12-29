@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isEnvelope, openSecret, sealSecret, type Envelope, type KeyWrapper } from "../src/stripe-crypto";
+import { isEnvelope, openSecret, sealSecret, sealVerified, type Envelope, type KeyWrapper } from "../src/stripe-crypto";
 
 /**
  * A faked KMS: wrapping XORs the DEK with a per-wrapper pad and prefixes a
@@ -104,5 +104,15 @@ describe("isEnvelope", () => {
     const kms = fakeKms();
     await expect(openSecret(undefined, kms)).rejects.toThrow(/malformed/);
     await expect(openSecret({ v: 1 }, kms)).rejects.toThrow(/malformed/);
+  });
+});
+
+describe("sealVerified", () => {
+  it("seals what opens again, and refuses a KMS that only wraps", async () => {
+    expect(await openSecret(await sealVerified(KEY, fakeKms()), fakeKms())).toBe(KEY);
+    const halfRole = { ...fakeKms(), unwrap: async () => { throw new Error("PERMISSION_DENIED"); } };
+    await expect(sealVerified(KEY, halfRole)).rejects.toThrow("PERMISSION_DENIED");
+    const wrongKey = { ...fakeKms(), unwrap: fakeKms("other", 0x11).unwrap };
+    await expect(sealVerified(KEY, wrongKey)).rejects.toThrow();
   });
 });

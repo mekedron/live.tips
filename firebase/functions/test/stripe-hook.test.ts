@@ -34,24 +34,25 @@ vi.mock("../src/store", async (original) => {
 });
 
 import { bandDeletedHandler } from "../src/band-delete";
-import { stripeConnectHandler, stripeDisconnectHandler } from "../src/stripe-connect";
 import { sealSecret } from "../src/stripe-crypto";
-import { bandSecretsWrittenHandler } from "../src/stripe-custody";
+import { bandSecretsWrittenHandler, stripeDisconnectHandler } from "../src/stripe-disconnect";
 import {
   stripeCatchUpHandler,
   stripeHookActivateHandler,
   stripeHookReserveHandler,
   stripeLinksSyncHandler,
+  stripeWebhookAddressHandler,
+  webhookUrlFor,
 } from "../src/stripe-hook";
 import { chooseTapBand, lateTipUpdate, setAt, type SetWindow } from "../src/stripe-ledger";
-import { stripeProxyHandler } from "../src/stripe-proxy";
 import type { StripeConnectionDoc } from "../src/stripe-store";
 import { stripeWebhookHandler } from "../src/stripe-webhook";
 import { sweepPendingTipsHandler } from "../src/sweeps";
 
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
-// Assembled, never written whole (see stripe-api.test.ts).
+// Assembled, never written whole: a literal in real key SHAPE trips secret
+// scanners even when it is invented.
 const KEY = `rk_test_51${"Stored"}BCDEFGHJKLMNPQRSTUVWXYZ0123`;
 const UID = "uid_artist";
 const A = "band_a";
@@ -774,28 +775,51 @@ describe("two bands on one Stripe account", () => {
   });
 });
 
-describe("the older functions and a moved band", () => {
-  it("stripeProxy answers the lists empty and refuses the rest (scenario 30)", async () => {
-    await connect(A);
-    const ask = (op: string, params = {}) => stripeProxyHandler(call({ bandId: A, op, params }));
-    expect(await ask("listEvents")).toEqual({ events: [], hasMore: false });
-    expect(await ask("listTips")).toEqual({ sessions: [], hasMore: false, nextCursor: null });
-    for (const op of ["checkKey", "listTaps"]) {
-      await expect(ask(op)).rejects.toMatchObject({ message: expect.stringContaining("Update the app"), details: { reason: "update-app" } });
-    }
-    expect(stripeCalls).not.toHaveBeenCalled();
-  });
+describe("stripeWebhookAddress", () => {
+  const ask = async (band: string) => (await stripeWebhookAddressHandler(call({ bandId: band }))).webhook;
 
-  it("stripeConnect refuses the band and changes nothing (scenario 30)", async () => {
-    await connect(A);
+  it.each([true, false])("names the address that was registered at Stripe, and changes nothing (live: %s)", async (livemode) => {
+    // Moved: the app registered what the reservation said.
+    const { reserved, input } = await connect(B);
+    // Not moved: the server had registered it itself, at the same place.
+    const id = await seedStoredKey(A, { livemode, webhookEndpointId: "we_old" });
+    docs.set(`users/${UID}/private/stripe`, { connections: { [A]: id, [B]: reserved.connectionId } });
     const before = JSON.stringify([...docs]);
-    await expect(stripeConnectHandler(call({ bandId: A, key: KEY }))).rejects.toMatchObject({
-      message: expect.stringContaining("Reload the page"), details: { reason: "update-app" },
-    });
+    expect(await ask(B)).toEqual({ endpointId: input.endpointId, url: reserved.url });
+    expect(await ask(A)).toEqual({ endpointId: "we_old", url: `https://tip.live.tips/stripe/webhook/${id}` });
     expect(JSON.stringify([...docs])).toBe(before);
     expect(stripeCalls).not.toHaveBeenCalled();
   });
 
+  it("follows the setting that the registration follows", async () => {
+    vi.stubEnv("STRIPE_WEBHOOK_BASE", "https://staging.example.test/hook/");
+    const { reserved } = await connect(A);
+    expect(reserved.url).toBe(`https://staging.example.test/hook/${reserved.connectionId}`);
+    expect((await ask(A))!.url).toBe(reserved.url);
+  });
+
+  it("names nothing without a webhook, without a connection and after a disconnect", async () => {
+    expect(await ask(A)).toBeNull();
+    await seedStoredKey(A);
+    expect(await ask(A)).toBeNull();
+    await connect(A);
+    expect(await ask(A)).not.toBeNull();
+    await stripeDisconnectHandler(call({ bandId: A }));
+    expect(await ask(A)).toBeNull();
+  });
+
+  it("tells nobody else, no revoked session, and refuses other fields", async () => {
+    await connect(A);
+    const other = { auth: { uid: "uid_other", token: { auth_time: NOW / 1000 } }, data: { bandId: A } } as never;
+    expect(await stripeWebhookAddressHandler(other)).toEqual({ webhook: null });
+    await expect(stripeWebhookAddressHandler({ data: { bandId: A } } as never)).rejects.toMatchObject({ code: "unauthenticated" });
+    await expect(stripeWebhookAddressHandler(call({ bandId: A, key: "x" }))).rejects.toMatchObject({ code: "invalid-argument" });
+    docs.set(`users/${UID}/private/security`, { sessionsValidAfterMs: NOW + MIN });
+    await expect(ask(A)).rejects.toMatchObject({ code: "unauthenticated" });
+  });
+});
+
+describe("taking a connection away", () => {
   it("stripeDisconnect removes it and names the endpoint that stays", async () => {
     const { connectionId, input, secret } = await connect(A);
     expect(await stripeDisconnectHandler(call({ bandId: A, deactivateLink: true })))
@@ -818,7 +842,7 @@ describe("the older functions and a moved band", () => {
         during = await connect(A);
         return run(fn);
       });
-      expect(await stripeDisconnectHandler(call({ bandId: A }))).toEqual({ ok: true, strandedEndpoints: [] });
+      expect(await stripeDisconnectHandler(call({ bandId: A }))).toEqual({ ok: true, strandedEndpoints: stored ? ["we_old"] : [] });
       spy.mockRestore();
       const { connectionId, input, secret } = during!;
       expect(pointer()[A]).toBe(connectionId);
@@ -900,28 +924,15 @@ describe("the older functions and a moved band", () => {
       expect(pointer()[A]).toBe(connectionId);
     }
   });
-
-  it("bandSecretsWritten seals nothing when the band moves while it seals", async () => {
-    docs.set(secrets, { stripeKey: KEY });
-    kms.duringWrap = () => {
-      kms.duringWrap = null;
-      docs.set("stripeConnections/moved", { uid: UID, bandId: A, state: "active", webhookEndpointId: "we_1", createdAtMs: 1 });
-      docs.set(`users/${UID}/private/stripe`, { connections: { [A]: "moved" } });
-    };
-    await secretsWritten();
-    expect(paths("stripeConnections/")).toEqual(["stripeConnections/moved"]);
-    expect(pointer()[A]).toBe("moved");
-  });
-
-  it("bandSecretsWritten still seals the key of an unmoved band (scenario 32)", async () => {
-    docs.set(secrets, { stripeKey: KEY });
-    await secretsWritten();
-    expect(docs.get(secrets)).not.toHaveProperty("stripeKey");
-    expect(connectionOf(A)).toHaveProperty("key");
-  });
 });
 
 describe("the pure rules", () => {
+  it("webhookUrlFor joins the base and the connection, trailing slashes or not", () => {
+    for (const base of ["https://tip.live.tips/stripe/webhook", "https://tip.live.tips/stripe/webhook///"]) {
+      expect(webhookUrlFor(base, "abc123")).toBe("https://tip.live.tips/stripe/webhook/abc123");
+    }
+  });
+
   const set = (startMs: number, endMs: number, extra: Partial<SetWindow> = {}): SetWindow =>
     ({ sessionId: `s${startMs}`, startMs, endMs, running: false, settling: false, ...extra });
 

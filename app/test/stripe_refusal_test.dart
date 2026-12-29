@@ -38,7 +38,7 @@ import 'live_screen_leave_test.dart' show mockWakelock;
 import 'stripe_world.dart';
 
 /// Whose key it is, which decides where it is and how card tips arrive.
-enum _Artist { moved, movedUnverified, onServer, guest, noAccount }
+enum _Artist { moved, movedUnverified, guest, noAccount }
 
 /// What is wrong. The first three are Stripe's answer to the key.
 enum _Trouble { expired, deleted, forbidden, offline, outage }
@@ -94,18 +94,11 @@ class _Case {
       device = StripeDevice(container, store, secure);
       return;
     }
-    if (artist == _Artist.onServer) {
-      w.liveTips.serverKey = key;
-      await w.addBand(
-          link: w.stripe.addLink(), connection: StripeWorld.onServer('dead'));
-      device = await w.device();
-    } else {
-      w.liveTips.hears = artist != _Artist.movedUnverified;
-      await w.addBand();
-      device = await w.device(guest: artist == _Artist.guest);
-      await device.stripe.connect(key, draft: StripeDevice.draft);
-      if (artist == _Artist.moved) await device.stripe.testConnection();
-    }
+    w.liveTips.hears = artist != _Artist.movedUnverified;
+    await w.addBand();
+    device = await w.device(guest: artist == _Artist.guest);
+    await device.stripe.connect(key, draft: StripeDevice.draft);
+    if (artist == _Artist.moved) await device.stripe.testConnection();
     if (stored) {
       await device.container
           .read(accountDataRepositoryProvider)
@@ -202,19 +195,6 @@ class _Case {
     w.stripe.allow(fresh);
     await tester.runAsync(() async {
       if (stored && artist != _Artist.noAccount) {
-        if (artist == _Artist.onServer) {
-          // Another device has moved the band.
-          await w.bandDoc().update({
-            'stripeConnection': {
-              ...StripeWorld.onServer('frsh'),
-              'custody': 'device',
-              'connectionId': 'conn_other',
-              'endpointId': 'we_other',
-              'connectedAtMs': 1,
-            },
-          });
-          await pumpEventQueue();
-        }
         await device.secure.writeDeviceKey(band, fresh);
         await device.container
             .read(appStateProvider.notifier)
@@ -510,27 +490,10 @@ void main() {
           await c.settle(tester);
           expect(find.byType(HomeScreen), findsOneWidget);
           expect(find.text(_t('stripe.card_late.title')), findsNothing);
-          expect(find.text(_t('stripe.card.title')), findsNothing);
           await tester.pump(const Duration(seconds: 1));
         });
       }
     }
-
-    testWidgets('a dead key comes before the move card', (tester) async {
-      final c = _Case(_Artist.onServer);
-      await tester.runAsync(() => c.start(trouble: _Trouble.expired));
-      final moving = ProviderScope(
-        overrides: [
-          stripeMoveEndsProvider.overrideWithValue(DateTime(2099)),
-        ],
-        child: const HomeScreen(),
-      );
-      await c.open(tester, moving);
-      expect(find.text(_t('stripe.card_dead.body_missing')), findsOneWidget);
-      // Both cards have the same title and button.
-      expect(find.text(_t('stripe.card.title')), findsOneWidget);
-      expect(find.textContaining('We kept the key'), findsNothing);
-    });
 
     testWidgets('"Try again" asks once more', (tester) async {
       final c = _Case(_Artist.guest);
@@ -594,7 +557,7 @@ void main() {
     }
 
     for (final artist in _Artist.values) {
-      final own = artist == _Artist.onServer || artist == _Artist.noAccount;
+      final own = artist == _Artist.noAccount;
 
       testWidgets('${artist.name}: the details with an expired key',
           (tester) async {
@@ -1058,7 +1021,7 @@ void main() {
 
     for (final (artist, trouble, line) in [
       (_Artist.guest, _Trouble.expired, 'home.tips.after_connect'),
-      (_Artist.onServer, _Trouble.outage, 'home.tips.busy'),
+      (_Artist.movedUnverified, _Trouble.outage, 'home.tips.busy'),
       (_Artist.noAccount, _Trouble.offline, 'home.tips.offline'),
       (_Artist.moved, _Trouble.offline, 'home.tips.offline'),
     ]) {

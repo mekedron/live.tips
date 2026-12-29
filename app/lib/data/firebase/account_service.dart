@@ -47,15 +47,13 @@ class AccountService {
   bool get available => _functions != null;
 
   /// Erases the account: every band and its jars, sessions, relay tips and
-  /// sealed secrets; the relay jars behind the public tip pages; the Stripe
-  /// connection AND the webhook endpoint on the artist's own Stripe account;
-  /// the devices, the link codes, the watermark; and the Firebase Auth user
-  /// itself, last of all.
+  /// secrets; the relay jars behind the public tip pages; the Stripe
+  /// connections; the devices, the link codes, the watermark; and the Firebase
+  /// Auth user itself, last of all.
   ///
-  /// Returns the webhook endpoints Stripe would NOT let the server remove
-  /// (ordinarily none) — the one residue we cannot clear from here, and
-  /// therefore the one the artist has to be told about instead of discovering
-  /// a live webhook on their own account months later.
+  /// Returns the webhook endpoints on the artist's own Stripe account. The
+  /// server has no key to remove them, so this device does, or the artist has
+  /// to be told.
   ///
   /// Throws on every refusal. There is no partial success to report: the
   /// server records what it erased and finishes the job later, and until it

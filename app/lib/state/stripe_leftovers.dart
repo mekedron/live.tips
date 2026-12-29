@@ -82,6 +82,9 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
             ?kept.uid,
       };
 
+  /// Whether an earlier try to delete account [uid] may have come through.
+  bool maybeDeleted(String uid) => _triedToDelete().contains(uid);
+
   bool _due(KeptLeftovers kept) {
     final uid = kept.uid;
     if (uid == null) return !_neverDeleted(kept);
@@ -152,15 +155,17 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
 
   /// Right before the server is asked to let go of the bands of [cleanUps]:
   /// saves everything there is, so that a lost answer or a closed app does not
-  /// lose it. [confirm], [refused] or [unclear] follows. When the app
-  /// [resumes] a disconnect, it stays known that the artist connects again.
+  /// lose it. [confirm], [refused] or [unclear] follows. The bands are of
+  /// account [of], or of the open one. When the app [resumes] a disconnect, it
+  /// stays known that the artist connects again.
   Future<StripeLeavingAttempt> begin(
       StripeLeaving leaving, List<StripeCleanUp> cleanUps,
-      {bool resumes = false}) async {
+      {String? of, bool resumes = false}) async {
     // Without an account a list belongs to whoever has the device.
     final local = leaving == StripeLeaving.profile &&
         ref.read(accountDataRepositoryProvider) is LocalStoreRepository;
-    final uid = local ? null : ref.read(authControllerProvider).user?.uid;
+    final uid =
+        local ? null : of ?? ref.read(authControllerProvider).user?.uid;
     final own = [
       for (final cleanUp in cleanUps)
         if ((local || uid != null) && !cleanUp.all.isEmpty) cleanUp,
@@ -249,21 +254,6 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
       await _local.keepStripeLeftovers(kept.withTipLinkOff());
     }
   }
-
-  /// The same for band [bandId], whose key the server holds: it has no list,
-  /// because the server cleans up. This is only the note that it is not done.
-  Future<void> tipLinkIsOffFor(String uid, String bandId,
-          {required String linkId, required int? connectedAtMs}) =>
-      _local.keepStripeLeftovers(KeptLeftovers(
-        linkId,
-        const StripeLeftovers(bandName: ''),
-        uid: uid,
-        unconfirmed: UnconfirmedLeaving(StripeLeaving.disconnect,
-            bandId: bandId,
-            connectedAtMs: connectedAtMs,
-            atMs: DateTime.now().millisecondsSinceEpoch,
-            tipLinkOff: true),
-      ));
 
   /// The disconnects of band [bandId] of account [uid] that are not finished.
   List<KeptLeftovers> _openDisconnects(String uid, String bandId) => [

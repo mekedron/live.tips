@@ -5,15 +5,14 @@ import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/domain/news_entries.g.dart';
 import 'package:live_tips/features/news/news_screen.dart';
 import 'package:live_tips/features/stripe/stripe_move_card.dart';
-import 'package:live_tips/features/stripe/stripe_steps_screen.dart';
 import 'package:live_tips/state/news.dart';
 import 'package:live_tips/state/stripe_move.dart';
 
 import 'helpers.dart';
 import 'stripe_world.dart';
 
-/// The news of the key move comes with the card, and only to artists whose key
-/// is still on the server.
+/// The news of the key move was for artists whose key the server kept. It keeps
+/// none, so the card alone speaks to those who have not moved.
 void main() {
   final entry = kNews.singleWhere((e) => e.withKeyMove);
   final ends = DateTime(2099);
@@ -52,19 +51,18 @@ void main() {
         [for (final e in kNews) if (!e.withKeyMove) e]);
   });
 
-  test('with the switch on it reaches an artist whose key is on the server',
+  test('with the switch on no artist gets it: the server keeps no key',
       () async {
-    expect(told(await phone(ends: ends)), isTrue);
-    expect(told(await phone(ends: ends, guest: true)), isTrue);
+    for (final guest in [false, true]) {
+      expect(told(await phone(ends: ends, guest: guest)), isFalse);
+      expect(told(await phone(ends: ends, onServer: false, guest: guest)),
+          isFalse);
+    }
   });
 
-  test('and nobody else', () async {
-    expect(told(await phone(ends: ends, onServer: false)), isFalse);
-  });
-
-  for (final on in [false, true]) {
-    testWidgets('the card and the news are ${on ? 'both there' : 'both away'}',
-        (tester) async {
+  testWidgets('the card on Home speaks to an artist who has not moved',
+      (tester) async {
+    for (final on in [false, true]) {
       final device =
           (await tester.runAsync(() => phone(ends: on ? ends : null)))!;
       late bool card;
@@ -75,13 +73,19 @@ void main() {
           return const SizedBox();
         }),
       ));
-      expect(card, on);
-      expect(told(device), on);
-    });
-  }
+      expect(card, isTrue);
+      expect(told(device), isFalse);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
 
-  testWidgets('its button opens what the card opens', (tester) async {
-    final device = (await tester.runAsync(() => phone(ends: ends)))!;
+  testWidgets('who has read it finds it in the list, without its button',
+      (tester) async {
+    final device = (await tester.runAsync(() async {
+      final device = await phone(ends: ends);
+      device.container.read(newsMarksProvider.notifier).markRead(entry);
+      return device;
+    }))!;
     tester.view.physicalSize = const Size(800, 2000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -102,8 +106,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('“Recent tips”, and “Tips” in “History”'),
         findsOneWidget);
-    await tester.tap(find.text('Connect Stripe'));
-    await tester.pumpAndSettle();
-    expect(find.byType(StripeStepsScreen), findsOneWidget);
+    expect(find.text('Connect Stripe'), findsNothing);
   });
 }

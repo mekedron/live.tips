@@ -94,7 +94,7 @@ class StripeConnectResult {
 }
 
 enum StripeCheckVerdict {
-  /// Nothing to check: no key here, no tip link, or the server has the key.
+  /// Nothing to check: no key here, no tip link, or the band has not moved.
   nothing,
 
   /// The key works, and Stripe reports to the server.
@@ -442,6 +442,7 @@ class StripeConnector {
           (n) => n.copyWith(
                 // Of the account the band left: the new key cannot help there.
                 staleEndpoints: notes.leavingLinks.isEmpty ? null : const [],
+                leftWebhook: null,
                 unfitFor: null,
                 sawWebhook: !guest,
                 // A band's first tip link has no past to catch up with.
@@ -526,7 +527,7 @@ class StripeConnector {
       webhook: stale.isEmpty
           ? null
           : oldConnection == null
-              ? stale.join(', ')
+              ? notes.leftWebhook ?? stale.join(', ')
               : stripeWebhookUrl(oldConnection),
       webhookIds: stale,
       linkList: [

@@ -15,7 +15,6 @@ import '../../state/providers.dart';
 import '../../state/root_world.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
-import '../../state/stripe_move.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
 import 'stripe_clean_up_list.dart';
@@ -299,10 +298,7 @@ Future<bool> disconnectStripeWithQuestions(
   }
   final app = ref.read(appStateProvider);
   final notifier = ref.read(appStateProvider.notifier);
-  // After the end date the server has no key any more either.
-  final serverCleansUp = app.stripeOnServer &&
-      !stripeMoveOver(ref.read(stripeMoveEndsProvider));
-  if (serverCleansUp || (!app.stripeOnServer && app.canChangeStripe)) {
+  if (app.canChangeStripe) {
     if (!confirmed && !await _confirmDisconnect(context)) return false;
     if (!context.mounted) return false;
     onStart();
@@ -310,7 +306,7 @@ Future<bool> disconnectStripeWithQuestions(
       return await _disconnect(context, ref, app.accountId);
     } on StripeApiException catch (e) {
       // Stripe turned the key down, so it cannot clean up.
-      if (e.statusCode != 401 || app.stripeOnServer) rethrow;
+      if (e.statusCode != 401) rethrow;
       // The rest is about the band that was open, and its key.
       if (!context.mounted ||
           ref.read(appStateProvider).accountId != app.accountId) {
@@ -422,6 +418,8 @@ Future<bool> _confirmDisconnect(BuildContext context) async =>
 enum _WithoutKey { get, create, anyway }
 
 /// 6d, or 6f when no other device has the key. True for "Disconnect anyway".
+/// Whether a band that has not moved has a webhook shows only afterwards, so
+/// its row is missing here.
 Future<bool> _confirmWithoutKey(BuildContext context, WidgetRef ref) async {
   final app = ref.read(appStateProvider);
   final choice = await showDialog<_WithoutKey>(

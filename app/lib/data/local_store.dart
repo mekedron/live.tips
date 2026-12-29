@@ -661,7 +661,8 @@ class LocalStore {
             key.substring(_kStripeKeyBandsBase.length),
       };
 
-  /// The bands of account [uid] this device ever saved a Stripe key for. A
+  /// The bands of account [uid] this device ever saved a Stripe key for, or a
+  /// note about a webhook ([StripeKeyController.askForWebhook]). A
   /// sign-out or a revoke wipes these too: before the first cloud data has
   /// arrived, the account's own band list is empty.
   List<String> readStripeKeyBands(String uid) =>

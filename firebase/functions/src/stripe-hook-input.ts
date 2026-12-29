@@ -90,7 +90,7 @@ export function parseActivate(data: Data): Parsed<ActivateInput> {
     return err("signingSecret must be a whsec_… secret");
   }
   if (typeof livemode !== "boolean") return err("livemode must be a boolean");
-  // The shape keyHint() makes, exactly. A whole key does not fit it.
+  // Prefix, dots and the last four characters, exactly. A whole key does not fit it.
   if (typeof keyHint !== "string" || !new RegExp(`^rk_${livemode ? "live" : "test"}_…[A-Za-z0-9]{4}$`).test(keyHint)) {
     return err("keyHint must look like rk_live_…wxyz and match livemode");
   }

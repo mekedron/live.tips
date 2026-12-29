@@ -7,6 +7,7 @@
 ///   stripeHookActivate   the endpoint is registered: switch the band to it
 ///   stripeLinksSync      a new tip page or song link, before a fan sees it
 ///   stripeCatchUp        tips the device read from Stripe itself
+///   stripeWebhookAddress what the artist has to look for at Stripe
 ///
 /// None of them takes a key, and an unknown field is refused, so that a key
 /// sent by mistake fails loudly instead of travelling unnoticed.
@@ -16,6 +17,7 @@
 /// emulator live-webhook-base.
 
 import { FieldValue, Timestamp, type Firestore } from "firebase-admin/firestore";
+import { defineString } from "firebase-functions/params";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { newJarId } from "./auth";
 import { requireFreshSession } from "./devices";
@@ -23,10 +25,8 @@ import { dataObject, requireUid } from "./jars";
 import { kmsKeyWrapper } from "./kms";
 import { isAnonymousProvider } from "./linkcodes";
 import { bumpQuota, db } from "./store";
-import { webhookUrlFor } from "./stripe-api";
-import { STRIPE_WEBHOOK_BASE } from "./stripe-connect";
-import type { Envelope } from "./stripe-crypto";
-import { lookupConnection, sealVerified, type ConnectionLookup } from "./stripe-custody";
+import { sealVerified, type Envelope } from "./stripe-crypto";
+import { lookupConnection, type ConnectionLookup } from "./stripe-disconnect";
 import {
   mapCatchUpTip,
   parseActivate,
@@ -55,6 +55,20 @@ import {
   type StripeConnectionStatus,
   type StripePointerDoc,
 } from "./stripe-store";
+
+/**
+ * Where the artist's Stripe account will POST events: the Hosting rewrite in
+ * front of the stripeWebhook function. A string param so emulators/staging
+ * can point endpoints somewhere reachable.
+ */
+export const STRIPE_WEBHOOK_BASE = defineString("STRIPE_WEBHOOK_BASE", {
+  default: "https://tip.live.tips/stripe/webhook",
+});
+
+/** Where one connection's events land: base + the 128-bit connectionId. */
+export function webhookUrlFor(base: string, connectionId: string): string {
+  return `${base.replace(/\/+$/, "")}/${connectionId}`;
+}
 
 /** How long one call works on the ledger before it answers. */
 const LEDGER_BUDGET_MS = 20_000;
@@ -158,6 +172,29 @@ function reachableWebhookBase(): string {
 }
 
 const noBand = () => refuse("failed-precondition", "no-band", "no such band in this account");
+
+// ---------------------------------------------------------------------------
+// stripeWebhookAddress
+
+/**
+ * {bandId} → the webhook the band has at Stripe, or null. Changes nothing. An
+ * app asks before it leaves: afterwards nobody knows the webhook any more. The
+ * address is what Stripe's own list shows, the id is what its API takes.
+ *
+ * A function of its own and not a flag on stripeDisconnect: a server that does
+ * not know the flag would disconnect.
+ */
+export async function stripeWebhookAddressHandler(
+  request: CallableRequest,
+): Promise<{ webhook: { endpointId: string; url: string } | null }> {
+  const uid = requireUid(request);
+  const { bandId } = valueOf(parseBandOnly(dataObject(request)));
+  await requireFreshSession(db(), uid, request);
+  const existing = await lookupConnection(uid, bandId);
+  const endpointId = existing?.doc.webhookEndpointId ?? null;
+  if (existing === null || endpointId === null) return { webhook: null };
+  return { webhook: { endpointId, url: webhookUrlFor(STRIPE_WEBHOOK_BASE.value(), existing.connectionId) } };
+}
 
 // ---------------------------------------------------------------------------
 // stripeHookActivate

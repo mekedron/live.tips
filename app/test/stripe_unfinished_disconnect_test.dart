@@ -54,6 +54,31 @@ void main() {
     return again;
   }
 
+  /// The same for a band that has not moved, by the version of the app that
+  /// still switched its tip link off through the server.
+  Future<(StripeWorld, StripeDevice)> cutOffUnmoved() async {
+    final w = StripeWorld()..stripe.allow(key);
+    final link = w.stripe.addLink();
+    await w.addBand(link: link, connection: {
+      ...StripeWorld.onServer('wxyz'),
+      'connectedAtMs': 5,
+    });
+    w.stripe.links[link]!['active'] = false;
+    w.liveTips.unreachable = 'stripeDisconnect';
+    final phone = await w.device();
+    await phone.local.keepStripeLeftovers(KeptLeftovers(
+      link,
+      const StripeLeftovers(bandName: ''),
+      uid: StripeWorld.uid,
+      unconfirmed: UnconfirmedLeaving(StripeLeaving.disconnect,
+          bandId: StripeWorld.band,
+          connectedAtMs: 5,
+          atMs: DateTime.now().millisecondsSinceEpoch,
+          tipLinkOff: true),
+    ));
+    return (w, phone);
+  }
+
   /// A band on Stripe whose disconnect is cut off. [at] is what does not get
   /// through any more after the tip link.
   Future<(StripeWorld, StripeDevice)> cutOff(
@@ -146,19 +171,8 @@ void main() {
       expect(again.activeQrUrl, isNull);
     });
 
-    test('a key the server still holds', () async {
-      final w = StripeWorld()
-        ..stripe.allow(other)
-        ..liveTips.serverKey = other;
-      final link = w.stripe.addLink();
-      await w.addBand(link: link, connection: {
-        ...StripeWorld.onServer('wxyz'),
-        'connectedAtMs': 5,
-      });
-      final phone = await w.device();
-      w.liveTips.unreachable = 'stripeDisconnect';
-      await expectLater(phone.stripe.disconnect(StripeWorld.band),
-          throwsA(isA<StripeTipLinkOff>()));
+    test('a band that has not moved, cut off in an earlier version', () async {
+      final (w, phone) = await cutOffUnmoved();
       final offline = await restart(w, phone);
       expect(offline.app.tipLinkOff, isTrue);
       online(w);
@@ -717,10 +731,8 @@ void main() {
       await expectConnected(w, last);
     });
 
-    test('a key the server still holds has no id to name', () async {
-      final w = StripeWorld()
-        ..stripe.allow(other)
-        ..liveTips.serverKey = other;
+    test('a band that has not moved has no id to name', () async {
+      final w = StripeWorld();
       await w.addBand(
           link: w.stripe.addLink(), connection: StripeWorld.onServer('wxyz'));
       final phone = await w.device();
@@ -804,26 +816,10 @@ void main() {
       await settle(tester);
     }
 
-    Future<(StripeWorld, StripeDevice)> cutOffOnServer() async {
-      final w = StripeWorld()
-        ..stripe.allow(other)
-        ..stripe.allow(key)
-        ..liveTips.serverKey = other;
-      await w.addBand(link: w.stripe.addLink(), connection: {
-        ...StripeWorld.onServer('wxyz'),
-        'connectedAtMs': 5,
-      });
-      final phone = await w.device();
-      w.liveTips.unreachable = 'stripeDisconnect';
-      await expectLater(phone.stripe.disconnect(StripeWorld.band),
-          throwsA(isA<StripeTipLinkOff>()));
-      return (w, phone);
-    }
-
-    for (final (who, guest, onServer) in [
+    for (final (who, guest, unmoved) in [
       ('an account', false, false),
       ('a guest', true, false),
-      ('a key the server still holds', false, true),
+      ('a band that has not moved', false, true),
     ]) {
       testWidgets('$who: back from Stripe with a network, "Connect" brings the '
           'printed QR code back', (tester) async {
@@ -831,7 +827,7 @@ void main() {
         late StripeDevice phone;
         await tester.runAsync(() async {
           final (world, before) =
-              await (onServer ? cutOffOnServer() : cutOff(guest: guest));
+              await (unmoved ? cutOffUnmoved() : cutOff(guest: guest));
           w = world..stripe.offline = true;
           phone = await restart(w, before, guest: guest);
         });

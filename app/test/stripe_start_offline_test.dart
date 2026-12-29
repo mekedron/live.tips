@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
-import 'package:live_tips/data/stripe/stripe_custody.dart';
 import 'package:live_tips/data/stripe/stripe_requests.dart';
 import 'package:live_tips/data/tip_source.dart';
 import 'package:live_tips/state/live_session_controller.dart';
@@ -66,13 +65,6 @@ void main() {
         await phone.stripe.connect(key, draft: StripeDevice.draft);
         await pumpEventQueue();
         return (phone.container, w.stripe);
-      },
-      'with an account, key on the server': () async {
-        final w = StripeWorld()..stripe.allow(key);
-        w.liveTips.serverKey = key;
-        await w.addBand(
-            link: w.stripe.addLink(), connection: StripeWorld.onServer('abcd'));
-        return ((await w.device()).container, w.stripe);
       },
     };
     final outages = <String,
@@ -177,28 +169,17 @@ void main() {
       expect(source.cursor, 'evt_cs_1');
     });
 
-    for (final onServer in [false, true]) {
-      test(
-          'reads all of more than 100 events, key on the '
-          '${onServer ? 'server' : 'device'}', () async {
-        if (onServer) {
-          w.liveTips.serverKey = key;
-          await w.addBand();
-          source = over(ProxyStripeRequests(
-              invoke: w.liveTips.forUser(StripeWorld.uid),
-              bandId: StripeWorld.band));
-        }
-        pay(w.stripe, 'cs_too_old', 'plink_1', at: startedAt - 600);
-        await source.prime(start, backfill: true);
-        for (var i = 0; i < 750; i++) {
-          pay(w.stripe, 'cs_$i', 'plink_1', at: startedAt + i);
-        }
-        expect(await poll(), [for (var i = 0; i < 750; i++) 'cs_$i']);
+    test('reads all of more than 100 events', () async {
+      pay(w.stripe, 'cs_too_old', 'plink_1', at: startedAt - 600);
+      await source.prime(start, backfill: true);
+      for (var i = 0; i < 750; i++) {
+        pay(w.stripe, 'cs_$i', 'plink_1', at: startedAt + i);
+      }
+      expect(await poll(), [for (var i = 0; i < 750; i++) 'cs_$i']);
 
-        pay(w.stripe, 'cs_next', 'plink_1', at: startedAt + 750);
-        expect(await poll(), ['cs_next']);
-      });
-    }
+      pay(w.stripe, 'cs_next', 'plink_1', at: startedAt + 750);
+      expect(await poll(), ['cs_next']);
+    });
 
     test('a page that fails loses nothing', () async {
       await source.prime(start, backfill: true);

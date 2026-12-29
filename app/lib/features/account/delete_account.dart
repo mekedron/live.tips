@@ -6,10 +6,9 @@ import '../../state/deleted_accounts.dart';
 /// Deleting the cloud account, end to end.
 ///
 /// The SERVER erases it (firebase/functions/src/account.ts): every band, the
-/// relay jars behind the public tip pages, the sealed Stripe key AND the
-/// webhook endpoint on the artist's own Stripe account, the devices, the link
-/// codes, the watermark — and the Firebase Auth user itself, last of all. Only
-/// once that callable ANSWERS does this device let go of its copy: cached
+/// relay jars behind the public tip pages, the Stripe connections, the
+/// devices, the link codes, the watermark — and the Firebase Auth user itself,
+/// last of all. Only once that callable ANSWERS does this device let go of its copy: cached
 /// secrets, band data, the session slot, the directory row.
 ///
 /// Server first, deliberately. A local wipe that ran ahead of a refused call
@@ -22,24 +21,30 @@ import '../../state/deleted_accounts.dart';
 /// A controller reaching back down for it is a circular dependency Riverpod
 /// refuses to build.
 ///
-/// Returns the webhook endpoints Stripe would not let the server remove
-/// (ordinarily none) — the one residue we cannot clear from here — and whether
-/// the account was still the open one when it went. Throws
-/// [AccountCallError] when the server refused: nothing local is touched,
+/// Returns the webhook endpoints the server knew, which it has no key to remove
+/// at Stripe, and whether the account was still the open one when it went.
+/// Throws [AccountCallError] when the server refused: nothing local is touched,
 /// because the account still exists.
 ///
 /// [onDeleted] runs as soon as the server has answered.
-Future<({List<String> stranded, bool wasOpen})> runAccountDelete(WidgetRef ref,
-    {Future<void> Function()? onDeleted}) async {
+typedef AccountDeletion = Future<({List<String> stranded, bool wasOpen})>
+    Function({Future<void> Function()? onDeleted});
+
+/// The deletion of the open account, to be run later. Everything it needs is
+/// taken from [ref] now: the artist can leave the screen [ref] belongs to, or
+/// open another account, before it runs and while it does.
+({String uid, AccountDeletion run})? accountDeletion(WidgetRef ref) {
   final user = ref.read(authControllerProvider).user;
-  if (user == null) return (stranded: const <String>[], wasOpen: true);
-  // Taken now: the change of the account closes the screen [ref] belongs to.
+  if (user == null) return null;
   final leave = ref.read(leaveAccountProvider);
   final deletedAccounts = ref.read(deletedAccountsProvider);
   final service = ref.read(accountServiceProvider);
-  return deletedAccounts.exceptWhile(user.uid, () async {
-    final stranded = await service.deleteAccount();
-    await onDeleted?.call();
-    return (stranded: stranded, wasOpen: await leave(user.uid));
-  });
+  return (
+    uid: user.uid,
+    run: ({onDeleted}) => deletedAccounts.exceptWhile(user.uid, () async {
+          final stranded = await service.deleteAccount();
+          await onDeleted?.call();
+          return (stranded: stranded, wasOpen: await leave(user.uid));
+        }),
+  );
 }

@@ -2,15 +2,12 @@
 /// pin each one:
 ///
 ///   stripeConnections/{connectionId}        server-only, ALWAYS. Holds the
-///                                            envelope-encrypted restricted
-///                                            key + webhook signing secret
+///                                            envelope-encrypted webhook
+///                                            signing secret
 ///                                            (see stripe-crypto.ts). The
 ///                                            connectionId is 128-bit random
 ///                                            and doubles as the webhook
-///                                            URL's routing token. The doc
-///                                            of a band whose key lives on
-///                                            the artist's devices holds no
-///                                            key (`state`, below).
+///                                            URL's routing token.
 ///   users/{uid}/private/stripe               server-only pointer:
 ///                                            { connections: {bandId: id} } —
 ///                                            how the callables find a band's
@@ -52,18 +49,6 @@ import type { Envelope } from "./stripe-crypto";
  */
 export const STRIPE_TIPS_PER_UID_PER_HOUR = 600;
 
-/** stripeProxy calls per uid per hour — History paging plus settings churn
- * is dozens; hundreds is a script. */
-export const STRIPE_PROXY_PER_UID_PER_HOUR = 300;
-
-/**
- * listEvents calls per uid per hour, in a bucket of their own so a live set
- * can never starve History or settings. The app polls every 4 s by default
- * and every 2 s at its fastest (1800/h); double that leaves room for paging
- * after a reconnect.
- */
-export const STRIPE_EVENTS_PER_UID_PER_HOUR = 3600;
-
 /** stripeHookReserve + stripeHookActivate calls per uid per hour. Reserving is
  * also how the app asks which connection is active before it cleans up. */
 export const STRIPE_HOOKS_PER_UID_PER_HOUR = 60;
@@ -92,8 +77,8 @@ export const STRIPE_PROCESSED_TTL_MS = 4 * 24 * 3_600_000;
 /**
  * How many song-request links one connection may accumulate — a LIFETIME cap,
  * because deactivated links stay in the map (see StripeConnectionDoc.
- * requestLinks). 200 is a generous set list several times over; past it the
- * createSongLink op refuses rather than let the connection doc grow without
+ * requestLinks). 200 is a generous set list several times over; past it
+ * stripeLinksSync refuses rather than let the connection doc grow without
  * bound (it is read on every webhook delivery).
  */
 export const MAX_REQUEST_LINKS = 200;
@@ -120,8 +105,8 @@ export function isValidPaymentLinkId(id: unknown): id is string {
 
 /**
  * stripeConnections/{connectionId}. A Firestore dump of this document is
- * worthless by design: both secrets are envelopes whose DEKs only Cloud KMS
- * can unwrap, and only the functions' service account may ask it to.
+ * worthless by design: the signing secret is an envelope whose DEK only Cloud
+ * KMS can unwrap, and only the functions' service account may ask it to.
  */
 export interface StripeConnectionDoc {
   uid: string;
@@ -129,37 +114,35 @@ export interface StripeConnectionDoc {
   /**
    * Set when the band's key lives on the artist's devices: "pending" from
    * stripeHookReserve until stripeHookActivate, "active" after it. Absent on a
-   * connection made by stripeConnect, whose key is sealed here.
+   * connection from before, whose band has not moved yet. It keeps its links
+   * for the day it does, and its webhook, if it has one, goes on working.
    */
   state?: "pending" | "active";
-  /** rk_live_… / rk_test_…, sealed. Only on a connection without `state`. */
-  key?: Envelope;
+  /** A sealed Stripe key on a connection without `state`. No code reads it;
+   * scripts/delete-stored-keys.mjs removes it. */
+  key?: unknown;
   livemode: boolean;
   /**
    * The endpoint registered on the ARTIST'S account, and its whsec, sealed.
-   * Both null when there is no webhook, which is the normal case: the key the
-   * app's form creates may not manage endpoints, guests never get one, and a
-   * migrated key gets nothing registered behind the artist's back. Such a
-   * connection is fed by the app's poll through stripeProxy listEvents.
+   * Both null on a reservation, and on most connections without `state`: those
+   * bring no tips until the band moves.
    */
   webhookEndpointId: string | null;
   webhookSecret: Envelope | null;
   /**
    * The tip-jar payment link whose checkout events are tips. Null until a
-   * jar exists; stamped by the createTipJar proxy op (or provided to
-   * stripeConnect for a pre-existing jar). Checkout events for any OTHER
+   * jar exists; named by the app. Checkout events for any OTHER
    * link — the artist's unrelated business — are ignored, never stored.
    */
   paymentLinkId: string | null;
   /**
    * Song-request payment links, keyed by plink_… id — the webhook's OTHER
    * recognizer: a checkout event for a key in this map is a request tip for
-   * that song (stripe-events.ts). Entries are written by the createSongLink
-   * proxy op and NEVER removed, only capped (MAX_REQUEST_LINKS): a
+   * that song (stripe-events.ts). Entries come from the app
+   * (stripeLinksSync) and are NEVER removed, only capped (MAX_REQUEST_LINKS): a
    * deactivated link can still settle async payments started before it went
    * dark, and dropping the entry would strand those paid requests as
-   * not-ours — same reasoning that keeps paymentLinkId after
-   * deactivatePaymentLink.
+   * not-ours — same reasoning that keeps pastPaymentLinkIds.
    */
   requestLinks?: Record<string, RequestLinkEntry>;
   /** Earlier tip page links. They stay recognised for the same reason as
@@ -212,8 +195,8 @@ export interface StripePointerDoc {
 }
 
 /**
- * What the band doc says about its sealed key (users/{uid}/bands/{bandId}.
- * stripeConnection) — the ONLY trace of custody a client can read, and it holds
+ * What the band doc says about its connection (users/{uid}/bands/{bandId}.
+ * stripeConnection) — the ONLY trace of it a client can read, and it holds
  * no secret: the test/live prefix and last four characters the settings screen
  * shows anyway. It lives on the band doc, beside tipJar, so no device can see
  * the jar without also knowing how to reach Stripe for it.
@@ -222,7 +205,7 @@ export interface StripeConnectionStatus {
   livemode: boolean;
   keyHint: string;
   connectedAtMs: number;
-  /** Absent while the key is sealed here. With "device" come the fields below. */
+  /** Absent until the band moves. With "device" come the fields below. */
   custody?: "device";
   connectionId?: string;
   endpointId?: string;
@@ -230,17 +213,13 @@ export interface StripeConnectionStatus {
   verifiedAtMs?: number;
 }
 
-/** `rk_live_…wxyz`. */
-export function keyHint(key: string): string {
-  return `${key.slice(0, 8)}…${key.slice(-4)}`;
-}
-
 export function bandRef(firestore: Firestore, uid: string, bandId: string): DocumentReference {
   return firestore.collection("users").doc(uid).collection("bands").doc(bandId);
 }
 
-/** The band's client-synced secrets. `stripeKey` here is the plaintext the
- * custody path exists to remove (stripe-custody.ts). */
+/** The band's client-synced secrets. An old doc can still hold a readable
+ * `stripeKey`: firestore.rules lets no new one in, and
+ * scripts/delete-stored-keys.mjs removes what is left. */
 export function bandSecretsRef(firestore: Firestore, uid: string, bandId: string): DocumentReference {
   return bandRef(firestore, uid, bandId).collection("secrets").doc("v1");
 }
