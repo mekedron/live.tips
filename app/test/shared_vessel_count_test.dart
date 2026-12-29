@@ -389,6 +389,8 @@ void main() {
         if (settingsFirst) await confirm(w, repo);
         await online(w, phone);
         if (!settingsFirst) await confirm(w, repo);
+        // Before anybody else joins, who would send the size as well.
+        expectCount([phone], size: tin, total: 6500, full: 1, open: 1500);
         final tablet = await device(w, 'tablet');
         await tablet.join();
         expectCount([phone, tablet],
