@@ -567,8 +567,9 @@ class CloudSessionCoordinator implements SessionCoordinator {
   void _markLost() {
     if (_lost || _disposed) return;
     _lost = true;
-    _redialer?.lost();
-    _events.onPollError(_noConnection);
+    void warn() => _events.onPollError(_noConnection);
+    final redialer = _redialer;
+    redialer == null ? warn() : redialer.lost(warn);
   }
 
   /// A write that went through is not enough while Firestore still answers from

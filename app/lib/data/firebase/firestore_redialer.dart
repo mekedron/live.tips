@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 
 import 'emulators.dart';
@@ -22,6 +23,11 @@ import 'emulators.dart';
 /// So with [onSilent] set, this asks while the connection is up, too, at a calm
 /// pace: every [between], which is under 300 times an hour. Without it, it does
 /// nothing while the connection is up.
+///
+/// It also says when a loss is worth a warning. Firestore answers from the cache
+/// for a moment after each redial, and on Android from 15 seconds after the app
+/// left the screen. Neither says that the internet is gone. So a loss that comes
+/// up then is told only if it lasts, see [lost].
 class FirestoreRedialer {
   FirestoreRedialer({
     required FirebaseFirestore db,
@@ -31,6 +37,13 @@ class FirestoreRedialer {
   })  : _now = now,
         _redial = redial ?? (() => _connectAgain(db)) {
     _probe = probe ?? () => _askServer(db, allowed);
+    _lifecycle = AppLifecycleListener(
+      onHide: () => _away = true,
+      onShow: () {
+        _away = false;
+        _settle();
+      },
+    );
   }
 
   final DateTime Function() _now;
@@ -38,6 +51,7 @@ class FirestoreRedialer {
   /// Completes when the server answered, and throws when it did not.
   late final Future<void> Function() _probe;
   final Future<void> Function() _redial;
+  late final AppLifecycleListener _lifecycle;
 
   static const every = Duration(seconds: 3);
   static const _patience = Duration(seconds: 3);
@@ -50,14 +64,11 @@ class FirestoreRedialer {
   static const patience = Duration(seconds: 8);
 
   /// A server that answers while Firestore stays away: the pause after each
-  /// redial doubles, or a redial would cut off the one before it. It starts
-  /// small again when the server stops answering, or after [calm].
+  /// redial doubles, or a redial would cut off the one before it. The questions
+  /// go on meanwhile. It starts small again when the server stops answering, or
+  /// with the next outage.
   static const firstPause = Duration(seconds: 5);
   static const longestPause = Duration(minutes: 1);
-
-  /// How long a connection has to hold before it counts as healthy. One that
-  /// is lost again sooner may be lost for a reason that no redial mends.
-  static const calm = Duration(minutes: 1);
 
   /// Called after each redial.
   VoidCallback? onRedialed;
@@ -72,9 +83,10 @@ class FirestoreRedialer {
   Duration get allowed => onSilent == null ? _patience : patience;
 
   Timer? _timer;
-  Timer? _calming;
+
+  /// Runs while the last redial may still be at work.
+  Timer? _resting;
   Duration _pause = firstPause;
-  bool _redialed = false;
 
   /// Grows with every [lost] and [back], so that a probe under way does nothing
   /// once the connection is back.
@@ -82,17 +94,35 @@ class FirestoreRedialer {
   bool _lost = false;
   bool _disposed = false;
 
-  void lost() {
+  /// The app is not on the screen.
+  bool _away = false;
+
+  /// Runs for [patience] after the app was opened or a redial began.
+  Timer? _settling;
+
+  /// The warning of a loss that may be none.
+  VoidCallback? _held;
+
+  /// The connection is gone. [warn] is called at once, or, if the app is away,
+  /// was just opened or just redialed, when that has settled and nothing came
+  /// [back] by then.
+  void lost([VoidCallback? warn]) {
     if (_lost || _disposed) return;
     _lost = true;
     _timer?.cancel();
-    _calming?.cancel();
-    _plan(_redialed ? _pause : every, ++_outage);
+    if (_away || (_settling?.isActive ?? false)) {
+      _held = warn;
+    } else {
+      warn?.call();
+    }
+    _pause = firstPause;
+    if (_resting?.isActive ?? false) _rest();
+    _plan(++_outage);
   }
 
   void back() {
-    if (_lost) _calming = Timer(calm, _forget);
     _lost = false;
+    _held = null;
     _outage++;
     _timer?.cancel();
     _timer = null;
@@ -100,18 +130,31 @@ class FirestoreRedialer {
   }
 
   void dispose() {
+    if (_disposed) return;
     _disposed = true;
     back();
-    _calming?.cancel();
+    _resting?.cancel();
+    _settling?.cancel();
+    _lifecycle.dispose();
   }
 
-  void _forget() {
-    _redialed = false;
-    _pause = firstPause;
+  void _settle() {
+    _settling?.cancel();
+    _settling = Timer(patience, () {
+      if (_away) return;
+      final warn = _held;
+      _held = null;
+      warn?.call();
+    });
   }
 
-  void _plan(Duration wait, int outage) =>
-      _timer = Timer(wait, () => _look(outage));
+  void _rest() {
+    _resting?.cancel();
+    _resting = Timer(_pause, () {});
+    _pause = _pause * 2 > longestPause ? longestPause : _pause * 2;
+  }
+
+  void _plan(int outage) => _timer = Timer(every, () => _look(outage));
 
   void _planCheck(Duration wait, int outage, int missed) =>
       _timer = Timer(wait, () => _check(outage, missed));
@@ -140,22 +183,24 @@ class FirestoreRedialer {
       await _probe();
     } catch (_) {
       if (outage != _outage) return;
-      _forget();
-      return _plan(every, outage);
+      _resting?.cancel();
+      _pause = firstPause;
+      return _plan(outage);
     }
     if (outage != _outage) return;
+    if (_resting?.isActive ?? false) return _plan(outage);
+    _rest();
+    // A warning that is held already waits no longer than before.
+    if (_held == null) _settle();
     try {
       await _redial();
     } catch (e) {
       debugPrint('firestore redial failed: ${e.runtimeType}');
     }
-    final wait = _pause;
-    _redialed = true;
-    _pause = wait * 2 > longestPause ? longestPause : wait * 2;
     if (outage != _outage) return;
     onRedialed?.call();
     if (outage != _outage) return;
-    _plan(wait, outage);
+    _plan(outage);
   }
 
   /// Any answer will do. This address refuses everybody without a sign-in, so
