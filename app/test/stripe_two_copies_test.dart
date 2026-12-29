@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -24,6 +25,7 @@ import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/stripe/stripe_leaving.dart';
 import 'package:live_tips/l10n/en_strings.g.dart';
 import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/seen_ping.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
@@ -37,6 +39,16 @@ String _t(String key) => kEnStrings[key]!;
 
 FirebaseException _refusal(String code) =>
     FirebaseException(plugin: 'cloud_firestore', code: code);
+
+StripeSongLink _priced(String link, int priceMinor, String currency) =>
+    StripeSongLink(
+        productId: 'prod_s',
+        priceId: 'price_s',
+        paymentLinkId: link,
+        url: 'https://buy.stripe.com/$link',
+        priceMinor: priceMinor,
+        title: 'Song',
+        currency: currency);
 
 /// A cloud that takes no profile and answers with [code].
 class _Refuses extends Fake implements FirebaseFirestore {
@@ -916,6 +928,125 @@ void main() {
         expect(fans.songs['sng_1'], 'https://buy.stripe.com/$song');
       });
     }
+
+    group('the profile is in another currency than the account:', () {
+      /// The profile went to kronor: its own tip link, its own link for the
+      /// account's song, and [extra], which only the profile has, for 80 kr.
+      Future<void> inKronor(SongEntry Function(String link) extra) async {
+        await cutOff();
+        await signOut();
+        final own = (tip: w.stripe.addLink(), song: w.stripe.addLink());
+        final base = songs(own.song);
+        await phone.local
+            .saveTipJar(band, w.jar(own.tip).copyWith(currency: 'sek'));
+        await phone.local.saveRelayJar(band, page.copyWith(currency: 'sek'));
+        await phone.local.saveBandSettings(
+            band,
+            BandSettings(
+                songRequests: base.copyWith(
+                    currency: 'sek',
+                    defaultPriceMinor: 7000,
+                    methods: const [
+                  'stripe',
+                  'revolut'
+                ],
+                    songs: [
+                  SongEntry(
+                      id: 'sng_1',
+                      title: 'Wonderwall',
+                      stripe: _priced(own.song, 7000, 'sek')),
+                  extra(w.stripe.addLink()),
+                ])));
+        phone.container.invalidate(appStateProvider);
+        phone.container.read(appStateProvider);
+        await pumpEventQueue();
+        await notifier().refreshStripe();
+        // As a change of the currency does it: no song is on the page then.
+        fans.requestsConfig = {...kNoSongsWire};
+        await phone.stripe.followTipLink(open(), band);
+        await phone.stripe.publishSongs(open(), band);
+        expect(fans.profile['currency'], 'sek');
+        expect(fans.prices, {'sng_1': 7000, 'sng_own': 8000});
+        // Not for a moment, or a lost message would leave it there.
+        fans.changed = () {
+          if (fans.profile['currency'] == 'eur') {
+            expect(fans.prices.values, everyElement(500));
+          }
+        };
+      }
+
+      void expectAccountsPrices() {
+        expect(shown(), tip);
+        expect(fans.profile['currency'], 'eur');
+        expect(fans.songs, {'sng_1': 'https://buy.stripe.com/$song'});
+        expect(fans.prices, {'sng_1': 500});
+        expect(fans.requestsConfig!['defaultPriceMinor'], 500);
+      }
+
+      SongEntry withLink(String link) => SongEntry(
+          id: 'sng_own',
+          title: 'Own Song',
+          priceMinor: 8000,
+          stripe: _priced(link, 8000, 'sek'));
+      SongEntry withoutLink(String _) =>
+          const SongEntry(id: 'sng_own', title: 'Own Song', priceMinor: 8000);
+
+      for (final (what, act) in [
+        ('a disconnect', disconnectHere),
+        ('a deletion', deleteHere),
+      ]) {
+        testWidgets('$what, Stripe unreachable: a song with its own card link '
+            'comes off', (tester) async {
+          await tester.runAsync(() async {
+            await inKronor(withLink);
+            w.stripe.offline = true;
+          });
+          await act(tester);
+          expectAccountsPrices();
+        });
+
+        testWidgets('$what: a song without a card link comes off',
+            (tester) async {
+          await tester.runAsync(() => inKronor(withoutLink));
+          await act(tester);
+          expectAccountsPrices();
+        });
+      }
+
+      testWidgets('a set, a save of the songs and the daily refresh do not bring '
+          'the price back', (tester) async {
+        await tester.runAsync(() async {
+          await inKronor(withLink);
+          w.stripe.offline = true;
+        });
+        await disconnectHere(tester);
+        final set = phone.container.read(liveSessionProvider.notifier);
+        unawaited(set.start(goalMinor: 10000, requestsOpen: true));
+        await settle(tester);
+        expect(phone.container.read(liveSessionProvider), isNotNull);
+        expectAccountsPrices();
+        await tester.runAsync(() async {
+          await phone.stripe.publishSongs(open(), band);
+          expectAccountsPrices();
+          await phone.local.clearRelaySeenAt(band);
+          await SeenPingService().maybePing(
+            store: phone.local,
+            accountId: band,
+            jar: open().readRelayJar(band)!,
+            secret: 'secret',
+            client: phone.stripe.pageClient(open(), band),
+            songs: open().readBandSettings(band).songRequests,
+            stripeLink: open().readTipJar(band),
+          );
+          expect(phone.local.readRelaySeenAt(band), isNotNull);
+          expectAccountsPrices();
+        });
+        unawaited(set.stop());
+        await settle(tester);
+        expect(phone.container.read(liveSessionProvider), isNull);
+        expectAccountsPrices();
+      });
+    });
 
     testWidgets('a link of the account that Stripe says is off does not come '
         'back', (tester) async {

@@ -24,6 +24,9 @@ import '../domain/tip_jar.dart';
 /// device has put a newer one there. Only when Stripe says that it is off, it
 /// does not. When there is none to put there, this profile's stays until it is
 /// off, so that no working button is lost.
+///
+/// Prices on the page are numbers in its currency. When that goes back to the
+/// account's, only songs with the account's own link and price stay.
 class SharedTipPageClient extends RelayClient {
   SharedTipPageClient(
     this._client, {
@@ -186,11 +189,22 @@ class SharedTipPageClient extends RelayClient {
     var link = own;
     var page = jar;
     ({String url, String? currency})? stays;
+    Map<String, dynamic>? songs;
     if (own == null) {
       final now = await readJar(jarId: jar.jarId, secret: secret ?? '');
       (:stays, accounts: link) = await _cardOfOthers(now, comesOff);
       page = jar.copyWith(
           currency: stays != null ? _cardOf(now).currency : link?.currency);
+      if (link != null && link.currency != _cardOf(now).currency) {
+        final before = now['requestsConfig'];
+        if (before is Map && _songsOf(before.cast()).isNotEmpty) {
+          songs = await _accountsSongs(before.cast(), link.currency);
+          // First: no song may be offered for its old number in the new
+          // currency, not even when the next message is lost.
+          await _client.setJarRequests(
+              jar: jar, secret: secret ?? '', config: kNoSongsWire);
+        }
+      }
     }
     await _client.updateJar(
       jar: page,
@@ -201,6 +215,10 @@ class SharedTipPageClient extends RelayClient {
       keepsCard: stays,
       suggestedAmounts: suggestedAmounts,
     );
+    if (songs != null) {
+      await _client.setJarRequests(
+          jar: jar, secret: secret ?? '', config: songs);
+    }
   }
 
   @override
@@ -239,7 +257,9 @@ class SharedTipPageClient extends RelayClient {
               .any((song) => comesOff(song['stripeUrl'] as String?) != null),
         );
       } else {
-        songs = _withoutOthers(config, own.containsKey);
+        songs = _cardOf(page).currency == jar.currency.toLowerCase()
+            ? _withoutOthers(config, own.containsKey)
+            : kNoSongsWire;
       }
     }
     await _client.setJarRequests(
@@ -254,18 +274,41 @@ class SharedTipPageClient extends RelayClient {
     );
   }
 
+  /// [song] of the page with the account's link and price. Null when it has none
+  /// in [currency], or when that is off.
+  Future<Map<String, dynamic>?> _accountsSong(
+      Map<String, dynamic> song, String? currency) async {
+    final link = _local.accountCopy(_bandId).songLinks[song['id']];
+    return link != null &&
+            link.currency == currency &&
+            await _isOn(link.paymentLinkId) != false
+        ? {...song, 'stripeUrl': link.url, 'priceMinor': link.priceMinor}
+        : null;
+  }
+
+  /// What a page that offers [now] can still offer in [currency], the account's,
+  /// when it had another one. Null when that is nothing.
+  Future<Map<String, dynamic>?> _accountsSongs(
+      Map<String, dynamic> now, String currency) async {
+    final songs = [
+      for (final song in _songsOf(now)) ?await _accountsSong(song, currency),
+    ];
+    return songs.isEmpty
+        ? null
+        : {
+            ...now,
+            // Every song has its own. The old number may not even be allowed.
+            'defaultPriceMinor': songs.first['priceMinor'],
+            'songs': songs,
+          };
+  }
+
   /// [song] of the page without the link [id] of this profile's: with the
   /// account's back, when it has one in the [currency] of the page.
   Future<Map<String, dynamic>> _songWithout(
-      String id, Map<String, dynamic> song, String? currency) async {
-    final link = _local.accountCopy(_bandId).songLinks[song['id']];
-    if (link != null &&
-        link.currency == currency &&
-        await _isOn(link.paymentLinkId) != false) {
-      return {...song, 'stripeUrl': link.url, 'priceMinor': link.priceMinor};
-    }
-    return await _staysOn(id) ? song : ({...song}..remove('stripeUrl'));
-  }
+          String id, Map<String, dynamic> song, String? currency) async =>
+      await _accountsSong(song, currency) ??
+      (await _staysOn(id) ? song : ({...song}..remove('stripeUrl')));
 
   static List<Map<String, dynamic>> _songsOf(Map<String, dynamic> config) => [
         for (final song in config['songs'] as List? ?? const [])

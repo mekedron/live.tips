@@ -672,6 +672,9 @@ class FakeTipPage {
   Map<String, dynamic>? requestsConfig;
   bool offline = false;
 
+  /// Called after every change, with the page as fans see it then.
+  void Function()? changed;
+
   String? get card => (profile['methods'] as Map)['stripeUrl'] as String?;
 
   /// The tip link of the account, as another device puts it here.
@@ -690,6 +693,13 @@ class FakeTipPage {
           (song as Map)['id'] as String: song['stripeUrl'] as String?,
       };
 
+  /// What each song costs, in the currency of the page.
+  Map<String, int> get prices => {
+        for (final song in requestsConfig?['songs'] as List? ?? const [])
+          (song as Map)['id'] as String: (song['priceMinor'] ??
+              requestsConfig!['defaultPriceMinor']) as int,
+      };
+
   void _reach() {
     if (offline) throw const RelayNetworkException('offline');
   }
@@ -702,12 +712,18 @@ class FakeTipPage {
       if (args['stripeLinkCurrency'] case final String currency) {
         stripeLink = {'url': card, 'currency': currency};
       }
+      changed?.call();
       return const {'ok': true};
     },
     'setJarRequests': (args) {
       _reach();
       if (args['config'] case final Map config) {
+        // As `validateRequestsConfig` does.
+        if (config['enabled'] == true && (config['songs'] as List).isEmpty) {
+          throw FakeFunctionsException('invalid-argument');
+        }
         requestsConfig = config.cast();
+        changed?.call();
       }
       return const {'ok': true};
     },
