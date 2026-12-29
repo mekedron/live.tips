@@ -7,3 +7,4 @@ Future<void> launchAuthBridge(Uri uri) =>
 
 /// No page, nothing to bring back.
 Future<void> pageBroughtBack() => Completer<void>().future;
+void reloadPage() {}

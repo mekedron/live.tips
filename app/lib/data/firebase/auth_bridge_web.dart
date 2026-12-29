@@ -12,3 +12,5 @@ Future<void> launchAuthBridge(Uri uri) async {
 Future<void> pageBroughtBack() => web.EventStreamProviders.pageShowEvent
     .forTarget(web.window)
     .firstWhere((event) => (event as web.PageTransitionEvent).persisted);
+
+void reloadPage() => web.window.location.reload();

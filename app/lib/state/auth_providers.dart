@@ -103,6 +103,9 @@ final bridgeLauncherProvider =
 final pageBroughtBackProvider =
     Provider<Future<void> Function()>((ref) => pageBroughtBack);
 
+/// Starts the app anew. A seam like the one above.
+final pageReloaderProvider = Provider<void Function()>((ref) => reloadPage);
+
 /// Mints the custom token a LINK carries to the bridge — the guest's own
 /// session, riding along so `linkWithRedirect` upgrades that uid instead of
 /// signing somebody new in. A seam so tests can script it without Cloud
@@ -511,9 +514,13 @@ class AuthController extends Notifier<AuthState> {
         nonce: nonce,
         linkToken: linkToken,
       ));
-      unawaited(ref
-          .read(pageBroughtBackProvider)()
-          .then((_) => _endDeparture(pending)));
+      // The browser may keep this page and bring it back later, also after the
+      // sign-in has finished in a newer one. What it knows is old by then, and
+      // it would save its old list of accounts over the new one. So it starts
+      // anew, busy until then: the start ends an open sign-in and puts the
+      // onboarding draft back.
+      final reload = ref.read(pageReloaderProvider);
+      unawaited(ref.read(pageBroughtBackProvider)().then((_) => reload()));
       // The page is on its way out; the spinner rides along with it. If the
       // navigation somehow never happens, the record is still on disk and the
       // next boot clears it (a redirect with no response is "nothing happened").
@@ -527,17 +534,6 @@ class AuthController extends Notifier<AuthState> {
     } finally {
       _signingIn = false;
     }
-  }
-
-  /// The artist went back from the sign-in page, and the browser had kept this
-  /// app: it ends the sign-in like a cancelled one.
-  Future<void> _endDeparture(PendingSession? pending) async {
-    if (!ref.mounted) return;
-    final sessions = ref.read(accountSessionsProvider);
-    await ref.read(localStoreProvider).clearPendingRedirect();
-    // Only now: the next attempt writes its own note.
-    state = state.copyWith(busy: false);
-    if (pending != null) await sessions.abandon(pending);
   }
 
   /// The return leg of a web sign-in, consumed ONCE, early in startup (see

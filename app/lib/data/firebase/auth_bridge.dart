@@ -107,3 +107,6 @@ Future<void> launchAuthBridge(Uri uri) => impl.launchAuthBridge(uri);
 /// artist went back, and the running app was still in the browser's memory.
 /// Never completes when the page is loaded anew or the app is not on the web.
 Future<void> pageBroughtBack() => impl.pageBroughtBack();
+
+/// Loads the page again. Does nothing in the phone apps.
+void reloadPage() => impl.reloadPage();
