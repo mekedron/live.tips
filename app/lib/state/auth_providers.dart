@@ -1011,6 +1011,10 @@ Map<String, TipJar?> _settledTipLinks(
 /// it changes, so [endedAccountProvider] is asked again after a removal.
 final leavingAccountsProvider = Provider<Set<String>>((ref) => {});
 
+/// The accounts in which no set may start: the server was asked to delete them
+/// and has not answered yet, or they are leaving this device.
+final closedToSetsProvider = Provider<Set<String>>((ref) => {});
+
 /// The accounts the artist is signing out right now, from the tap to the end.
 /// That can take some seconds without internet, and the screens say so.
 final signingOutProvider =

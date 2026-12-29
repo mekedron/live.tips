@@ -55,7 +55,9 @@ Future<Map<String, dynamic>> callCallable(
       ? FirebaseAuth.instanceFor(app: functions.app).currentUser
       : null;
   // getIdToken caches and refreshes on its own — no bookkeeping here.
-  final idToken = user == null ? null : await user.getIdToken();
+  // Over a dead connection it may wait for ever, and nothing was sent yet.
+  final idToken =
+      user == null ? null : await user.getIdToken().timeout(_kCallTimeout);
   final projectId = functions.app.options.projectId;
   final response = await http
       .post(

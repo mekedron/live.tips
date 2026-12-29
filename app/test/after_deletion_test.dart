@@ -1,0 +1,159 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/core/theme.dart';
+import 'package:live_tips/data/firebase/account_service.dart';
+import 'package:live_tips/domain/live_session.dart';
+import 'package:live_tips/features/account/delete_account.dart';
+import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/live_session_controller.dart';
+import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/session_coordinator.dart';
+import 'package:live_tips/widgets/live_session_banner.dart';
+
+import 'helpers.dart';
+import 'stripe_world.dart';
+
+/// What this phone does with sets and profiles from the moment an account is
+/// being deleted.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const uid = StripeWorld.uid;
+  final key = fakeKey('abcd');
+
+  Future<(StripeWorld, StripeDevice, _Account)> connected(
+      WidgetTester tester) async {
+    final w = StripeWorld()..stripe.allow(key);
+    w.exists[uid] = true;
+    final account = _Account();
+    late StripeDevice phone;
+    await tester.runAsync(() async {
+      await w.addBand();
+      phone = await w.device(also: [
+        accountServiceProvider.overrideWithValue((_) => account),
+      ]);
+      await phone.stripe.connect(key, draft: StripeDevice.draft);
+      await pumpEventQueue();
+    });
+    expect(phone.app.connected, isTrue);
+    return (w, phone, account);
+  }
+
+  /// Sends the deletion of the open account. It ends when the server answers,
+  /// here with the error, if there was one.
+  Future<({Future<Object?> ended})> delete(
+      WidgetTester tester, StripeDevice phone, _Account account) async {
+    late WidgetRef page;
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: phone.container,
+      child: Consumer(builder: (_, ref, _) {
+        page = ref;
+        return const SizedBox();
+      }),
+    ));
+    return (await tester.runAsync(() async {
+      // In here: outside of it nobody would hear of the answer.
+      account.answers = Completer<void>();
+      final ended = accountDeletion(page)!
+          .run()
+          .then<Object?>((_) => null, onError: (Object e) => e);
+      await pumpEventQueue();
+      return (ended: ended);
+    }))!;
+  }
+
+  final entry = {
+    'active': true,
+    'bandId': StripeWorld.band,
+    'sessionId': 'ses_1',
+    'currency': 'eur',
+    'goalMinor': 1000,
+    'startedAtMs': DateTime.now().millisecondsSinceEpoch,
+    'leaderDeviceId': 'tablet',
+    'leaderLeaseUntilMs': DateTime.now().millisecondsSinceEpoch + 45000,
+  };
+  final info = ActiveSessionInfo.fromData(entry)!;
+
+  final starts = <String, Future<Object?> Function(LiveSessionController)>{
+    'Go live': (set) => set.start(goalMinor: 1000),
+    'Resume session': (set) => set.resumeStored(),
+    'Join': (set) => set.join(info),
+  };
+
+  for (final MapEntry(key: how, value: go) in starts.entries) {
+    testWidgets('"$how" while the account is being deleted, and after no answer',
+        (tester) async {
+      final (_, phone, account) = await connected(tester);
+      final set = phone.container.read(liveSessionProvider.notifier);
+      // A set that was cut off.
+      if (how == 'Resume session') {
+        await tester.runAsync(() => phone.container
+            .read(accountDataRepositoryProvider)
+            .saveActiveSession(
+                StripeWorld.band,
+                LiveSession(
+                  id: 'ses_cut_off',
+                  startedAt: DateTime.now(),
+                  currency: 'eur',
+                  goalMinor: 1000,
+                ),
+                null));
+      }
+      final deletion = await delete(tester, phone, account);
+      expect(account.asked, 1);
+      await tester.runAsync(() async {
+        await expectLater(go(set), throwsA(isA<AccountClosingException>()));
+        await pumpEventQueue();
+      });
+      expect(phone.container.read(liveSessionProvider), isNull);
+
+      // No answer: nobody knows whether the account is still there, and the
+      // artist can play again.
+      account.fails = AccountCallErrorKind.network;
+      account.answers!.complete();
+      await tester.runAsync(() async {
+        expect(await deletion.ended, isA<AccountCallError>());
+        await go(set);
+        await pumpEventQueue();
+      });
+      expect(phone.container.read(liveSessionProvider), isNotNull);
+      await tester.runAsync(set.stop);
+    });
+  }
+
+  testWidgets('"Join" says that it does not work right now', (tester) async {
+    final (w, phone, _) = await connected(tester);
+    await tester.runAsync(() => w.db.doc('users/$uid/live/current').set(entry));
+    phone.container.read(closedToSetsProvider).add(uid);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: phone.container,
+      child: MaterialApp(
+        theme: buildLightTheme(),
+        localizationsDelegates: kTestL10nDelegates,
+        home: const Scaffold(body: LiveSessionBanner()),
+      ),
+    ));
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Join'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('could not do this right now'), findsOneWidget);
+    expect(phone.container.read(liveSessionProvider), isNull);
+  });
+}
+
+class _Account extends AccountService {
+  Completer<void>? answers;
+  AccountCallErrorKind? fails;
+  int asked = 0;
+
+  @override
+  Future<List<String>> deleteAccount() async {
+    asked++;
+    await answers?.future;
+    if (fails case final kind?) throw AccountCallError(kind);
+    return const [];
+  }
+}

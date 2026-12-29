@@ -30,7 +30,6 @@ class DeletedAccounts {
   static const _restFor = Duration(hours: 1);
 
   final _seenAt = <String, DateTime>{};
-  final _except = <String>{};
   Future<void> _last = Future.value();
 
   /// The accounts this device is being signed out of right now.
@@ -66,13 +65,20 @@ class DeletedAccounts {
     return unanswered.isEmpty;
   }
 
-  /// Runs [work], which deletes account [uid] itself and leaves it itself.
+  /// The accounts that [exceptWhile] is at work on.
+  final _except = <String>{};
+
+  /// Runs [work], which deletes account [uid] itself and leaves it itself. No
+  /// set starts in it meanwhile. When the server does not answer, that ends with
+  /// the time limit of the call.
   Future<T> exceptWhile<T>(String uid, Future<T> Function() work) async {
+    final closed = _ref.read(closedToSetsProvider)..add(uid);
     _except.add(uid);
     try {
       return await work();
     } finally {
       _except.remove(uid);
+      closed.remove(uid);
     }
   }
 

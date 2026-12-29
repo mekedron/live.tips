@@ -15,7 +15,7 @@ import '../state/set_settler.dart';
 /// allowed even mid-guard). THE one join road: the banner and the Requests
 /// tab's inline affordance both walk it, so "Join" means the same thing
 /// wherever it is offered. Returns false when the switch or the join was
-/// refused; navigation (or not) stays the caller's business.
+/// refused, and says so when the account is being deleted; navigation (or not) stays the caller's business.
 Future<bool> joinActiveSession(WidgetRef ref, ActiveSessionInfo info) async {
   final app = ref.read(appStateProvider);
   if (info.bandId != app.accountId) {
@@ -23,7 +23,17 @@ Future<bool> joinActiveSession(WidgetRef ref, ActiveSessionInfo info) async {
         await ref.read(appStateProvider.notifier).switchAccount(info.bandId);
     if (!switched) return false;
   }
-  return ref.read(liveSessionProvider.notifier).join(info);
+  final messenger =
+      ref.context.mounted ? ScaffoldMessenger.maybeOf(ref.context) : null;
+  try {
+    return await ref.read(liveSessionProvider.notifier).join(info);
+  } on AccountClosingException {
+    if (messenger != null && messenger.mounted) {
+      messenger.showSnackBar(SnackBar(
+          content: Text(messenger.context.s.t('settings.error_server'))));
+    }
+    return false;
+  }
 }
 
 /// "Live session running in {band} — Join": shown across the shell when the
