@@ -300,8 +300,8 @@ keychain for the fast path) so any device can serve the tip page offline. The
 - **A key of another Stripe account takes no link along.** The songs lose their links and get new ones
   in the new account. What the band has in the old one is saved on the device before the new key takes
   the old one's place, because only the old key can switch it off there. The fan page comes first. In
-  an account, a connect stops when live.tips does not answer, and the next check goes on with it: the
-  old key stays until then. When another device disconnects or deletes the band meanwhile, that stands,
+  an account, a connect stops when live.tips does not answer or the sign-in has ended, and the next
+  check goes on with it: the old key stays until then. When another device disconnects or deletes the band meanwhile, that stands,
   and the old links go off with the old key, or into the list. Without an account the new key is saved all the same. The old links then
   stay on, and the list opens once the page has the new links, or after a day at the latest. In the new
   flow the page "Cards" says so (`connectHere` and `connectWithoutAccount` share this path). A fan page

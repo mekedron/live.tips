@@ -119,7 +119,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
                 .accounts
                 .any((account) => account.id == repo.uid),
         takesChanges: () => ref.mounted && !_ended(repo.uid),
-        beforeLeaving: _pageLeaves,
+        beforeLeaving: (bandId, jar, leaving) =>
+            _pageLeaves(repo, bandId, jar, leaving),
         afterConnect: _afterConnect,
       );
 
@@ -519,15 +520,20 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     }
   }
 
-  /// Before the links in [leaving] go off, because band [bandId] of the open
-  /// account went to another Stripe account: its tip page shows [jar] instead,
-  /// and none of them for a song. Throws when live.tips does not answer. A page
-  /// that is gone or refuses this holds nothing up: it would do so for ever.
-  Future<void> _pageLeaves(
-      String bandId, TipJar jar, List<String> leaving) async {
-    final repo = _repo;
-    final page = repo?.readRelayJar(bandId);
-    if (repo == null || page == null) return;
+  /// Before the links in [leaving] go off, because band [bandId] of [data] went
+  /// to another Stripe account: its tip page shows [jar] instead, and none of
+  /// them for a song. Throws when live.tips does not answer, or when the sign-in
+  /// has ended: the next check goes on after a new one. A page that is gone or
+  /// refuses this holds nothing up: it would do so for ever.
+  Future<void> _pageLeaves(FirestoreRepository data, String bandId, TipJar jar,
+      List<String> leaving) async {
+    // Another account can be open by now, and knows nothing of this band.
+    final repo = _nowOf(data);
+    if (!_takesChanges(repo) || !repo.isWarm) {
+      throw StateError('the account is not open');
+    }
+    final page = repo.readRelayJar(bandId);
+    if (page == null) return;
     final secret = await _pageSecret(repo, bandId);
     if (secret == null) return;
     final songs = repo.readBandSettings(bandId).songRequests;
