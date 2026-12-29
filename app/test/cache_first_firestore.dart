@@ -24,6 +24,11 @@ class CacheFirstFirestore extends FakeFirebaseFirestore {
 
   /// Whether the server gets to confirm [emptyHistories].
   final bool confirmsHistories;
+
+  /// While there is no internet: a band that is written is in the device's own
+  /// storage at once, and the write is confirmed when this completes. Works
+  /// with [emptyHistories] only.
+  Completer<void>? offline;
   final _listeners = <_BandsListener>[];
   ({Map<String, Map<String, dynamic>> bands, bool fromCache})? _latest;
 
@@ -139,8 +144,15 @@ class _BandDoc extends Fake implements DocumentReference<Map<String, dynamic>> {
   final CacheFirstFirestore db;
 
   @override
-  Future<void> set(Map<String, dynamic> data, [SetOptions? options]) =>
-      inner.set(data, options);
+  Future<void> set(Map<String, dynamic> data, [SetOptions? options]) async {
+    await inner.set(data, options);
+    if (db.offline case final offline?) {
+      final all = await inner.parent.get();
+      db.report({for (final doc in all.docs) doc.id: doc.data()},
+          fromCache: true);
+      await offline.future;
+    }
+  }
 
   @override
   CollectionReference<Map<String, dynamic>> collection(String path) =>
