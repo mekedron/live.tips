@@ -176,14 +176,14 @@ void main() {
 
     // In the shell now, with the public-device banner above everything.
     expect(find.textContaining('Public device'), findsOneWidget);
-    expect(find.text('End session'), findsOneWidget);
+    expect(find.text('Sign out'), findsOneWidget);
     expect(env.store.readVenueSession()!.identityConfirmed, isTrue);
 
     // The banner's End session asks once, inline, then actually ends it:
     // signed out, secrets wiped, session record gone, front door again.
-    await tester.tap(find.text('End session'));
+    await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Yes, end it'));
+    await tester.tap(find.text('Yes, sign out'));
     await tester.pumpAndSettle();
 
     expect(find.byType(VenueSignInScreen), findsOneWidget);

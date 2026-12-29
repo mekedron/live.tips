@@ -199,7 +199,7 @@ void main() {
       onRetry: () => retried = true,
       onErase: () async {},
     ));
-    expect(find.text('Secure storage is unavailable'), findsOneWidget);
+    expect(find.text('This device could not open its data'), findsOneWidget);
     expect(find.text('Erase and start over'), findsNothing,
         reason: 'a transient lock must not invite an erase');
     await tester.tap(find.text('Try again'));

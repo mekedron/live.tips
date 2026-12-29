@@ -163,7 +163,7 @@ void main() {
     await container.read(liveSessionProvider.notifier).start(goalMinor: 1000);
     expect(container.read(liveSessionProvider), isNotNull);
 
-    // The stint ends — "End session", "This isn't me", and the 12-hour
+    // The stint ends — 'Sign out', "This isn't me", and the 12-hour
     // ceiling all run this same method.
     await container.read(venueSessionProvider.notifier).endSession();
 

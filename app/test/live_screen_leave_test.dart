@@ -476,7 +476,7 @@ void main() {
       await summaryThenHome(tester);
     });
 
-    group('"End session" on a shared device', () {
+    group('"Sign out" on a shared device', () {
       /// Ends the artist's stay, and proves that it did.
       Future<void> endSession(WidgetTester tester) async {
         await tester.runAsync(

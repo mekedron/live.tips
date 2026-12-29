@@ -84,31 +84,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "venue.banner.confirm_end": [
-   "session"
-  ],
-  "venue.banner.end_session": [
-   "session"
-  ],
-  "venue.boot.erase_body": [
-   "cache"
-  ],
-  "venue.boot.locked_body": [
-   "encrypt"
-  ],
-  "venue.boot.restore_body": [
-   "encrypt"
-  ],
-  "venue.intro.point_ceiling": [
-   "session"
-  ],
-  "venue.intro.point_leave": [
-   "cache",
-   "session"
-  ],
-  "venue.intro.warning": [
-   "session"
   ]
  },
  "app/assets/i18n/es.json": {
