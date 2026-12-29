@@ -1,8 +1,11 @@
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
+import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/tip_source.dart';
@@ -13,6 +16,7 @@ import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/venue_providers.dart';
+import 'package:live_tips/widgets/legal_notice.dart';
 import 'package:live_tips/widgets/profile_switcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -487,4 +491,109 @@ void main() {
     await container.read(venueSessionProvider.notifier).endSession();
     await tester.pumpAndSettle();
   });
+
+  group('an account whose session ended by itself', () {
+    late AccountSessions sessions;
+    late ProviderContainer container;
+
+    /// Casey and Ben are signed in, [open] is the open one. Then the session of
+    /// Casey ends.
+    Future<void> pump(WidgetTester tester, {required String open}) async {
+      SharedPreferences.setMockInitialValues({});
+      final local = LocalStore(await SharedPreferences.getInstance());
+      await local.saveAccountsDirectory(AccountsDirectory.initial()
+          .withAccount(const AppAccount(
+              id: 'uid_1', name: 'Casey', kind: AccountKind.google))
+          .withAccount(const AppAccount(
+              id: 'uid_2', name: 'Ben', kind: AccountKind.google))
+          .withActive(open));
+      var slots = <String, String>{};
+      sessions = AccountSessions(
+        readSlots: () => slots,
+        saveSlots: (next) async => slots = Map.of(next),
+        openApp: (_) async => SessionHandles(
+            auth: MockFirebaseAuth(), firestore: FakeFirebaseFirestore()),
+        closeApp: (_) async {},
+      );
+      for (final uid in ['uid_1', 'uid_2']) {
+        final pending = await sessions.begin();
+        await ((pending.auth as MockFirebaseAuth)..mockUser = MockUser(uid: uid))
+            .signInWithCustomToken('t');
+        await sessions.commit(pending, uid);
+      }
+      await sessions.sessionFor('uid_1')!.auth.signOut();
+      container = ProviderContainer(overrides: [
+        localStoreProvider.overrideWithValue(local),
+        secureStoreProvider.overrideWithValue(FakeSecureStore()),
+        initialApiKeyProvider.overrideWithValue(null),
+        accountSessionsProvider.overrideWithValue(sessions),
+        slotAuthServiceFactoryProvider
+            .overrideWith((ref) => _GoogleAsCasey.new),
+      ]);
+      addTearDown(container.dispose);
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          localizationsDelegates: kTestL10nDelegates,
+          locale: const Locale('en'),
+          theme: buildLightTheme(),
+          home: Scaffold(
+            body: Consumer(
+              builder: (context, ref, _) => TextButton(
+                onPressed: () => showAccountSheet(context, ref),
+                child: const Text('accounts'),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      await _open(tester, 'accounts');
+    }
+
+    for (final (name, open) in [
+      ('another account is open', 'uid_2'),
+      ('it is the open one', 'uid_1'),
+    ]) {
+      testWidgets('says so, and a tap signs in again: $name', (tester) async {
+        await pump(tester, open: open);
+        const ended = 'Session ended — selecting it signs in again';
+        expect(find.text(ended), findsOneWidget);
+        expect(find.byType(LegalNotice), findsOneWidget);
+
+        await tester.tap(find.text(ended));
+        await tester.pumpAndSettle();
+        expect(sessions.isSignedIn('uid_1'), isTrue);
+        expect(
+            container.read(accountsDirectoryProvider).activeAccountId, 'uid_1');
+        expect(container.read(authControllerProvider).user?.uid, 'uid_1');
+        expect(find.byType(BottomSheet), findsNothing);
+      });
+    }
+
+    testWidgets('one that is signed in opens without a sign-in',
+        (tester) async {
+      await pump(tester, open: 'uid_1');
+      final ben = sessions.sessionFor('uid_2');
+      await tester.tap(find.text('Ben'));
+      await tester.pumpAndSettle();
+      expect(container.read(accountsDirectoryProvider).activeAccountId, 'uid_2');
+      expect(sessions.sessionFor('uid_2'), same(ben));
+      expect(sessions.isSignedIn('uid_1'), isFalse);
+    });
+  });
+}
+
+/// Google's own page, where Casey signs in.
+class _GoogleAsCasey extends AuthService {
+  _GoogleAsCasey(FirebaseAuth super.auth) : _slot = auth;
+
+  final FirebaseAuth _slot;
+
+  @override
+  Future<AuthUser?> signInWithGoogle({bool link = false}) async {
+    await ((_slot as MockFirebaseAuth)..mockUser = MockUser(uid: 'uid_1'))
+        .signInWithCustomToken('t');
+    return _casey;
+  }
 }
