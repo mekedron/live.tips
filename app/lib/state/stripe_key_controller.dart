@@ -734,6 +734,49 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     return since != null && since.elapsed < ref.read(oldLinksPauseProvider);
   }
 
+  /// Whether [band] was disconnected. A band that moves to another account, or
+  /// that a guest has connected, has one of the two.
+  static bool _isDisconnected(StripeBand band) =>
+      band.connection == null && band.tipJar == null;
+
+  /// In a turn, when band [bandId] of [repo] is disconnected ([band] is what the
+  /// server has): its replaced links go off, whatever its fan page shows. The
+  /// device that disconnected it does not know them, and nothing here uses the
+  /// key any more. What this one cannot switch off is kept for the artist. It
+  /// throws when that may pass, and the links stay noted; not when it is the
+  /// [last] chance, because the key is about to go.
+  Future<void> _dropReplacedLinks(
+      FirestoreRepository repo, String bandId, StripeBand band,
+      {bool last = false}) async {
+    final links = {..._replacedLinks(bandId)}..removeAll(_linksOf(band));
+    if (links.isNotEmpty) {
+      final key = await repo.readApiKey(bandId);
+      final all = StripeLeftovers.listing(
+        bandName: nameOf(repo, bandId),
+        linkList: [for (final id in links) StripeLeftLink(id, song: '')],
+        livemode: key == null || stripeKeyIsLive(key),
+      );
+      final cleanUp = StripeCleanUp(
+        requests: key == null ? null : StripeRequests(_client(key)),
+        all: all,
+        linkIds: links.toList(),
+      );
+      StripeLeftovers left;
+      try {
+        left = await cleanUp.run();
+      } catch (e) {
+        if (!last && stripeProblemOf(e) != StripeProblem.dead) rethrow;
+        left = all;
+      }
+      if (!left.isEmpty) {
+        await ref.read(localStoreProvider).keepStripeLeftovers(
+            KeptLeftovers(links.first, left, uid: repo.uid));
+      }
+    }
+    await _forgetReplacedLinks(bandId, _replacedLinks(bandId).toSet());
+    await _showLeftovers();
+  }
+
   /// Switches off the links that band [bandId] of [data] has replaced, once
   /// neither the band nor its fan page uses them: the account's database has
   /// confirmed the band as this device knows it, and then the page is told what
@@ -744,6 +787,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// Never waited for in a turn: each link is a turn of its own, so that other
   /// saves do not wait for all of them. The band can get other links between
   /// two turns, so only those go off that were unused at the first one.
+  ///
+  /// When the band is disconnected they go off all the same
+  /// ([_dropReplacedLinks]).
   Future<void> _retireReplacedLinks(AccountDataRepository data, String bandId,
       {Iterable<String>? offPage}) async {
     if (!ref.mounted || _replacedLinks(bandId).isEmpty) return;
@@ -753,14 +799,22 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
 
     /// False when there is nothing left to do.
     Future<bool> next() async {
-      if (!ref.mounted || _pauses(bandId)) return false;
+      if (!ref.mounted) return false;
       final now = _nowOf(data);
+      // Nothing waits in line behind a band that is disconnected.
+      if (_pauses(bandId) && !_isDisconnected(_stripeHere(now, bandId))) {
+        return false;
+      }
       if (!app.hasBand(now, bandId)) return false;
       Set<String> used() => _linksOf(_stripeHere(now, bandId)).toSet();
       if (unused == null) {
         if (_replacedLinks(bandId).isEmpty) return false;
         if (now is FirestoreRepository) {
           final band = await now.fetchStripeBand(bandId, confirmed: true);
+          if (band != null && _isDisconnected(band)) {
+            await _dropReplacedLinks(now, bandId, band);
+            return false;
+          }
           if (band == null || !setEquals(_linksOf(band).toSet(), used())) {
             return false;
           }
@@ -1424,6 +1478,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             // A repair would work against the disconnect that is not finished
             // ([settleLeftovers]).
             (app.tipLinkOff || app.stripeKeyTrouble == StripeKeyTrouble.dead)) {
+          if (_isDisconnected(_stripeHere(repo, bandId))) {
+            unawaited(_retireReplacedLinks(repo, bandId));
+          }
           return reported;
         }
         final verdict = await _connector(repo).check(bandId);
@@ -1632,6 +1689,21 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     final repo = ref.read(accountDataRepositoryProvider);
     final bandId = ref.read(appStateProvider).accountId;
     return _inTurn(() async {
+      final here = _stripeHere(repo, bandId);
+      if (repo is FirestoreRepository &&
+          _isDisconnected(here) &&
+          _replacedLinks(bandId).isNotEmpty) {
+        StripeBand? band = here;
+        try {
+          band = await repo.fetchStripeBand(bandId);
+        } catch (_) {
+          // The key goes all the same.
+        }
+        // Connected again: the usual rules.
+        if (band != null && _isDisconnected(band)) {
+          await _dropReplacedLinks(repo, bandId, band, last: true);
+        }
+      }
       await ref.read(appStateProvider.notifier).removeStripeKey(repo, bandId);
       if (_isOpen(bandId)) state = null;
       await publishKeys();
@@ -1828,7 +1900,11 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       if (linkOff) throw const StripeTipLinkOff();
       rethrow;
     }
-    if (attempt != null) await leftovers.confirm(attempt);
+    if (attempt != null) {
+      await leftovers.confirm(attempt);
+      // Off, or in that list.
+      await _forgetReplacedLinks(bandId, _replacedLinks(bandId).toSet());
+    }
     if (repo != null) await leftovers.closeDisconnect(repo.uid, bandId);
     if (onServer && stranded.isNotEmpty) {
       left = StripeLeftovers(
@@ -2233,6 +2309,17 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         kept.id, left,
         uid: _ofAccount(kept) ? null : kept.uid));
     if (bandGone) return;
+    // Those are off, or in that list. The rest was replaced since.
+    await _forgetReplacedLinks(bandId, {
+      ...kept.unconfirmed!.linkIds,
+      for (final link in left.linkList) link.id,
+    });
+    try {
+      await _dropReplacedLinks(repo, bandId, _stripeHere(repo, bandId),
+          last: true);
+    } catch (_) {
+      // Locked keychain: they stay noted.
+    }
     repo.noteStripeConnection(bandId, null);
     try {
       await repo.deleteApiKey(bandId);

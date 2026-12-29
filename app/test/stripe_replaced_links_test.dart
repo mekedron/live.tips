@@ -11,11 +11,13 @@ import 'package:live_tips/data/relay/relay_client.dart';
 import 'package:live_tips/data/repository/account_data_repository.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
+import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/features/settings/song_requests_screen.dart';
 import 'package:live_tips/features/setup/jar_setup_screen.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
+import 'package:live_tips/state/stripe_leftovers.dart';
 import 'package:live_tips/widgets/lt_ui.dart';
 
 import 'helpers.dart';
@@ -593,6 +595,212 @@ void main() {
         expect(s.phone.local.readStripeLeftovers(), isEmpty);
       });
     }
+
+    /// What the app does when it hears of a change of the band.
+    Future<void> hears(_Scene s) async {
+      final app = s.phone.app;
+      s.phone.stripe.connectionSeen(app.stripeConnection?.connectionId,
+          app.tipJar?.paymentLinkId, app.band.songRequests.stripeLinkTargets.keys);
+      await pumpEventQueue(times: 400);
+    }
+
+    /// Old links that Stripe did not switch off just now, and a laptop with the
+    /// key that knows nothing of them.
+    Future<(_Scene, Set<String>, StripeDevice)> silent() async {
+      final s = _Scene();
+      await s.start();
+      s.hold = (_) async {
+        if (s.switchesOff) throw http.ClientException('no answer');
+      };
+      await s.sell(s.requests.copyWith(defaultPriceMinor: 900));
+      s.hold = null;
+      expect(s.linksOn, hasLength(5));
+      return (s, s.notes.toSet(), await s.other('laptop'));
+    }
+
+    Future<void> disconnects(StripeDevice device) async {
+      await device.stripe.disconnect(StripeWorld.band);
+      await pumpEventQueue(times: 200);
+    }
+
+    List<KeptLeftovers> lists(_Scene s) =>
+        s.phone.container.read(stripeLeftoversProvider);
+
+    void expectList(_Scene s, Set<String> old) {
+      final left = lists(s).single.left;
+      expect(left.linkList.map((link) => link.id).toSet(), old);
+      expect((left.webhook, left.bandName), (null, 'Neon Foxes'));
+      expect(s.linksOn.toSet(), old);
+      expect(s.notes, isEmpty);
+    }
+
+    for (final restarts in [false, true]) {
+      test('another device disconnects the band: they go off '
+          '${restarts ? 'at the next start' : 'as soon as this one hears of it'}',
+          () async {
+        final (s, old, laptop) = await silent();
+        await disconnects(laptop);
+        expect(s.linksOn.toSet(), old);
+        restarts ? await s.restart() : await hears(s);
+        expect(s.linksOn, isEmpty);
+        expect(s.notes, isEmpty);
+        expect(lists(s), isEmpty);
+        expect(await s.phone.key, _Scene.key);
+      });
+
+      test('a disconnect was undone, and then another device disconnects for '
+          'real: they go off ${restarts ? 'at the next start' : 'at once'}',
+          () async {
+        final (s, old, laptop) = await silent();
+        final stripe = s.w.stripe;
+        stripe.onWrite = () async {
+          stripe.onWrite = null;
+          await laptop.stripe.connect(_Scene.key, draft: StripeDevice.draft);
+          stripe.offline = true;
+        };
+        await expectLater(
+            s.phone.stripe.disconnect(StripeWorld.band), throwsA(anything));
+        stripe.offline = false;
+        await s.phone.stripe.settleLeftovers(ask: true);
+        expect(s.linksOn, containsAll(await bandLinks(s)));
+        expect(s.linksOn, containsAll(old));
+
+        await disconnects(laptop);
+        restarts ? await s.restart() : await hears(s);
+        expect(s.linksOn, isEmpty);
+        expect(s.notes, isEmpty);
+        expect(lists(s), isEmpty);
+      });
+    }
+
+    for (final (what, spoil) in <(String, Future<void> Function(_Scene))>[
+      ('is refused', (s) async => s.w.stripe.keys.remove(_Scene.key)),
+      ('may not change links', (s) async => s.w.stripe
+          .allow(_Scene.key, denied: {'payment_links:write'})),
+      ('is gone', (s) => s.phone.secure.deleteDeviceKey(StripeWorld.band)),
+      ('is of another Stripe account', (s) async =>
+          s.w.stripe.allow(_Scene.key, account: 'B')),
+    ]) {
+      test('another device disconnects the band, and the key here $what: the '
+          'artist gets the list, once', () async {
+        final (s, old, laptop) = await silent();
+        await disconnects(laptop);
+        await spoil(s);
+        await hears(s);
+        expectList(s, old);
+        await s.restart();
+        expectList(s, old);
+        await s.phone.container
+            .read(stripeLeftoversProvider.notifier)
+            .read(lists(s));
+        await s.restart();
+        expect(lists(s), isEmpty);
+      });
+    }
+
+    test('the key here was refused, and then another device disconnects the '
+        'band with its own: the artist gets the list', () async {
+      final (s, old, laptop) = await silent();
+      final other = fakeKey('wxyz');
+      s.w.stripe
+        ..allow(other)
+        ..keys.remove(_Scene.key);
+      await laptop.secure.writeDeviceKey(StripeWorld.band, other);
+      await laptop.container.read(appStateProvider.notifier).refreshStripe();
+      await s.phone.stripe.check();
+      expect(s.phone.app.stripeKeyTrouble, StripeKeyTrouble.dead);
+      await disconnects(laptop);
+      expect(s.linksOn.toSet(), old);
+      await hears(s);
+      expectList(s, old);
+    });
+
+    test('another device disconnects the band while Stripe cannot be reached: '
+        'the next start tries again', () async {
+      final (s, old, laptop) = await silent();
+      await disconnects(laptop);
+      s.w.stripe.offline = true;
+      await hears(s);
+      expect(s.notes.toSet(), old);
+      expect(lists(s), isEmpty);
+      s.w.stripe.offline = false;
+      await s.restart();
+      expect(s.linksOn, isEmpty);
+      expect(s.notes, isEmpty);
+    });
+
+    test('the band is connected again before this device looks: the usual '
+        'rules', () async {
+      final (s, old, laptop) = await silent();
+      await disconnects(laptop);
+      await laptop.stripe.connect(_Scene.key, draft: StripeDevice.draft);
+      await pumpEventQueue(times: 200);
+      s.pageFails = true;
+      await s.restart();
+      expect(s.linksOn, containsAll(old), reason: 'the page may show them');
+      expect(s.notes, isNotEmpty);
+      s.pageFails = false;
+      await s.restart();
+      expect(s.linksOn.toSet(), await bandLinks(s));
+      expect(lists(s), isEmpty);
+      expect(s.notes, isEmpty);
+    });
+
+    for (final reaches in [true, false]) {
+      test('the artist removes the idle key: '
+          '${reaches ? 'they go off before that' : 'they are in the list'}',
+          () async {
+        final (s, old, laptop) = await silent();
+        await disconnects(laptop);
+        expect(s.phone.app.stripeKeyIdle, isTrue);
+        s.w.stripe.offline = !reaches;
+        await s.phone.stripe.removeKey();
+        await pumpEventQueue(times: 200);
+        expect(await s.phone.key, isNull);
+        if (!reaches) return expectList(s, old);
+        expect(s.linksOn, isEmpty);
+        expect(s.notes, isEmpty);
+        expect(lists(s), isEmpty);
+      });
+    }
+
+    test('replaced after a disconnect that did not get through, and then another '
+        'device disconnects: they go off with the rest', () async {
+      final s = _Scene();
+      await s.start();
+      final laptop = await s.other('laptop');
+      s.w.stripe.offline = true;
+      await expectLater(
+          s.phone.stripe.disconnect(StripeWorld.band), throwsA(anything));
+      await pumpEventQueue(times: 200);
+      s.w.stripe.offline = false;
+      expect(s.phone.local.readStripeLeftovers().single.unconfirmed, isNotNull);
+      s.hold = (_) async {
+        if (s.switchesOff) throw http.ClientException('no answer');
+      };
+      // Two of these links are in no list.
+      await s.sell(s.requests.copyWith(defaultPriceMinor: 900));
+      await s.sell(s.requests.copyWith(defaultPriceMinor: 700));
+      s.hold = null;
+      expect(s.linksOn, hasLength(7));
+
+      await disconnects(laptop);
+      await s.phone.stripe.settleLeftovers(ask: true);
+      await pumpEventQueue(times: 200);
+      expect(s.linksOn, isEmpty);
+      expect(s.notes, isEmpty);
+      expect(await s.phone.key, isNull);
+      expect(s.phone.local.readStripeLeftovers(), isEmpty);
+    });
+
+    test('a disconnect here leaves no list behind', () async {
+      final (s, _, _) = await silent();
+      await disconnects(s.phone);
+      expect(s.linksOn, isEmpty);
+      expect(s.notes, isEmpty);
+      await s.restart();
+      expect(lists(s), isEmpty);
+    });
 
     test('a connect to another Stripe account that is given up: the old links '
         'go off, and the band keeps its own', () async {
