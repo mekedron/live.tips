@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/countries.dart';
+import '../../data/repository/account_data_repository.dart' show answeredSoon;
 import '../../l10n/app_localizations.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
@@ -90,6 +91,8 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
     setState(() => _busy = true);
     try {
       await _save(name, _country!);
+    } catch (_) {
+      if (mounted) setState(() => _error = context.s.t('start.name.failed'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -99,8 +102,12 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
     final thanks = context.s.t('onboarding.details.thanks_default');
     final failed = context.s.t('start.name.failed');
     final notifier = ref.read(appStateProvider.notifier);
-    if (_pendingProfile || ref.read(appStateProvider).activeAccount == null) {
-      final created = await notifier.createFirstBand();
+    final currency = currencyOfCountry(country);
+    final creates =
+        _pendingProfile || ref.read(appStateProvider).activeAccount == null;
+    if (creates) {
+      final created = await notifier.createFirstBand(
+          name: name, country: country, currency: currency);
       if (!mounted) return;
       if (created == null) {
         setState(() => _error = failed);
@@ -112,16 +119,18 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
     final draft = ref.read(onboardingDraftProvider) ?? const OnboardingDraft();
     ref.read(onboardingDraftProvider.notifier).set(draft.copyWith(
           name: name,
-          currency: currencyOfCountry(country),
+          currency: currency,
           thankYouMessage: open?.thankYouMessage ?? thanks,
         ));
-    await notifier.renameBand(
-      ref.read(accountDataRepositoryProvider),
-      ref.read(appStateProvider).accountId,
-      name,
-      country: country,
-      currency: currencyOfCountry(country),
-    );
+    if (!creates) {
+      await answeredSoon(notifier.renameBand(
+        ref.read(accountDataRepositoryProvider),
+        ref.read(appStateProvider).accountId,
+        name,
+        country: country,
+        currency: currency,
+      ));
+    }
     // Closing, when the account was deleted: nothing opens on top any more.
     if (!mounted || ModalRoute.of(context)?.isActive == false) return;
     unawaited(_next(country));

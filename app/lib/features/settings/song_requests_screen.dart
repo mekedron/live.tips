@@ -133,9 +133,8 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
     if (app.takesSongRequests != on && _isOpen(app)) {
       _container.read(liveSessionProvider.notifier).setRequestsOpen(on);
     }
-    final synced =
-        await _syncStripeLinks(requests, app, repo, now.songs, next);
-    if (!app.demo) await _publish(app, repo, synced ?? next);
+    await _syncStripeLinks(requests, app, repo, now.songs, next);
+    if (!app.demo) await _publish(app, repo);
   }
 
   /// Whether the band of [app] is still the open one.
@@ -147,7 +146,7 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
   /// card checkbox row says so), which is when there are [requests]. The diff
   /// itself lives in [StripeSongLinkSync]; this is the glue: persist what
   /// landed, surface what didn't, once.
-  Future<SongRequestSettings?> _syncStripeLinks(
+  Future<void> _syncStripeLinks(
     StripeRequests? requests,
     AppState app,
     AccountDataRepository repo,
@@ -170,11 +169,10 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(context.s.t('settings.requests.stripe_sync_failed'))));
       }
-      return null;
+      return;
     }
 
-    final result = next.copyWith(songs: outcome.songs);
-    if (!_isOpen(app)) return result;
+    if (!_isOpen(app)) return;
     if (outcome.keyProblem case final problem?
         when _container.read(appStateProvider).canChangeStripe &&
             _container.read(appStateProvider).keyInUse == key) {
@@ -184,7 +182,7 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
       if (mounted) {
         await showStripeKeySheet(context, ref,
             noPermission: problem == StripeProblem.noPermission);
-        return result;
+        return;
       }
     }
     if (mounted &&
@@ -204,7 +202,6 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
         ),
       );
     }
-    return result;
   }
 
   /// The first of [titles]: a message has little room.
@@ -215,15 +212,11 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
   /// jar exists to carry it. The band doc already holds the truth, so a failure
   /// costs a stale fan page, not data; the next save retries with the full
   /// config.
-  Future<void> _publish(AppState app, AccountDataRepository repo,
-      SongRequestSettings requests) async {
+  Future<void> _publish(AppState app, AccountDataRepository repo) async {
     try {
-      await _container.read(stripeKeyProvider.notifier).publishSongs(
-          repo, app.accountId, last: (
-        page: app.relayJar,
-        secret: app.relaySecret,
-        requests: requests,
-      ));
+      await _container
+          .read(stripeKeyProvider.notifier)
+          .publishSongs(repo, app.accountId);
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
