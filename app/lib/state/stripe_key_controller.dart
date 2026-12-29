@@ -219,14 +219,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         if (!app.hasBand(data, bandId)) throw const BandGone();
         final had = data.readTipJar(bandId);
         final link = had == null || had.isDemo ? null : had.paymentLinkId;
-        if (link != null && !await requests.linkVisible(link)) {
-          gone = [
-            ...data
-                .readBandSettings(bandId)
-                .songRequests
-                .stripeLinkTargets
-                .keys,
-          ];
+        final songs =
+            data.readBandSettings(bandId).songRequests.stripeLinkTargets.keys;
+        // Songs can sell without a tip link, and tell the account as well.
+        final known = link ?? songs.firstOrNull;
+        if (known != null && !await requests.linkVisible(known)) {
+          gone = [...songs];
           // Only the old key can switch the links of its account off. What may
           // stay on is saved before the new one takes its place.
           final cleanUp = await cleanUpFor(bandId, data: data);
@@ -270,14 +268,14 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   }
 
   /// The app was closed while band [bandId] of [data] changed its Stripe
-  /// account. When it has the new key and still the tip link [replaces] of the
-  /// old account, it gets [jar] now. False when it has the old key and goes on
+  /// account. When it has the new key and still the link [replaces] of the old
+  /// account ([leavesWith]), it gets [jar] now. False when it has the old key and goes on
   /// with that. Throws when Stripe does not say.
   Future<bool> takesNewLink(
           AccountDataRepository data, String bandId, TipJar jar,
           {required String replaces}) =>
       _inTurn(() async {
-        if (data.readTipJar(bandId)?.paymentLinkId != replaces) return true;
+        if (!leavesWith(data, bandId, replaces)) return true;
         final key = await data.readApiKey(bandId);
         if (key == null) return false;
         final requests = StripeRequests(_client(key));

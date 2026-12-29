@@ -474,6 +474,101 @@ void main() {
     expect(find.textContaining('Wonderwall'), findsOneWidget);
   }
 
+  group('without an account and without a tip link, a key of another Stripe '
+      'account:', () {
+    testWidgets('the song gets a new link, and the old one goes off',
+        (tester) async {
+      final s = await withoutTip(tester);
+      await replace(tester, s);
+      expect(find.byType(StripeKeyScreen), findsNothing);
+      expectInB(s);
+      expect(s.linksOn, isNot(contains(s.song)));
+      expect(s.fans.deadEnds, isEmpty);
+      expect(cleanUp, findsNothing);
+      expect(s.device.local.readStripeLeftovers(), isEmpty);
+    });
+
+    testWidgets('Stripe refuses the old key: the old link is in the list',
+        (tester) async {
+      final s = await withoutTip(tester);
+      s.w.stripe.keys.remove(oldKey);
+      await replace(tester, s);
+      expectInB(s);
+      expect(s.linksOn, contains(s.song));
+      expectSongListed();
+      await restart(tester, s);
+      expectSongListed();
+      expectInB(s);
+    });
+
+    testWidgets('the fan page does not answer: the old link stays on, and the '
+        'list comes when the page has the new one', (tester) async {
+      final s = await withoutTip(tester);
+      s.fans.offline = true;
+      await replace(tester, s);
+      expect(s.linksOn, contains(s.song));
+      expect(s.fans.deadEnds, isEmpty);
+      expect(cleanUp, findsNothing);
+      s.fans.offline = false;
+      await restart(tester, s);
+      expectInB(s);
+      expectSongListed();
+      expect(s.fans.deadEnds, isEmpty);
+    });
+
+    testWidgets('closed before the new key is saved: the song keeps its link, '
+        'and nothing is listed', (tester) async {
+      final s = await withoutTip(tester);
+      s.device.secure.beforeWrite = (_) => Completer<void>().future;
+      await replace(tester, s);
+      expect(s.device.local.readStripeLeftovers(), hasLength(1));
+      await restart(tester, s);
+      expect(s.device.app.tipJar, isNull);
+      expect(s.device.app.band.songRequests.stripeLinkTargets.keys, [s.song]);
+      expect(await s.device.secure.readApiKey(band), oldKey);
+      expect(s.linksOn, contains(s.song));
+      expect(cleanUp, findsNothing);
+      expect(s.device.local.readStripeLeftovers(), isEmpty);
+    });
+
+    testWidgets('closed right after the new key is saved: the next start gives '
+        'the band its new links', (tester) async {
+      final s = await withoutTip(tester);
+      s.device.secure.beforeWrite = (_) => Completer<void>().future;
+      await replace(tester, s);
+      expect(s.device.local.readStripeLeftovers(), hasLength(1));
+      s.device.secure.values.updateAll(
+          (_, value) => value == oldKey ? newKey : value);
+      await restart(tester, s);
+      expectInB(s);
+      expectSongListed();
+    });
+
+    testWidgets('an account uses the old link: it stays on, and there is no '
+        'list', (tester) async {
+      final s = await withoutTip(tester);
+      await tester.runAsync(() => s.device.local.noteAccountCopy(
+          StripeWorld.uid, band,
+          tipJar: null, links: [s.song], page: null, confirmed: true));
+      await replace(tester, s);
+      expectInB(s);
+      expect(s.linksOn, contains(s.song));
+      expect(cleanUp, findsNothing);
+      expect(s.device.local.readStripeLeftovers(), isEmpty);
+    });
+  });
+
+  testWidgets('without an account and without a tip link, a key of the same '
+      'Stripe account: the song keeps its link', (tester) async {
+    final s = await withoutTip(tester, account: 'A');
+    await replace(tester, s);
+    final tip = s.device.app.tipJar!.paymentLinkId;
+    expect(s.linksOn, {s.song, tip});
+    expect(s.fans.links, {'tips': tip, 'sng_1': s.song});
+    expect(cleanUp, findsNothing);
+    expect(s.device.local.readStripeLeftovers(), isEmpty);
+  });
+
   group('without an account and without a tip link, "Disconnect Stripe":', () {
     testWidgets('the song link goes off', (tester) async {
       final s = await withoutTip(tester);
