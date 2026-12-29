@@ -28,6 +28,17 @@ import 'local_cipher.dart';
 /// [sessionId]. The tips that still wait on it belong to that set.
 typedef OldTipPage = ({String bandId, String jarId, String sessionId});
 
+/// The tip page of band [bandId] still has to hear that set [sessionId] was
+/// stopped here at [endedAt]. [owner] is the account of the set, or
+/// [kLocalAccountId]. It outlives a sign-out, on a device others may use, so it
+/// names neither the page nor its secret.
+typedef PageToClose = ({
+  String owner,
+  String bandId,
+  String sessionId,
+  DateTime endedAt,
+});
+
 /// Non-secret local persistence. Two kinds of keys live here: device-wide
 /// ones (the accounts registry, device settings) and per-band ones — every
 /// band-owned blob (jars, histories, the active session, band settings) is
@@ -441,7 +452,7 @@ class LocalStore {
       _prefs.remove(_stoppedSetKey(uid, sessionId));
 
   /// With [leaveNotes] the end of each set stays, as a [StoppedSetNote].
-  /// Without it older notes go, too.
+  /// Without it older notes go, too, and so does each [PageToClose].
   Future<void> forgetStoppedSets(String uid, {bool leaveNotes = false}) async {
     if (leaveNotes) {
       for (final set in readStoppedSets()) {
@@ -457,7 +468,9 @@ class LocalStore {
     }
     for (final key in _prefs.getKeys().toList()) {
       if (key.startsWith('$_kStoppedSetBase$uid/') ||
-          !leaveNotes && key.startsWith('$_kStoppedSetNoteBase$uid/')) {
+          !leaveNotes &&
+              (key.startsWith('$_kStoppedSetNoteBase$uid/') ||
+                  key.startsWith('$_kPageToCloseBase$uid/'))) {
         await _prefs.remove(key);
       }
     }
@@ -479,6 +492,50 @@ class LocalStore {
 
   Future<void> removeStoppedSetNote(String uid, String sessionId) =>
       _prefs.remove(_stoppedSetNoteKey(uid, sessionId));
+
+  // One per band: a later set of the band has the same page.
+  static const _kPageToCloseBase = 'page_to_close_v1_';
+
+  static String _pageToCloseKey(String owner, String bandId) =>
+      '$_kPageToCloseBase$owner/$bandId';
+
+  List<PageToClose> readPagesToClose() => [
+        for (final key in _prefs.getKeys())
+          if (key.startsWith(_kPageToCloseBase)) ?_pageToClose(key),
+      ];
+
+  PageToClose? _pageToClose(String key) => switch (_readMap(key)) {
+        {
+          'owner': final String owner,
+          'bandId': final String bandId,
+          'sessionId': final String sessionId,
+          'endedAt': final int endedAt,
+        } =>
+          (
+            owner: owner,
+            bandId: bandId,
+            sessionId: sessionId,
+            endedAt: DateTime.fromMillisecondsSinceEpoch(endedAt),
+          ),
+        _ => null,
+      };
+
+  /// Whether [page] still waits, and no later set has taken its place.
+  bool hasPageToClose(PageToClose page) =>
+      _pageToClose(_pageToCloseKey(page.owner, page.bandId))?.sessionId ==
+      page.sessionId;
+
+  Future<void> savePageToClose(PageToClose page) => _setString(
+      _pageToCloseKey(page.owner, page.bandId),
+      jsonEncode({
+        'owner': page.owner,
+        'bandId': page.bandId,
+        'sessionId': page.sessionId,
+        'endedAt': page.endedAt.millisecondsSinceEpoch,
+      }));
+
+  Future<void> removePageToClose(String owner, String bandId) =>
+      _prefs.remove(_pageToCloseKey(owner, bandId));
 
   // --- Pending local→cloud upload ---
   //

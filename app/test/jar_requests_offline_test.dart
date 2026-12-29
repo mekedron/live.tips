@@ -254,7 +254,7 @@ void main() {
       publisher.onOpenChanged(_set('ses_1'));
       await _wait(1);
       page.holds = false;
-      publisher.onStop();
+      publisher.onStop(_set('ses_1'));
       await _wait();
       expect(page.heard.single['open'], isFalse, reason: 'Stop does not wait');
 
@@ -276,7 +276,7 @@ void main() {
       publisher.onOpenChanged(_set('ses_1'));
       await _wait(1);
       page.holds = false;
-      publisher.onStop();
+      publisher.onStop(_set('ses_1'));
       await _wait(1);
       page.held.single.complete();
       await _wait();
@@ -291,7 +291,7 @@ void main() {
       first.onOpenChanged(_set('ses_1'));
       await _wait();
       page.holds = true;
-      first.onStop();
+      first.onStop(_set('ses_1'));
       await _wait(1);
       page.holds = false;
 
@@ -304,12 +304,44 @@ void main() {
     });
   });
 
+  test('Stop names its set, also on a device that only joined it', () async {
+    final page = _FanPage()..open = true;
+    expect(await _publisher(page).onStop(_set('ses_1')), isTrue);
+    expect(page.heard.single['closeOf'], 'ses_1');
+    expect(page.open, isFalse);
+  });
+
+  test('a Stop on its way does not close the next set of another device',
+      () async {
+    final page = _FanPage()..holds = true;
+    unawaited(_publisher(page).onStop(_set('ses_1')));
+    await _wait(1);
+    page.holds = false;
+    _publisher(page).onOpenChanged(_set('ses_2'), resetQueue: true);
+    await _wait();
+    page.held.single.complete();
+    await _wait();
+    expect(page.open, isTrue);
+  });
+
+  test('Stop says whether the page is closed', () async {
+    final page = _FanPage()..offline = true;
+    expect(await _publisher(page).onStop(_set('ses_1')), isFalse);
+    page
+      ..offline = false
+      ..refuses = 'internal';
+    expect(await _publisher(page).onStop(_set('ses_1')), isFalse);
+    page.refuses = 'not-found';
+    expect(await _publisher(page).onStop(_set('ses_1')), isTrue,
+        reason: 'a page that is gone takes no requests');
+  });
+
   test('nothing is repeated after Stop', () async {
     final page = _FanPage()..offline = true;
     final publisher = _publisher(page);
     publisher.onOpenChanged(_set('ses_1'));
     await _wait();
-    publisher.onStop();
+    publisher.onStop(_set('ses_1'));
     await _wait(1);
     page.offline = false;
     await _wait();
@@ -515,7 +547,7 @@ void main() {
       publisher.onOpenChanged(_set('ses_2'));
       await _wait(1);
       page.holds = false;
-      publisher.onStop();
+      publisher.onStop(_set('ses_2'));
       page.held.single.complete();
       await _wait();
       expect(page.heard.last['closeOf'], 'ses_2');
