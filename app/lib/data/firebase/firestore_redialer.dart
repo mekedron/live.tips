@@ -35,7 +35,7 @@ class FirestoreRedialer {
     Future<void> Function()? redial,
     DateTime Function() now = DateTime.now,
   })  : _now = now,
-        _redial = redial ?? (() => _connectAgain(db)) {
+        _redial = redial ?? (() => connectAgain(db)) {
     _probe = probe ?? () => _askServer(db, allowed);
     _lifecycle = AppLifecycleListener(
       onHide: () => _away = true,
@@ -229,7 +229,8 @@ class FirestoreRedialer {
 
   static const _channel = MethodChannel('tips.live/network');
 
-  static Future<void> _connectAgain(FirebaseFirestore db) async {
+  /// Ends the waits of Firestore on [db]. An answer on its way is lost.
+  static Future<void> connectAgain(FirebaseFirestore db) async {
     // Off and on again keeps the lower connection of a phone, and its wait.
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
       return _channel.invokeMethod('reconnect');

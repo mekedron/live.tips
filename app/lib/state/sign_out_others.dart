@@ -35,21 +35,24 @@ class SignOutOthers extends Notifier<Map<String, SignOutOthersResult>> {
   @override
   Map<String, SignOutOthersResult> build() => const {};
 
-  String get _open =>
+  /// The open account.
+  String get open =>
       ref.read(authControllerProvider).user?.uid ??
       ref.read(accountsDirectoryProvider).activeAccountId;
 
-  /// Null when the account left this device meanwhile: there is nobody to
-  /// sign in and nobody to tell.
-  Future<SignOutOthersResult?> start() async {
+  /// Signs out the other devices of account [uid], the one that was open when
+  /// the artist was asked. Null when it left this device meanwhile: there is
+  /// nobody to sign in and nobody to tell.
+  Future<SignOutOthersResult?> start(String uid) async {
     // Read before the wait: the artist may open another account during it.
-    final uid = _open;
     final service = ref.read(authServiceProvider);
     final deviceId = ref.read(deviceRegistryProvider).deviceId;
     RevokedSessions? revoked;
+    // Its new session has to land in [service], which belongs to the open one.
+    if (open != uid) return SignOutOthersResult(uid: uid, service: service);
     try {
       revoked = await ref
-          .read(linkCodeServiceProvider)
+          .read(accountLinkCodesProvider)(uid)
           .revokeAllOtherDevices(deviceId);
     } on LinkCodeError {
       revoked = null;
@@ -75,7 +78,7 @@ class SignOutOthers extends Notifier<Map<String, SignOutOthersResult>> {
   }
 
   /// Whether the open account is the one [result] is about.
-  bool isOpen(SignOutOthersResult result) => result.uid == _open;
+  bool isOpen(SignOutOthersResult result) => result.uid == open;
 
   /// For whatever page is open, as soon as the account is.
   void keep(SignOutOthersResult result) =>
@@ -83,7 +86,7 @@ class SignOutOthers extends Notifier<Map<String, SignOutOthersResult>> {
 
   /// The kept result of the open account, which the caller shows.
   SignOutOthersResult? take() {
-    final result = state[_open];
+    final result = state[open];
     if (result != null) state = {...state}..remove(result.uid);
     return result;
   }

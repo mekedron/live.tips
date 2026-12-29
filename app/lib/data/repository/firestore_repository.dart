@@ -13,6 +13,7 @@ import '../../domain/stage_look.dart';
 import '../../domain/stripe_connection.dart';
 import '../../domain/tip.dart';
 import '../../domain/tip_jar.dart';
+import '../firebase/transact.dart';
 import '../local_store.dart';
 import '../relay/relay_client.dart' show CallableInvoker;
 import '../secure_store.dart';
@@ -1085,6 +1086,71 @@ class FirestoreRepository implements AccountDataRepository {
     );
   }
 
+  /// What the server has for the tip page of band [bandId]. The page is null
+  /// when the band has none, or is gone. Throws while the server does not
+  /// answer, and while a change of this device is still on its way there.
+  Future<
+      ({
+        RelayJar? page,
+        String? secret,
+        TipJar? link,
+        BandSettings settings,
+      })> fetchTipPage(String bandId) async {
+    Future<Map<String, dynamic>?> read(
+        DocumentReference<Map<String, dynamic>> ref) async {
+      final get = serverDocOverride;
+      final doc = await (get != null
+              ? get(ref)
+              : ref.get(const GetOptions(source: Source.server)))
+          .timeout(kTransactionPatience);
+      if (doc.metadata.hasPendingWrites) throw StateError('not confirmed');
+      return doc.data();
+    }
+
+    final (data, secrets) =
+        await (read(_bandDoc(bandId)), read(_secretsDoc(bandId))).wait;
+    final band = data == null ? null : _decodeBand(bandId, data);
+    final secret = secrets?['relaySecret'];
+    return (
+      page: band?.relayJar,
+      secret: secret is String ? secret : null,
+      link: band?.tipJar,
+      settings: band?.bandSettings ?? const BandSettings(),
+    );
+  }
+
+  /// Band [bandId] gets [page] in place of page [gone]. False, with nothing
+  /// changed, when the server has another one for it by now, or none. After an
+  /// error nobody knows which page it has.
+  Future<bool> replaceGonePage(String bandId,
+      {required String gone,
+      required RelayJar page,
+      required String secret,
+      bool Function()? wanted}) async {
+    final replaced = await transact<bool>(_db, [_bandDoc(bandId)], (tx, docs) {
+      final data = docs.single.data();
+      final band = data == null ? null : _decodeBand(bandId, data);
+      if (band?.relayJar?.jarId != gone) return false;
+      tx
+        ..update(_bandDoc(bandId),
+            {'relayJar': page.toJson(), 'updatedAtMs': _nowMs})
+        ..set(_secretsDoc(bandId), _relaySecretDoc(secret),
+            SetOptions(merge: true));
+      return true;
+    }, wanted: wanted);
+    if (!replaced) return false;
+    _mirrorFor(bandId).relayJar = page;
+    _secrets.putIfAbsent(bandId, _SecretsMirror.new)
+      ..relaySecret = secret
+      ..relaySecretTombstoned = false;
+    try {
+      await _secure.writeRelaySecret(bandId, secret);
+    } catch (_) {
+      // Locked keychain. The account has it.
+    }
+    return true;
+  }
+
   /// [fetchStripeBand] for every band the server has, with its name. Null for
   /// one that is there but cannot be read.
   Future<Map<String, ({String name, StripeBand stripe})?>>
@@ -1142,8 +1208,8 @@ class FirestoreRepository implements AccountDataRepository {
   /// tip link [linkId]. False, with nothing changed, when another device has
   /// connected Stripe or made another link in the meantime.
   Future<bool> clearDisconnectedTipJar(String bandId, String linkId) async {
-    final cleared = await _db.runTransaction<bool>((tx) async {
-      final data = (await tx.get(_bandDoc(bandId))).data();
+    final cleared = await transact<bool>(_db, [_bandDoc(bandId)], (tx, docs) {
+      final data = docs.single.data();
       final band = data == null ? null : _decodeBand(bandId, data);
       if (band == null || band.stripeConnection != null) return false;
       final jar = band.tipJar;
@@ -1154,7 +1220,7 @@ class FirestoreRepository implements AccountDataRepository {
         'updatedAtMs': _nowMs,
       });
       return true;
-    });
+    }, patience: const Duration(seconds: 30), attempts: 5);
     if (cleared) _bands[bandId]?.tipJar = null;
     return cleared;
   }
@@ -1213,14 +1279,17 @@ class FirestoreRepository implements AccountDataRepository {
     _secrets.putIfAbsent(accountId, _SecretsMirror.new)
       ..relaySecret = trimmed
       ..relaySecretTombstoned = false;
-    await _secretsDoc(accountId).set({
-      'relaySecret': trimmed,
-      // Same reconnect rule as the Stripe key: the fresh secret evicts the
-      // tombstone in the same write.
-      'relaySecretDeletedAtMs': FieldValue.delete(),
-      'updatedAtMs': _nowMs,
-    }, SetOptions(merge: true));
+    await _secretsDoc(accountId)
+        .set(_relaySecretDoc(trimmed), SetOptions(merge: true));
   }
+
+  static Map<String, dynamic> _relaySecretDoc(String secret) => {
+        'relaySecret': secret,
+        // Same reconnect rule as the Stripe key: the fresh secret evicts the
+        // tombstone in the same write.
+        'relaySecretDeletedAtMs': FieldValue.delete(),
+        'updatedAtMs': _nowMs,
+      };
 
   @override
   Future<void> deleteRelaySecret(String accountId) async {
