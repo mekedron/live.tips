@@ -40,6 +40,18 @@ class CacheFirstFirestore extends FakeFirebaseFirestore {
     }
   }
 
+  /// Ends every listener of now with an error, as Firestore does. One that
+  /// begins later is heard.
+  void fail() {
+    for (final listener in [..._listeners]) {
+      listener.out
+        ..addError(FirebaseException(
+            plugin: 'cloud_firestore', code: 'permission-denied'))
+        ..close();
+    }
+    _listeners.clear();
+  }
+
   @override
   CollectionReference<Map<String, dynamic>> collection(String path) {
     final inner = super.collection(path);

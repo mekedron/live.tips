@@ -96,7 +96,7 @@ class FirestoreRepository implements AccountDataRepository {
     // listen never delivers that, and the mirror would stay cold for ever.
     _bandsSub = _bandsCol
         .snapshots(includeMetadataChanges: true)
-        .listen(_onBandsSnapshot, onError: _ignore);
+        .listen(_onBandsSnapshot, onError: (_) => _bandsLost = true);
     // includeMetadataChanges, or a choice made after an offline start is stuck:
     // when the server only confirms what the cache already showed, the SDK
     // keeps that to itself, and [_lookSettled] would wait for it forever.
@@ -181,6 +181,9 @@ class FirestoreRepository implements AccountDataRepository {
   // A cache snapshot proves presence, never absence, so [accountHasData]
   // refuses to confirm "empty" before the relevant flags are set.
   bool _bandsSettled = false;
+
+  /// The bands listener ended with an error. Firestore never revives it.
+  bool _bandsLost = false;
   final Set<String> _sessionsSettled = {};
   final Set<String> _relayTipsSettled = {};
   final Set<String> _secretsSettled = {};
@@ -786,6 +789,12 @@ class FirestoreRepository implements AccountDataRepository {
 
   @override
   bool get isWarm => _warm;
+
+  @override
+  bool get serverAnswered => _bandsSettled;
+
+  @override
+  bool get stoppedListening => _bandsLost;
 
   @override
   List<BandAccount> listBands() {

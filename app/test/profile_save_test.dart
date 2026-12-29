@@ -172,7 +172,7 @@ class _NoRedial extends Fake implements FirestoreRedialer {
   @override
   VoidCallback? onRedialed;
   @override
-  void lost() {}
+  void lost([VoidCallback? warn]) {}
   @override
   void back() {}
   @override

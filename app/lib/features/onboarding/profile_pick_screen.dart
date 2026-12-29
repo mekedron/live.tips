@@ -15,6 +15,7 @@ import '../../state/root_world.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
+import '../first_start/start_widgets.dart';
 import '../settings/settings_screen.dart';
 import '../stripe/stripe_added_notice.dart';
 import '../stripe/stripe_clean_up_list.dart';
@@ -32,13 +33,13 @@ import 'onboarding_flow.dart';
 /// The answer has to be WAITED for: the cloud mirror is silent until its
 /// first snapshot, and an empty cold mirror says nothing about the profiles
 /// (deciding "none" on it is exactly how junk profiles were minted). So this
-/// screen holds a spinner until it has an ANSWER — a warm mirror, or the bands
-/// the app is already holding ([_known]) — then either forwards itself to the
-/// band setup (a genuinely fresh account — no extra screen to notice) or lists
-/// what the account already has. The spinner is bounded, and bounded EVERY time
-/// it comes up ([_arm]): the sign-in just crossed the network, so a snapshot is
-/// close — and if it still never lands, the deadline falls through to the band
-/// setup rather than trapping onboarding.
+/// screen holds a spinner until it has an ANSWER, then either lists the profiles
+/// it knows ([_known]) or forwards itself to the band setup (a genuinely fresh
+/// account — no extra screen to notice). Only the server's word that there is no
+/// profile opens the setup, never the time that went by. The spinner is
+/// bounded, and bounded EVERY time it comes up ([_arm]): after the deadline the
+/// screen says that the profiles did not load and offers to try again. It keeps
+/// listening meanwhile, so a late answer needs no tap.
 ///
 /// [asRoot], it is RootGate's landing for a cloud account whose band question
 /// is open — no navigation stack under it, nothing pushed on top:
@@ -90,6 +91,9 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
   Timer? _timer;
   bool _forwarded = false;
 
+  /// The deadline passed without an answer.
+  bool _late = false;
+
   @override
   void dispose() {
     _timer?.cancel();
@@ -107,14 +111,25 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
   /// spinner span until the artist reloaded the page. That was the sign-in that
   /// never completed (#54).
   void _arm() {
-    if (widget.asRoot || _forwarded) return;
+    if (widget.asRoot || _late) return;
     if (_timer?.isActive ?? false) return;
-    _timer = Timer(_deadline, _forward);
+    _timer = Timer(_deadline, () => setState(() => _late = true));
   }
 
   void _disarm() {
     _timer?.cancel();
     _timer = null;
+    _late = false;
+  }
+
+  /// The spinner again, with a deadline of its own ([_arm]). A repository that
+  /// still listens stays: a new one would ask from the start, and on a slow
+  /// connection every tap would push the answer further away.
+  void _retry() {
+    if (ref.read(accountDataRepositoryProvider).stoppedListening) {
+      ref.invalidate(accountDataRepositoryProvider);
+    }
+    setState(() => _late = false);
   }
 
   /// The profiles this screen can vouch for — or NULL while it has no answer
@@ -143,19 +158,23 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
     return app.accounts.isNotEmpty ? app.accounts : null;
   }
 
-  /// On to the band setup — the account has nothing to offer (or the mirror
-  /// never spoke). Replacement, not push: a fresh account's user never chose
-  /// this screen, so Back must not return to its spinner.
+  /// Whether the account has no profile worth offering, by the server's word.
+  /// Bands from anywhere else cannot say so: a cache may hold an unnamed one and
+  /// not know the rest, and [AppState.accounts] may still be those of the
+  /// profile the artist came from.
+  bool _hasNone(AccountDataRepository repo) =>
+      repo.serverAnswered && !repo.listBands().any((b) => _real(repo, b));
+
+  /// On to the band setup — the account has nothing to offer. Replacement, not
+  /// push: a fresh account's user never chose this screen, so Back must not
+  /// return to its spinner.
   void _forward() {
     if (_forwarded || !mounted) return;
     // Closed already, because the account went: on its way out this screen would
     // replace the root instead of itself.
     if (ModalRoute.of(context)?.isActive == false) return;
-    // The deadline may fire in the same beat a snapshot lands — profiles
-    // that exist always win over the fallback.
-    final repo = ref.read(accountDataRepositoryProvider);
-    final known = _known(repo, ref.read(appStateProvider));
-    if (known != null && known.any((b) => _real(repo, b))) return;
+    // Asked again: the answer may have changed since the frame that saw it.
+    if (!_hasNone(ref.read(accountDataRepositoryProvider))) return;
     _forwarded = true;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => firstBandSetupScreen()),
@@ -255,18 +274,22 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
               if (asRoot || _real(repo, band)) band,
           ];
 
-    if (!asRoot && existing != null && existing.isEmpty && !_forwarded) {
-      // A warm answer with nothing in it — a genuinely fresh account walks
-      // on to the band setup without ever seeing this screen.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _forward());
-    }
     if (existing == null || (existing.isEmpty && !asRoot)) {
-      // Still waiting: a deadline runs for as long as that is true, however
-      // many times the answer is taken away again.
-      _arm();
+      if (!asRoot && _hasNone(repo)) {
+        // A genuinely fresh account walks on to the band setup without ever
+        // seeing this screen.
+        _disarm();
+        if (!_forwarded) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _forward());
+        }
+      } else {
+        // Still waiting: a deadline runs for as long as that is true, however
+        // many times the answer is taken away again.
+        _arm();
+      }
       return Scaffold(
         appBar: AppBar(title: Text(s.t('onboarding.profile_pick.title'))),
-        body: Center(
+        body: _late ? _LateAnswer(onRetry: _retry) : Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -386,6 +409,41 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
                 title: s.t('onboarding.profile_pick.create'),
                 enabled: !app.switching,
                 onTap: () => unawaited(_createNew()),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What stands in for the spinner once the deadline has passed.
+class _LateAnswer extends StatelessWidget {
+  const _LateAnswer({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const StartBadge(Icons.warning_amber_rounded,
+                  kind: StartBadgeKind.problem),
+              const SizedBox(height: 10),
+              StartLead(s.t('onboarding.profile_pick.late'), centered: true),
+              const SizedBox(height: 20),
+              LtPrimaryButton(
+                label: s.t('onboarding.profile_pick.retry'),
+                icon: Icons.refresh_rounded,
+                onPressed: onRetry,
               ),
             ],
           ),
