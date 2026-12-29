@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -127,11 +128,13 @@ class _Device {
     final sessions = AccountSessions(
       defaultHandles: SessionHandles(
           auth: inDefaultApp,
+          firestore: FakeFirebaseFirestore(),
           functionsFor: (_) => _Functions(_defaultApp, requests)),
       readSlots: () => slots,
       saveSlots: (next) async => slots = next,
       openApp: (_) async => SessionHandles(
           auth: own,
+          firestore: FakeFirebaseFirestore(),
           storedCopy: copy,
           functionsFor: (_) => _Functions(_slot, requests)),
       closeApp: (_) async {},

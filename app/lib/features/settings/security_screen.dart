@@ -269,8 +269,10 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     final attempt = await leftovers.begin(StripeLeaving.account, cleanUps);
     bool mayGo() => mounted && sameAccount() && allowed();
     var go = mayGo();
-    // Allowed, so this set looks over. It may only look so from here.
-    if (go && (ref.read(activeSessionProvider).value?.active ?? false)) {
+    // Allowed, so no set runs as far as this device knows. It may only look so
+    // from here, and a deleted account does not come back. An account that is
+    // signed out here cannot send anything, and is told so below.
+    if (go && ref.read(accountFunctionsProvider)(uid) != null) {
       final refusal = await _setOnServerRefuses(uid!);
       if (refusal != null && mounted && sameAccount()) tell(refusal);
       go = refusal == null && mayGo();
