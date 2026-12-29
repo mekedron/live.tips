@@ -262,9 +262,11 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
   Future<StripeLeavingAttempt> begin(
       StripeLeaving leaving, List<StripeCleanUp> cleanUps,
       {String? of, bool resumes = false, TipJar? newLink}) async {
-    // Without an account a list belongs to whoever has the device.
-    final local = leaving != StripeLeaving.account &&
-        ref.read(accountDataRepositoryProvider) is LocalStoreRepository;
+    // Without an account a list belongs to whoever has the device. An account can
+    // open while such a band gets its new link.
+    final local = newLink != null ||
+        leaving != StripeLeaving.account &&
+            ref.read(accountDataRepositoryProvider) is LocalStoreRepository;
     final uid =
         local ? null : of ?? ref.read(authControllerProvider).user?.uid;
     final own = [

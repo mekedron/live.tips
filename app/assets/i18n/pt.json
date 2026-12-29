@@ -580,6 +580,7 @@
   "stage.waiting_first_tip": "À espera da primeira gorjeta…",
   "stage.waiting_first_tip_qr": "À espera da primeira gorjeta…\no código QR está a fazer o seu trabalho",
   "stage.web_unavailable": "O palco do frasco está indisponível aqui — a mostrar o ecrã clássico em vez disso.",
+  "start.cards.done_page_late": "A tua página de gorjetas ainda usa a tua conta Stripe antiga. Abre o live.tips novamente quando tiveres internet. A página muda então sozinha.",
   "start.code.limit": "Este telemóvel já tem {max} contas. Abre uma de que não precises e termina a sessão nela. Depois cria um novo código no teu primeiro telemóvel.",
   "start.signed_out.body": "As novas gorjetas podem não aparecer aqui, e as alterações não são guardadas.",
   "start.signed_out.busy": "A iniciar sessão…",

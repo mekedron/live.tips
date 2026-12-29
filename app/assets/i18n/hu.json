@@ -554,6 +554,7 @@
   "stage.waiting_first_tip": "Várakozás az első borravalóra…",
   "stage.waiting_first_tip_qr": "Várakozás az első borravalóra…\na QR-kód teszi a dolgát",
   "stage.web_unavailable": "A perselyszínpad itt nem érhető el — helyette a klasszikus képernyő látható.",
+  "start.cards.done_page_late": "A borravalóoldalad még a régi Stripe-fiókodat használja. Nyisd meg újra a live.tips alkalmazást, amikor van interneted. Ekkor az oldal magától átáll.",
   "start.code.limit": "Ezen a telefonon már {max} fiók van. Nyiss meg egyet, amelyre nincs szükséged, és jelentkezz ki belőle. Utána készíts új kódot az első telefonodon.",
   "start.signed_out.body": "Lehet, hogy az új borravalók itt nem jelennek meg, és a módosítások nem mentődnek.",
   "start.signed_out.busy": "Bejelentkezés…",

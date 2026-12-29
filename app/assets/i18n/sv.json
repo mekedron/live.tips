@@ -580,6 +580,7 @@
   "stage.waiting_first_tip": "Väntar på första dricksen…",
   "stage.waiting_first_tip_qr": "Väntar på första dricksen…\nQR-koden gör sitt jobb",
   "stage.web_unavailable": "Burkscenen är otillgänglig här — visar den klassiska skärmen istället.",
+  "start.cards.done_page_late": "Din drickssida använder fortfarande ditt gamla Stripe-konto. Öppna live.tips igen när du har internet. Då ändras sidan av sig själv.",
   "start.code.limit": "Den här telefonen har redan {max} konton. Öppna ett som du inte behöver och logga ut från det. Skapa sedan en ny kod på din första telefon.",
   "start.signed_out.body": "Ny dricks visas kanske inte här, och ändringar sparas inte.",
   "start.signed_out.busy": "Du loggas in…",

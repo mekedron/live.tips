@@ -580,6 +580,7 @@
   "stage.waiting_first_tip": "Venter på den første drikkeskilling…",
   "stage.waiting_first_tip_qr": "Venter på den første drikkeskilling…\nQR-koden er i gang",
   "stage.web_unavailable": "Krukkescenen er utilgængelig her — viser den klassiske skærm i stedet.",
+  "start.cards.done_page_late": "Din drikkepengeside bruger stadig din gamle Stripe-konto. Åbn live.tips igen, når du har internet. Så skifter siden af sig selv.",
   "start.code.limit": "Denne telefon har allerede {max} konti. Åbn en, du ikke har brug for, og log ud af den. Lav så en ny kode på din første telefon.",
   "start.signed_out.body": "Nye drikkepenge vises måske ikke her, og ændringer bliver ikke gemt.",
   "start.signed_out.busy": "Du bliver logget ind…",

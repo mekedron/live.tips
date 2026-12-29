@@ -580,6 +580,7 @@
   "stage.waiting_first_tip": "Wachten op de eerste fooi…",
   "stage.waiting_first_tip_qr": "Wachten op de eerste fooi…\nde QR-code doet zijn werk",
   "stage.web_unavailable": "Het potpodium is hier niet beschikbaar — het klassieke scherm wordt getoond.",
+  "start.cards.done_page_late": "Je fooienpagina gebruikt nog je oude Stripe-account. Open live.tips opnieuw als je internet hebt. Dan verandert de pagina vanzelf.",
   "start.code.limit": "Op deze telefoon staan al {max} accounts. Open een account dat je niet nodig hebt en log daar uit. Maak daarna een nieuwe code op je eerste telefoon.",
   "start.signed_out.body": "Nieuwe fooien verschijnen hier misschien niet en wijzigingen worden niet bewaard.",
   "start.signed_out.busy": "Je wordt ingelogd…",

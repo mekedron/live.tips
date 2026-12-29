@@ -580,6 +580,7 @@
   "stage.waiting_first_tip": "İlk bahşiş bekleniyor…",
   "stage.waiting_first_tip_qr": "İlk bahşiş bekleniyor…\nQR kod işini yapıyor",
   "stage.web_unavailable": "Kavanoz sahnesi burada kullanılamıyor — bunun yerine klasik ekran gösteriliyor.",
+  "start.cards.done_page_late": "Bahşiş sayfan hâlâ eski Stripe hesabını kullanıyor. İnternetin olduğunda live.tips'i yeniden aç. Sayfan o zaman kendiliğinden değişir.",
   "start.code.limit": "Bu telefonda zaten {max} hesap var. İhtiyacın olmayan birini aç ve o hesaptan çıkış yap. Sonra ilk telefonunda yeni bir kod oluştur.",
   "start.signed_out.body": "Yeni bahşişler burada görünmeyebilir ve değişiklikler kaydedilmez.",
   "start.signed_out.busy": "Giriş yapılıyor…",

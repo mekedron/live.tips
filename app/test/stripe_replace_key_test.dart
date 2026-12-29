@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/relay/relay_client.dart';
+import 'package:live_tips/data/stripe/stripe_connector.dart';
 import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
@@ -452,6 +453,120 @@ void main() {
       expect(s.linksOn, contains(s.song));
       expect(s.linksOn, isNot(contains(s.tip)));
       expect(s.device.local.readStripeLeftovers(), isEmpty);
+    });
+  });
+
+  group('the new flow, without an account, a key of another Stripe account:', () {
+    /// What the page "Cards" does once the artist has said yes to the change.
+    Future<StripeConnectResult?> change(WidgetTester tester, _Scene s,
+        {bool cutOff = false}) async {
+      await show(tester, s.device);
+      StripeConnectResult? result;
+      final done = s.device.stripe
+          .connectHere(newKey, draft: StripeDevice.draft, changeAccount: true)
+          .then((r) => result = r);
+      await settle(tester);
+      if (!cutOff) await tester.runAsync(() => done);
+      await settle(tester);
+      return result;
+    }
+
+    testWidgets('the old links go off once no fan can meet them',
+        (tester) async {
+      final s = await scene(tester);
+      final result = await change(tester, s);
+      expect(result!.changedAccount, isTrue);
+      expect(result.pageHasOldLink, isFalse);
+      expectInB(s);
+      expect(s.linksOn, hasLength(2));
+      expect(s.fans.deadEnds, isEmpty);
+      expect(s.device.local.readStripeLeftovers(), isEmpty);
+    });
+
+    testWidgets('the fan page does not answer: the old links stay on until it '
+        'has the new ones', (tester) async {
+      final s = await scene(tester);
+      s.fans.offline = true;
+      final result = await change(tester, s);
+      expect(result!.pageHasOldLink, isTrue);
+      expect(s.linksOn, containsAll([s.tip, s.song]));
+      expect(cleanUp, findsNothing);
+      await restart(tester, s);
+      expect(s.linksOn, containsAll([s.tip, s.song]));
+      expect(cleanUp, findsNothing, reason: 'the page still shows them');
+
+      s.fans.offline = false;
+      await restart(tester, s);
+      expectInB(s);
+      expectListed(s);
+      expect(s.fans.deadEnds, isEmpty);
+    });
+
+    testWidgets('closed after the new key is saved, before the fan page has '
+        'the new link: the old links stay on until it has', (tester) async {
+      final s = await scene(tester);
+      s.fans.hangs = Completer<void>().future;
+      expect(await change(tester, s, cutOff: true), isNull);
+      expect(s.device.secure.values.values, contains(newKey));
+      expect(s.linksOn, containsAll([s.tip, s.song]));
+
+      s.fans
+        ..hangs = null
+        ..offline = true;
+      await restart(tester, s);
+      expect(s.linksOn, containsAll([s.tip, s.song]));
+      expect(cleanUp, findsNothing);
+      s.fans.offline = false;
+      await restart(tester, s);
+      expectInB(s);
+      expectListed(s);
+      expect(s.fans.deadEnds, isEmpty);
+      // The call that hangs gives up on the test's clock.
+      await tester.pump(const Duration(seconds: 31));
+    });
+
+    testWidgets('a fan page that is gone holds nothing up', (tester) async {
+      final s = await scene(tester);
+      s.fans.refuses = 'not-found';
+      final result = await change(tester, s);
+      expect(result!.pageHasOldLink, isFalse);
+      expect(s.linksOn, isNot(contains(s.tip)));
+      expect(s.linksOn, isNot(contains(s.song)));
+      expect(s.device.local.readStripeLeftovers(), isEmpty);
+    });
+
+    testWidgets('of the same Stripe account: all links stay, also while the '
+        'fan page does not answer', (tester) async {
+      final s = await scene(tester, account: 'A');
+      s.fans.offline = true;
+      final result = await change(tester, s);
+      expect(result!.changedAccount, isFalse);
+      expect(result.pageHasOldLink, isFalse);
+      expect(s.device.app.tipJar!.paymentLinkId, s.tip);
+      expect(s.linksOn, {s.tip, s.song});
+      expect(await s.device.secure.readApiKey(band), newKey);
+      expect(s.device.local.readStripeLeftovers(), isEmpty);
+    });
+
+    testWidgets('an account opens meanwhile: the list is not taken for one of '
+        'that account', (tester) async {
+      final s = await scene(tester);
+      s.fans.offline = true;
+      final data = s.device.container.read(accountDataRepositoryProvider);
+      final cleanUp =
+          (await tester.runAsync(() => s.device.stripe.cleanUpFor(band)))!;
+      await tester.runAsync(() async {
+        await s.w.addBand();
+        final signedIn = await s.w.device(local: s.device.local);
+        expect(signedIn.container.read(accountDataRepositoryProvider),
+            isNot(data));
+        await signedIn.container
+            .read(stripeLeftoversProvider.notifier)
+            .begin(StripeLeaving.disconnect, [cleanUp],
+                newLink: s.w.jar(s.tip));
+      });
+      cleanUp.requests?.close();
+      expect(s.device.local.readStripeLeftovers().single.uid, isNull);
     });
   });
 
