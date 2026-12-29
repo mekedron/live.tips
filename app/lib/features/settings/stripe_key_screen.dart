@@ -5,9 +5,11 @@ import '../../core/theme.dart';
 import '../../data/stripe/stripe_client.dart';
 import '../../data/stripe/stripe_problem.dart';
 import '../../data/stripe/stripe_requests.dart';
+import '../../domain/stripe_leftovers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
+import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
 import '../stripe/stripe_settings_view.dart';
 import '../stripe/stripe_widgets.dart';
@@ -151,12 +153,12 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
     }
   }
 
-  /// Forgets the Stripe key + tip jar for this band. The payment link is
-  /// retired and dropped from the connected-mode fan page (both best
-  /// effort). The Stripe account itself is untouched.
+  /// Forgets the Stripe key + tip jar for this band, whatever Stripe says. The
+  /// links go off first, and leave the connected-mode fan page (best effort).
+  /// Those that could not be switched off are listed for the artist
+  /// ([StripeLeftoversNotifier]). The Stripe account itself is untouched.
   Future<void> _disconnect() async {
     final app = ref.read(appStateProvider);
-    final oldJar = app.tipJar;
 
     final ok = await showDialog<bool>(
       context: context,
@@ -185,6 +187,8 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
     final repo = ref.read(accountDataRepositoryProvider);
     final notifier = ref.read(appStateProvider.notifier);
     final keys = ref.read(stripeKeyProvider.notifier);
+    final leftovers = ref.read(stripeLeftoversProvider.notifier);
+    StripeLeavingAttempt? attempt;
 
     setState(() {
       _busy = true;
@@ -192,27 +196,23 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       _error = null;
     });
     try {
-      // Retire the payment link while there is still a key to do it with.
+      // The links go off while there is still a key to do it with.
       final requests = ref.read(stripeRequestsProvider);
-      if (oldJar != null && !oldJar.isDemo) {
-        try {
-          await requests?.deactivatePaymentLink(oldJar.paymentLinkId);
-        } catch (_) {
-          // Best effort — forgetting the key locally matters more.
-        }
-      }
-      for (final link in app.band.songRequests.stripeLinkTargets.keys) {
-        try {
-          await requests?.deactivateSongLink(link);
-        } catch (e) {
-          // Best effort, too, and one wait without a network is enough.
-          if (stripeProblemOf(e) == StripeProblem.offline) break;
-        }
+      final cleanUp = await keys.cleanUpFor(app.accountId);
+      if (!cleanUp.all.isEmpty) {
+        attempt = await leftovers.begin(StripeLeaving.disconnect, [cleanUp]);
+        await leftovers.narrow(attempt, await cleanUp.runAfterwards());
+      } else {
+        // An account has the band, too, and may use the same links: best
+        // effort, and no list.
+        cleanUp.requests?.close();
+        await _switchOff(requests, app);
       }
       await notifier.disconnectStripe(repo, app.accountId);
       // Drop the card button and the song links from the connected-mode fan
       // page.
       await keys.followTipLink(repo, app.accountId);
+      if (attempt != null) await leftovers.confirm(attempt);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -223,7 +223,10 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
         );
         Navigator.of(context).pop();
       }
+      // After the page has closed: this opens the list.
+      if (attempt != null) await leftovers.unclear(attempt, ask: false);
     } catch (_) {
+      if (attempt != null) await leftovers.unclear(attempt, ask: false);
       if (mounted) {
         setState(() => _error = context.s.t('stripe.disconnect_failed'));
       }
@@ -233,6 +236,23 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
           _busy = false;
           _removing = false;
         });
+      }
+    }
+  }
+
+  static Future<void> _switchOff(StripeRequests? requests, AppState app) async {
+    final jar = app.tipJar;
+    if (jar != null && !jar.isDemo) {
+      try {
+        await requests?.deactivatePaymentLink(jar.paymentLinkId);
+      } catch (_) {}
+    }
+    for (final link in app.band.songRequests.stripeLinkTargets.keys) {
+      try {
+        await requests?.deactivateSongLink(link);
+      } catch (e) {
+        // One wait without a network is enough.
+        if (stripeProblemOf(e) == StripeProblem.offline) break;
       }
     }
   }
