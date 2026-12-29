@@ -24,19 +24,23 @@ enum SetInAccount {
 /// share it: the last message of one set can still be under way when the next
 /// set speaks.
 class JarRequestsLine {
-  final _unanswered = <Future<void>>{};
+  /// Each with whether it closes the requests and does nothing else.
+  final _unanswered = <Future<void>, bool>{};
   JarRequestsPublisher? _speaker;
 
   /// Ends when every message sent so far has its answer. Null when all do.
   Future<void>? get _settled =>
-      _unanswered.isEmpty ? null : Future.wait(_unanswered.toList());
+      _unanswered.isEmpty ? null : Future.wait(_unanswered.keys.toList());
 
-  void _track(Future<void> call) {
+  /// Whether a message is on its way that can open the requests again.
+  bool get mayStillOpen => _unanswered.containsValue(false);
+
+  void track(Future<void> call, {bool closes = false}) {
     late final Future<void> answer;
     // First of all that wait for [call]: none of them may still find it here.
     void settled(Object? _) => _unanswered.remove(answer);
     answer = call.then(settled, onError: settled);
-    _unanswered.add(answer);
+    _unanswered[answer] = closes;
   }
 }
 
@@ -77,8 +81,8 @@ class JarRequestsLine {
 ///    taken it over or stopped it meanwhile, and then this one has nothing
 ///    more to say.
 ///
-/// The close at the end of a set is not repeated when it fails: the window
-/// then lapses 12 hours after the last message. A session must never feel a
+/// The close at the end of a set is not repeated here: [onStop] says whether it
+/// got through, and `SetSettler` does the rest. A session must never feel a
 /// relay hiccup, so every failure ends in a debugPrint.
 class JarRequestsPublisher {
   JarRequestsPublisher({
@@ -90,6 +94,7 @@ class JarRequestsPublisher {
     this.throttle = const Duration(seconds: 5),
     this.patience = const Duration(seconds: 10),
     this.whereIsSet,
+    this.onWindow,
     JarRequestsLine? line,
   })  : _client = client,
         _clientNow = clientNow ?? (() => client),
@@ -128,6 +133,10 @@ class JarRequestsPublisher {
   /// id. Throws when nobody can say, also after a sign-out. Null without an
   /// account: then no other device can be in the set.
   final Future<SetInAccount> Function(String sessionId)? whereIsSet;
+
+  /// Called right before each word on open requests. From then on the close of
+  /// an older set must not be sent any more.
+  final void Function()? onWindow;
 
   final JarRequestsLine _line;
 
@@ -192,18 +201,27 @@ class JarRequestsPublisher {
     unawaited(_publish());
   }
 
-  /// The session ended here — best-effort `{open: false}` so the fan page
-  /// stops selling requests now instead of when the 12h window lapses. It does
-  /// not wait for a message that is still on its way, because the app may be
-  /// closed next, and is said again after that one.
-  void onStop() {
-    if (_disposed) return;
+  /// Whether there is a fan page to speak to.
+  bool get hasPage => _jar != null && _secret != null;
+
+  /// [session] ended here — `{open: false}` so the fan page stops selling
+  /// requests now instead of when the 12h window lapses. It does not wait for a
+  /// message that is still on its way, because the app may be closed next, and
+  /// is said again after that one.
+  ///
+  /// The close names its set, also on a device that only joined it: another
+  /// device can start a new one while it is on its way.
+  ///
+  /// Completes with whether the page is closed for good. Never throws.
+  Future<bool> onStop(LiveSession session) async {
+    if (_disposed) return false;
+    _latest = session;
     _retire();
     final older = _line._settled;
-    _close(_client);
-    if (older != null) {
-      unawaited(older.then((_) => _closeAgain(stoppedHere: true)));
-    }
+    final closed = _close(_client, session);
+    if (older == null) return closed;
+    await older;
+    return _closeAgain(stoppedHere: true);
   }
 
   /// Cancels any pending publish. Idempotent; [onStop] implies it. The abandon
@@ -319,7 +337,10 @@ class JarRequestsPublisher {
   Future<void> _send(LiveSession session,
       {required bool open, required bool reset}) {
     _lastAt = DateTime.now();
-    if (open) _saidOpen = session.requestsOpen;
+    if (open) {
+      _saidOpen = session.requestsOpen;
+      onWindow?.call();
+    }
     final queue = RequestQueue.fromSession(session);
     // queue and statuses are mutually exclusive on the wire (a wholesale set
     // and a field-targeted write under it cannot share one update).
@@ -335,7 +356,7 @@ class JarRequestsPublisher {
     );
     _line
       .._speaker = this
-      .._track(call);
+      ..track(call);
     if (open) {
       final said = session.requestsOpen;
       unawaited(call.then((_) => _correct(said), onError: (_) {}));
@@ -366,35 +387,44 @@ class JarRequestsPublisher {
     unawaited(_publish());
   }
 
-  void _close(RelayClient client, {String? closeOf}) {
+  /// Whether the page took it. One that is gone takes no requests either.
+  Future<bool> _close(RelayClient client, LiveSession? session) async {
     final jar = _jar;
     final secret = _secret;
-    if (jar == null || secret == null) return;
+    if (jar == null || secret == null) return false;
+    // Without an account the page knows no names of sets.
     final call = client.setJarRequests(
-        jar: jar, secret: secret, open: false, closeOf: closeOf);
+        jar: jar,
+        secret: secret,
+        open: false,
+        closeOf: _serverComputesTotals ? session?.id : null);
     _line
       .._speaker = this
-      .._track(call);
-    unawaited(call.catchError(_logged));
+      ..track(call, closes: true);
+    try {
+      await call;
+      return true;
+    } catch (e) {
+      _logged(e);
+      return e is RelayApiException && e.isNotFound;
+    }
   }
 
-  Future<void> _closeAgain({required bool stoppedHere}) async {
+  Future<bool> _closeAgain({required bool stoppedHere}) async {
     final where = whereIsSet;
     final session = _latest;
     if (where != null && session != null) {
       try {
         final now = await where(session.id);
-        if (now == SetInAccount.replaced) return;
-        if (!stoppedHere && now != SetInAccount.over) return;
+        if (now == SetInAccount.replaced) return false;
+        if (!stoppedHere && now != SetInAccount.over) return false;
       } catch (_) {
-        if (!stoppedHere) return;
+        if (!stoppedHere) return false;
       }
     }
-    // The next set has the word. One on another device can begin while this is
-    // on its way, so the close names its set, and the server drops it then.
-    if (_line._speaker != this) return;
-    _close(_clientNow(),
-        closeOf: _serverComputesTotals ? session?.id : null);
+    // The next set has the word.
+    if (_line._speaker != this) return false;
+    return _close(_clientNow(), session);
   }
 
   /// The server's own no. Everything else — no connection, no answer, a

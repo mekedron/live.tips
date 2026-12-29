@@ -9,6 +9,7 @@ import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/firebase/firestore_redialer.dart';
 import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/data/relay/relay_client.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/data/tip_source.dart';
 import 'package:live_tips/domain/app_account.dart';
@@ -419,6 +420,57 @@ class _Meta extends Fake implements SnapshotMetadata {
   bool get hasPendingWrites => false;
 }
 
+/// The tip pages as the server keeps them (`setJarRequestsHandler`).
+class TipPages {
+  /// Until when nobody is asked: open or not, by page.
+  final open = <String, bool>{'jar_1': false};
+
+  /// The set that reset the page last.
+  final resetBy = <String, String>{};
+
+  final heard = <Map<String, dynamic>>[];
+
+  /// Calls that did not reach the server.
+  int lost = 0;
+
+  /// The server's own refusal.
+  String? refuses;
+
+  /// While set, messages stay on their way until the test lets them arrive.
+  bool holds = false;
+  final held = <Completer<void>>[];
+
+  static int _start(String set) => int.parse(set.substring(4), radix: 36);
+
+  CallableInvoker from(Device device) =>
+      reach(() => device.firestore.refuse == null);
+
+  CallableInvoker reach(bool Function() online) => (name, args) async {
+        if (!online()) {
+          lost++;
+          throw FakeFunctionsException('unavailable');
+        }
+        if (name != 'setJarRequests') return const {};
+        if (holds) {
+          final way = Completer<void>();
+          held.add(way);
+          await way.future;
+        }
+        if (refuses case final code?) throw FakeFunctionsException(code);
+        final page = args['jarId'] as String;
+        if (!open.containsKey(page)) throw FakeFunctionsException('not-found');
+        heard.add(args);
+        final last = resetBy[page];
+        if (args['closeOf'] case final String set
+            when last != null && _start(last) > _start(set)) {
+          return const {};
+        }
+        if (args['resetBy'] case final String set) resetBy[page] = set;
+        if (args['open'] case final bool said) open[page] = said;
+        return const {};
+      };
+}
+
 /// One device's storage. The real one is a single object per process.
 class MemoryPrefs extends Fake implements SharedPreferences {
   final Map<String, Object> values = {};
@@ -505,7 +557,9 @@ class _Publisher extends Fake implements JarRequestsPublisher {
   @override
   void onQueueChanged(LiveSession session) {}
   @override
-  void onStop() {}
+  bool get hasPage => false;
+  @override
+  Future<bool> onStop(LiveSession session) async => false;
   @override
   void dispose() {}
 }
@@ -585,6 +639,10 @@ class OfflineWorld {
   /// An account without a sign-in method.
   bool guest = false;
 
+  /// The server's tip pages. With them the devices speak to the page of the
+  /// band as in the app, and [Device.published] stays empty.
+  TipPages? pages;
+
   /// The databases of other accounts that are signed in, too.
   final Map<String, FirebaseFirestore> others = {};
 
@@ -653,7 +711,11 @@ class OfflineWorld {
             ({required demo, required apiKey, required jar}) => device.stripe),
       relayChannelFactoryProvider.overrideWithValue(
           ({required demo, required jar, required secret}) => null),
-      jarRequestsPublisherFactoryProvider.overrideWithValue(
+      if (pages case final pages?)
+        relayClientProvider.overrideWithValue(RelayClient(
+            auth: FakeRelayAuth(owned: true), invoke: pages.from(device)))
+      else
+        jarRequestsPublisherFactoryProvider.overrideWithValue(
           ({required serverComputesTotals}) => realPublisher
               ? JarRequestsPublisher(
                   client: fakeRelayClient(FakeCallables({
@@ -681,6 +743,9 @@ class OfflineWorld {
                 )
               : _Publisher(device.published)),
       accountCallablesProvider.overrideWithValue((account) => (name, args) {
+            if (pages case final pages? when name == 'setJarRequests') {
+              return pages.from(device)(name, args);
+            }
             if (name != 'settleSet') {
               return device.onCall?.call(name, args) ?? Future.value(const {});
             }

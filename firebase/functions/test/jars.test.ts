@@ -693,7 +693,7 @@ describe("setJarRequests close of one set", () => {
     }
   });
 
-  it("the plain close of Stop and of older apps closes any set", async () => {
+  it("a close that names no set closes any", async () => {
     seed("ses_2");
     await send({});
     expect(live()!["openUntilMs"]).toBe(0);

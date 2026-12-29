@@ -8,6 +8,7 @@ import '../data/repository/firestore_repository.dart';
 import '../data/tip_channel.dart';
 import '../data/stripe/stripe_problem.dart';
 import '../domain/tip.dart';
+import '../domain/app_account.dart';
 import '../domain/fx_rates.dart';
 import '../domain/live_session.dart';
 import '../domain/rollover_math.dart';
@@ -16,6 +17,8 @@ import '../domain/vessel_count.dart';
 import 'jar_requests_publisher.dart';
 import 'providers.dart';
 import 'session_coordinator.dart';
+import 'set_settler.dart';
+import 'tip_page_closer.dart';
 
 enum PollHealth { connecting, ok, error }
 
@@ -818,20 +821,20 @@ class LiveSessionController extends Notifier<LiveState?> {
 
   Future<void> _stop(_Ending ending, {required bool durable}) async {
     _coordinator = null;
-    // Best-effort, fire-and-forget like everything about the fan page: the
-    // set is over and must not wait on the relay. Ungated on leadership —
+    final session = ending.session..endedAt = DateTime.now();
+    // The set is over and must not wait on the relay. Ungated on leadership —
     // ANY device may stop the whole session, and the leader learns of it
-    // through onRemoteEnded, which never sends the close. A no-op without a
-    // jar; if the call is lost the 12h window lapses on its own.
+    // through onRemoteEnded, which never sends the close.
     final publisher = _publisher;
     _publisher = null;
-    publisher?.onStop();
+    final stopped = Completer<void>();
+    unawaited(_closePage(publisher, session, stopped.future));
     _fxSub?.close();
     _fxSub = null;
-    final session = ending.session..endedAt = DateTime.now();
     try {
       await ending.coordinator?.stop(session, durable: durable);
     } finally {
+      stopped.complete();
       // The set is over whatever the archive did — the transports are down and
       // the stage must not be left on a night that ended. A failure goes on to
       // the caller: it is the one that knows what it is about to destroy.
@@ -849,6 +852,37 @@ class LiveSessionController extends Notifier<LiveState?> {
         // this is the moment it runs (see AppStateNotifier.onSessionEnded).
         ref.read(appStateProvider.notifier).onSessionEnded();
       }
+    }
+  }
+
+  /// Tells the tip page that [session] is over. What does not get through is
+  /// kept, and [SetSettler] tries again, but not before the account has heard of
+  /// the end ([stopped]) or could not: until then it says that the set runs.
+  Future<void> _closePage(JarRequestsPublisher? publisher, LiveSession session,
+      Future<void> stopped) async {
+    if (publisher == null) return;
+    if (!publisher.hasPage) {
+      await publisher.onStop(session);
+      return;
+    }
+    final settler = ref.read(setSettlerProvider);
+    final page = (
+      owner: _accountUid ?? kLocalAccountId,
+      bandId: _accountId,
+      sessionId: session.id,
+      endedAt: session.endedAt!,
+    );
+    // Kept first, because the app may be closed next. Not waited for: a slow
+    // storage must not hold up the close.
+    unawaited(settler.holdPage(page));
+    final closed = await publisher
+        .onStop(session)
+        .timeout(TipPageCloser.patience, onTimeout: () => false);
+    if (closed) {
+      await settler.closed(page);
+    } else {
+      await stopped;
+      settler.releasePage(page);
     }
   }
 
