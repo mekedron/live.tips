@@ -400,7 +400,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     if (secret == null) return;
     final songs = repo.readBandSettings(bandId).songRequests;
     try {
-      final client = ref.read(relayClientProvider);
+      final client = pageClient(repo, bandId);
       await client.updateJar(
         jar: page,
         secret: secret,
@@ -684,19 +684,24 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// Everything that tells the live.tips page of band [bandId] of [data] about
   /// its card links and its songs goes through this client. While the account's
   /// copy uses the page or may use it, the profile without an account changes
-  /// only links of its own there ([SharedTipPageClient]).
+  /// only links of its own there ([SharedTipPageClient]). Neither copy leaves the
+  /// songs of the other one there in a wrong currency ([SharedPageClient]).
   RelayClient pageClient(AccountDataRepository data, String bandId,
       {Iterable<String> gone = const [], StripeRequests? using}) {
     final client = ref.read(relayClientProvider);
     final page = data.readRelayJar(bandId);
-    return page != null && _sparesPage(data, bandId, page)
-        ? SharedTipPageClient(client,
+    if (page == null || !_otherCopy(data, bandId).spares(page.jarId)) {
+      return client;
+    }
+    final local = ref.read(localStoreProvider);
+    return data is FirestoreRepository
+        ? SharedPageClient(client, data: data, local: local, bandId: bandId)
+        : SharedTipPageClient(client,
             data: data,
-            local: ref.read(localStoreProvider),
+            local: local,
             bandId: bandId,
             gone: gone.toSet(),
-            using: using)
-        : client;
+            using: using);
   }
 
   /// Before band [bandId] of [data] lets go of its links: only this note knows
@@ -902,9 +907,13 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// With [ownLink] the band gets a new tip link, and the page its currency.
   /// Without one the page may keep that of the account's card button, and then its
   /// songs stay, too ([SharedTipPageClient]).
+  ///
+  /// With [turnsPage] the work gives this page the new currency. One that two
+  /// copies use loses its songs just before that, and gets back those that fit
+  /// ([SharedPageClient]).
   Future<T> _withoutSongs<T>(AccountDataRepository data, String bandId,
       String to, Future<T> Function(_SongsOff? songs) work,
-      {bool ownLink = false}) async {
+      {bool ownLink = false, bool turnsPage = false}) async {
     final from = _songCurrency(data, bandId);
     final requests = data.readBandSettings(bandId).songRequests;
     if (from == to || !requests.enabled && requests.songs.isEmpty) {
@@ -913,7 +922,11 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     ref.read(appStateProvider.notifier).noteSongCurrency(data, bandId);
     final songs = _SongsOff(() => _switchSongsOff(data, bandId, from));
     try {
-      if (ownLink || !await _pageKeepsCard(data, bandId)) {
+      final turns = turnsPage &&
+          data.readRelayJar(bandId)?.currency != to &&
+          pageClient(data, bandId) is SharedPageClient &&
+          await _pageSecret(data, bandId) != null;
+      if (!turns && (ownLink || !await _pageKeepsCard(data, bandId))) {
         await _publishSongs(data, bandId, none: true);
       }
       return await work(songs);
@@ -1390,7 +1403,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
                       links: off.links,
                       saved: Future.wait([given, off.saved])),
             );
-          });
+          }, turnsPage: true);
         } catch (_) {
           now.close();
           rethrow;
@@ -1794,7 +1807,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
 
       try {
         return await _withoutSongs(data, bandId, currency, change,
-            ownLink: atStripe);
+            ownLink: atStripe, turnsPage: true);
       } finally {
         final stripe = requests;
         unawaited((link?.saved ?? Future<void>.value())

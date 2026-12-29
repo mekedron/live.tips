@@ -676,10 +676,16 @@ Both copies use the same live.tips page and the same links at Stripe. The
 account can change them from another device, so the profile without an account
 reads the page before it changes it, and touches only links of its own there
 (`shared_tip_page.dart`). Where one of these leaves the page, the link that the
-account is known to have takes its place, unless Stripe says that it is off. When
-the page changes back to the account's currency with it, all songs come off
-first, and only those with the account's own link and price return. It needs no
-more than the read access that `claimJar` gives.
+account is known to have takes its place, unless Stripe says that it is off. It
+needs no more than the read access that `claimJar` gives.
+
+Prices on the page are numbers in its currency, and the two copies can have
+different ones. So one rule covers every change of the page's currency, by either
+copy on this device: all songs come off first, then the link and the currency
+change, and then only songs whose price and card link are in the new currency
+return. A lost message can leave songs missing, but never a wrong price. The
+account on another device does not know of the copy without an account, so its
+messages do not follow the rule.
 
 ## Push notifications (signed-in accounts, opt-in)
 

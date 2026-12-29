@@ -930,12 +930,36 @@ void main() {
     }
 
     group('the profile is in another currency than the account:', () {
+      /// Every price and card link that the page showed in another currency than
+      /// its own. Not for a moment, or a lost message would leave it there. An
+      /// amount in kronor is 70 kr or more, one in euros less than 10 €.
+      late List<String> wrong;
+      void watch([void Function()? then]) {
+        wrong = [];
+        fans.changed = () {
+          final currency = fans.profile['currency'];
+          for (final MapEntry(key: id, value: price) in fans.prices.entries) {
+            final link = fans.songs[id]?.split('/').last;
+            if (currency != (price < 1000 ? 'eur' : 'sek') ||
+                link != null && w.stripe.links[link]!['currency'] != currency) {
+              wrong.add('$id for $price with $link on a page in $currency');
+            }
+          }
+          then?.call();
+        };
+      }
+
       /// The profile went to kronor: its own tip link, its own link for the
       /// account's song, and [extra], which only the profile has, for 80 kr.
-      Future<void> inKronor(SongEntry Function(String link) extra) async {
+      /// The page shows that. The profile is open, or the account with [inside].
+      Future<void> inKronor(SongEntry Function(String link) extra,
+          {bool inside = false}) async {
         await cutOff();
-        await signOut();
-        final own = (tip: w.stripe.addLink(), song: w.stripe.addLink());
+        if (!inside) await signOut();
+        final own = (
+          tip: w.stripe.addLink(currency: 'sek'),
+          song: w.stripe.addLink(currency: 'sek')
+        );
         final base = songs(own.song);
         await phone.local
             .saveTipJar(band, w.jar(own.tip).copyWith(currency: 'sek'));
@@ -955,24 +979,24 @@ void main() {
                       id: 'sng_1',
                       title: 'Wonderwall',
                       stripe: _priced(own.song, 7000, 'sek')),
-                  extra(w.stripe.addLink()),
+                  extra(w.stripe.addLink(currency: 'sek')),
                 ])));
-        phone.container.invalidate(appStateProvider);
-        phone.container.read(appStateProvider);
-        await pumpEventQueue();
-        await notifier().refreshStripe();
-        // As a change of the currency does it: no song is on the page then.
-        fans.requestsConfig = {...kNoSongsWire};
-        await phone.stripe.followTipLink(open(), band);
-        await phone.stripe.publishSongs(open(), band);
+        if (inside) {
+          fans.show(w.jar(own.tip).url, currency: 'sek');
+          fans.requestsConfig = requestsConfigWire(
+              without().readBandSettings(band).songRequests,
+              jarCurrency: 'sek');
+        } else {
+          phone.container.invalidate(appStateProvider);
+          phone.container.read(appStateProvider);
+          await pumpEventQueue();
+          await notifier().refreshStripe();
+          await phone.stripe.followTipLink(open(), band);
+          await phone.stripe.publishSongs(open(), band);
+        }
         expect(fans.profile['currency'], 'sek');
         expect(fans.prices, {'sng_1': 7000, 'sng_own': 8000});
-        // Not for a moment, or a lost message would leave it there.
-        fans.changed = () {
-          if (fans.profile['currency'] == 'eur') {
-            expect(fans.prices.values, everyElement(500));
-          }
-        };
+        watch();
       }
 
       void expectAccountsPrices() {
@@ -981,6 +1005,54 @@ void main() {
         expect(fans.songs, {'sng_1': 'https://buy.stripe.com/$song'});
         expect(fans.prices, {'sng_1': 500});
         expect(fans.requestsConfig!['defaultPriceMinor'], 500);
+        expect(wrong, isEmpty);
+      }
+
+      Future<void> refresh() async {
+        await phone.local.clearRelaySeenAt(band);
+        await SeenPingService().maybePing(
+          store: phone.local,
+          accountId: band,
+          jar: open().readRelayJar(band)!,
+          secret: 'secret',
+          client: phone.stripe.pageClient(open(), band),
+          songs: open().readBandSettings(band).songRequests,
+          stripeLink: open().readTipJar(band),
+        );
+      }
+
+      /// The account told the page from another device.
+      void accountsPage() {
+        fans.show(w.jar(tip).url);
+        fans.requestsConfig =
+            requestsConfigWire(songs(song), jarCurrency: 'eur');
+      }
+
+      Future<void> profileSells(SongRequestSettings requests) async {
+        await phone.local
+            .saveBandSettings(band, BandSettings(songRequests: requests));
+        phone.container.invalidate(appStateProvider);
+        phone.container.read(appStateProvider);
+        await pumpEventQueue();
+        await notifier().refreshStripe();
+      }
+
+      Future<void> takesCurrency(String currency) =>
+          phone.stripe.saveDetails(
+              name: 'Neon Foxes', currency: currency, thankYouMessage: 'Thanks');
+
+      Future<void> connectAgain() async {
+        await phone.stripe.connectWithoutAccount(
+            StripeRequests(StripeClient(key, httpClient: w.stripe.client())),
+            open(),
+            band,
+            key,
+            draft: (
+              currency: 'sek',
+              displayName: 'Neon Foxes',
+              thankYouMessage: 'Thanks',
+            ));
+        await pumpEventQueue(times: 200);
       }
 
       SongEntry withLink(String link) => SongEntry(
@@ -1045,6 +1117,200 @@ void main() {
         await settle(tester);
         expect(phone.container.read(liveSessionProvider), isNull);
         expectAccountsPrices();
+      });
+
+      test('a new tip link in kronor takes the song of the account off, when '
+          'the profile has deleted its songs', () async {
+        await cutOff();
+        await signOut();
+        await profileSells(const SongRequestSettings());
+        expect(fans.prices, {'sng_1': 500});
+        watch();
+        await takesCurrency('sek');
+        await pumpEventQueue(times: 200);
+        expect(fans.profile['currency'], 'sek');
+        expect(fans.prices, isEmpty);
+        expect(wrong, isEmpty);
+      });
+
+      for (final (what, keeps) in [
+        ('has deleted', false),
+        ('still has', true),
+      ]) {
+        testWidgets('Stripe is connected again, and the profile $what the song '
+            'of the account', (tester) async {
+          await tester.runAsync(() async {
+            await inKronor(withLink);
+            if (!keeps) {
+              final now = open().readBandSettings(band).songRequests;
+              await profileSells(now.copyWith(songs: [now.songs.last]));
+            }
+          });
+          await disconnectHere(tester);
+          expectAccountsPrices();
+          unawaited(connectAgain());
+          await settle(tester);
+          await settle(tester);
+          expect(fans.profile['currency'], 'sek');
+          expect(fans.prices.containsKey('sng_1'), keeps);
+          expect(fans.prices['sng_own'], 8000);
+          expect(wrong, isEmpty);
+        });
+      }
+
+      test('the daily refresh of the profile, after the account had the page',
+          () async {
+        await inKronor(withLink);
+        final now = open().readBandSettings(band).songRequests;
+        await profileSells(now.copyWith(songs: [now.songs.last]));
+        accountsPage();
+        await refresh();
+        expect(phone.local.readRelaySeenAt(band), isNotNull);
+        expect(fans.profile['currency'], 'sek');
+        expect(fans.prices, {'sng_own': 8000});
+        expect(wrong, isEmpty);
+      });
+
+      test('a song whose link has no known currency stays off', () async {
+        await inKronor(withLink);
+        final now = open().readBandSettings(band).songRequests;
+        await profileSells(now.copyWith(songs: [
+          now.songs.first,
+          SongEntry(
+              id: 'sng_own',
+              title: 'Own Song',
+              priceMinor: 8000,
+              stripe: StripeSongLink(
+                  productId: 'prod_s',
+                  priceId: 'price_s',
+                  paymentLinkId: now.songs.last.stripe!.paymentLinkId,
+                  url: now.songs.last.stripe!.url,
+                  priceMinor: 8000,
+                  title: 'Song')),
+        ]));
+        accountsPage();
+        await refresh();
+        expect(fans.prices, {'sng_1': 7000});
+        expect(wrong, isEmpty);
+      });
+
+      test('the profile takes the currency of the account: the song of the '
+          'account comes back', () async {
+        await inKronor(withLink);
+        await takesCurrency('eur');
+        await pumpEventQueue(times: 200);
+        expect(fans.profile['currency'], 'eur');
+        expect(fans.songs, {'sng_1': 'https://buy.stripe.com/$song'});
+        expect(fans.prices, {'sng_1': 500});
+        expect(wrong, isEmpty);
+      });
+
+      group('no message leaves a wrong price when the connection breaks after '
+          'it:', () {
+        Future<void> amounts() async {
+          try {
+            await phone.stripe.pageClient(open(), band).updateJar(
+                jar: open().readRelayJar(band)!,
+                secret: 'secret',
+                artistName: 'Neon Foxes',
+                stripeLink: open().readTipJar(band));
+          } on RelayNetworkException {
+            // The artist reads it, and tries again.
+          }
+        }
+
+        Future<void> follow() => phone.stripe.followTipLink(open(), band);
+        Future<void> publish() async {
+          try {
+            await phone.stripe.publishSongs(open(), band);
+          } on RelayNetworkException {
+            // As above.
+          }
+        }
+
+        Future<void> takes(String currency) async {
+          try {
+            await takesCurrency(currency);
+          } on RelayNetworkException {
+            // As above.
+          }
+        }
+
+        Future<void> leave() {
+          final app = open();
+          return phone.stripe.leavePage(app, band, gone: [
+            app.readTipJar(band)!.paymentLinkId,
+            ...app.readBandSettings(band).songRequests.stripeLinkTargets.keys,
+          ]);
+        }
+
+        Future<void> kronorOnEuros() async {
+          await inKronor(withLink);
+          accountsPage();
+        }
+
+        Future<void> kronorOnEurosWithoutTheSong() async {
+          await kronorOnEuros();
+          final now = open().readBandSettings(band).songRequests;
+          await profileSells(now.copyWith(songs: [now.songs.last]));
+        }
+
+        Future<void> eurosOnEuros() async {
+          await cutOff();
+          await signOut();
+        }
+
+        Future<void> profileInKronor() => inKronor(withLink);
+        Future<void> accountOnKronor() => inKronor(withLink, inside: true);
+
+        for (final (what, to, start, act) in [
+          for (final (which, start) in [
+            ('', kronorOnEuros),
+            (', the song deleted', kronorOnEurosWithoutTheSong),
+          ]) ...[
+            ('the profile, its tip link$which', 'sek', start, follow),
+            ('the profile, its songs$which', 'sek', start, publish),
+            ('the profile, the daily refresh$which', 'sek', start, refresh),
+            ('the profile, amounts and methods$which', 'sek', start, amounts),
+          ],
+          ('the profile, a new currency', 'sek', eurosOnEuros,
+              () => takes('sek')),
+          ('the profile, the old currency', 'eur', profileInKronor,
+              () => takes('eur')),
+          ('the profile, a disconnect', 'eur', profileInKronor, leave),
+          ('the account, its tip link', 'eur', accountOnKronor, follow),
+          ('the account, its songs', 'eur', accountOnKronor, publish),
+          ('the account, the daily refresh', 'eur', accountOnKronor, refresh),
+          ('the account, amounts and methods', 'eur', accountOnKronor, amounts),
+        ]) {
+          for (final answered in [true, false]) {
+            test('$what${answered ? '' : ', the answer lost'}', () async {
+              // Until it runs through without a break.
+              for (var last = 1;; last++) {
+                expect(last, lessThan(12));
+                await start();
+                var sent = 0;
+                watch(() {
+                  if (++sent != last) return;
+                  fans.offline = true;
+                  if (!answered) throw const RelayNetworkException('lost');
+                });
+                await act();
+                await pumpEventQueue(times: 200);
+                expect(wrong, isEmpty, reason: 'message $last');
+                if (sent < last) {
+                  expect(fans.profile['currency'], to);
+                  expect(last, greaterThan(2));
+                  break;
+                }
+                fans.offline = false;
+                await refresh();
+                await pumpEventQueue(times: 200);
+                expect(wrong, isEmpty, reason: 'after message $last');
+              }
+            });
+          }
+        }
       });
     });
 
@@ -1114,6 +1380,80 @@ void main() {
       expect([on(own.tip), on(own.song)], [false, false]);
       expect(shown(), isNull);
       expect(fans.songs['sng_1'], isNull);
+    });
+  });
+
+  group('the page gets the same messages as ever:', () {
+    Future<List<String>> messages() async {
+      relay.calls.clear();
+      await phone.stripe.followTipLink(open(), band);
+      await phone.stripe.publishSongs(open(), band);
+      await phone.local.clearRelaySeenAt(band);
+      await SeenPingService().maybePing(
+        store: phone.local,
+        accountId: band,
+        jar: open().readRelayJar(band)!,
+        secret: 'secret',
+        client: phone.stripe.pageClient(open(), band),
+        songs: open().readBandSettings(band).songRequests,
+        stripeLink: open().readTipJar(band),
+      );
+      await pumpEventQueue(times: 200);
+      return [
+        for (final call in relay.calls)
+          if (call.name == 'updateJarProfile')
+            '${(call.args['profile'] as Map)['currency']} '
+                '${((call.args['profile'] as Map)['methods'] as Map)['stripeUrl']}'
+          else if (call.name == 'setJarRequests')
+            jsonEncode(call.args['config']),
+      ];
+    }
+
+    /// The song of the account stays as it is on the page, [priced] on its own.
+    List<String> expected({bool priced = false}) {
+      final link = 'eur ${w.jar(tip).url}';
+      final config = requestsConfigWire(songs(song), jarCurrency: 'eur');
+      final offer = jsonEncode({
+        ...config,
+        'songs': [
+          for (final song in config['songs'] as List)
+            {...song as Map, if (priced) 'priceMinor': 500},
+        ],
+      });
+      return [link, link, offer, link, offer];
+    }
+
+    test('one currency on both sides', () async {
+      await cutOff();
+      expect(await messages(), expected());
+      await signOut();
+      expect(await messages(), expected(priced: true));
+    });
+
+    test('one currency on both sides, then the profile changes its own',
+        () async {
+      await cutOff();
+      await signOut();
+      relay.calls.clear();
+      await phone.stripe.saveDetails(
+          name: 'Neon Foxes', currency: 'sek', thankYouMessage: 'Thanks');
+      await pumpEventQueue(times: 200);
+      final first = relay.calls
+          .where((call) => call.name != 'claimJar')
+          .take(2)
+          .toList();
+      expect([for (final call in first) call.name],
+          ['setJarRequests', 'updateJarProfile']);
+      expect(first.first.args['config'], kNoSongsWire);
+    });
+
+    test('an ordinary band', () async {
+      await cutOff();
+      await signOut();
+      await phone.local.forgetInAccount(uid, band);
+      await phone.local.clearCloudUploadPending();
+      expect(phone.stripe.pageClient(open(), band).runtimeType, RelayClient);
+      expect(await messages(), expected());
     });
   });
 

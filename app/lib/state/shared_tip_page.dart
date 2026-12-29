@@ -10,6 +10,182 @@ import '../domain/song_request_settings.dart';
 import '../domain/suggested_amounts.dart';
 import '../domain/tip_jar.dart';
 
+({String? url, String? currency}) _cardOf(Map<String, dynamic> page) {
+  final profile = page['profile'];
+  if (profile is! Map) return (url: null, currency: null);
+  final methods = profile['methods'];
+  return (
+    url: methods is Map ? methods['stripeUrl'] as String? : null,
+    currency: profile['currency'] as String?,
+  );
+}
+
+List<Map<String, dynamic>> _songsOf(Object? config) => [
+      for (final song in config is Map
+          ? config['songs'] as List? ?? const []
+          : const [])
+        (song as Map).cast<String, dynamic>(),
+    ];
+
+/// Tells the live.tips page of a band something that is in an account and in the
+/// profile without one, which both use the page.
+///
+/// Prices on the page are numbers in its currency, and the two copies can have
+/// different ones. The one rule: before the page gets another currency, all songs
+/// come off it. Afterwards only those come back whose link and price are in the
+/// new one. When a message is lost in between, songs are missing, but none has a
+/// wrong price.
+///
+/// This one is for the account. The profile without one has more to look after
+/// ([SharedTipPageClient]).
+class SharedPageClient extends RelayClient {
+  SharedPageClient(
+    this._client, {
+    required AccountDataRepository data,
+    required LocalStore local,
+    required String bandId,
+  })  : _data = data,
+        _local = local,
+        _bandId = bandId,
+        super.of(_client);
+
+  final RelayClient _client;
+  final AccountDataRepository _data;
+  final LocalStore _local;
+  final String _bandId;
+
+  /// Whether link [id] is on. Null when nobody can say it.
+  Future<bool?> _isOn(String id) async => null;
+
+  @override
+  Future<void> updateJar({
+    required RelayJar jar,
+    required String? secret,
+    required String artistName,
+    String? message,
+    TipJar? stripeLink,
+    ({String url, String? currency})? keepsCard,
+    SuggestedAmounts? Function()? suggestedAmounts,
+  }) async =>
+      _change(
+        await readJar(jarId: jar.jarId, secret: secret ?? ''),
+        jar: jar,
+        secret: secret,
+        artistName: artistName,
+        message: message,
+        stripeLink: stripeLink,
+        keepsCard: keepsCard,
+        suggestedAmounts: suggestedAmounts,
+      );
+
+  /// The only place that changes the page, which is [now] so far, and the only
+  /// one that can give it another currency.
+  Future<void> _change(
+    Map<String, dynamic> now, {
+    required RelayJar jar,
+    required String? secret,
+    required String artistName,
+    required String? message,
+    required TipJar? stripeLink,
+    required ({String url, String? currency})? keepsCard,
+    required SuggestedAmounts? Function()? suggestedAmounts,
+  }) async {
+    final currency = jar.currency.toLowerCase();
+    final config = now['requestsConfig'];
+    final turns = _cardOf(now).currency?.toLowerCase() != currency &&
+        _songsOf(config).isNotEmpty;
+    final songs = [
+      if (turns)
+        for (final song in _songsOf(config))
+          ?await _accountsSong(song, currency),
+    ];
+    Future<void> offer(Map<String, dynamic> config) => _client.setJarRequests(
+        jar: jar, secret: secret ?? '', config: config);
+    if (turns) await offer(kNoSongsWire);
+    await _client.updateJar(
+      jar: jar,
+      secret: secret,
+      artistName: artistName,
+      message: message,
+      stripeLink: stripeLink,
+      keepsCard: keepsCard,
+      suggestedAmounts: suggestedAmounts,
+    );
+    if (songs.isEmpty) return;
+    await offer({
+      ...(config as Map).cast<String, dynamic>(),
+      // Every song has its own. The old number may not even be allowed.
+      'defaultPriceMinor': songs.first['priceMinor'],
+      'songs': songs,
+    });
+  }
+
+  /// [song] of the page with the account's link and price. Null when it has none
+  /// in [currency], or when that is off.
+  Future<Map<String, dynamic>?> _accountsSong(
+      Map<String, dynamic> song, String? currency) async {
+    final link = _local.accountCopy(_bandId).songLinks[song['id']];
+    return link != null &&
+            link.currency == currency &&
+            await _isOn(link.paymentLinkId) != false
+        ? {...song, 'stripeUrl': link.url, 'priceMinor': link.priceMinor}
+        : null;
+  }
+
+  /// [config], the songs of this copy with prices in the currency of [jar], when
+  /// [page] has that currency. Otherwise null. While the two copies have
+  /// different ones, a song goes without which has a link of a currency that
+  /// nobody knows.
+  Map<String, dynamic>? _inCurrencyOf(
+      Map<String, dynamic> page, RelayJar jar, Map<String, dynamic> config) {
+    final currency = jar.currency.toLowerCase();
+    if (_cardOf(page).currency?.toLowerCase() != currency) return null;
+    final account = _local.accountCopy(_bandId);
+    final currencies = {
+      currency,
+      ?_local.readRelayJar(_bandId)?.currency.toLowerCase(),
+      ?account.tipJar?.currency.toLowerCase(),
+      for (final link in account.songLinks.values) ?link.currency,
+    };
+    if (currencies.length < 2) return config;
+    final unknown = {
+      for (final song in _data.readBandSettings(_bandId).songRequests.songs)
+        if (song.stripe case final link? when link.currency == null) song.id,
+    };
+    final songs = [
+      for (final song in _songsOf(config))
+        if (!unknown.contains(song['id'])) song,
+    ];
+    return songs.isEmpty ? kNoSongsWire : {...config, 'songs': songs};
+  }
+
+  @override
+  Future<void> setJarRequests({
+    required RelayJar jar,
+    required String secret,
+    Map<String, dynamic>? config,
+    bool? open,
+    Map<String, dynamic>? queue,
+    String? resetBy,
+    String? closeOf,
+    Map<String, dynamic>? statuses,
+  }) async =>
+      _client.setJarRequests(
+        jar: jar,
+        secret: secret,
+        config: config == null
+            ? null
+            : _inCurrencyOf(await readJar(jarId: jar.jarId, secret: secret),
+                    jar, config) ??
+                kNoSongsWire,
+        open: open,
+        queue: queue,
+        resetBy: resetBy,
+        closeOf: closeOf,
+        statuses: statuses,
+      );
+}
+
 /// Tells the live.tips page of a band in the profile without an account
 /// something, while an account has the band and its page, too, or may have them
 /// ([OtherCopy]).
@@ -24,26 +200,15 @@ import '../domain/tip_jar.dart';
 /// device has put a newer one there. Only when Stripe says that it is off, it
 /// does not. When there is none to put there, this profile's stays until it is
 /// off, so that no working button is lost.
-///
-/// Prices on the page are numbers in its currency. When that goes back to the
-/// account's, only songs with the account's own link and price stay.
-class SharedTipPageClient extends RelayClient {
+class SharedTipPageClient extends SharedPageClient {
   SharedTipPageClient(
-    this._client, {
-    required AccountDataRepository data,
-    required LocalStore local,
-    required String bandId,
+    super._client, {
+    required super.data,
+    required super.local,
+    required super.bandId,
     this.gone = const {},
     this.using,
-  })  : _data = data,
-        _local = local,
-        _bandId = bandId,
-        super.of(_client);
-
-  final RelayClient _client;
-  final AccountDataRepository _data;
-  final LocalStore _local;
-  final String _bandId;
+  });
 
   /// Links that the band still has and is about to lose.
   final Set<String> gone;
@@ -95,7 +260,7 @@ class SharedTipPageClient extends RelayClient {
   Set<String> offPage(Iterable<String> links) => {...links}
       .intersection(_local.readOwnPageLinks(_bandId).values.toSet());
 
-  /// Whether link [id] is on. Null when nobody can say it.
+  @override
   Future<bool?> _isOn(String id) async {
     if (using == null || _silent) return null;
     if (_answers.containsKey(id)) return _answers[id];
@@ -149,16 +314,6 @@ class SharedTipPageClient extends RelayClient {
     );
   }
 
-  static ({String? url, String? currency}) _cardOf(Map<String, dynamic> page) {
-    final profile = page['profile'];
-    if (profile is! Map) return (url: null, currency: null);
-    final methods = profile['methods'];
-    return (
-      url: methods is Map ? methods['stripeUrl'] as String? : null,
-      currency: profile['currency'] as String?,
-    );
-  }
-
   /// Whether [jar] keeps a card button that is not this profile's, and the
   /// currency with it.
   Future<bool> keepsCard(RelayJar jar, String secret) async {
@@ -186,39 +341,21 @@ class SharedTipPageClient extends RelayClient {
         ? stripeLink
         : null;
     final comesOff = await _comesOff(_own(own));
-    var link = own;
-    var page = jar;
-    ({String url, String? currency})? stays;
-    Map<String, dynamic>? songs;
-    if (own == null) {
-      final now = await readJar(jarId: jar.jarId, secret: secret ?? '');
-      (:stays, accounts: link) = await _cardOfOthers(now, comesOff);
-      page = jar.copyWith(
-          currency: stays != null ? _cardOf(now).currency : link?.currency);
-      if (link != null && link.currency != _cardOf(now).currency) {
-        final before = now['requestsConfig'];
-        if (before is Map && _songsOf(before.cast()).isNotEmpty) {
-          songs = await _accountsSongs(before.cast(), link.currency);
-          // First: no song may be offered for its old number in the new
-          // currency, not even when the next message is lost.
-          await _client.setJarRequests(
-              jar: jar, secret: secret ?? '', config: kNoSongsWire);
-        }
-      }
-    }
-    await _client.updateJar(
-      jar: page,
+    final now = await readJar(jarId: jar.jarId, secret: secret ?? '');
+    final (:stays, :accounts) = own != null
+        ? (stays: null, accounts: null)
+        : await _cardOfOthers(now, comesOff);
+    await _change(
+      now,
+      jar: jar.copyWith(
+          currency: stays != null ? _cardOf(now).currency : accounts?.currency),
       secret: secret,
       artistName: artistName,
       message: message,
-      stripeLink: link,
+      stripeLink: own ?? accounts,
       keepsCard: stays,
       suggestedAmounts: suggestedAmounts,
     );
-    if (songs != null) {
-      await _client.setJarRequests(
-          jar: jar, secret: secret ?? '', config: songs);
-    }
   }
 
   @override
@@ -237,6 +374,8 @@ class SharedTipPageClient extends RelayClient {
       final own = _own();
       final comesOff = await _comesOff(own);
       final page = await readJar(jarId: jar.jarId, secret: secret);
+      // Null when its prices are no numbers in the currency of the page.
+      final next = _inCurrencyOf(page, jar, config);
       final now = page['requestsConfig'];
       if (now is Map) {
         final currency = _cardOf(page).currency;
@@ -250,16 +389,15 @@ class SharedTipPageClient extends RelayClient {
         ];
         songs = _songs(
           {...before, 'songs': after},
-          // Its prices are numbers in the currency of the profile.
-          currency == jar.currency.toLowerCase() ? config : null,
+          next,
           own: own.containsKey,
           changed: _songsOf(before)
               .any((song) => comesOff(song['stripeUrl'] as String?) != null),
         );
       } else {
-        songs = _cardOf(page).currency == jar.currency.toLowerCase()
-            ? _withoutOthers(config, own.containsKey)
-            : kNoSongsWire;
+        songs = next == null
+            ? kNoSongsWire
+            : _withoutOthers(next, own.containsKey);
       }
     }
     await _client.setJarRequests(
@@ -274,46 +412,12 @@ class SharedTipPageClient extends RelayClient {
     );
   }
 
-  /// [song] of the page with the account's link and price. Null when it has none
-  /// in [currency], or when that is off.
-  Future<Map<String, dynamic>?> _accountsSong(
-      Map<String, dynamic> song, String? currency) async {
-    final link = _local.accountCopy(_bandId).songLinks[song['id']];
-    return link != null &&
-            link.currency == currency &&
-            await _isOn(link.paymentLinkId) != false
-        ? {...song, 'stripeUrl': link.url, 'priceMinor': link.priceMinor}
-        : null;
-  }
-
-  /// What a page that offers [now] can still offer in [currency], the account's,
-  /// when it had another one. Null when that is nothing.
-  Future<Map<String, dynamic>?> _accountsSongs(
-      Map<String, dynamic> now, String currency) async {
-    final songs = [
-      for (final song in _songsOf(now)) ?await _accountsSong(song, currency),
-    ];
-    return songs.isEmpty
-        ? null
-        : {
-            ...now,
-            // Every song has its own. The old number may not even be allowed.
-            'defaultPriceMinor': songs.first['priceMinor'],
-            'songs': songs,
-          };
-  }
-
   /// [song] of the page without the link [id] of this profile's: with the
   /// account's back, when it has one in the [currency] of the page.
   Future<Map<String, dynamic>> _songWithout(
           String id, Map<String, dynamic> song, String? currency) async =>
       await _accountsSong(song, currency) ??
       (await _staysOn(id) ? song : ({...song}..remove('stripeUrl')));
-
-  static List<Map<String, dynamic>> _songsOf(Map<String, dynamic> config) => [
-        for (final song in config['songs'] as List? ?? const [])
-          (song as Map).cast<String, dynamic>(),
-      ];
 
   static Map<String, dynamic> _withoutOthers(
           Map<String, dynamic> config, bool Function(String url) own) =>
