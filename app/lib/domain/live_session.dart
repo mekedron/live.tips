@@ -1,6 +1,7 @@
 import 'tip.dart';
 import 'fx_rates.dart';
 import 'rollover_math.dart';
+import 'vessel_count.dart';
 
 /// One "set" on stage: from Start to Stop. Collects every tip that
 /// arrived while it was running, against an editable goal.
@@ -15,9 +16,13 @@ class LiveSession {
     List<Tip>? tips,
     this.bankedMinor = 0,
     this.bankedJars = 0,
+    int? keptMinor,
+    int? keptJars,
     this.requestsOpen = false,
     Map<String, String>? songStatuses,
   })  : capacityMinor = capacityMinor ?? goalMinor,
+        _keptMinor = keptMinor ?? bankedMinor,
+        _keptJars = keptJars ?? bankedJars,
         tips = List.of(tips ?? const []),
         _songStatuses = {...?songStatuses};
 
@@ -51,6 +56,12 @@ class LiveSession {
 
   /// How many vessels have been filled to the brim and retired.
   int bankedJars;
+
+  /// [bankedMinor] and [bankedJars] when the vessel got its size. Within one
+  /// size the count follows from these and the total, in whatever order the tips
+  /// arrive.
+  int _keptMinor;
+  int _keptJars;
 
   /// Whether this set is taking song requests RIGHT NOW (#64) — the artist's
   /// mid-session pause/resume, distinct from the band's master toggle in
@@ -164,6 +175,49 @@ class LiveSession {
     return rolled;
   }
 
+  /// Gives the vessel another size. What is full stays full.
+  void resize(int capacityMinor) {
+    _keptMinor = bankedMinor;
+    _keptJars = bankedJars;
+    this.capacityMinor = capacityMinor;
+    applyRollovers();
+  }
+
+  /// Counts as the account does. False when it did already.
+  bool countFrom(VesselCount count) {
+    if (capacityMinor == count.sizeMinor &&
+        _keptMinor == count.bankedMinor &&
+        _keptJars == count.bankedJars) {
+      return false;
+    }
+    capacityMinor = count.sizeMinor;
+    _keptMinor = count.bankedMinor;
+    _keptJars = count.bankedJars;
+    recount();
+    return true;
+  }
+
+  /// For another device to count on from here.
+  VesselCount get vesselCount => VesselCount(
+      sizeMinor: capacityMinor,
+      bankedMinor: bankedMinor,
+      bankedJars: bankedJars);
+
+  /// Counts the vessels of this size again, after the total has changed by more
+  /// than a new tip.
+  void recount() {
+    bankedMinor = _keptMinor;
+    bankedJars = _keptJars;
+    applyRollovers();
+  }
+
+  /// [recount] for a set that has lost tips. When they were in vessels of an
+  /// earlier size, all is counted with the last one.
+  void recountWithFewerTips() {
+    if (totalMinor < _keptMinor) _keptMinor = _keptJars = 0;
+    recount();
+  }
+
   /// Adds a tip if we haven't seen its id yet. Returns true when added.
   bool addTip(Tip tip) {
     if (_ids.isEmpty && tips.isNotEmpty) {
@@ -219,6 +273,10 @@ class LiveSession {
         if (capacityMinor != goalMinor) 'capacityMinor': capacityMinor,
         'bankedMinor': bankedMinor,
         'bankedJars': bankedJars,
+        if (_keptMinor != bankedMinor || _keptJars != bankedJars) ...{
+          'keptMinor': _keptMinor,
+          'keptJars': _keptJars,
+        },
         // Written only when set so a pre-requests session re-saves
         // byte-identically (pinned by a test, like Tip.toJson's song keys).
         if (requestsOpen) 'requestsOpen': true,
@@ -245,6 +303,8 @@ class LiveSession {
         capacityMinor: (json['capacityMinor'] as num?)?.toInt(),
         bankedMinor: (json['bankedMinor'] as num?)?.toInt() ?? 0,
         bankedJars: (json['bankedJars'] as num?)?.toInt() ?? 0,
+        keptMinor: (json['keptMinor'] as num?)?.toInt(),
+        keptJars: (json['keptJars'] as num?)?.toInt(),
         requestsOpen: json['requestsOpen'] == true,
         songStatuses: json['songStatuses'] is Map
             ? {

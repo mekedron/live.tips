@@ -10,6 +10,7 @@ import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/stopped_set.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/domain/tip_jar.dart';
+import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/set_settler.dart';
 
 import 'offline_world.dart';
@@ -365,6 +366,22 @@ void main() {
     expect(eventReads(), asked);
     expect(b.store.readStoppedSets(), isEmpty);
     expect((await w.setData('ses_2'))!['endedAt'], isNotNull);
+  });
+
+  cardTest('a sign-out waits for the tip that no device saw', (w) async {
+    final a = await device(w);
+    await a.goLive();
+    final id = a.stage!.session.id;
+    offline(a);
+    pay('cs_unseen');
+    await a.stop();
+    online(a);
+
+    var done = false;
+    unawaited(a.container.read(signOutProvider)().then((_) => done = true));
+    await w.wait(const Duration(seconds: 2));
+    expect(done, isTrue);
+    expect(await w.listOf(id), ['cs_unseen']);
   });
 
   group('"Go live" again at once', () {

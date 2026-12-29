@@ -27,6 +27,7 @@ class StripeDeviceState {
     this.reportedLinks = const [],
     this.reportedAtMs,
     this.makingSongLinks = false,
+    this.replacedLinks = const [],
   });
 
   /// The tip link (`plink_…`) the key on this device cannot see. While it is
@@ -101,6 +102,11 @@ class StripeDeviceState {
   /// app was closed, or there was no connection.
   final bool makingSongLinks;
 
+  /// Tip links and song links at Stripe that the band is getting rid of, or did
+  /// not get after all. Each one goes off as soon as neither the band nor its
+  /// fan page uses it.
+  final List<String> replacedLinks;
+
   /// Whether connection [connectionId] knows all of [links].
   bool knows(String? connectionId, Iterable<String> links) =>
       connectionId != null &&
@@ -151,6 +157,7 @@ class StripeDeviceState {
     List<String>? reportedLinks,
     int? reportedAtMs,
     bool? makingSongLinks,
+    List<String>? replacedLinks,
   }) =>
       StripeDeviceState(
         unfitFor: unfitFor == _unset ? this.unfitFor : unfitFor as String?,
@@ -184,6 +191,7 @@ class StripeDeviceState {
         reportedLinks: reportedLinks ?? this.reportedLinks,
         reportedAtMs: reportedAtMs ?? this.reportedAtMs,
         makingSongLinks: makingSongLinks ?? this.makingSongLinks,
+        replacedLinks: replacedLinks ?? this.replacedLinks,
       );
 
   factory StripeDeviceState.fromJson(Map<String, dynamic> json) =>
@@ -222,6 +230,10 @@ class StripeDeviceState {
         ],
         reportedAtMs: (json['reportedAtMs'] as num?)?.toInt(),
         makingSongLinks: json['makingSongLinks'] == true,
+        replacedLinks: [
+          for (final id in json['replacedLinks'] as List? ?? const [])
+            if (id is String) id,
+        ],
       );
 
   static TipJar? _jar(Object? json) =>
@@ -249,5 +261,6 @@ class StripeDeviceState {
         if (reportedLinks.isNotEmpty) 'reportedLinks': reportedLinks,
         'reportedAtMs': ?reportedAtMs,
         if (makingSongLinks) 'makingSongLinks': true,
+        if (replacedLinks.isNotEmpty) 'replacedLinks': replacedLinks,
       };
 }

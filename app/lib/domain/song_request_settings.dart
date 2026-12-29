@@ -271,6 +271,16 @@ class SongRequestSettings {
   bool pricedIn(String other) =>
       currency == null || currency == other.toLowerCase();
 
+  /// Whether the link of [song] charges what the song costs in [currency], as
+  /// far as its record says. After a change of the price it does not, until the
+  /// song has another link.
+  bool linkChargesPriceOf(SongEntry song, String currency) {
+    final link = song.stripe;
+    return link != null &&
+        link.priceMinor == (song.priceMinor ?? defaultPriceMinor) &&
+        (link.currency == null || link.currency == currency.toLowerCase());
+  }
+
   /// Payment-link id → the song its checkout sessions request, for every
   /// song holding a link record — what the Stripe poller matches request
   /// payments with (the device-side twin of the webhook's `requestLinks`
