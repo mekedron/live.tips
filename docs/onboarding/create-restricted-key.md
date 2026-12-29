@@ -153,8 +153,10 @@ could *not* move money, make refunds, change payouts or see full card numbers. D
 1. Delete the key in Stripe from any browser, and it stops working.
 2. If you saved your profile, sign the lost device out: open Settings, then Security on another
    device.
-3. Look for payment links you do not know, on the page "Payment Links" in Stripe. Tap such a link,
-   tap the three dots, then "Deactivate", and confirm.
+3. Look for payment links you do not know, on the page "Payment Links" in Stripe. live.tips made
+   the link "Tips — your name", which is behind your QR code, and one link "Request — song title"
+   for each song that fans can request. Leave those on. To switch off a link that is not yours,
+   tap it, tap the three dots, then "Deactivate", and confirm.
 4. Did you sign in with Apple or Google? Then the key could also make Stripe tell somebody else
    about your payments, and that goes on after the key is deleted. Open the page "Webhooks" in
    Stripe, open each line and scroll down to its full address. Entries that start with
