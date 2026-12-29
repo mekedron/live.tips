@@ -49,12 +49,36 @@ final cloudUploadRunnerProvider = Provider<CloudUploadRunner?>((ref) {
           selectedBandIds: selectedBandIds, onProgress: onProgress);
 });
 
+/// The account that is open and signed in, or null. Both halves matter: the
+/// user of the default app stays signed in while the local profile is open,
+/// and a sign-in names the user a moment before its account opens.
+final _openAccountProvider = Provider<String?>((ref) {
+  final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
+  final active =
+      ref.watch(accountsDirectoryProvider.select((d) => d.activeAccountId));
+  return uid == active ? uid : null;
+});
+
+/// One question waiting for its answer. A later sign-in of the same account is
+/// a new one, so the gate compares them by identity.
+class _Offer {
+  _Offer(this.uid, {required this.freshSignIn});
+
+  final String uid;
+
+  /// Whether it came from a genuine SIGN-IN rather than a switch to an account
+  /// this device already knew. Only a fresh sign-in owes the artist a word when
+  /// there is nothing left to ask (see [_CloudUploadOfferGateState._maybeOffer])
+  /// — a deliberate account switch is not a relocation to explain.
+  final bool freshSignIn;
+}
+
 /// Invisible wrapper that watches for a sign-in and offers to move this
 /// device's local profiles (jars, settings, history, secrets) into it. Sits
 /// at the app root because the sign-in sheets pop themselves before the
 /// offer could run from their own contexts.
 ///
-/// Three invariants, all learned the hard way:
+/// Four invariants, all learned the hard way:
 ///
 /// * The offer waits until the navigator is back on the root screen. A
 ///   sign-in mid-onboarding pushes the next step in the same beat, and a
@@ -68,6 +92,9 @@ final cloudUploadRunnerProvider = Provider<CloudUploadRunner?>((ref) {
 ///   stayed stranded. Declining still silences the profiles it was about —
 ///   nobody gets nagged on every profile switch — but a new profile is a
 ///   new question.
+/// * The question belongs to the account that is open. When that account is
+///   left, the question goes with it, also from the screen: an answer given
+///   later would be about an account nobody is in.
 ///
 /// A crashed upload resumes from main() without asking again; and this
 /// dialog is a convenience, not the only door — Settings carries a
@@ -85,33 +112,48 @@ class CloudUploadOfferGate extends ConsumerStatefulWidget {
 class _CloudUploadOfferGateState extends ConsumerState<CloudUploadOfferGate> {
   bool _running = false;
 
-  /// The account that signed in and hasn't answered yet — held until the user
-  /// is back on the root screen, where the question can actually be seen.
-  String? _pending;
+  /// The question of the open account, until it is answered — held until the
+  /// user is back on the root screen, where it can actually be seen.
+  _Offer? _pending;
 
-  /// Whether [_pending] came from a genuine SIGN-IN rather than a switch to
-  /// an account this device already knew. The controller publishes the user
-  /// BEFORE the directory adopts it, so at listen time a fresh sign-in is
-  /// the uid the directory doesn't have yet. Only a fresh sign-in owes the
-  /// artist a word when there is nothing left to ask (see [_maybeOffer]) —
-  /// a deliberate account switch is not a relocation to explain.
-  bool _pendingIsFreshSignIn = false;
+  /// The account a sign-in just brought to this device. The controller
+  /// publishes the user BEFORE the directory adopts it, so at that moment a
+  /// fresh sign-in is the uid the directory doesn't have yet.
+  String? _freshUid;
 
   @override
   Widget build(BuildContext context) {
     ref.listen(authControllerProvider.select((s) => s.user?.uid),
         (previous, uid) {
       if (uid != null && uid != previous) {
-        _pending = uid;
-        _pendingIsFreshSignIn =
-            !ref.read(accountsDirectoryProvider).contains(uid);
-        _offerWhenVisible();
+        _freshUid =
+            ref.read(accountsDirectoryProvider).contains(uid) ? null : uid;
       }
+    });
+    ref.listen(_openAccountProvider, (previous, uid) {
+      if (uid == previous) return;
+      if (uid == null) {
+        _pending = null;
+        return;
+      }
+      _pending = _Offer(uid, freshSignIn: uid == _freshUid);
+      _freshUid = null;
+      _offerWhenVisible();
     });
     ref.listen(routeDepthProvider, (previous, depth) {
       if (depth == 0) _offerWhenVisible();
     });
     return widget.child;
+  }
+
+  /// Whether [offer] is still the question to ask. Forgets it when its account
+  /// is no longer open: the listeners above pause while a screen covers them.
+  bool _stands(_Offer offer) {
+    if (ref.read(_openAccountProvider) != offer.uid &&
+        identical(_pending, offer)) {
+      _pending = null;
+    }
+    return identical(_pending, offer);
   }
 
   void _offerWhenVisible() {
@@ -123,16 +165,17 @@ class _CloudUploadOfferGateState extends ConsumerState<CloudUploadOfferGate> {
     // navigator finish, then ask.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final uid = _pending;
-      if (uid == null || _running) return;
+      final offer = _pending;
+      if (offer == null || _running) return;
       if (ref.read(routeDepthProvider) != 0) return;
-      unawaited(_maybeOffer(uid));
+      if (!_stands(offer)) return;
+      unawaited(_maybeOffer(offer));
     });
   }
 
-  Future<void> _maybeOffer(String uid) async {
+  Future<void> _maybeOffer(_Offer offer) async {
     if (_running) return;
-    final freshSignIn = _pendingIsFreshSignIn;
+    final uid = offer.uid;
     final upload = ref.read(cloudUploadRunnerProvider);
     final local = ref.read(localStoreProvider);
     if (upload == null) {
@@ -163,7 +206,7 @@ class _CloudUploadOfferGateState extends ConsumerState<CloudUploadOfferGate> {
       // artist onto this account's bands. When local profiles remain
       // (asked before, declined), the switch owes them a word: silence
       // here reads as "my band is gone".
-      if (freshSignIn && worthMoving.isNotEmpty && mounted) {
+      if (offer.freshSignIn && worthMoving.isNotEmpty && mounted) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
           content: Text(context.s.t('account.profile_upload.kept_local')),
         ));
@@ -181,35 +224,38 @@ class _CloudUploadOfferGateState extends ConsumerState<CloudUploadOfferGate> {
     // every one of them.
     final localRepo =
         LocalStoreRepository(local, () => ref.read(secureStoreProvider));
-    final selected = await showMoveProfilesDialog(
-      context,
-      ref,
-      unanswered,
-      dataSource: localRepo,
-    );
-    // Dismissed without an answer (barrier tap, back button): the question
-    // stands, so nothing is recorded and the next chance asks it again. A
-    // decline is an empty list — answered, moving nothing.
-    if (selected == null) {
-      _running = false;
-      return;
-    }
-    _pending = null;
-    await local
-        .markCloudUploadOffered(uid, [for (final b in unanswered) b.id]);
-    // A decline moves nothing; and the signed-in user may have changed while
-    // the dialog sat open.
-    if (selected.isEmpty ||
-        !mounted ||
-        ref.read(authControllerProvider).user?.uid != uid) {
-      _running = false;
-      return;
-    }
     try {
+      final selected = await showMoveProfilesDialog(
+        context,
+        ref,
+        unanswered,
+        uid: uid,
+        dataSource: localRepo,
+      );
+      // The account left while the question was open: whatever was tapped is
+      // no answer of anybody.
+      if (!mounted || !_stands(offer)) return;
+      // Dismissed without an answer (barrier tap, back button): the question
+      // stands, so nothing is recorded and the next chance asks it again. A
+      // decline is an empty list — answered, moving nothing.
+      if (selected == null) return;
+      _pending = null;
+      await local
+          .markCloudUploadOffered(uid, [for (final b in unanswered) b.id]);
+      // A decline moves nothing; and the account may have been left while the
+      // answer was written down.
+      if (selected.isEmpty ||
+          !mounted ||
+          ref.read(_openAccountProvider) != uid) {
+        return;
+      }
       await runCloudUpload(context, ref, uid,
           selectedBandIds: selected.toSet());
     } finally {
       _running = false;
+      // An account opened meanwhile has a question of its own. The one just
+      // dismissed waits for the next return to the root screen.
+      if (mounted && !identical(_pending, offer)) _offerWhenVisible();
     }
   }
 }
@@ -329,6 +375,8 @@ Future<void> _activateMigrated(
 /// stands. Those are the three outcomes the gate tells apart — a decline is
 /// remembered per profile, a dismissal is not.
 ///
+/// The dialog closes by itself, with null, when the account [uid] is left.
+///
 /// A single eligible profile gets no checkbox: there is nothing to choose
 /// between, so it stays the plain confirm the offer has always been, and its
 /// "Move profiles" button reads exactly as before.
@@ -341,26 +389,31 @@ Future<List<String>?> showMoveProfilesDialog(
   BuildContext context,
   WidgetRef ref,
   List<BandAccount> profiles, {
+  required String uid,
   AccountDataRepository? dataSource,
 }) {
   return showDialog<List<String>>(
     context: context,
-    builder: (context) =>
-        _MoveProfilesDialog(profiles: profiles, dataSource: dataSource),
+    builder: (context) => _MoveProfilesDialog(
+        uid: uid, profiles: profiles, dataSource: dataSource),
   );
 }
 
-class _MoveProfilesDialog extends StatefulWidget {
-  const _MoveProfilesDialog({required this.profiles, this.dataSource});
+class _MoveProfilesDialog extends ConsumerStatefulWidget {
+  const _MoveProfilesDialog(
+      {required this.uid, required this.profiles, this.dataSource});
+
+  /// The account the profiles would move into.
+  final String uid;
 
   final List<BandAccount> profiles;
   final AccountDataRepository? dataSource;
 
   @override
-  State<_MoveProfilesDialog> createState() => _MoveProfilesDialogState();
+  ConsumerState<_MoveProfilesDialog> createState() => _MoveProfilesDialogState();
 }
 
-class _MoveProfilesDialogState extends State<_MoveProfilesDialog> {
+class _MoveProfilesDialogState extends ConsumerState<_MoveProfilesDialog> {
   // All ticked by default — the artist who wants the old "move everything"
   // outcome does nothing but confirm.
   late final Set<String> _selected = {for (final b in widget.profiles) b.id};
@@ -371,6 +424,12 @@ class _MoveProfilesDialogState extends State<_MoveProfilesDialog> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(_openAccountProvider, (_, open) {
+      if (open == widget.uid) return;
+      final route = ModalRoute.of(context);
+      if (route == null || !route.isActive) return;
+      Navigator.of(context).removeRoute(route);
+    });
     final s = context.s;
     final c = context.lt;
     final single = widget.profiles.length == 1;
