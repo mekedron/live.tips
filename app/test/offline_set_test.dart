@@ -239,7 +239,8 @@ void main() {
           await expectLater(again.controller.resumeStored(),
               throwsA(isA<SessionAlreadyActiveException>()));
         } else {
-          expect(await again.controller.resumeStored(), isFalse);
+          await expectLater(again.controller.resumeStored(),
+              throwsA(isA<SessionSupersededException>()));
         }
         await w.wait();
         expect(again.stage, isNull);

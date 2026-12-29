@@ -194,6 +194,9 @@ class CloudSessionCoordinator implements SessionCoordinator {
     _sessionId = session.id;
     _sawOwnSession = false;
     _claimed = false;
+    // The app was closed during a stop, see [stop].
+    final stoppedHere = session.endedAt != null;
+    session.endedAt = null;
 
     // The band's other sets are known by the time a tip of theirs comes along.
     _repo.readSessionHistory(_bandId);
@@ -229,7 +232,8 @@ class CloudSessionCoordinator implements SessionCoordinator {
         }
         if (claim is _Superseded) {
           await _giveUp(session, claim.endedAtMs, seen: claim.seen);
-          throw const SessionSupersededException();
+          throw SessionSupersededException(
+              elsewhere: claim.elsewhere && !stoppedHere);
         }
         _claimed = true;
       } catch (e) {
@@ -1203,7 +1207,13 @@ class CloudSessionCoordinator implements SessionCoordinator {
         );
     // First of all, before anything can hang. Not for a caller that is about to
     // empty this device: a record holds fans' names, and stays.
-    if (!durable) await _settler.add(record(), hold: true);
+    if (!durable) {
+      await _settler.add(record(), hold: true);
+      // Now with its end: if the app is closed before the stop is through,
+      // "Resume session" still knows that the set was stopped here.
+      await _repo.saveActiveSession(
+          _bandId, session, _isLeader ? _source.cursor : null);
+    }
 
     var reached = false;
     try {

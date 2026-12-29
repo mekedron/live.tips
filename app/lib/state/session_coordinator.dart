@@ -37,7 +37,11 @@ class SessionAlreadyActiveException implements Exception {
 /// coordinator has already archived what the snapshot held; there is nothing
 /// left to resume.
 class SessionSupersededException implements Exception {
-  const SessionSupersededException();
+  const SessionSupersededException({required this.elsewhere});
+
+  /// Another device ended it. Not when it was stopped on this one, or when the
+  /// account cannot say.
+  final bool elsewhere;
 }
 
 /// A [SessionCoordinator.stop] that was asked to COMMIT the archive could not
