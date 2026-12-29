@@ -80,6 +80,7 @@
   "history.relay_note": "Rapporterat av fans på din drickssida — inte bekräftade betalningar.",
   "history.retry": "Försök igen",
   "history.session_meta": "{date} · {count} dricksar · {duration}",
+  "history.session_meta_one": "{date} · {count} dricksar · {duration}",
   "history.session_no_tips": "Ingen dricks i den här sessionen.",
   "history.session_pct_jars": "{pct}% · 🏆 {jars}",
   "history.sessions_empty": "Inga sessioner än — tryck på ”Kör igång” innan första låten!",

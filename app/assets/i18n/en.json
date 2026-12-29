@@ -95,6 +95,7 @@
   "history.relay_note": "Fans sent these from your tip page. live.tips cannot see whether the money arrived.",
   "history.retry": "Retry",
   "history.session_meta": "{date} · {count} tips · {duration}",
+  "history.session_meta_one": "{date} · {count} tip · {duration}",
   "history.session_no_tips": "No tips in this set.",
   "history.session_pct_jars": "{pct}% · 🏆 {jars}",
   "history.sessions_empty": "No sets yet. Tap “Go live” before the first song!",

@@ -80,6 +80,7 @@
   "history.relay_note": "Bahşiş sayfanda hayranlar tarafından bildirilir — onaylanmış ödemeler değildir.",
   "history.retry": "Yeniden dene",
   "history.session_meta": "{date} · {count} bahşiş · {duration}",
+  "history.session_meta_one": "{date} · {count} bahşiş · {duration}",
   "history.session_no_tips": "Bu oturumda bahşiş yok.",
   "history.session_pct_jars": "%{pct} · 🏆 {jars}",
   "history.sessions_empty": "Henüz oturum yok — ilk şarkıdan önce “Canlı yayına geç”e bas!",

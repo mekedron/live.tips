@@ -80,6 +80,7 @@
   "history.relay_note": "A rajongók jelentették a borravalóoldaladon — nem megerősített fizetések.",
   "history.retry": "Újra",
   "history.session_meta": "{date} · {count} borravaló · {duration}",
+  "history.session_meta_one": "{date} · {count} borravaló · {duration}",
   "history.session_no_tips": "Nincs borravaló ebben a munkamenetben.",
   "history.session_pct_jars": "{pct}% · 🏆 {jars}",
   "history.sessions_empty": "Még nincs munkamenet — nyomd meg az „Élő adásba” gombot az első szám előtt!",

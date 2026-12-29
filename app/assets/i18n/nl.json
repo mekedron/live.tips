@@ -80,6 +80,7 @@
   "history.relay_note": "Gemeld door fans op je fooienpagina — geen bevestigde betalingen.",
   "history.retry": "Opnieuw proberen",
   "history.session_meta": "{date} · {count} fooien · {duration}",
+  "history.session_meta_one": "{date} · {count} fooien · {duration}",
   "history.session_no_tips": "Geen fooien in deze sessie.",
   "history.session_pct_jars": "{pct}% · 🏆 {jars}",
   "history.sessions_empty": "Nog geen sessies — druk op “Ga live” voor het eerste nummer!",

@@ -80,6 +80,7 @@
   "history.relay_note": "За повідомленнями глядачів на вашій сторінці чайових — не підтверджені платежі.",
   "history.retry": "Повторити",
   "history.session_meta": "{date} · {count} чайових · {duration}",
+  "history.session_meta_one": "{date} · {count} чайових · {duration}",
   "history.session_no_tips": "У цій сесії немає чайових.",
   "history.session_pct_jars": "{pct}% · 🏆 {jars}",
   "history.sessions_empty": "Сесій поки немає — натисніть «В ефір» перед першою піснею!",

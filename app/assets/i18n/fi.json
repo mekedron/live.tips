@@ -80,6 +80,7 @@
   "history.relay_note": "Fanien ilmoittamia tippisivullasi — ei vahvistettuja maksuja.",
   "history.retry": "Yritä uudelleen",
   "history.session_meta": "{date} · {count} tippiä · {duration}",
+  "history.session_meta_one": "{date} · {count} tippiä · {duration}",
   "history.session_no_tips": "Ei tippejä tässä sessiossa.",
   "history.session_pct_jars": "{pct}% · 🏆 {jars}",
   "history.sessions_empty": "Ei vielä sessioita — paina ”Aloita live” ennen ensimmäistä biisiä!",

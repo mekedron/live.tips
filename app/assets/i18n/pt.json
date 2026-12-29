@@ -80,6 +80,7 @@
   "history.relay_note": "Comunicadas pelos fãs na tua página de gorjetas — não são pagamentos confirmados.",
   "history.retry": "Tentar de novo",
   "history.session_meta": "{date} · {count} gorjetas · {duration}",
+  "history.session_meta_one": "{date} · {count} gorjetas · {duration}",
   "history.session_no_tips": "Sem gorjetas nesta sessão.",
   "history.session_pct_jars": "{pct}% · 🏆 {jars}",
   "history.sessions_empty": "Ainda sem sessões — carrega em «Ir para o ar» antes da primeira música!",

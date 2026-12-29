@@ -80,6 +80,7 @@
   "history.relay_note": "По сообщениям зрителей на вашей странице чаевых — это не подтверждённые платежи.",
   "history.retry": "Повторить",
   "history.session_meta": "{date} · {count} чаевых · {duration}",
+  "history.session_meta_one": "{date} · {count} чаевых · {duration}",
   "history.session_no_tips": "В этой сессии чаевых нет.",
   "history.session_pct_jars": "{pct}% · 🏆 {jars}",
   "history.sessions_empty": "Сессий пока нет — нажмите «В эфир» перед первой песней!",

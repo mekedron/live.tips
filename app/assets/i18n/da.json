@@ -80,6 +80,7 @@
   "history.relay_note": "Meldt af fans på din drikkepengeside — ikke bekræftede betalinger.",
   "history.retry": "Prøv igen",
   "history.session_meta": "{date} · {count} drikkepenge · {duration}",
+  "history.session_meta_one": "{date} · {count} drikkepenge · {duration}",
   "history.session_no_tips": "Ingen drikkepenge i denne session.",
   "history.session_pct_jars": "{pct}% · 🏆 {jars}",
   "history.sessions_empty": "Ingen sessioner endnu — tryk “Gå live”, før den første sang!",

@@ -80,6 +80,7 @@
   "history.relay_note": "Declarate de fani pe pagina ta de bacșiș — nu sunt plăți confirmate.",
   "history.retry": "Reîncearcă",
   "history.session_meta": "{date} · {count} bacșișuri · {duration}",
+  "history.session_meta_one": "{date} · {count} bacșișuri · {duration}",
   "history.session_no_tips": "Niciun bacșiș în această sesiune.",
   "history.session_pct_jars": "{pct}% · 🏆 {jars}",
   "history.sessions_empty": "Încă nicio sesiune — apasă „Intră live” înainte de prima piesă!",

@@ -80,6 +80,7 @@
   "history.relay_note": "Δηλώθηκαν από θαυμαστές στη σελίδα φιλοδωρημάτων σου — όχι επιβεβαιωμένες πληρωμές.",
   "history.retry": "Επανάληψη",
   "history.session_meta": "{date} · {count} φιλοδωρήματα · {duration}",
+  "history.session_meta_one": "{date} · {count} φιλοδωρήματα · {duration}",
   "history.session_no_tips": "Κανένα φιλοδώρημα σε αυτή τη συνεδρία.",
   "history.session_pct_jars": "{pct}% · 🏆 {jars}",
   "history.sessions_empty": "Καμία συνεδρία ακόμη — πάτα «Πάμε ζωντανά» πριν το πρώτο τραγούδι!",

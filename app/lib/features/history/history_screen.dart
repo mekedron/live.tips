@@ -1425,7 +1425,7 @@ class _SessionCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  context.s.t('history.session_meta', {
+                  context.s.t(sessionMetaKey(session.count), {
                     'date': dayLabel,
                     'count': session.count,
                     'duration': formatDuration(

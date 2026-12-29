@@ -150,6 +150,11 @@ void main() {
     expect(find.text('120%'), findsOneWidget, reason: 'the session card chip');
   });
 
+  testWidgets('one tip is not "1 tips"', (tester) async {
+    await pumpDetail(tester, session(tips: [plain('a', 8000)]));
+    expect(find.textContaining(' · 1 tip · '), findsOneWidget);
+  });
+
   testWidgets('tips list the sheet showed: TipTiles, newest first',
       (tester) async {
     await pumpDetail(

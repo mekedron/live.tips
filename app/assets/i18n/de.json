@@ -80,6 +80,7 @@
   "history.relay_note": "Von Fans auf deiner Trinkgeldseite gemeldet — keine bestätigten Zahlungen.",
   "history.retry": "Erneut versuchen",
   "history.session_meta": "{date} · {count} Trinkgelder · {duration}",
+  "history.session_meta_one": "{date} · {count} Trinkgelder · {duration}",
   "history.session_no_tips": "Keine Trinkgelder in dieser Session.",
   "history.session_pct_jars": "{pct}% · 🏆 {jars}",
   "history.sessions_empty": "Noch keine Sessions — tipp auf „Live gehen“ vor dem ersten Song!",

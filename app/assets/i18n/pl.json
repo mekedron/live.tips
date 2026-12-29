@@ -80,6 +80,7 @@
   "history.relay_note": "Zgłoszone przez fanów na Twojej stronie napiwków — to nie potwierdzone płatności.",
   "history.retry": "Ponów",
   "history.session_meta": "{date} · {count} napiwków · {duration}",
+  "history.session_meta_one": "{date} · {count} napiwków · {duration}",
   "history.session_no_tips": "Brak napiwków w tej sesji.",
   "history.session_pct_jars": "{pct}% · 🏆 {jars}",
   "history.sessions_empty": "Jeszcze żadnych sesji — kliknij „Wejdź na żywo” przed pierwszym utworem!",

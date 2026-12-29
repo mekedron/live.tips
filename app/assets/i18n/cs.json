@@ -80,6 +80,7 @@
   "history.relay_note": "Nahlášeno fanoušky na tvé stránce se spropitným — nejde o potvrzené platby.",
   "history.retry": "Zkusit znovu",
   "history.session_meta": "{date} · {count} spropitných · {duration}",
+  "history.session_meta_one": "{date} · {count} spropitných · {duration}",
   "history.session_no_tips": "V tomto vystoupení žádné spropitné.",
   "history.session_pct_jars": "{pct} % · 🏆 {jars}",
   "history.sessions_empty": "Zatím žádná vystoupení — před první písní klikni na „Jít naživo“!",

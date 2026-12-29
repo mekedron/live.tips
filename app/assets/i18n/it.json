@@ -80,6 +80,7 @@
   "history.relay_note": "Dichiarate dai fan sulla tua pagina delle mance — non sono pagamenti confermati.",
   "history.retry": "Riprova",
   "history.session_meta": "{date} · {count} mance · {duration}",
+  "history.session_meta_one": "{date} · {count} mance · {duration}",
   "history.session_no_tips": "Nessuna mancia in questa sessione.",
   "history.session_pct_jars": "{pct}% · 🏆 {jars}",
   "history.sessions_empty": "Ancora nessuna sessione — premi “Vai live” prima della prima canzone!",

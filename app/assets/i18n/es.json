@@ -80,6 +80,7 @@
   "history.relay_note": "Comunicadas por los fans en tu página de propinas, no son pagos confirmados.",
   "history.retry": "Reintentar",
   "history.session_meta": "{date} · {count} propinas · {duration}",
+  "history.session_meta_one": "{date} · {count} propinas · {duration}",
   "history.session_no_tips": "No hubo propinas en esta sesión.",
   "history.session_pct_jars": "{pct}% · 🏆 {jars}",
   "history.sessions_empty": "Aún no hay sesiones: ¡pulsa «Salir en directo» antes de la primera canción!",

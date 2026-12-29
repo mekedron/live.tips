@@ -80,6 +80,7 @@
   "history.relay_note": "Déclarés par les fans sur votre page de pourboires — paiements non confirmés.",
   "history.retry": "Réessayer",
   "history.session_meta": "{date} · {count} pourboires · {duration}",
+  "history.session_meta_one": "{date} · {count} pourboires · {duration}",
   "history.session_no_tips": "Aucun pourboire dans cette session.",
   "history.session_pct_jars": "{pct} % · 🏆 {jars}",
   "history.sessions_empty": "Aucune session pour l'instant — appuyez sur « Passer en direct » avant la première chanson !",

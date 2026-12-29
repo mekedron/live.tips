@@ -14,6 +14,10 @@ import '../../state/providers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/tip_tile.dart';
 
+/// Which text sums up a set with [count] tips.
+String sessionMetaKey(int count) =>
+    count == 1 ? 'history.session_meta_one' : 'history.session_meta';
+
 /// One past session as a full page (#67): the header the History sheet used
 /// to show (total, date · count · duration, goal), the donations list, and —
 /// when the set took song requests — the final queue as the set ended.
@@ -185,7 +189,7 @@ class _Header extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          context.s.t('history.session_meta', {
+          context.s.t(sessionMetaKey(session.count), {
                 'date': DateFormat('EEE, MMM d').format(session.startedAt),
                 'count': session.count,
                 'duration': formatDuration(session.elapsed(session.endedAt)),

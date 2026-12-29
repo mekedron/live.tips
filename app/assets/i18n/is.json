@@ -80,6 +80,7 @@
   "history.relay_note": "Tilkynnt af aðdáendum á þjórfjársíðunni þinni — ekki staðfestar greiðslur.",
   "history.retry": "Reyna aftur",
   "history.session_meta": "{date} · {count} þjórfé · {duration}",
+  "history.session_meta_one": "{date} · {count} þjórfé · {duration}",
   "history.session_no_tips": "Ekkert þjórfé í þessu setti.",
   "history.session_pct_jars": "{pct}% · 🏆 {jars}",
   "history.sessions_empty": "Engin sett enn — ýttu á „Fara í beina“ fyrir fyrsta lagið!",

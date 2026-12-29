@@ -80,6 +80,7 @@
   "history.relay_note": "Meldt inn av fans på tipssiden din — ikke bekreftede betalinger.",
   "history.retry": "Prøv igjen",
   "history.session_meta": "{date} · {count} tips · {duration}",
+  "history.session_meta_one": "{date} · {count} tips · {duration}",
   "history.session_no_tips": "Ingen tips i denne økta.",
   "history.session_pct_jars": "{pct}% · 🏆 {jars}",
   "history.sessions_empty": "Ingen økter ennå — trykk «Gå live» før første låt!",
