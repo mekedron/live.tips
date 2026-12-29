@@ -1,8 +1,8 @@
 ---
 title: Integritetspolicy
 description: live.tips sätter inga egna kakor, har inga annonser och ingen spårning mellan webbplatser, bara enkel besöksstatistik utan kakor, och fungerar helt utan konto. Om du väljer att logga in — här är exakt vad som lagras, var, av vem och hur länge.
-updated: 2026-12-28
-updated_label: Senast uppdaterad 28 december 2026
+updated: 2026-12-29
+updated_label: Senast uppdaterad 29 december 2026
 ---
 
 live.tips är en dricksburk med öppen källkod för artister. Den drivs av **Nikita Rabykin**, en
@@ -343,8 +343,9 @@ konto.
   gränssnittsspråk, på enhetens egen post under ditt konto, och den raderas i samma ögonblick som du
   stänger av notiser, återkallar enheten eller loggar ut. Döda tokens rensas automatiskt.
 - Notisen själv säger vad som kom in — ett belopp, och ett fans namn eller en låttitel om de
-  lämnade något. Samma korta lista behålls i ditt kontos **klockflöde**, begränsat till de hundra
-  senaste posterna, så att du kan bläddra tillbaka genom det som kom in medan du var borta.
+  lämnade något, och för Revolut, MobilePay eller Monzo namnet på den appen. Samma korta lista
+  behålls i ditt kontos **klockflöde**, begränsat till de hundra senaste posterna, så att du kan
+  bläddra tillbaka genom det som kom in medan du var borta.
 - På webben kräver leverans av en push en liten **service worker** vid webbplatsens rot och
   Firebases meddelande-SDK, som din webbläsare hämtar från Google (`gstatic.com`) första gången.
   Webbpush bärs sedan av din webbläsares egen push-tjänst (för Chrome är det Googles). Ingen

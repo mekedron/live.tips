@@ -1,8 +1,8 @@
 ---
 title: Polityka prywatności
 description: live.tips nie ustawia własnych plików cookie, nie ma reklam ani śledzenia między stronami, a jedynie podstawowe statystyki odwiedzin bez plików cookie, i działa całkowicie bez konta. Jeśli zdecydujesz się zalogować, oto dokładnie co jest przechowywane, gdzie, przez kogo i jak długo.
-updated: 2026-12-28
-updated_label: Ostatnia aktualizacja 28 grudnia 2026
+updated: 2026-12-29
+updated_label: Ostatnia aktualizacja 29 grudnia 2026
 ---
 
 live.tips to otwartoźródłowy słoik na napiwki dla artystów. Prowadzi go **Nikita Rabykin**,
@@ -363,9 +363,9 @@ jest usuwany razem z Twoim kontem.
   pod Twoim kontem, i jest on usuwany w chwili, gdy wyłączysz powiadomienia, unieważnisz
   urządzenie albo się wylogujesz. Martwe tokeny są usuwane automatycznie.
 - Samo powiadomienie mówi, co przyszło — kwotę oraz imię fana lub tytuł piosenki, jeśli je
-  zostawił. Ta sama krótka lista jest przechowywana w **kanale dzwonka** Twojego konta,
-  ograniczonym do stu najnowszych wpisów, żebyś mógł przewinąć wstecz to, co przyszło, gdy Cię
-  nie było.
+  zostawił, a w przypadku Revoluta, MobilePay lub Monzo także nazwę tej aplikacji. Ta sama
+  krótka lista jest przechowywana w **kanale dzwonka** Twojego konta, ograniczonym do stu
+  najnowszych wpisów, żebyś mógł przewinąć wstecz to, co przyszło, gdy Cię nie było.
 - W sieci dostarczenie push wymaga niewielkiego **service workera** w katalogu głównym strony
   oraz SDK wiadomości Firebase, które Twoja przeglądarka pobiera z Google (`gstatic.com`) za
   pierwszym razem. Push w sieci jest następnie przenoszony przez własną usługę push Twojej

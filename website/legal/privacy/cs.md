@@ -1,8 +1,8 @@
 ---
 title: Zásady ochrany osobních údajů
 description: live.tips nenastavuje žádné vlastní cookies, nemá žádné reklamy a žádné sledování napříč weby, jen základní statistiky návštěvnosti bez cookies, a funguje i úplně bez účtu. Pokud se rozhodnete přihlásit, tady je přesně to, co se ukládá, kde, kým a jak dlouho.
-updated: 2026-12-28
-updated_label: Naposledy aktualizováno 28. prosince 2026
+updated: 2026-12-29
+updated_label: Naposledy aktualizováno 29. prosince 2026
 ---
 
 live.tips je open-source kasička na spropitné pro umělce. Provozuje ji **Nikita Rabykin**,
@@ -346,9 +346,10 @@ se smaže spolu s vaším účtem.
   rozhraní zařízení ukládáme na vlastním záznamu daného zařízení pod vaším účtem a smaže se
   ve chvíli, kdy oznámení vypnete, zařízení odvoláte nebo se odhlásíte. Mrtvé tokeny se
   prořezávají automaticky.
-- Samotné oznámení říká, co dorazilo — částku a jméno fanouška nebo název písničky, pokud
-  je nechal. Tentýž krátký seznam se uchovává v **kanálu u zvonku** vašeho účtu, omezeném na
-  posledních sto položek, abyste si mohli zpětně projít, co přišlo, když jste byli pryč.
+- Samotné oznámení říká, co dorazilo — částku a jméno fanouška nebo název písničky, pokud je
+  nechal, a u Revolutu, MobilePay nebo Monzo název té aplikace. Tentýž krátký seznam se
+  uchovává v **kanálu u zvonku** vašeho účtu, omezeném na posledních sto položek, abyste
+  si mohli zpětně projít, co přišlo, když jste byli pryč.
 - Na webu vyžaduje doručení push malý **service worker** v kořeni webu a messaging SDK od
   Firebase, které si váš prohlížeč poprvé stáhne od Googlu (`gstatic.com`). Web push pak
   nese vlastní push služba vašeho prohlížeče (u Chromu je to ta od Googlu). Dokud si

@@ -1,8 +1,8 @@
 ---
 title: Politique de confidentialité
 description: live.tips ne dépose aucun cookie qui lui soit propre, n’a ni publicité ni traçage d’un site à l’autre, seulement des statistiques de visite élémentaires et sans cookies, et fonctionne sans aucun compte. Si vous choisissez de vous connecter, voici exactement ce qui est stocké, où, par qui, et pendant combien de temps.
-updated: 2026-12-28
-updated_label: Dernière mise à jour le 28 décembre 2026
+updated: 2026-12-29
+updated_label: Dernière mise à jour le 29 décembre 2026
 ---
 
 live.tips est un pot à pourboires open source pour artistes. Il est géré par **Nikita
@@ -395,9 +395,10 @@ receviez pas deux fois. Cette note est supprimée avec votre compte.
   l’instant où vous désactivez les notifications, révoquez l’appareil ou vous déconnectez.
   Les jetons morts sont élagués automatiquement.
 - La notification elle-même indique ce qui est arrivé — un montant, et le nom d’un fan ou
-  le titre d’une chanson s’il en a laissé un. La même courte liste est conservée dans le
-  **fil de notifications** de votre compte, plafonné aux cent entrées les plus récentes,
-  pour que vous puissiez faire défiler ce qui est arrivé pendant votre absence.
+  le titre d’une chanson s’il en a laissé un, et, pour Revolut, MobilePay ou Monzo, le nom
+  de cette application. La même courte liste est conservée dans le **fil de
+  notifications** de votre compte, plafonné aux cent entrées les plus récentes, pour que
+  vous puissiez faire défiler ce qui est arrivé pendant votre absence.
 - Sur le web, délivrer une push nécessite un petit **service worker** à la racine du site
   et le SDK de messagerie Firebase, que votre navigateur récupère auprès de Google
   (`gstatic.com`) la première fois. La push web est ensuite acheminée par le propre

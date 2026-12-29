@@ -1,8 +1,8 @@
 ---
 title: Datenschutzerklärung
 description: live.tips setzt keine eigenen Cookies, hat keine Werbung und kein websiteübergreifendes Tracking, nur eine einfache Besuchsstatistik ohne Cookies, und funktioniert ganz ohne Konto. Wenn du dich anmeldest, steht hier genau, was gespeichert wird, wo, von wem und wie lange.
-updated: 2026-12-28
-updated_label: Zuletzt aktualisiert am 28. Dezember 2026
+updated: 2026-12-29
+updated_label: Zuletzt aktualisiert am 29. Dezember 2026
 ---
 
 live.tips ist ein quelloffenes Trinkgeldglas für Künstlerinnen und Künstler. Betrieben wird
@@ -379,10 +379,11 @@ haben, damit du sie nicht zweimal bekommst. Der Vermerk wird mit deinem Konto ge
   Geräts im geräteeigenen Datensatz unter deinem Konto, und es wird in dem Moment gelöscht, in
   dem du Benachrichtigungen ausschaltest, das Gerät widerrufst oder dich abmeldest. Tote
   Tokens werden automatisch entfernt.
-- Die Benachrichtigung selbst sagt, was eingetroffen ist — ein Betrag und, falls hinterlassen,
-  der Name eines Fans oder ein Songtitel. Dieselbe kurze Liste wird im **Glocken-Feed** deines
-  Kontos vorgehalten, begrenzt auf die jüngsten hundert Einträge, damit du zurückscrollen
-  kannst durch das, was hereinkam, während du weg warst.
+- Die Benachrichtigung selbst sagt, was eingetroffen ist — ein Betrag und, falls
+  hinterlassen, der Name eines Fans oder ein Songtitel, und bei Revolut, MobilePay oder
+  Monzo der Name dieser App. Dieselbe kurze Liste wird im **Glocken-Feed** deines Kontos
+  vorgehalten, begrenzt auf die jüngsten hundert Einträge, damit du zurückscrollen kannst
+  durch das, was hereinkam, während du weg warst.
 - Im Web erfordert das Zustellen einer Push-Nachricht einen kleinen **Service Worker** im
   Wurzelverzeichnis der Seite und das Firebase-Messaging-SDK, das dein Browser beim ersten Mal
   von Google (`gstatic.com`) holt. Web-Push wird dann vom eigenen Push-Dienst deines Browsers

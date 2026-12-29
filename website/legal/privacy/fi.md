@@ -1,8 +1,8 @@
 ---
 title: Tietosuojaseloste
 description: live.tips ei aseta omia evästeitä, siinä ei ole mainoksia eikä sivustojen välistä seurantaa, ainoastaan evästeettömiä peruskävijätilastoja, ja se toimii täysin ilman tiliä. Jos päätät kirjautua sisään, tässä on tarkalleen se, mitä tallennetaan, minne, kenen toimesta ja kuinka kauan.
-updated: 2026-12-28
-updated_label: Päivitetty viimeksi 28. joulukuuta 2026
+updated: 2026-12-29
+updated_label: Päivitetty viimeksi 29. joulukuuta 2026
 ---
 
 live.tips on avoimen lähdekoodin tippipurkki esiintyjille. Sitä ylläpitää **Nikita Rabykin**,
@@ -355,9 +355,11 @@ tilisi mukana.
   **push-tokenin**. Applen laitteilla viesti kulkee myös Applen kautta. Säilytämme tokenin ja laitteen käyttöliittymän kielen laitteen omassa
   tietueessa tilisi alla, ja se poistetaan sillä hetkellä, kun kytket ilmoitukset pois, peruutat
   laitteen tai kirjaudut ulos. Kuolleet tokenit karsitaan automaattisesti.
-- Itse ilmoitus kertoo, mitä saapui — summan sekä fanin nimen tai biisin nimen, jos hän jätti
-  sellaisen. Sama lyhyt lista säilytetään tilisi **ilmoitussyötteessä**, joka on rajattu sataan
-  viimeisimpään merkintään, jotta voit selata jälkikäteen, mitä saapui poissa ollessasi.
+- Itse ilmoitus kertoo, mitä saapui — summan sekä fanin nimen tai biisin nimen, jos hän
+  jätti sellaisen, ja Revolutin, MobilePayn tai Monzon kohdalla kyseisen sovelluksen
+  nimen. Sama lyhyt lista säilytetään tilisi **ilmoitussyötteessä**, joka on rajattu
+  sataan viimeisimpään merkintään, jotta voit selata jälkikäteen, mitä saapui poissa
+  ollessasi.
 - Verkossa push-ilmoituksen toimittaminen vaatii pienen **service workerin** sivuston juuressa
   sekä Firebase-viestintä-SDK:n, jonka selaimesi hakee ensimmäisellä kerralla Googlelta
   (`gstatic.com`). Web-push kulkee tämän jälkeen selaimesi oman push-palvelun kautta (Chromella
