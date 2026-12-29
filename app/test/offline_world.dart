@@ -617,17 +617,22 @@ class _Publisher extends Fake implements JarRequestsPublisher {
 /// Accounts that are signed in on the device beside the open one, each with a
 /// Firestore of its own.
 class _OtherAccounts extends AccountSessions {
-  _OtherAccounts(this.databases)
+  _OtherAccounts(this.databases, this.ended)
       : super(readSlots: () => const {}, saveSlots: (_) async {});
 
   final Map<String, FirebaseFirestore> databases;
+  final Set<String> ended;
 
   @override
   AccountSession? sessionFor(String uid) => switch (databases[uid]) {
         final db? => AccountSession(
             uid: uid,
             appName: 'slot_$uid',
-            handles: SessionHandles(auth: MockFirebaseAuth(), firestore: db)),
+            handles: SessionHandles(
+                auth: MockFirebaseAuth(
+                    signedIn: !ended.contains(uid),
+                    mockUser: MockUser(uid: uid)),
+                firestore: db)),
         null => null,
       };
 }
@@ -716,6 +721,9 @@ class OfflineWorld {
   /// The databases of other accounts that are signed in, too.
   final Map<String, FirebaseFirestore> others = {};
 
+  /// Accounts whose sign-in has ended by itself.
+  final Set<String> ended = {};
+
   /// `settleSet` for one of [others].
   Future<Map<String, dynamic>> Function(
       String account, Map<String, dynamic> args)? onSettleOther;
@@ -748,7 +756,7 @@ class OfflineWorld {
       secureStoreProvider.overrideWithValue(FakeSecureStore({...keys})),
       firestoreProvider.overrideWithValue(device.firestore),
       if (others.isNotEmpty)
-        accountSessionsProvider.overrideWithValue(_OtherAccounts(others)),
+        accountSessionsProvider.overrideWithValue(_OtherAccounts(others, ended)),
       authServiceProvider.overrideWithValue(FakeAuthService(
           user: AuthUser(uid: uid, kind: kind))),
       deviceIdProvider.overrideWithValue(id),
