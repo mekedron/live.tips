@@ -1,0 +1,101 @@
+/// The sign-in bridge, `hosting-public/signin.html`. Its own script runs in a
+/// real DOM; only the Firebase SDK, the storage and the address bar are
+/// replaced. jsdom has no back/forward cache, so a restored page is played by
+/// the event a browser sends for it: `pageshow` with `persisted` true.
+
+import { JSDOM } from "jsdom";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import { describe, expect, it } from "vitest";
+
+const HTML = readFileSync(new URL("../../hosting-public/signin.html", import.meta.url), "utf8");
+const APP = "https://live.tips/app/";
+
+/** The module's code, with the SDK taken from the surroundings. */
+const SCRIPT = /<script type="module">([\s\S]*?)<\/script>/.exec(HTML)![1]!
+  .replace(/^import \{[^}]*\} from "[^"]*";$/gm, "");
+
+const settle = () => new Promise((done) => setTimeout(done, 5));
+
+/** One browser tab: its storage outlives a page, its pages do not. */
+function openTab(req: { provider: string; linkToken?: string }) {
+  const storage = new Map<string, string>();
+  const calls: string[] = [];
+  const tab = { calls, reloads: 0, left: undefined as string | undefined, load, restore };
+  let window: JSDOM["window"];
+  let hash = "#req=" + encodeURIComponent(JSON.stringify({ return: APP, state: "nonce", ...req }));
+
+  async function load() {
+    const page = new JSDOM(HTML, { url: "https://auth.live.tips/signin" }).window;
+    window = page;
+    const never = (name: string) => async () => { calls.push(name); await new Promise(() => {}); };
+    runInNewContext(SCRIPT, {
+      document: page.document, URL, URLSearchParams,
+      addEventListener: page.addEventListener.bind(page),
+      sessionStorage: {
+        getItem: (k: string) => storage.get(k) ?? null,
+        setItem: (k: string, v: string) => storage.set(k, v),
+        removeItem: (k: string) => storage.delete(k),
+      },
+      history: { replaceState: () => { hash = ""; } },
+      location: {
+        get hash() { return hash; },
+        pathname: "/signin",
+        reload: () => { tab.reloads++; void load(); },
+        replace: (to: string) => { tab.left = to; },
+      },
+      GoogleAuthProvider: class {},
+      OAuthProvider: class { addScope() {} },
+      browserSessionPersistence: {},
+      initializeApp: () => ({}),
+      getAuth: () => ({}),
+      setPersistence: async () => {},
+      signInWithCustomToken: async () => ({ user: {} }),
+      // Both leave the page and never answer it.
+      signInWithRedirect: never("signIn"),
+      linkWithRedirect: never("link"),
+      getRedirectResult: async () => { calls.push("result"); return null; },
+      signOut: async () => {},
+      getFunctions: () => ({}),
+      httpsCallable: () => async () => ({ data: {} }),
+    });
+    await settle();
+  }
+
+  async function restore(persisted: boolean) {
+    const event = new window.Event("pageshow");
+    Object.defineProperty(event, "persisted", { value: persisted });
+    window.dispatchEvent(event);
+    await settle();
+  }
+  return tab;
+}
+
+describe("one step back from the provider's page", () => {
+  for (const [who, req, leaves] of [
+    ["Apple", { provider: "apple" }, "signIn"],
+    ["Google", { provider: "google" }, "signIn"],
+    ["Apple, upgrading a guest", { provider: "apple", linkToken: "t" }, "link"],
+    ["Google, upgrading a guest", { provider: "google", linkToken: "t" }, "link"],
+  ] as const) {
+    it(`leads back into the app without an error: ${who}`, async () => {
+      const tab = openTab(req);
+      await tab.load();
+      expect(tab.calls).toEqual([leaves]);
+
+      await tab.restore(true);
+
+      expect(tab.calls).toEqual([leaves, "result"]);
+      const answer = encodeURIComponent(JSON.stringify({ v: 1, state: "nonce" }));
+      expect(tab.left).toBe(`${APP}#signin=${answer}`);
+    });
+  }
+
+  it("does not reload a page that is only being opened", async () => {
+    const tab = openTab({ provider: "apple" });
+    await tab.load();
+    await tab.restore(false);
+    expect(tab.reloads).toBe(0);
+    expect(tab.left).toBeUndefined();
+  });
+});

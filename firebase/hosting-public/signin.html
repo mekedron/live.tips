@@ -189,6 +189,14 @@ async function returnLeg(req) {
   }
 }
 
+// One step back from the provider's page can bring this page out of the
+// browser's back/forward cache: still "Signing you in…", and no script runs
+// again. A reload starts the return leg, which knows how to get home — the
+// request is stashed and gone from the address since before the page left.
+addEventListener("pageshow", (event) => {
+  if (event.persisted) location.reload();
+});
+
 const req = parseRequest();
 if (req) {
   outbound(req);
