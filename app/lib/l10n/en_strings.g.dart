@@ -742,6 +742,7 @@ const Map<String, String> kEnStrings = {
   "settings.sign_in_methods.delete_stripe_leftover": "One webhook endpoint could not be removed from your Stripe account (its key may already be revoked). Delete it in your Stripe dashboard.",
   "settings.sign_in_methods.delete_title": "Delete this account?",
   "settings.sign_in_methods.delete_type_to_confirm": "Type {word} to confirm.",
+  "settings.sign_in_methods.delete_unchecked": "Your account was not deleted, because we could not check whether a set is still running. Check your internet, then try again.",
   "settings.sign_in_methods.delete_word": "DELETE",
   "settings.sign_in_methods.deleted_snack": "Your account and everything in it are gone.",
   "settings.sign_in_methods.guest_warning": "This is a guest account: no way to sign back in, and no recovery if this device goes missing. Link Apple or Google and this same account becomes recoverable.",

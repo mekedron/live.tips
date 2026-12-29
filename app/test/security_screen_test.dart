@@ -910,7 +910,10 @@ void main() {
       await tester.pump(kSetOnServerPatience);
       await tester.pumpAndSettle();
       expect(refusal, findsNothing);
-      expect(find.textContaining('We could not check whether your account'),
+      expect(
+          find.text('Your account was not deleted, because we could not check '
+              'whether a set is still running. Check your internet, then try '
+              'again.'),
           findsOneWidget);
       await tester.pump(const Duration(seconds: 11));
       await tester.pumpAndSettle();

@@ -436,6 +436,7 @@
   "settings.sign_in_methods.delete_dialog_body_moved": "Usuwane na zawsze:\n• wszystkie profile i ich ustawienia\n• Twoje strony napiwków — linki tip.live.tips przestają działać\n• historia napiwków i dawne sesje{key}\n• wszystkie zalogowane tu urządzenia i samo konto\n\nCo zostaje: Twoje płatności, wypłaty i klienci są na TWOIM koncie Stripe. Należą do Ciebie i tam je zostawiamy. Techniczne zapisy usunięcia zostają przez kilka dni, a ewentualne kopie zapasowe bazy danych do czasu ich wygaśnięcia.",
   "settings.sign_in_methods.delete_dialog_key": "klucz Stripe na tym urządzeniu i zgłoszenia Stripe do live.tips",
   "settings.sign_in_methods.delete_failed": "Nie udało się sprawdzić, czy twoje konto zostało usunięte. Połącz się z internetem i otwórz live.tips ponownie. Jeśli konto nadal tam jest, usuń je jeszcze raz.",
+  "settings.sign_in_methods.delete_unchecked": "Twoje konto nie zostało usunięte, bo nie udało się sprawdzić, czy jakaś sesja jeszcze trwa. Sprawdź połączenie z internetem i spróbuj ponownie.",
   "settings.stage.capacity_save": "Zapisz",
   "settings.stage.capacity_sheet_title": "Ile mieści jedno naczynie?",
   "settings.stage.capacity_subtitle": "Tyle pieniędzy je zapełnia",

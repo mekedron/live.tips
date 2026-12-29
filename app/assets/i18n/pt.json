@@ -436,6 +436,7 @@
   "settings.sign_in_methods.delete_dialog_body_moved": "Eliminado, de vez:\n• todos os perfis e as suas definições\n• as tuas páginas de gorjetas — os links tip.live.tips deixam de funcionar\n• o teu histórico de gorjetas e as sessões anteriores{key}\n• todos os dispositivos com sessão iniciada aqui e a própria conta\n\nO que fica: os teus pagamentos, transferências e clientes estão na TUA conta Stripe. São teus, e deixamo-los lá. Os registos técnicos da eliminação ficam alguns dias, e eventuais cópias de segurança da base de dados ficam até expirarem.",
   "settings.sign_in_methods.delete_dialog_key": "a chave Stripe neste dispositivo e os avisos do Stripe ao live.tips",
   "settings.sign_in_methods.delete_failed": "Não conseguimos verificar se a tua conta foi eliminada. Liga-te à internet e abre o live.tips novamente. Se a tua conta ainda lá estiver, elimina-a outra vez.",
+  "settings.sign_in_methods.delete_unchecked": "A tua conta não foi eliminada, porque não conseguimos verificar se ainda há uma atuação a decorrer. Verifica a tua ligação à internet e tenta de novo.",
   "settings.stage.capacity_save": "Guardar",
   "settings.stage.capacity_sheet_title": "Quanto enche um recipiente?",
   "settings.stage.capacity_subtitle": "Quanto dinheiro o enche",

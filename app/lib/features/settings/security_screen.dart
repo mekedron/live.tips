@@ -323,7 +323,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           : 'settings.sign_in_methods.stop_session_delete';
     } catch (e) {
       debugPrint('running set not read: ${e.runtimeType}');
-      return 'settings.sign_in_methods.delete_failed';
+      return 'settings.sign_in_methods.delete_unchecked';
     }
   }
 
