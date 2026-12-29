@@ -575,59 +575,67 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 56),
-                // The link goes under the title where both do not fit.
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  runAlignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  children: [
-                    Text(
-                      context.s.t('history.title'),
-                      style: outfitStyle(20, c.text, weight: FontWeight.w700),
-                    ),
-                    if (_tab == _HistoryTab.tips && stripeAllUrl != null)
-                      _ViewInStripeButton(stripeAllUrl),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 4),
-              Row(
+              // One entry of the list. After a jump to the top, Flutter moves
+              // the screen once for each entry above that is not built, and
+              // stops after ten.
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: LtStatCard(
-                      label: context.s.t('history.stat_all_time_short'),
-                      value: stats.allTime,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 56),
+                    // The link goes under the title where both do not fit.
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      runAlignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      children: [
+                        Text(
+                          context.s.t('history.title'),
+                          style: outfitStyle(20, c.text, weight: FontWeight.w700),
+                        ),
+                        if (_tab == _HistoryTab.tips && stripeAllUrl != null)
+                          _ViewInStripeButton(stripeAllUrl),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: LtStatCard(
-                      label: context.s.t('history.stat_tips'),
-                      value: stats.tips,
-                    ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: LtStatCard(
+                          label: context.s.t('history.stat_all_time_short'),
+                          value: stats.allTime,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: LtStatCard(
+                          label: context.s.t('history.stat_tips'),
+                          value: stats.tips,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: LtStatCard(
+                          label: context.s.t('history.stat_sessions'),
+                          value: stats.sessions,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: LtStatCard(
-                      label: context.s.t('history.stat_sessions'),
-                      value: stats.sessions,
-                    ),
+                  const SizedBox(height: 8),
+                  _statsNote(),
+                  const SizedBox(height: 14),
+                  LtSegmented<_HistoryTab>(
+                    values: _visibleTabs(relayTabs, showTips),
+                    selected: _tab,
+                    onChanged: _select,
+                    labelOf: (t) => _tabLabel(context, t, relayTabs),
                   ),
+                  const SizedBox(height: 14),
                 ],
               ),
-              const SizedBox(height: 8),
-              _statsNote(),
-              const SizedBox(height: 14),
-              LtSegmented<_HistoryTab>(
-                values: _visibleTabs(relayTabs, showTips),
-                selected: _tab,
-                onChanged: _select,
-                labelOf: (t) => _tabLabel(context, t, relayTabs),
-              ),
-              const SizedBox(height: 14),
               if (_tab == _HistoryTab.tips) ...[
                 ..._tipGroups(),
               ] else if (_tabMethod(_tab) case final method?)

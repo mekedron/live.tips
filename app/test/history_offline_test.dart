@@ -144,11 +144,13 @@ class _Case {
   }
 
   Future<void> open(WidgetTester tester,
-      {bool history = true, double height = 1600}) async {
+      {bool history = true,
+      double height = 1600,
+      double textScale = 0.6}) async {
     tester.view.physicalSize = Size(390, height);
     tester.view.devicePixelRatio = 1;
     // The test font is wider than ours.
-    tester.platformDispatcher.textScaleFactorTestValue = 0.6;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     addTearDown(tester.view.reset);
     await tester.pumpWidget(UncontrolledProviderScope(
@@ -325,12 +327,12 @@ void main() {
 
     /// 120 tips of [ago] seconds back, the artist some way down the list.
     Future<void> scrollDown(WidgetTester tester,
-        {bool all = false, int ago = 0}) async {
+        {bool all = false, int ago = 0, double textScale = 0.6}) async {
       await tester.runAsync(c.start);
       for (var i = 1; i <= 120; i++) {
         c.pay('Fan $i', i - ago);
       }
-      await c.open(tester, height: 800);
+      await c.open(tester, height: 800, textScale: textScale);
       await c.openTips(tester);
       if (all) await c.loadAll(tester);
       await c.scrollTo(tester, all ? 3000 : 400);
@@ -375,18 +377,21 @@ void main() {
         await expectAll(tester, [for (var i = 31; i > 0; i--) 'New $i']);
       });
 
-      testWidgets('the first tip of a new day, '
-          '${all ? 'all pages' : 'one page'} loaded', (tester) async {
-        await scrollDown(tester, all: all, ago: 3 * 24 * 3600);
-        await c.goTo(tester, 0);
-        c.pay('Today', 0);
-        await tester.runAsync(() => c.store('Today', 0));
-        await c.goTo(tester, 1);
-        expect(c.onScreen(tester), seen);
-        await c.toTop(tester);
-        expect(c.onScreen(tester).first, 'Today');
-        await expectAll(tester, ['Today']);
-      });
+      // At 0.5 the note under the numbers takes one line, at 0.6 two.
+      for (final textScale in [0.5, 0.6]) {
+        testWidgets('the first tip of a new day at $textScale, '
+            '${all ? 'all pages' : 'one page'} loaded', (tester) async {
+          await scrollDown(tester, all: all, ago: 3 * 24 * 3600, textScale: textScale);
+          await c.goTo(tester, 0);
+          c.pay('Today', 0);
+          await tester.runAsync(() => c.store('Today', 0));
+          await c.goTo(tester, 1);
+          expect(c.onScreen(tester), seen);
+          await c.toTop(tester);
+          expect(c.onScreen(tester).first, 'Today');
+          await expectAll(tester, ['Today']);
+        });
+      }
 
       testWidgets('the network goes and comes back, '
           '${all ? 'all pages' : 'one page'} loaded', (tester) async {
