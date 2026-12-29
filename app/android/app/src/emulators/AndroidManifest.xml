@@ -3,7 +3,8 @@
     <!-- Takes the place of the debug and profile manifests in a build with
          LIVETIPS_EMULATOR_HOST, see build.gradle.kts. -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <application>
+    <!-- The emulators answer without encryption. -->
+    <application android:usesCleartextTraffic="true">
         <!-- It would open the first Firebase app before Dart runs, with the
              production project of google-services.json. Without it, Dart opens
              that app with the project of the emulators. -->
