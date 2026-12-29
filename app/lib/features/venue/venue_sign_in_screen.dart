@@ -106,7 +106,7 @@ class VenueSignInScreen extends ConsumerWidget {
           .read(authControllerProvider.notifier)
           .signInWithCustomToken(token);
       if (user == null) {
-        return ref.read(authControllerProvider).error ??
+        return ref.read(authControllerProvider).error?.text(s) ??
             s.t('venue.code_entry.error_generic');
       }
       await ref.read(venueSessionProvider.notifier).start(user.uid);

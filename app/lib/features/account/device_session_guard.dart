@@ -12,6 +12,7 @@ import '../../state/providers.dart';
 import '../../state/session_coordinator.dart';
 import '../../state/set_settler.dart';
 import '../../state/sign_out_others.dart';
+import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import 'sign_out_others_result.dart';
 
@@ -100,6 +101,7 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final uid = ref.read(authControllerProvider).user?.uid;
       if (uid != null) unawaited(_register(uid));
+      _undoLeaves();
       _lookForDeleted();
       unawaited(ref.read(setSettlerProvider).run());
     });
@@ -122,6 +124,8 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     _onHeartbeat();
+    // Without internet the check at the start failed.
+    _undoLeaves();
     unawaited(ref.read(setSettlerProvider).run());
   }
 
@@ -138,6 +142,14 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
       unawaited(ref.read(deviceRegistryProvider).touch(uid));
     } else {
       unawaited(_register(uid));
+    }
+  }
+
+  /// A sign-out that failed, or was cut short when the app was closed, can leave
+  /// an account signed in here, open or not, that does not list this device.
+  void _undoLeaves() {
+    for (final uid in ref.read(accountSessionsProvider).liveUids) {
+      unawaited(ref.read(accountRegistryProvider)(uid).undoLeave(uid));
     }
   }
 
@@ -174,6 +186,11 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
   /// "Sign out everywhere else" cannot mark it.
   Future<void> _register(String uid) async {
     if (_registeredUid == uid) return;
+    // It would start the account's database again while its files are deleted.
+    if (ref.exists(stripeKeyProvider) &&
+        ref.read(stripeKeyProvider.notifier).isLeaving(uid)) {
+      return;
+    }
     final attempt = (uid, ref.read(deviceRegistryProvider));
     if (_registering == attempt) return;
     _registerAgain?.cancel();

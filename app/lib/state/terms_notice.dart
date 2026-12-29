@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/legal.dart';
+import '../data/firebase/transact.dart';
 import '../data/repository/firestore_repository.dart';
 import '../domain/app_account.dart';
 import '../domain/device_kind.dart';
@@ -153,8 +154,8 @@ final recordTermsNoticeShownProvider =
                 // A transaction, because two devices can show it at once and
                 // a plain write queued offline would land over the other's.
                 final doc = db.doc('users/${target.accountId}');
-                await db.runTransaction<void>((tx) async {
-                  final snap = await tx.get(doc);
+                await transact<void>(db, [doc], (tx, docs) {
+                  final snap = docs.single;
                   final shown = snap.data()?['termsNotice'];
                   if (shown is Map && isCurrentTermsVersion(shown['version'])) {
                     return;
@@ -173,7 +174,7 @@ final recordTermsNoticeShownProvider =
                   } else {
                     tx.set(doc, record);
                   }
-                });
+                }, patience: const Duration(seconds: 30), attempts: 5);
               } catch (e) {
                 debugPrint('terms notice record failed: $e');
               }

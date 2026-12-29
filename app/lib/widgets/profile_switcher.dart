@@ -448,7 +448,10 @@ Future<bool> switchTo(
   final stopSessionMsg =
       context.s.t('widgets.profile_switcher.stop_session_switch');
 
-  if (account.id != directory.activeAccountId) {
+  // A profile of the open account is no way to sign in: its sheet shows no
+  // acceptance line.
+  if (account.id != directory.activeAccountId ||
+      band == null && !_isSignedIn(ref, account)) {
     return _enterAccount(context, ref, account, band);
   }
   // Already here — nothing to move.
@@ -489,6 +492,13 @@ Future<bool> switchTo(
   return true;
 }
 
+/// Whether [account] opens without a sign-in. The open one may not either: its
+/// session can end by itself.
+bool _isSignedIn(WidgetRef ref, AppAccount account) =>
+    account.isLocal ||
+    account.id == ref.read(authControllerProvider).user?.uid ||
+    ref.read(accountSessionsProvider).isSignedIn(account.id);
+
 /// The other-account half of [switchTo]: the flip itself, and what has to
 /// happen before it.
 ///
@@ -519,11 +529,7 @@ Future<bool> _enterAccount(
       await local.saveAccountsRegistry(registry.withActive(band.id));
     }
   }
-  final liveUid = ref.read(authControllerProvider).user?.uid;
-  final sessions = ref.read(accountSessionsProvider);
-  if (account.isLocal ||
-      account.id == liveUid ||
-      sessions.isAlive(account.id)) {
+  if (_isSignedIn(ref, account)) {
     await ref.read(accountsDirectoryProvider.notifier).setActive(account.id);
     return true;
   }
@@ -992,7 +998,7 @@ class _AccountSheet extends ConsumerWidget {
             !a.isLocal &&
             a.kind != AccountKind.anonymous &&
             a.id != liveUid &&
-            !sessions.isAlive(a.id));
+            !sessions.isSignedIn(a.id));
     // Whether the local mode has anything under it — the caption says so, and
     // an empty one lands on the create step rather than nowhere (#38).
     final localBands =
@@ -1023,20 +1029,22 @@ class _AccountSheet extends ConsumerWidget {
               // provider. Without one, Apple/Google sign in again — and a guest
               // account, having no credential, cannot.
               sessionAlive:
-                  account.id == liveUid || sessions.isAlive(account.id),
+                  account.id == liveUid || sessions.isSignedIn(account.id),
               enabled: !auth.busy &&
                   (account.id == liveUid ||
-                      sessions.isAlive(account.id) ||
+                      sessions.isSignedIn(account.id) ||
                       (canSignIn && account.kind != AccountKind.anonymous)),
               // The only unreachable account there is: a guest whose session is
               // gone. Offer to forget it rather than keep a dead row around
               // forever.
               onForget: account.kind == AccountKind.anonymous &&
                       account.id != liveUid &&
-                      !sessions.isAlive(account.id)
+                      !sessions.isSignedIn(account.id)
                   ? () => _confirmForget(context, ref, account)
                   : null,
-              onSignOut: account.id == activeId
+              onSignOut: account.id == activeId &&
+                      (account.id == liveUid ||
+                          sessions.isSignedIn(account.id))
                   ? () => confirmSignOut(context, ref)
                   : null,
               onTap: () => _switchAndClose(context, ref, account),
@@ -1055,7 +1063,7 @@ class _AccountSheet extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
               child: Text(
-                auth.error!,
+                auth.error!.text(context.s),
                 style: TextStyle(
                   fontFamily: kFontBody,
                   fontSize: 12.5,
@@ -1273,7 +1281,9 @@ class _AccountHeader extends StatelessWidget {
     final c = context.lt;
     final s = context.s;
     final name = accountDisplayName(context, account);
-    final subtitle = active
+    // The account in use can need a sign-in, too.
+    final current = active && sessionAlive;
+    final subtitle = current
         ? s.t('settings.account.switch_current')
         : onForget != null
             ? s.t('widgets.account_switcher.anonymous_locked')
@@ -1285,7 +1295,7 @@ class _AccountHeader extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: enabled && !active ? onTap : null,
+        onTap: enabled && !current ? onTap : null,
         child: Opacity(
           opacity: enabled || active ? 1.0 : 0.45,
           child: Padding(

@@ -113,7 +113,7 @@ class _World {
           .overrideWithValue((_) async => AccountStanding.stands),
       authServiceProvider.overrideWith(
           (ref) => _Service(ref.watch(firebaseAuthProvider), this)),
-      linkCodeServiceProvider.overrideWithValue(server),
+      accountLinkCodesProvider.overrideWithValue((_) => server),
       devicesProvider.overrideWith((ref) => Stream.value(const [])),
       deviceRegistryProvider
           .overrideWithValue(DeviceRegistry(db: null, deviceId: 'dev_a')),

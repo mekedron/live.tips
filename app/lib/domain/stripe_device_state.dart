@@ -17,6 +17,7 @@ class StripeDeviceState {
     this.leavingSongs = const {},
     this.leavingName,
     this.oldKeyHint,
+    this.taken = false,
     this.connected = false,
     this.linkSaved = false,
     this.givenUp = false,
@@ -27,6 +28,7 @@ class StripeDeviceState {
     this.reportedLinks = const [],
     this.reportedAtMs,
     this.makingSongLinks = false,
+    this.setupLeft = false,
     this.replacedLinks = const [],
   });
 
@@ -68,11 +70,15 @@ class StripeDeviceState {
   /// `rk_live_…wxyz` of the key the band used before that connect.
   final String? oldKeyHint;
 
+  /// The server took that connect. This device may still have the old key, and
+  /// with it the only means to switch [leavingLinks] off.
+  final bool taken;
+
   /// The server took that connect and this device has its key. What is left is
   /// the account's database, which has not confirmed everything yet.
   final bool connected;
 
-  /// With [connected]: the database has confirmed [pendingJar], so the artist's
+  /// With [taken]: the database has confirmed [pendingJar], so the artist's
   /// other devices know that link, too.
   final bool linkSaved;
 
@@ -101,6 +107,10 @@ class StripeDeviceState {
   /// The songs get their links after a connect, and that is not finished: the
   /// app was closed, or there was no connection.
   final bool makingSongLinks;
+
+  /// The artist left the setup of the tip link without making one. The app does
+  /// not open it again by itself.
+  final bool setupLeft;
 
   /// Tip links and song links at Stripe that the band is getting rid of, or did
   /// not get after all. Each one goes off as soon as neither the band nor its
@@ -147,6 +157,7 @@ class StripeDeviceState {
     Map<String, String>? leavingSongs,
     Object? leavingName = _unset,
     Object? oldKeyHint = _unset,
+    bool? taken,
     bool? connected,
     bool? linkSaved,
     bool? givenUp,
@@ -157,6 +168,7 @@ class StripeDeviceState {
     List<String>? reportedLinks,
     int? reportedAtMs,
     bool? makingSongLinks,
+    bool? setupLeft,
     List<String>? replacedLinks,
   }) =>
       StripeDeviceState(
@@ -180,6 +192,7 @@ class StripeDeviceState {
             leavingName == _unset ? this.leavingName : leavingName as String?,
         oldKeyHint:
             oldKeyHint == _unset ? this.oldKeyHint : oldKeyHint as String?,
+        taken: taken ?? this.taken,
         connected: connected ?? this.connected,
         linkSaved: linkSaved ?? this.linkSaved,
         givenUp: givenUp ?? this.givenUp,
@@ -191,6 +204,7 @@ class StripeDeviceState {
         reportedLinks: reportedLinks ?? this.reportedLinks,
         reportedAtMs: reportedAtMs ?? this.reportedAtMs,
         makingSongLinks: makingSongLinks ?? this.makingSongLinks,
+        setupLeft: setupLeft ?? this.setupLeft,
         replacedLinks: replacedLinks ?? this.replacedLinks,
       );
 
@@ -214,6 +228,7 @@ class StripeDeviceState {
         },
         leavingName: json['leavingName'] as String?,
         oldKeyHint: json['oldKeyHint'] as String?,
+        taken: json['taken'] == true || json['connected'] == true,
         connected: json['connected'] == true,
         linkSaved: json['linkSaved'] == true,
         givenUp: json['givenUp'] == true,
@@ -230,6 +245,7 @@ class StripeDeviceState {
         ],
         reportedAtMs: (json['reportedAtMs'] as num?)?.toInt(),
         makingSongLinks: json['makingSongLinks'] == true,
+        setupLeft: json['setupLeft'] == true,
         replacedLinks: [
           for (final id in json['replacedLinks'] as List? ?? const [])
             if (id is String) id,
@@ -251,6 +267,7 @@ class StripeDeviceState {
         if (leavingSongs.isNotEmpty) 'leavingSongs': leavingSongs,
         'leavingName': ?leavingName,
         'oldKeyHint': ?oldKeyHint,
+        if (taken) 'taken': true,
         if (connected) 'connected': true,
         if (linkSaved) 'linkSaved': true,
         if (givenUp) 'givenUp': true,
@@ -261,6 +278,7 @@ class StripeDeviceState {
         if (reportedLinks.isNotEmpty) 'reportedLinks': reportedLinks,
         'reportedAtMs': ?reportedAtMs,
         if (makingSongLinks) 'makingSongLinks': true,
+        if (setupLeft) 'setupLeft': true,
         if (replacedLinks.isNotEmpty) 'replacedLinks': replacedLinks,
       };
 }

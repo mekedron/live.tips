@@ -281,6 +281,11 @@ abstract interface class SessionCoordinator {
   /// one voice per session.
   bool get publishesRequests;
 
+  /// Whether it also publishes the queue after a tip. A leader that was away and
+  /// has lost the lead does not: the new one does, and this one may have missed
+  /// tips. Presses still go out from it, its own and those of other devices.
+  bool get passesOnTips;
+
   /// Whether the SERVER computes the fan-page queue totals for this session
   /// (#71 Phase 3). On a cloud session the jar is routed — the claim installs
   /// ownerUid+bandId on every attach — and each accepted request tip bumps
@@ -343,19 +348,22 @@ class LocalSessionCoordinator implements SessionCoordinator {
   })  : _accountId = accountId,
         _repo = repository,
         _source = source,
-        _relay = relay,
+        _relays = [?relay],
         _pollIntervalSec = pollIntervalSec,
         _events = events;
 
   final String _accountId;
   final AccountDataRepository _repo;
   final TipSource _source;
-  final TipChannel? _relay;
+
+  /// The last one is that of the band's page now. The ones before it belong to
+  /// pages it had earlier in this set: a tip can still come through them.
+  final List<TipChannel> _relays;
   final int _pollIntervalSec;
   final SessionEvents _events;
 
   Timer? _timer;
-  StreamSubscription<Tip>? _relayTipsSub;
+  final _relayTipsSubs = <StreamSubscription<Tip>>[];
   StreamSubscription<RelayHealth>? _relayStatusSub;
   bool _polling = false;
   int _skipTicks = 0;
@@ -365,7 +373,7 @@ class LocalSessionCoordinator implements SessionCoordinator {
 
   @override
   RelayHealth? get relayHealthSeed =>
-      _relay == null ? null : RelayHealth.connecting;
+      _relays.isEmpty ? null : RelayHealth.connecting;
 
   // Consume-once feeds: the relay queue deletes on delivery, the poll only
   // moves forward — nothing here replays a tip this device already showed.
@@ -381,14 +389,7 @@ class LocalSessionCoordinator implements SessionCoordinator {
     _sessionId = session.id;
     await _repo.saveActiveSession(_accountId, session, resumeCursor);
 
-    // Subscribe BEFORE start(): broadcast streams don't replay, and the
-    // first status transition arrives as soon as the socket opens.
-    final relay = _relay;
-    if (relay != null) {
-      _relayTipsSub = relay.tips.listen((tip) => _events.onTips([tip]));
-      _relayStatusSub = relay.status.listen(_events.onRelayHealth);
-      relay.start();
-    }
+    _relays.forEach(_listenTo);
 
     try {
       await _source.prime(session.startedAt,
@@ -402,6 +403,27 @@ class LocalSessionCoordinator implements SessionCoordinator {
     final seconds = _pollIntervalSec.clamp(2, 60);
     _timer = Timer.periodic(Duration(seconds: seconds), (_) => _tick());
     unawaited(_tick());
+  }
+
+  /// The band has a new tip page, whose feed is [relay]. A tip that comes twice
+  /// counts once.
+  void addRelay(TipChannel relay) {
+    if (_disposed) {
+      unawaited(relay.dispose());
+      return;
+    }
+    _relays.add(relay);
+    _listenTo(relay);
+  }
+
+  void _listenTo(TipChannel relay) {
+    // Subscribe BEFORE start(): broadcast streams don't replay, and the
+    // first status transition arrives as soon as the socket opens.
+    _relayTipsSubs.add(relay.tips.listen((tip) => _events.onTips([tip])));
+    // An old page is on its way out: its end is no fault of the set.
+    _relayStatusSub?.cancel();
+    _relayStatusSub = relay.status.listen(_events.onRelayHealth);
+    relay.start();
   }
 
   Future<void> _tick() async {
@@ -469,6 +491,9 @@ class LocalSessionCoordinator implements SessionCoordinator {
   bool get publishesRequests => true;
 
   @override
+  bool get passesOnTips => true;
+
+  @override
   bool get serverComputesRequestTotals => false;
 
   // [durable] is a no-op here: prefs are the store, the write is awaited, and
@@ -483,7 +508,11 @@ class LocalSessionCoordinator implements SessionCoordinator {
   }
 
   @override
-  void reconnectNow() => _relay?.reconnectNow();
+  void reconnectNow() {
+    for (final relay in _relays) {
+      relay.reconnectNow();
+    }
+  }
 
   @override
   Future<void> dispose() async => _teardown();
@@ -493,13 +522,15 @@ class LocalSessionCoordinator implements SessionCoordinator {
     _disposed = true;
     _timer?.cancel();
     _timer = null;
-    _relayTipsSub?.cancel();
-    _relayTipsSub = null;
+    for (final sub in _relayTipsSubs) {
+      sub.cancel();
+    }
     _relayStatusSub?.cancel();
     _relayStatusSub = null;
     _source.dispose();
-    final relay = _relay;
-    if (relay != null) unawaited(relay.dispose());
+    for (final relay in _relays) {
+      unawaited(relay.dispose());
+    }
     _polling = false;
     _skipTicks = 0;
   }

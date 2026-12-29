@@ -297,6 +297,15 @@ keychain for the fast path) so any device can serve the tip page offline. The
   moves it to another Stripe account, this one switches its noted links off with the key it still has,
   as soon as it learns of it or at its next start, and at the latest before the artist removes that
   key. What the key cannot do goes into the list "Clean up in Stripe".
+- **A key of another Stripe account takes no link along.** The songs lose their links and get new ones
+  in the new account. What the band has in the old one is saved on the device before the new key takes
+  the old one's place, because only the old key can switch it off there. The fan page comes first. In
+  an account, a connect stops when live.tips does not answer, and the next check goes on with it: the
+  old key stays until then. When another device disconnects or deletes the band meanwhile, that stands,
+  and the old links go off with the old key, or into the list. Without an account the new key is saved all the same. The old links then
+  stay on, and the list opens once the page has the new links, or after a day at the latest. A fan page
+  that is gone or refuses the change holds nothing up. The first setup works the same way for a band
+  that has links and lost its key.
 - **A song link is reported only with proof.** During a move to another Stripe account the band has
   the new connection before the new song links. The server never forgets a song link and has room
   for 200. So a device reports one only when its key sees both the connection's webhook and the link
@@ -422,7 +431,10 @@ The leader holds a **lease**: `leaderLeaseUntilMs = now + 45 s`, stamped on ever
 and stamped *before* the poll, so a failing Stripe call still keeps the lease. (An outage must
 not hand leadership around for nobody's benefit.) A follower that sees the lease stale by more
 than two minutes may take over, in another transaction, and backfills the session window in case
-the dead leader died holding unpublished tips. For a band with a webhook it needs no Stripe key,
+the dead leader died holding unpublished tips. A device that the account still names as the leader
+does not wait for that: after a reload and "Join" it leads again at once, and tells the fan page
+what the account says by then. The tabs of a browser share the id of the device, so one of them
+leads only while no other tab holds the browser's lock for the set (`one_tab.dart`). For a band with a webhook it needs no Stripe key,
 because the server delivers the tips. For a guest's band it needs one to poll with. A zombie
 leader waking from a long sleep keeps polling harmlessly: its writes are idempotent and its stop
 still flips the same doc.
@@ -458,6 +470,15 @@ A set starts, runs and stops without the server, and is put right when it is bac
   no other set and not in the general list. `settleSet` then completes the list. The record waits
   while Stripe cannot be reached, and goes when the key is gone or refused. While a record waits,
   the band's next set leaves tips paid during it alone.
+- **The tip page** stops taking song requests at "Stop". When that word does not get through, a
+  `PageToClose` waits in the device's storage, also for a set without an account, and `SetSettler`
+  repeats the close (`app/lib/state/tip_page_closer.dart`) at the same moments as above. It does not
+  wait for the set, nor the set for it. Each try looks up which page the band has now, and in an
+  account asks the server whether a set of the band runs on another device: then it keeps silent. A
+  page that is gone counts as closed. After 12 hours the server has closed the page by itself, and
+  the record goes. The close names its set (`closeOf`), so the server ignores it when a newer set of
+  the account has the page. A page without an account knows no names of sets. There the first word of
+  a new set deletes the record, and is said once more after a late close that was already on its way.
 - **Back online**, the leader calls `settleSet` after its next confirmed lease.
 - **The status** follows Firestore's `isFromCache` and, for the leader, two failed renewals of the
   lease in a row: Firestore alone does not notice a connection that only went silent for a minute
@@ -516,12 +537,23 @@ with fans' names in it. The web keeps none.
   this device knew stays out of the set, and Stripe has it. Without a note, another device shows the
   set as live until its lease runs out, and the next set or the first device's next sign-in ends it.
   A venue device, a guest and a deleted or revoked account leave no note.
+- **A tip page that still takes song requests** is closed in the same 5 s. Otherwise its
+  `PageToClose` stays under the same rules as a note: account, band and set IDs and the end, but
+  neither the page nor its secret. So only the next sign-in to that account on this device can close
+  the page. Until then, and always after a guest or on a venue device, the 12 hours close it.
 - **What could not be deleted** stays on a list in the device's storage. It never holds up the
   sign-out, and `clearLeftCopies` tries again at the next start. A device without that list has
   never cleared anything, so its first start clears every copy that no signed-in account uses.
 - **A session that fails to open at the start** has not ended. It keeps its slot and its copy, with
   the changes the server does not have, and the next start tries again. The copy goes when the
   artist signs in to that account anew, or removes it.
+- **A session that ended by itself**, for example after "Sign out everywhere else" on another device,
+  stays until the next start or the next sign-in to that account: `commit` puts the new session in its
+  place and deletes the old copy, with the changes the server never got. The app hears of the end only
+  when it renews the sign-in, up to an hour later, so `commit` asks the server before it keeps a
+  session. Only the server's clear word ends one: no internet, no answer within 5 s and any other
+  error do not. Once the app knows, the account sheet says so, a tap signs in again, and it
+  does not count for the limit of five accounts.
 - **The default app** also carries guest tips. Stopping its Firestore ends listeners without a word,
   so a tip feed that is open listens again (`defaultCleared`).
 
@@ -531,6 +563,16 @@ Settings → Security lists the account's devices (`users/{uid}/devices/{deviceI
 The app writes its own row — name, platform, model, timestamps — but `revoked` /
 `revokedAtMs` are function-owned and pinned by the rules, and clients may not
 delete a device row at all: delete-and-recreate would launder a revocation away.
+
+An ordinary sign-out leaves the row and marks it with `signedOut`
+(`DeviceRegistry.leave`), and the list hides it. Only a registration removes the
+mark: the next sign-in, or `undoLeave` for an account that still has its session
+here. That runs at the end of every sign-out, at the start of the app and when it
+comes back to the front, because a sign-out can fail or be cut short. "Last seen" does not, and nothing registers the device while the
+sign-out is under way. The mark is the device's own word, so it protects nothing:
+`revoked` is separate, and "Sign out everywhere else" covers marked rows as well.
+A device that signs out without internet cannot leave the mark and stays in the
+list.
 
 Revocation comes in two strengths, and it is worth being clear which is which:
 

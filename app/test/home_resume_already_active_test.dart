@@ -69,6 +69,9 @@ class _AlreadyActiveCoordinator implements SessionCoordinator {
   bool get publishesRequests => false;
 
   @override
+  bool get passesOnTips => false;
+
+  @override
   bool get serverComputesRequestTotals => false;
 
   @override

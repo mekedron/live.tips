@@ -303,6 +303,17 @@ export const REQUESTS_OPEN_MS = 12 * 3_600_000;
  * lastSeenDay or expiresAt — keep-alive belongs to jarSeen and the daily
  * profile re-push, and a request flow that stamped it would keep abandoned
  * jars alive.
+ *
+ * `resetBy` names the fresh set whose queue replaces last night's. That happens
+ * once per set: the app repeats a call whose answer was lost, and fans may have
+ * paid for songs since. In a transaction, so that no tip and no second copy of
+ * the call falls between the look at the jar and the write.
+ *
+ * `closeOf` names the set that a late close is for. It is ignored when a newer
+ * set has reset the page: that one may just have opened. The name of an older
+ * set says nothing, because a set that takes requests only later on leaves it
+ * there. A close without `closeOf` always closes: a page without an account
+ * knows no names of sets, and older apps send none at Stop.
  */
 export async function setJarRequestsHandler(request: CallableRequest): Promise<{ ok: true }> {
   const uid = requireUid(request);
@@ -320,7 +331,18 @@ export async function setJarRequestsHandler(request: CallableRequest): Promise<{
     throw new HttpsError("invalid-argument", "open must be a boolean");
   }
 
-  const { jar, viaSecret } = await authorizeJar(jarId, uid, data["secret"]);
+  if (data["resetBy"] !== undefined && (queueRaw === undefined || !isValidSetId(data["resetBy"]))) {
+    throw new HttpsError("invalid-argument", "resetBy must be a set id and needs a queue");
+  }
+
+  if (data["closeOf"] !== undefined) {
+    const closesOnly = openRaw === false && configRaw === undefined && queueRaw === undefined && statusesRaw === undefined;
+    if (!closesOnly || !isValidSetId(data["closeOf"])) {
+      throw new HttpsError("invalid-argument", "closeOf must be a set id and goes with open: false alone");
+    }
+  }
+
+  const { viaSecret } = await authorizeJar(jarId, uid, data["secret"]);
   // Same watermark gate as updateJarProfile: a revoked owner-uid session must
   // not keep publishing (or re-pricing) the request catalogue. Secret-bearing
   // callers hold the root credential and are exempt.
@@ -334,7 +356,37 @@ export async function setJarRequestsHandler(request: CallableRequest): Promise<{
   );
   if (!allowed) throw new HttpsError("resource-exhausted", "too many request updates, try later");
 
+  const ref = jarRef(db(), jarId);
+  await db().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpsError("not-found", "not found");
+    const update = requestsUpdate(data, snap.data() as JarDoc, now);
+    // Statuses against a jar that never armed a window is the one path that
+    // produces nothing to write — and Firestore refuses an empty update().
+    if (Object.keys(update).length > 0) tx.update(ref, update);
+  });
+  return { ok: true };
+}
+
+/** What a set's id looks like (`ses_<base36>`), as loose as a band's. */
+const isValidSetId = isValidBandId;
+
+/** When a set began, in ms, as its id says. NaN when the id does not say it. */
+const setStart = (id: unknown): number =>
+  typeof id === "string" && /^ses_[0-9a-z]+$/.test(id) ? parseInt(id.slice(4), 36) : NaN;
+
+/** The fields one setJarRequests call changes on [jar]. */
+function requestsUpdate(data: Record<string, unknown>, jar: JarDoc, now: number): Record<string, unknown> {
+  const configRaw = data["config"];
+  const openRaw = data["open"];
+  const resetBy = data["resetBy"];
+  let queueRaw = data["queue"];
+  let statusesRaw = data["statuses"];
+
   const update: Record<string, unknown> = {};
+
+  // Not true with a time that cannot be read, so the page closes then.
+  if (setStart(jar.requestsLive?.resetBy) > setStart(data["closeOf"])) return update;
 
   if (configRaw !== undefined) {
     if (typeof configRaw !== "object" || configRaw === null || Array.isArray(configRaw)) {
@@ -353,7 +405,17 @@ export async function setJarRequestsHandler(request: CallableRequest): Promise<{
     }
     const queue = validateRequestsQueue(queueRaw as Record<string, unknown>);
     if (!queue.ok) throw new HttpsError("invalid-argument", queue.error);
-    update["requestsLive.songs"] = queue.value;
+    if (resetBy !== undefined && jar.requestsLive?.resetBy === resetBy) {
+      // Done before: the page counts this set by itself since, and only the
+      // artist's verdicts are news.
+      if (statusesRaw === undefined) {
+        statusesRaw = Object.fromEntries(Object.entries(queue.value).map(([id, song]) => [id, song.s]));
+        queueRaw = undefined;
+      }
+    } else if (resetBy !== undefined) {
+      update["requestsLive.resetBy"] = resetBy;
+    }
+    if (queueRaw !== undefined) update["requestsLive.songs"] = queue.value;
     update["requestsLive.currency"] = jar.profile.currency;
     update["requestsLive.updatedAtMs"] = now;
     // A queue push while open (or opened by this very call) re-arms the
@@ -414,10 +476,7 @@ export async function setJarRequestsHandler(request: CallableRequest): Promise<{
     }
   }
 
-  // Statuses against a jar that never armed a window is the one path that
-  // produces nothing to write — and Firestore refuses an empty update().
-  if (Object.keys(update).length > 0) await jarRef(db(), jarId).update(update);
-  return { ok: true };
+  return update;
 }
 
 /**

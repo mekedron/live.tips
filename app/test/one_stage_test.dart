@@ -28,6 +28,9 @@ class _SlowCoordinator extends Fake implements SessionCoordinator {
   bool get replaysTips => false;
   @override
   bool get publishesRequests => false;
+
+  @override
+  bool get passesOnTips => false;
   @override
   bool get serverComputesRequestTotals => false;
 

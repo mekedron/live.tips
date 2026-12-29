@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
@@ -141,4 +142,93 @@ void main() {
         isTrue,
         reason: 'signing one account out must not touch the others');
   });
+
+  group('the session of Ana ended by itself', () {
+    const ana = AppAccount(
+        id: 'uid_ana', name: 'Ana', kind: AccountKind.google);
+    late AccountSessions sessions;
+    late ProviderContainer container;
+    late AccountSession ended;
+
+    setUp(() async {
+      // The server: whatever connection, the same data.
+      final db = FakeFirebaseFirestore();
+      await db.doc('users/uid_ana/bands/band_a').set({
+        'name': 'Foxes',
+        'createdAtMs': 1,
+      });
+      var slots = <String, String>{};
+      sessions = AccountSessions(
+        readSlots: () => slots,
+        saveSlots: (next) async => slots = Map.of(next),
+        openApp: (_) async => SessionHandles(
+            auth: MockFirebaseAuth(mockUser: MockUser(uid: 'uid_ana')),
+            firestore: _Connection(db)),
+        // Long enough for the app to hear of the new session before the commit
+        // is through.
+        closeApp: (_) => Future.delayed(const Duration(milliseconds: 20)),
+      );
+      container = ProviderContainer(overrides: [
+        localStoreProvider.overrideWithValue(await seededStore()),
+        secureStoreProvider.overrideWithValue(FakeSecureStore()),
+        accountSessionsProvider.overrideWithValue(sessions),
+        slotAuthServiceFactoryProvider.overrideWith((ref) => (auth) =>
+            _SlotAuthService(
+                auth as MockFirebaseAuth,
+                AuthUser(uid: ana.id, kind: ana.kind, displayName: ana.name))),
+      ]);
+      addTearDown(container.dispose);
+      container.listen(authControllerProvider, (_, _) {});
+      container.listen(firestoreProvider, (_, _) {});
+      await container.read(authControllerProvider.notifier).signInWithGoogle();
+      ended = sessions.sessionFor('uid_ana')!;
+      await ended.auth.signOut();
+      await pumpEventQueue();
+      expect(container.read(authControllerProvider).user, isNull);
+      expect(container.read(accountsDirectoryProvider).activeAccountId,
+          'uid_ana');
+    });
+
+    test('the next sign-in works at once', () async {
+      final states = <AuthState>[];
+      container.listen(authControllerProvider, (_, next) {
+        if (next.user != null) {
+          expect(container.read(termsSettledProvider), contains('uid_ana'),
+              reason: 'or the notice asks somebody who has just accepted');
+        }
+        states.add(next);
+      });
+      final user = await container
+          .read(authControllerProvider.notifier)
+          .signInWithGoogle(termsLanguage: 'en');
+      await pumpEventQueue();
+      expect(user?.uid, 'uid_ana');
+      final session = sessions.sessionFor('uid_ana')!;
+      expect(session, isNot(same(ended)));
+      expect(session.auth.currentUser?.uid, 'uid_ana');
+      expect(container.read(firestoreProvider), same(session.firestore));
+      expect(container.read(firebaseAuthProvider), same(session.auth));
+      expect(container.read(authControllerProvider).user?.uid, 'uid_ana');
+      expect(container.read(authControllerProvider).busy, isFalse);
+      expect(states, isNotEmpty);
+      final repo =
+          container.read(accountDataRepositoryProvider) as FirestoreRepository;
+      await pumpEventQueue();
+      expect(repo.listBands().map((b) => b.name), ['Foxes']);
+    });
+  });
+}
+
+/// One connection of its own to the same data.
+class _Connection extends Fake implements FirebaseFirestore {
+  _Connection(this._db);
+
+  final FakeFirebaseFirestore _db;
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      _db.collection(path);
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc(String path) => _db.doc(path);
 }

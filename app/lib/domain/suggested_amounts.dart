@@ -26,6 +26,17 @@ int likeEuros(int euros, String currency) => euros * smallTip(currency) ~/ 5;
 /// The goal of a band whose artist chose none, and of the practice tip.
 int usualGoal(String currency) => likeEuros(100, currency);
 
+/// The goal the next set starts with, when the last one was [saved].
+///
+/// A saved 100 or 50 counts as none where one [smallTip] reaches it, as in
+/// forint: older apps started a band with one of them, whatever the currency,
+/// and saved it without the artist choosing it.
+int nextGoal(int? saved, String currency) =>
+    saved == null ||
+            ((saved == 10000 || saved == 5000) && saved <= smallTip(currency))
+        ? usualGoal(currency)
+        : saved;
+
 /// The three amounts the artist chose for the buttons of the tip page.
 ///
 /// They keep the currency they were chosen in: an amount in euros must never

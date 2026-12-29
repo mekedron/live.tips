@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -21,6 +22,21 @@ import '../domain/stripe_leftovers.dart';
 import '../domain/stopped_set.dart';
 import '../domain/tip_jar.dart';
 import 'local_cipher.dart';
+
+/// A tip page that band [bandId] had until it got a new link during set
+/// [sessionId]. The tips that still wait on it belong to that set.
+typedef OldTipPage = ({String bandId, String jarId, String sessionId});
+
+/// The tip page of band [bandId] still has to hear that set [sessionId] was
+/// stopped here at [endedAt]. [owner] is the account of the set, or
+/// [kLocalAccountId]. It outlives a sign-out, on a device others may use, so it
+/// names neither the page nor its secret.
+typedef PageToClose = ({
+  String owner,
+  String bandId,
+  String sessionId,
+  DateTime endedAt,
+});
 
 /// Non-secret local persistence. Two kinds of keys live here: device-wide
 /// ones (the accounts registry, device settings) and per-band ones — every
@@ -106,10 +122,12 @@ class LocalStore {
   static const kRelaySeenAtBase = 'relay_seen_at_v1';
   static const kRelayHistoryBase = 'relay_history_v1';
   static const kRelayLinkReplacedBase = 'relay_link_replaced_v1';
+  static const kRelayLinkPendingBase = 'relay_link_pending_v1';
   static const kBandSettingsBase = 'band_settings_v1';
   static const kTipsPresentedAtBase = 'tips_presented_at_v1';
   static const kStripeDeviceStateBase = 'stripe_device_state_v1';
   static const kHadPaymentMethodBase = 'had_payment_method_v1';
+  static const kInAccountsBase = 'in_accounts_v1';
 
   /// The namespace demo play owns. Demo is not a band, and it must not write
   /// into one: its "Go live" persists a crash snapshot, a goal, a QR mode, a
@@ -144,10 +162,12 @@ class LocalStore {
     kRelaySeenAtBase,
     kRelayHistoryBase,
     kRelayLinkReplacedBase,
+    kRelayLinkPendingBase,
     kBandSettingsBase,
     kTipsPresentedAtBase,
     kStripeDeviceStateBase,
     kHadPaymentMethodBase,
+    kInAccountsBase,
   ];
 
   static String accountKey(String base, String accountId) =>
@@ -158,6 +178,11 @@ class LocalStore {
   static const relayHistoryCap = 1000;
 
   // --- Accounts registry ---
+
+  /// Whether the profile without an account has band [id]. While a band moves
+  /// into an account, both have it.
+  bool hasBand(String id) =>
+      readAccountsRegistry()?.accounts.any((band) => band.id == id) ?? false;
 
   /// Null means "never migrated/created" (a fresh install); a registry with
   /// NO accounts is a different answer — the artist removed the last local
@@ -422,7 +447,7 @@ class LocalStore {
       _prefs.remove(_stoppedSetKey(uid, sessionId));
 
   /// With [leaveNotes] the end of each set stays, as a [StoppedSetNote].
-  /// Without it older notes go, too.
+  /// Without it older notes go, too, and so does each [PageToClose].
   Future<void> forgetStoppedSets(String uid, {bool leaveNotes = false}) async {
     if (leaveNotes) {
       for (final set in readStoppedSets()) {
@@ -438,7 +463,9 @@ class LocalStore {
     }
     for (final key in _prefs.getKeys().toList()) {
       if (key.startsWith('$_kStoppedSetBase$uid/') ||
-          !leaveNotes && key.startsWith('$_kStoppedSetNoteBase$uid/')) {
+          !leaveNotes &&
+              (key.startsWith('$_kStoppedSetNoteBase$uid/') ||
+                  key.startsWith('$_kPageToCloseBase$uid/'))) {
         await _prefs.remove(key);
       }
     }
@@ -460,6 +487,50 @@ class LocalStore {
 
   Future<void> removeStoppedSetNote(String uid, String sessionId) =>
       _prefs.remove(_stoppedSetNoteKey(uid, sessionId));
+
+  // One per band: a later set of the band has the same page.
+  static const _kPageToCloseBase = 'page_to_close_v1_';
+
+  static String _pageToCloseKey(String owner, String bandId) =>
+      '$_kPageToCloseBase$owner/$bandId';
+
+  List<PageToClose> readPagesToClose() => [
+        for (final key in _prefs.getKeys())
+          if (key.startsWith(_kPageToCloseBase)) ?_pageToClose(key),
+      ];
+
+  PageToClose? _pageToClose(String key) => switch (_readMap(key)) {
+        {
+          'owner': final String owner,
+          'bandId': final String bandId,
+          'sessionId': final String sessionId,
+          'endedAt': final int endedAt,
+        } =>
+          (
+            owner: owner,
+            bandId: bandId,
+            sessionId: sessionId,
+            endedAt: DateTime.fromMillisecondsSinceEpoch(endedAt),
+          ),
+        _ => null,
+      };
+
+  /// Whether [page] still waits, and no later set has taken its place.
+  bool hasPageToClose(PageToClose page) =>
+      _pageToClose(_pageToCloseKey(page.owner, page.bandId))?.sessionId ==
+      page.sessionId;
+
+  Future<void> savePageToClose(PageToClose page) => _setString(
+      _pageToCloseKey(page.owner, page.bandId),
+      jsonEncode({
+        'owner': page.owner,
+        'bandId': page.bandId,
+        'sessionId': page.sessionId,
+        'endedAt': page.endedAt.millisecondsSinceEpoch,
+      }));
+
+  Future<void> removePageToClose(String owner, String bandId) =>
+      _prefs.remove(_pageToCloseKey(owner, bandId));
 
   // --- Pending local→cloud upload ---
   //
@@ -612,6 +683,11 @@ class LocalStore {
     await _prefs.setInt(accountKey(kRelaySeenAtBase, accountId), ms);
   }
 
+  Future<void> clearRelaySeenAt(String accountId) async {
+    if (!_owned(accountId)) return;
+    await _prefs.remove(accountKey(kRelaySeenAtBase, accountId));
+  }
+
   /// The device-local presented-tips watermark (#71): the `createdAt` (ms)
   /// of the newest tip THIS device has actually shown on stage for the band,
   /// plus the ids of the tips sitting AT that exact millisecond.
@@ -712,12 +788,60 @@ class LocalStore {
           if (other != uid) ...readStripeKeyBands(other),
       };
 
-  /// Whether an account has band [bandId] of the profile without one, too, as
-  /// far as this device knows: an upload that was cut off leaves it with both.
+  /// Whether an account may have band [bandId] of the profile without one, too:
+  /// an upload that was cut off leaves it with both. The account may have only a
+  /// part of it, or nothing yet ([accountKeeps]).
   bool accountHasToo(String bandId) =>
       (readCloudUploadPending()?.bandIds.contains(bandId) ?? false) ||
+      _inAccounts(bandId).isNotEmpty ||
       readStripeKeyAccounts()
           .any((uid) => readStripeKeyBands(uid).contains(bandId));
+
+  /// Whether an account is known to have all of band [bandId] of the profile
+  /// without one: an upload took the whole band, and no tip has come to the
+  /// history here since.
+  bool accountKeeps(String bandId) =>
+      !_prefs.containsKey(accountKey(kActiveSessionBase, bandId)) &&
+      _inAccounts(bandId).containsValue(historyMark(bandId));
+
+  /// Changes with every change of the band's history on this device.
+  String historyMark(String bandId) => sha256
+      .convert(utf8.encode(jsonEncode([
+        _getString(accountKey(kHistoryBase, bandId)),
+        _getString(accountKey(kRelayHistoryBase, bandId)),
+      ])))
+      .toString();
+
+  /// The accounts that have band [bandId], too, each with the [historyMark] of
+  /// what it got. That is empty when nobody knows whether it got all. It
+  /// outlives their sign-out.
+  Map<String, String> _inAccounts(String bandId) {
+    final raw = _getString(accountKey(kInAccountsBase, bandId));
+    if (raw == null) return const {};
+    try {
+      return (jsonDecode(raw) as Map).cast<String, String>();
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// Account [uid] has band [bandId], too. Only an upload that took all of it
+  /// passes the [history] it took.
+  Future<void> noteInAccount(String uid, String bandId,
+      {String? history}) async {
+    final known = _inAccounts(bandId);
+    if (!_owned(bandId) || history == null && known.containsKey(uid)) return;
+    await _setString(accountKey(kInAccountsBase, bandId),
+        jsonEncode({...known, uid: history ?? ''}));
+  }
+
+  Future<void> forgetInAccount(String uid, String bandId) async {
+    final left = {..._inAccounts(bandId)}..remove(uid);
+    final key = accountKey(kInAccountsBase, bandId);
+    left.isEmpty
+        ? await _prefs.remove(key)
+        : await _setString(key, jsonEncode(left));
+  }
 
   Future<void> noteStripeKeyBand(String uid, String bandId) async {
     final known = readStripeKeyBands(uid);
@@ -786,14 +910,21 @@ class LocalStore {
         ...next,
       ]);
 
-  /// Account [uid] is deleted: what it has left is for whoever deleted it.
-  Future<void> disownStripeLeftovers(String uid) => _saveStripeLeftovers([
-        for (final kept in readStripeLeftovers())
-          if (kept.uid != uid)
-            kept
-          else if (!kept.left.isEmpty)
-            kept.withoutAccount(),
-      ]);
+  /// Account [uid] is deleted: what it has left is for whoever deleted it, and
+  /// it has none of the bands here any more.
+  Future<void> disownStripeLeftovers(String uid) async {
+    for (final band
+        in readAccountsRegistry()?.accounts ?? const <BandAccount>[]) {
+      await forgetInAccount(uid, band.id);
+    }
+    await _saveStripeLeftovers([
+      for (final kept in readStripeLeftovers())
+        if (kept.uid != uid)
+          kept
+        else if (!kept.left.isEmpty)
+          kept.withoutAccount(),
+    ]);
+  }
 
   /// The tip URL of a jar that stopped working and was auto-replaced, kept
   /// until the artist dismisses the "please reprint" notice. Null when there
@@ -812,6 +943,71 @@ class LocalStore {
   Future<void> clearRelayLinkReplaced(String accountId) async {
     if (!_owned(accountId)) return;
     await _prefs.remove(accountKey(kRelayLinkReplacedBase, accountId));
+  }
+
+  /// The keep-alive is giving the band the page [madeJarId] in place of the one
+  /// at [goneTipUrl], and has not heard yet that the account took it. The notice
+  /// ([writeRelayLinkReplaced]) follows once the band has it.
+  ({String goneTipUrl, String madeJarId})? readRelayLinkPending(
+      String accountId) {
+    if (!_owned(accountId)) return null;
+    final json = _readMap(accountKey(kRelayLinkPendingBase, accountId));
+    return switch (json) {
+      {'gone': final String gone, 'made': final String made} => (
+          goneTipUrl: gone,
+          madeJarId: made,
+        ),
+      _ => null,
+    };
+  }
+
+  Future<void> writeRelayLinkPending(String accountId,
+      {required String goneTipUrl, required String madeJarId}) async {
+    if (!_owned(accountId)) return;
+    await _setString(accountKey(kRelayLinkPendingBase, accountId),
+        jsonEncode({'gone': goneTipUrl, 'made': madeJarId}));
+  }
+
+  Future<void> clearRelayLinkPending(String accountId) async {
+    if (!_owned(accountId)) return;
+    await _prefs.remove(accountKey(kRelayLinkPendingBase, accountId));
+  }
+
+  static const _kOldTipPages = 'old_tip_pages_v1';
+
+  /// The pages that wait to be emptied, see [OldTipPage]. Not a band's own data:
+  /// a band that moves into an account takes its sets along, and the tips have
+  /// to find them there.
+  List<OldTipPage> readOldTipPages() {
+    try {
+      return [
+        for (final page in jsonDecode(_getString(_kOldTipPages) ?? '[]') as List)
+          (
+            bandId: page['bandId'] as String,
+            jarId: page['jarId'] as String,
+            sessionId: page['sessionId'] as String,
+          ),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> saveOldTipPages(List<OldTipPage> pages) async {
+    if (pages.isEmpty) {
+      await _prefs.remove(_kOldTipPages);
+      return;
+    }
+    await _setString(
+        _kOldTipPages,
+        jsonEncode([
+          for (final page in pages)
+            {
+              'bandId': page.bandId,
+              'jarId': page.jarId,
+              'sessionId': page.sessionId,
+            },
+        ]));
   }
 
   // --- Relay tip history (device-local tip-page archive) ---
@@ -994,10 +1190,13 @@ class LocalStore {
     }
   }
 
+  /// A set that is saved already is replaced: a tip can come after its end.
   Future<void> appendSessionToHistory(
       String accountId, LiveSession session) async {
     if (!_owned(accountId)) return;
-    final history = readSessionHistory(accountId)..add(session);
+    final history = readSessionHistory(accountId);
+    final at = history.indexWhere((s) => s.id == session.id);
+    at < 0 ? history.add(session) : history[at] = session;
     await _setString(
       accountKey(kHistoryBase, accountId),
       jsonEncode(history.map((s) => s.toJson()).toList()),
