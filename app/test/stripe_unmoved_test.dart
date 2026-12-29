@@ -570,6 +570,50 @@ void main() {
         });
       }
 
+      testWidgets('deleting the account again while the first try has no '
+          'answer: nobody knows whether it is deleted', (tester) async {
+        final account = _Account();
+        final (w, _, _) =
+            await about(tester, const SecurityScreen(), account: account);
+        final navigator =
+            tester.state<NavigatorState>(find.byType(Navigator).first);
+        // The server got it, and its answer does not come.
+        final answer = Completer<void>();
+        account.then = () => answer.future;
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Delete account'));
+        await settle(tester);
+        await tester.enterText(find.byType(TextField), 'DELETE');
+        await tester.pump();
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete forever'));
+        // Not until it settles: the page is busy.
+        for (var i = 0; i < 10; i++) {
+          await tester.runAsync(() => pumpEventQueue(times: 40));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(account.calls, 1);
+        // The artist leaves the page, comes back and confirms again.
+        navigator.pop();
+        await settle(tester);
+        unawaited(navigator
+            .push(RootBoundRoute<void>(builder: (_) => const SecurityScreen())));
+        await settle(tester);
+        w.liveTips.unreachable = 'stripeWebhookAddress';
+        await deleteAccount(tester);
+        expect(account.calls, 1);
+        expect(find.textContaining('Your account was not deleted'), findsNothing);
+        expect(
+            find.textContaining(
+                'We could not check whether your account was deleted.'),
+            findsOneWidget);
+        // The answer comes after all, and the page is done.
+        answer.complete();
+        await tester.pump(const Duration(seconds: 10));
+        await settle(tester);
+        expect(find.byType(SecurityScreen), findsNothing);
+        expect(find.text('Your account and everything in it are gone.'),
+            findsOneWidget);
+      });
+
       /// The app is killed and starts again.
       Future<StripeDevice> restart(
           WidgetTester tester, StripeWorld w, StripeDevice phone) async {

@@ -288,16 +288,20 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       tell(key);
     }
 
+    // An earlier try can end during the wait, and begin only then.
+    final tried = leftovers.triedToDelete(deletion.uid);
     try {
       // After the deletion nobody could say any more which webhook is whose.
       cleanUps = await Future.wait(cleanUps.map(keys.askForWebhook));
     } on Exception catch (e) {
       // The deletion was not asked for. An earlier one may have come through.
-      final again = leftovers.maybeDeleted(deletion.uid);
+      final again = tried || leftovers.triedToDelete(deletion.uid);
       failed(!again && e is StripeApiException && e.code == 'unauthenticated'
           ? 'settings.sign_in_methods.delete_stale'
           : notSent(again: again));
-      if (again) await keys.settleLeftovers(ask: true);
+      if (leftovers.maybeDeleted(deletion.uid)) {
+        await keys.settleLeftovers(ask: true);
+      }
       return;
     }
     final attempt = await leftovers.begin(StripeLeaving.account, cleanUps,

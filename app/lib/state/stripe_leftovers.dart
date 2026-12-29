@@ -185,6 +185,11 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
   /// Whether an earlier try to delete account [uid] may have come through.
   bool maybeDeleted(String uid) => _triedToDelete().contains(uid);
 
+  /// The same, and also while its answer is still awaited.
+  bool triedToDelete(String uid) => _local.readStripeLeftovers().any((kept) =>
+      kept.uid == uid &&
+      kept.unconfirmed?.leaving == StripeLeaving.account);
+
   bool _due(KeptLeftovers kept) {
     final uid = kept.uid;
     if (uid == null) return !_neverDeleted(kept) && !_isLocalDisconnect(kept);
