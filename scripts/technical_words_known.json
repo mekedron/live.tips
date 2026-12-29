@@ -5,9 +5,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "app/assets/i18n/da.json": {
@@ -19,9 +16,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "app/assets/i18n/de.json": {
@@ -30,9 +24,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "app/assets/i18n/el.json": {
@@ -41,9 +32,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "app/assets/i18n/en.json": {
@@ -222,9 +210,6 @@
   "settings.stripe_key.error_format": [
    "rk_"
   ],
-  "setup.cancel_body": [
-   "API"
-  ],
   "venue.banner.confirm_end": [
    "session"
   ],
@@ -269,9 +254,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "app/assets/i18n/fi.json": {
@@ -280,9 +262,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "app/assets/i18n/fr.json": {
@@ -291,9 +270,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "app/assets/i18n/hu.json": {
@@ -302,9 +278,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "app/assets/i18n/is.json": {
@@ -313,9 +286,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "app/assets/i18n/it.json": {
@@ -327,9 +297,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "app/assets/i18n/nl.json": {
@@ -341,9 +308,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "app/assets/i18n/no.json": {
@@ -355,9 +319,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "app/assets/i18n/pl.json": {
@@ -366,9 +327,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "app/assets/i18n/pt.json": {
@@ -377,9 +335,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "app/assets/i18n/ro.json": {
@@ -388,9 +343,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "app/assets/i18n/ru.json": {
@@ -399,9 +351,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "app/assets/i18n/sv.json": {
@@ -413,9 +362,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "app/assets/i18n/tr.json": {
@@ -424,9 +370,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "app/assets/i18n/uk.json": {
@@ -435,9 +378,6 @@
   ],
   "settings.stripe_key.error_format": [
    "rk_"
-  ],
-  "setup.cancel_body": [
-   "API"
   ]
  },
  "firebase/functions/src/tip-page.ts": {

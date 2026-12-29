@@ -18,6 +18,8 @@ import '../domain/app_account.dart';
 import '../domain/device_kind.dart';
 import '../domain/pending_redirect.dart';
 import '../domain/profile_save.dart';
+import '../domain/stripe_connection.dart';
+import '../domain/tip_jar.dart';
 import 'onboarding_draft.dart';
 import 'providers.dart';
 import 'set_settler.dart';
@@ -428,8 +430,10 @@ class AuthController extends Notifier<AuthState> {
       if (origin.saves && !inPlace) {
         return await _keepForSave(user, pending, termsLanguage);
       }
-      if (pending != null) await sessions.commit(pending, user.uid);
+      // Before the commit: when it replaces the ended session of the open
+      // account, that alone publishes the user.
       if (termsLanguage != null) _settleTerms(user.uid);
+      if (pending != null) await sessions.commit(pending, user.uid);
       // Publish the user BEFORE flipping the directory: the repository
       // provider selects on (active profile, signed-in uid), and adopting
       // first would rebuild it against a stale null user.
@@ -894,6 +898,21 @@ List<String> cloudBandIds(Ref ref, String uid) => [
           band.id,
     ];
 
+/// The bands of [cloudBandIds] with the tip link each has in the account.
+Map<String, TipJar?> cloudTipLinks(Ref ref, String uid) {
+  final repo = ref.read(accountDataRepositoryProvider);
+  return {for (final id in cloudBandIds(ref, uid)) id: repo.readTipJar(id)};
+}
+
+/// The bands of [now], each with its tip link when that is the one it had
+/// [before]. Whether a key here fits a link that came since, nobody has checked.
+Map<String, TipJar?> _settledTipLinks(
+        Map<String, TipJar?> before, Map<String, TipJar?> now) =>
+    {
+      for (final MapEntry(key: id, value: link) in now.entries)
+        id: link?.paymentLinkId == before[id]?.paymentLinkId ? link : null,
+    };
+
 /// SIGN OUT, as the word promises: the account's Firebase session ends AND the
 /// account leaves this device — the cached copies of its profiles, their
 /// keychain secrets, the memory of which profile it was on, and its row in the
@@ -924,6 +943,7 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       // below swaps it for the local profile's, and the only list of the
       // profiles this device cached goes with it.
       final bandIds = cloudBandIds(ref, uid);
+      final linksBefore = cloudTipLinks(ref, uid);
       // A guest cannot sign in again, so nobody would ever need the notes.
       final guest = ref.read(authControllerProvider).user?.kind ==
           AccountKind.anonymous;
@@ -970,6 +990,10 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
         // The artist may have opened another account during the wait. From here
         // on everything names [uid], and the open account stays as it is.
         final open = ref.read(accountsDirectoryProvider).activeAccountId == uid;
+        // The account may have changed during the wait, too.
+        final keeps = ref.read(authControllerProvider).user?.uid == uid
+            ? _settledTipLinks(linksBefore, cloudTipLinks(ref, uid))
+            : {for (final id in linksBefore.keys) id: null};
         if (open) {
           // The artist tapped "Sign out" — they are LEAVING this account, not
           // choosing where to land. The local mode must not have its lone profile
@@ -983,7 +1007,8 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
               .setActive(kLocalAccountId);
         }
         await ref.read(authControllerProvider.notifier).endSession(uid);
-        await forgetCloudAccountOnDevice(ref, uid, bandIds, leaveNotes: !guest);
+        await forgetCloudAccountOnDevice(ref, uid, bandIds,
+            keeps: keeps, leaveNotes: !guest);
         // The open profile may be one that just got its key back.
         if (!open) await ref.read(appStateProvider.notifier).refreshStripe();
       } finally {
@@ -1053,11 +1078,16 @@ Future<void> forgetSetsOf(
 /// does its key ([returnKey]). [leaveNotes] is for a sign-out after which the
 /// artist may come back: see [StoppedSetNote].
 ///
+/// [keeps] are the bands that stay in the account, with their tip links
+/// ([cloudTipLinks]). Without it nothing is known about them: the account may
+/// be deleted, and its links are off then.
+///
 /// Can run twice: the second time finds nothing left to do.
 Future<void> forgetAccountBands(
   Ref ref,
   String uid,
   List<String> bandIds, {
+  Map<String, TipJar?> keeps = const {},
   bool leaveNotes = false,
 }) async {
   final local = ref.read(localStoreProvider);
@@ -1074,7 +1104,8 @@ Future<void> forgetAccountBands(
   }) {
     if (shared.contains(id)) {
       try {
-        await returnKey(ref, id, from: uid);
+        if (keeps.containsKey(id)) await local.noteInAccount(uid, id);
+        await returnKey(ref, id, from: uid, tipLink: keeps[id]);
       } catch (_) {
         locked.add(id);
       }
@@ -1102,7 +1133,13 @@ Future<void> forgetAccountBands(
 /// on this device has it, too. The profile without an account finds a key only
 /// under the name it had before the upload. The newer key wins, and none comes
 /// back that the artist removed there.
-Future<void> returnKey(Ref ref, String id, {required String from}) async {
+///
+/// [tipLink] is the one the account goes on using with its key. A profile that
+/// ends up with that key and has no link gets it, too: otherwise the app would
+/// ask the artist to make another one. Not when the two are known not to belong
+/// together: the profile without an account never checks that.
+Future<void> returnKey(Ref ref, String id,
+    {required String from, TipJar? tipLink}) async {
   final local = ref.read(localStoreProvider);
   if (local.readAccountsRegistry()?.contains(id) != true) return;
   final secure = ref.read(secureStoreProvider);
@@ -1116,6 +1153,16 @@ Future<void> returnKey(Ref ref, String id, {required String from}) async {
       null => await secure.readApiKey(id) == null,
     };
     if (wins) await secure.writeApiKey(id, key);
+    // After the key: a run that stops in between leaves no link beside a key of
+    // another Stripe account.
+    if (tipLink != null &&
+        local.readTipJar(id) == null &&
+        stripeKeyIsLive(key) == tipLink.livemode &&
+        local.readStripeDeviceState(id).unfitFor != tipLink.paymentLinkId &&
+        !local.readOffTipLinks().contains(tipLink.paymentLinkId) &&
+        await secure.readApiKey(id) == key) {
+      await local.saveTipJar(id, tipLink);
+    }
     final others = local.readStripeKeyAccounts().difference({from});
     if (others.any((uid) => local.readStripeKeyBands(uid).contains(id))) return;
     // The note last: without it, a removed key would come back from a run that
@@ -1141,13 +1188,15 @@ Future<void> forgetCloudAccountOnDevice(
   Ref ref,
   String uid,
   List<String> bandIds, {
+  Map<String, TipJar?> keeps = const {},
   bool leaveNotes = false,
 }) async {
   if (uid == kLocalAccountId) return; // the local profile is not an account
   // After a sign-out it is gone already. Any other account may still have one,
   // also one that failed to open at the start.
   await ref.read(accountSessionsProvider).remove(uid);
-  await forgetAccountBands(ref, uid, bandIds, leaveNotes: leaveNotes);
+  await forgetAccountBands(ref, uid, bandIds,
+      keeps: keeps, leaveNotes: leaveNotes);
   // The switcher must not keep listing an account the artist deliberately
   // left. This also moves the active flag off [uid] when it was still there
   // (see AccountsDirectory.withoutAccount) — the device lands on the local

@@ -141,7 +141,11 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
               : 'start.save.delete_signed_out'))));
       return;
     }
+    // Deleting takes the account's copy along only when "Save your profile" put
+    // it there. One that an earlier move left behind stays in the account.
     final inAccount = cloud || copy == AccountCopy.there;
+    final accountKeeps = !inAccount &&
+        ref.read(localStoreProvider).accountKeeps(app.accountId);
     // Gathered now: the key goes with the profile.
     final keys = ref.read(stripeKeyProvider.notifier);
     var cleanUp = await keys.cleanUpFor(app.accountId);
@@ -156,7 +160,14 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                     'name': name,
                     'account': cloud ? _accountLabel(profile) : account,
                   })
-                : s.t('settings.main.delete_body_local')) +
+                : accountKeeps
+                    ? s.t('settings.main.delete_body_in_account',
+                        {'name': name})
+                    : s.t('settings.main.delete_body_local')) +
+            // One page serves both, and it goes with this profile.
+            (accountKeeps && app.relayJar != null
+                ? s.t('settings.main.delete_body_in_account_page')
+                : '') +
             (hasOthers ? s.t('settings.main.delete_body_others_suffix') : ''),
         // Type-to-confirm exactly where the act reaches past this device and
         // past this artist's other devices. The local profile's delete is
@@ -597,8 +608,11 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                     subtitle: activeProfile.isLocal &&
                             ref.read(localStoreProvider).readSentProfile(_bandId) ==
                                 null
-                        ? context.s
-                            .t('settings.main.delete_profile_subtitle_local')
+                        ? context.s.t(ref
+                                .read(localStoreProvider)
+                                .accountKeeps(_bandId)
+                            ? 'settings.main.delete_profile_subtitle_in_account'
+                            : 'settings.main.delete_profile_subtitle_local')
                         : context.s
                             .t('settings.main.delete_profile_subtitle_cloud'),
                     chevron: true,

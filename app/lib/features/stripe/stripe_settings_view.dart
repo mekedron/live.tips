@@ -181,6 +181,7 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
         ),
       ),
       const SizedBox(height: 20),
+      if (app.stripeNeedsJar && !venue) const StripeFinishSetupButton(),
       if (moving) ...[
         const StripeMoveCard(),
       ] else ...[

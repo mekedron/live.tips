@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -112,6 +113,7 @@ class LocalStore {
   static const kTipsPresentedAtBase = 'tips_presented_at_v1';
   static const kStripeDeviceStateBase = 'stripe_device_state_v1';
   static const kHadPaymentMethodBase = 'had_payment_method_v1';
+  static const kInAccountsBase = 'in_accounts_v1';
 
   /// The namespace demo play owns. Demo is not a band, and it must not write
   /// into one: its "Go live" persists a crash snapshot, a goal, a QR mode, a
@@ -150,6 +152,7 @@ class LocalStore {
     kTipsPresentedAtBase,
     kStripeDeviceStateBase,
     kHadPaymentMethodBase,
+    kInAccountsBase,
   ];
 
   static String accountKey(String base, String accountId) =>
@@ -886,14 +889,62 @@ class LocalStore {
           if (other != uid) ...readStripeKeyBands(other),
       };
 
-  /// Whether an account has band [bandId] of the profile without one, too, as
-  /// far as this device knows: an upload that was cut off leaves it with both.
+  /// Whether an account may have band [bandId] of the profile without one, too:
+  /// an upload that was cut off leaves it with both. The account may have only a
+  /// part of it, or nothing yet ([accountKeeps]).
   bool accountHasToo(String bandId) =>
       (readCloudUploadPending()?.bandIds.contains(bandId) ?? false) ||
       (readProfileSave()?.sent.contains(bandId) ?? false) ||
       readSentProfile(bandId) != null ||
+      _inAccounts(bandId).isNotEmpty ||
       readStripeKeyAccounts()
           .any((uid) => readStripeKeyBands(uid).contains(bandId));
+
+  /// Whether an account is known to have all of band [bandId] of the profile
+  /// without one: an upload took the whole band, and no tip has come to the
+  /// history here since.
+  bool accountKeeps(String bandId) =>
+      !_prefs.containsKey(accountKey(kActiveSessionBase, bandId)) &&
+      _inAccounts(bandId).containsValue(historyMark(bandId));
+
+  /// Changes with every change of the band's history on this device.
+  String historyMark(String bandId) => sha256
+      .convert(utf8.encode(jsonEncode([
+        _getString(accountKey(kHistoryBase, bandId)),
+        _getString(accountKey(kRelayHistoryBase, bandId)),
+      ])))
+      .toString();
+
+  /// The accounts that have band [bandId], too, each with the [historyMark] of
+  /// what it got. That is empty when nobody knows whether it got all. It
+  /// outlives their sign-out.
+  Map<String, String> _inAccounts(String bandId) {
+    final raw = _getString(accountKey(kInAccountsBase, bandId));
+    if (raw == null) return const {};
+    try {
+      return (jsonDecode(raw) as Map).cast<String, String>();
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// Account [uid] has band [bandId], too. Only an upload that took all of it
+  /// passes the [history] it took.
+  Future<void> noteInAccount(String uid, String bandId,
+      {String? history}) async {
+    final known = _inAccounts(bandId);
+    if (!_owned(bandId) || history == null && known.containsKey(uid)) return;
+    await _setString(accountKey(kInAccountsBase, bandId),
+        jsonEncode({...known, uid: history ?? ''}));
+  }
+
+  Future<void> forgetInAccount(String uid, String bandId) async {
+    final left = {..._inAccounts(bandId)}..remove(uid);
+    final key = accountKey(kInAccountsBase, bandId);
+    left.isEmpty
+        ? await _prefs.remove(key)
+        : await _setString(key, jsonEncode(left));
+  }
 
   Future<void> noteStripeKeyBand(String uid, String bandId) async {
     final known = readStripeKeyBands(uid);
@@ -962,14 +1013,21 @@ class LocalStore {
         ...next,
       ]);
 
-  /// Account [uid] is deleted: what it has left is for whoever deleted it.
-  Future<void> disownStripeLeftovers(String uid) => _saveStripeLeftovers([
-        for (final kept in readStripeLeftovers())
-          if (kept.uid != uid)
-            kept
-          else if (!kept.left.isEmpty)
-            kept.withoutAccount(),
-      ]);
+  /// Account [uid] is deleted: what it has left is for whoever deleted it, and
+  /// it has none of the bands here any more.
+  Future<void> disownStripeLeftovers(String uid) async {
+    for (final band
+        in readAccountsRegistry()?.accounts ?? const <BandAccount>[]) {
+      await forgetInAccount(uid, band.id);
+    }
+    await _saveStripeLeftovers([
+      for (final kept in readStripeLeftovers())
+        if (kept.uid != uid)
+          kept
+        else if (!kept.left.isEmpty)
+          kept.withoutAccount(),
+    ]);
+  }
 
   /// The tip URL of a jar that stopped working and was auto-replaced, kept
   /// until the artist dismisses the "please reprint" notice. Null when there
