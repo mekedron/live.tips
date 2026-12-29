@@ -117,6 +117,7 @@ class LocalStore {
   static const kStripeDeviceStateBase = 'stripe_device_state_v1';
   static const kHadPaymentMethodBase = 'had_payment_method_v1';
   static const kInAccountsBase = 'in_accounts_v1';
+  static const kSentJarsBase = 'sent_jars_v1';
 
   /// The namespace demo play owns. Demo is not a band, and it must not write
   /// into one: its "Go live" persists a crash snapshot, a goal, a QR mode, a
@@ -157,6 +158,7 @@ class LocalStore {
     kStripeDeviceStateBase,
     kHadPaymentMethodBase,
     kInAccountsBase,
+    kSentJarsBase,
   ];
 
   static String accountKey(String base, String accountId) =>
@@ -227,9 +229,10 @@ class LocalStore {
   /// Removes every local blob belonging to [accountId].
   Future<void> wipeAccount(String accountId) async {
     if (!_owned(accountId)) return;
-    for (final base in accountKeyBases) {
-      await _prefs.remove(accountKey(base, accountId));
-    }
+    await Future.wait([
+      for (final base in accountKeyBases)
+        _prefs.remove(accountKey(base, accountId)),
+    ]);
   }
 
   /// Account ids whose keychain secrets still need deleting — recorded when
@@ -764,7 +767,7 @@ class LocalStore {
   /// without one: an upload took the whole band, and no tip has come to the
   /// history here since.
   bool accountKeeps(String bandId) =>
-      !_prefs.containsKey(accountKey(kActiveSessionBase, bandId)) &&
+      !hasActiveSession(bandId) &&
       _inAccounts(bandId).containsValue(historyMark(bandId));
 
   /// Changes with every change of the band's history on this device.
@@ -774,6 +777,46 @@ class LocalStore {
         _getString(accountKey(kRelayHistoryBase, bandId)),
       ])))
       .toString();
+
+  /// Changes with every change of what an upload sends of band [bandId].
+  String uploadMark(String bandId) => sha256
+      .convert(utf8.encode(jsonEncode([
+        for (final band
+            in readAccountsRegistry()?.accounts ?? const <BandAccount>[])
+          if (band.id == bandId) band.toJson(),
+        for (final base in const [
+          kTipJarBase,
+          kRelayJarBase,
+          kBandSettingsBase,
+        ])
+          _getString(accountKey(base, bandId)),
+        readHadPaymentMethod(bandId),
+        historyMark(bandId),
+      ])))
+      .toString();
+
+  bool hasActiveSession(String bandId) =>
+      _prefs.containsKey(accountKey(kActiveSessionBase, bandId));
+
+  /// The jars of band [bandId] that an upload has sent. One of them that is gone
+  /// here when the band goes up again was removed by the artist.
+  List<String> readSentJars(String bandId) =>
+      _prefs.getStringList(accountKey(kSentJarsBase, bandId)) ?? const [];
+
+  Future<void> noteSentJars(String bandId, List<String> jars) =>
+      _prefs.setStringList(accountKey(kSentJarsBase, bandId), jars);
+
+  /// Takes band [bandId] off the profile without an account, with everything it
+  /// has here. The list and the data go in one step for the rest of the app: a
+  /// change that came in between would be lost.
+  Future<void> removeBand(String bandId) async {
+    final registry = readAccountsRegistry();
+    final gone = [
+      wipeAccount(bandId),
+      if (registry != null) saveAccountsRegistry(registry.withoutBand(bandId)),
+    ];
+    await Future.wait(gone);
+  }
 
   /// The accounts that have band [bandId], too, each with the [historyMark] of
   /// what it got. That is empty when nobody knows whether it got all. It

@@ -3,6 +3,7 @@
   "account.profile_upload.kept_revoked_one": "Prófíllinn þinn er enn í þessu tæki. Þú getur flutt hann að því loknu.",
   "account.profile_upload.kept_signed_out_many": "Prófílarnir þínir eru enn í þessu tæki. Skráðu þig aftur inn til að flytja þá.",
   "account.profile_upload.kept_signed_out_one": "Prófíllinn þinn er enn í þessu tæki. Skráðu þig aftur inn til að flytja hann.",
+  "account.profile_upload.stayed": "Enn í þessu tæki: {profiles}. Eitthvað breyttist þar á meðan á flutningnum stóð, eða setti er ekki lokið. Þú getur flutt aftur í Stillingum.",
   "account.profile_upload.stripe_key": "Ef prófíll notar Stripe verður Stripe-lykill hans áfram í þessu tæki. Við sjáum hann aldrei.",
   "common.cancel": "Hætta við",
   "common.open": "Opna",

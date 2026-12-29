@@ -24,6 +24,7 @@ const Map<String, String> kEnStrings = {
   "account.profile_upload.pick_hint": "Pick which to move. The rest stay on this device.",
   "account.profile_upload.progress": "Moving your profiles…",
   "account.profile_upload.progress_profile": "Moving {profile} ({done}/{total})…",
+  "account.profile_upload.stayed": "Still on this device: {profiles}. Something changed there during the move, or a set isn't finished. You can move again from Settings.",
   "account.profile_upload.stripe_key": "If a profile uses Stripe, its Stripe key stays on this device. We never see it.",
   "account.profile_upload.title": "Move your profiles to this account?",
   "common.cancel": "Cancel",

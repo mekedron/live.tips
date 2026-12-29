@@ -116,6 +116,21 @@ class _OfflineDb extends FakeFirebaseFirestore {
       );
 }
 
+/// The artist does something while the upload waits for the server.
+class _BusyDb extends FakeFirebaseFirestore {
+  _BusyDb(this.meanwhile);
+
+  final Future<void> Function() meanwhile;
+  var _done = false;
+
+  @override
+  Future<void> waitForPendingWrites() async {
+    if (_done) return;
+    _done = true;
+    await meanwhile();
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -398,6 +413,48 @@ void main() {
     expect(local.accountHasData('acc_a'), isTrue);
     expect(local.readRelayJar('acc_b'), isNotNull);
     expect(local.readAccountsRegistry()!.accounts, hasLength(2));
+    // A part of them may be in the account.
+    expect(local.accountHasToo('acc_a'), isTrue);
+    expect(local.accountHasToo('acc_b'), isTrue);
+  });
+
+  test('a band stays when its secrets changed during the upload', () async {
+    final (local, secure) = await _seedTwoBands();
+    final db = _BusyDb(() async {
+      await secure.writeApiKey('acc_a', 'rk_live_2');
+    });
+    final landOn = await CloudMigrator(local: local, secure: secure, db: db)
+        .uploadLocalBands(_uid);
+    expect(landOn, 'acc_b');
+    expect(local.readActiveCloudBand(_uid), 'acc_b');
+    final left = local.readAccountsRegistry()!;
+    expect([for (final band in left.accounts) band.id], ['acc_a']);
+    expect(left.activeId, 'acc_a');
+    expect(local.readTipJar('acc_a'), isNotNull);
+  });
+
+  test('a band deleted during the upload does not come back', () async {
+    final (local, secure) = await _seedTwoBands();
+    final db = _BusyDb(() => local.removeBand('acc_a'));
+    await CloudMigrator(local: local, secure: secure, db: db)
+        .uploadLocalBands(_uid);
+    expect(local.readAccountsRegistry()!.accounts, isEmpty);
+    expect(local.readCloudUploadPending(), isNull);
+  });
+
+  test('a payment method removed here leaves the account with the next upload',
+      () async {
+    final (local, secure) = await _seedTwoBands();
+    final db = _BusyDb(() => local.clearRelayJar('acc_b'));
+    final migrator = CloudMigrator(local: local, secure: secure, db: db);
+    await migrator.uploadLocalBands(_uid);
+    final doc = db.doc('users/$_uid/bands/acc_b');
+    expect((await doc.get()).data(), contains('relayJar'));
+    expect(local.hasBand('acc_b'), isTrue);
+
+    await migrator.uploadLocalBands(_uid);
+    expect((await doc.get()).data(), isNot(contains('relayJar')));
+    expect(local.hasBand('acc_b'), isFalse);
   });
 
   test('an OFFLINE failure is transient: it throws, and the pending flag '

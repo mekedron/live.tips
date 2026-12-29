@@ -3,6 +3,7 @@
   "account.profile_upload.kept_revoked_one": "Je profiel staat nog op dit apparaat. Daarna kun je het verplaatsen.",
   "account.profile_upload.kept_signed_out_many": "Je profielen staan nog op dit apparaat. Log opnieuw in om ze te verplaatsen.",
   "account.profile_upload.kept_signed_out_one": "Je profiel staat nog op dit apparaat. Log opnieuw in om het te verplaatsen.",
+  "account.profile_upload.stayed": "Nog op dit apparaat: {profiles}. Daar is tijdens het verplaatsen iets veranderd, of een sessie is niet afgerond. Je kunt opnieuw verplaatsen via Instellingen.",
   "account.profile_upload.stripe_key": "Als een profiel Stripe gebruikt, blijft de Stripe-sleutel ervan op dit apparaat. Wij krijgen hem nooit te zien.",
   "common.cancel": "Annuleren",
   "common.open": "Openen",

@@ -3,6 +3,7 @@
   "account.profile_upload.kept_revoked_one": "Twój profil jest nadal na tym urządzeniu. Potem możesz go przenieść.",
   "account.profile_upload.kept_signed_out_many": "Twoje profile są nadal na tym urządzeniu. Zaloguj się ponownie, aby je przenieść.",
   "account.profile_upload.kept_signed_out_one": "Twój profil jest nadal na tym urządzeniu. Zaloguj się ponownie, aby go przenieść.",
+  "account.profile_upload.stayed": "Nadal na tym urządzeniu: {profiles}. Coś się tam zmieniło podczas przenoszenia albo sesja nie jest zakończona. Możesz przenieść ponownie w Ustawieniach.",
   "account.profile_upload.stripe_key": "Jeśli profil korzysta ze Stripe, jego klucz Stripe zostaje na tym urządzeniu. My nigdy go nie widzimy.",
   "common.cancel": "Anuluj",
   "common.open": "Otwórz",

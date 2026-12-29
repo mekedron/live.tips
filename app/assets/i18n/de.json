@@ -3,6 +3,7 @@
   "account.profile_upload.kept_revoked_one": "Dein Profil ist noch auf diesem Gerät. Danach kannst du es übertragen.",
   "account.profile_upload.kept_signed_out_many": "Deine Profile sind noch auf diesem Gerät. Melde dich wieder an, um sie zu übertragen.",
   "account.profile_upload.kept_signed_out_one": "Dein Profil ist noch auf diesem Gerät. Melde dich wieder an, um es zu übertragen.",
+  "account.profile_upload.stayed": "Noch auf diesem Gerät: {profiles}. Dort hat sich während der Übertragung etwas geändert, oder eine Session ist nicht beendet. In den Einstellungen kannst du noch einmal übertragen.",
   "account.profile_upload.stripe_key": "Wenn ein Profil Stripe nutzt, bleibt sein Stripe-Schlüssel auf diesem Gerät. Wir sehen ihn nie.",
   "common.cancel": "Abbrechen",
   "common.open": "Öffnen",

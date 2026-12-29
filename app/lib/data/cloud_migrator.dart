@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
-import '../domain/band_account.dart';
 import 'local_store.dart';
 import 'secure_store.dart';
 
@@ -47,6 +46,10 @@ class CloudUploadException implements Exception {
   String toString() =>
       'CloudUploadException(${transient ? 'transient' : 'permanent'}): $cause';
 }
+
+/// What an account got of a band: [LocalStore.uploadMark], and the secrets when
+/// the keychain was open.
+typedef _Sent = ({String mark, ({String? stripe, String? relay})? secrets});
 
 /// The account left this device during its move.
 class _AccountLeft implements Exception {
@@ -95,11 +98,11 @@ bool _isTransient(Object e) {
 ///    online, so the local wipe below can never outrun the upload. It proves
 ///    nothing once the account has left: a stopped database starts again empty
 ///    and has nothing to wait for. So the account has to be here still.
-/// 4. Wipe each local band, leave the local registry holding whatever did NOT
-///    move (nothing, when everything did — an empty local profile is a legal,
-///    routable state, and no placeholder band is minted to stand in for it),
-///    clear the flag. Keychain entries stay put: they are now the cloud
-///    profile's keychain cache under the same band ids.
+/// 4. Per band, take it off this device when it is still exactly what the
+///    account got and no set is open in it. Anything else stays, whole, for a
+///    later upload: nothing the artist did meanwhile may be lost. Then clear the
+///    flag. Keychain entries stay put: they are now the cloud profile's
+///    keychain cache under the same band ids.
 ///
 /// A locked keychain skips step 2's secrets for the affected band and
 /// nothing else. The secret is not lost — it stays in the keychain, which
@@ -144,7 +147,7 @@ class CloudMigrator {
   /// profiles and left the rest local. Null means every local band, which is
   /// what the permanent Settings door and the crash-resume path both pass. A
   /// band left out is not touched: it is not uploaded, not wiped, and stays in
-  /// the local registry exactly as it was (see [_upload]'s `remaining`). A
+  /// the local registry exactly as it was. A
   /// RESUME ignores this argument outright — the crashed run already wrote its
   /// chosen set into the pending flag, and that flag, not a new selection, is
   /// what a resume is allowed to move.
@@ -181,7 +184,8 @@ class CloudMigrator {
         // untouched (the wipe lives past the commit point), so the profiles
         // are still there, and the Settings row can still try again once
         // whatever denied the write is fixed.
-        await _local.clearCloudUploadPending();
+        // The account may have a part of them, and that stays known.
+        await _local.endCloudUpload(uid);
       }
       throw CloudUploadException(e, st,
           transient: transient, accountLeft: left);
@@ -196,9 +200,9 @@ class CloudMigrator {
     var pending = _local.readCloudUploadPending();
     if (pending != null && pending.uid != uid) {
       // A stale flag from a different sign-in: that upload cannot be
-      // resumed under this uid. Clear it and start fresh — whatever the old
+      // resumed under this uid. End it and start fresh — whatever the old
       // run had already committed lives safely under the old uid.
-      await _local.clearCloudUploadPending();
+      await _local.endCloudUpload(pending.uid);
       pending = null;
     }
 
@@ -234,9 +238,11 @@ class CloudMigrator {
 
     final total = bands.length;
     var done = 0;
+    final sent = <String, _Sent>{};
     for (final band in bands) {
       onProgress?.call(band.name, done, total);
-      await _uploadBand(uid, band);
+      final whole = await _uploadBand(uid, band.id);
+      if (whole != null) sent[band.id] = whole;
       done++;
       onProgress?.call(band.name, done, total);
     }
@@ -246,42 +252,60 @@ class CloudMigrator {
     _checkAccount();
     _onConfirmed?.call();
 
-    // The just-migrated bands' new home should open ON one of them.
-    final migratedActiveId = bands.any((b) => b.id == registry.activeId)
-        ? registry.activeId
-        : bands.first.id;
-    await _local.saveActiveCloudBand(uid, migratedActiveId);
-
+    // Read again: the app stays usable while a resumed upload runs. A band goes
+    // only when the account has exactly what is here. The others stay, and the
+    // next question is about them, too.
+    final gone = <String>[];
+    final stay = <String>{};
     for (final band in bands) {
-      await _local.wipeAccount(band.id);
+      final was = sent[band.id];
+      if (was == null || !_local.hasBand(band.id)) continue;
+      final secrets = await _secretsOf(band.id);
+      if (_local.hasActiveSession(band.id) ||
+          _local.uploadMark(band.id) != was.mark ||
+          secrets != null && was.secrets != null && secrets != was.secrets) {
+        stay.add(band.id);
+        continue;
+      }
+      // Nothing may wait between the look above and this.
+      final going = _local.removeBand(band.id);
+      gone.add(band.id);
+      await going;
     }
-    final uploadedIds = {for (final b in bands) b.id};
-    final remaining = [
-      for (final band in registry.accounts)
-        if (!uploadedIds.contains(band.id)) band,
-    ];
-    // Every local band moved: the local registry is left EMPTY. It used to be
-    // left with one fresh unnamed band — a deliberate placeholder, so that
-    // switching back to the local profile landed on a ready band rather than
-    // on a picker, "because a move is not a removal". Its own comment carried
-    // the refutation: *with an empty registry routable now*. It is. An empty
-    // local profile lands on the create step, with the switcher and Settings on
-    // it (#38/#40) — the local profile is switchable-to whether or not it holds
-    // a band. What the placeholder actually did was hand the artist a profile
-    // they never made: unnamed, dataless, and indistinguishable from the one
-    // main() used to mint at boot (#50). It is gone, and nothing takes its
-    // place: a band is born from a name (#44).
-    await _local.saveAccountsRegistry(AccountsRegistry(
-      accounts: remaining,
-      activeId: remaining.any((b) => b.id == registry.activeId)
-          ? registry.activeId
-          : (remaining.isEmpty ? '' : remaining.first.id),
-    ));
+    // No placeholder takes the place of the last band: an empty local profile
+    // is routable, and a band is born from a name (#38, #40, #44, #50).
+    if (stay.isNotEmpty) await _local.forgetCloudUploadOffered(uid, stay);
+    // The just-migrated bands' new home should open ON one of them.
+    final landOn =
+        gone.contains(registry.activeId) ? registry.activeId : gone.firstOrNull;
+    if (landOn != null) await _local.saveActiveCloudBand(uid, landOn);
     await _local.clearCloudUploadPending();
-    return migratedActiveId;
+    return landOn;
   }
 
-  Future<void> _uploadBand(String uid, BandAccount band) async {
+  /// The Stripe key and the secret of the tip page, or null when the keychain
+  /// is locked. The key may get the name it has in an account meanwhile.
+  Future<({String? stripe, String? relay})?> _secretsOf(String bandId) async {
+    try {
+      return (
+        stripe: await _secure.readApiKey(bandId) ??
+            await _secure.readDeviceKey(bandId),
+        relay: await _secure.readRelaySecret(bandId),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Returns what the account got, or null when the band was deleted here since
+  /// the upload began.
+  Future<_Sent?> _uploadBand(String uid, String bandId) async {
+    final band = _local
+        .readAccountsRegistry()
+        ?.accounts
+        .where((band) => band.id == bandId)
+        .firstOrNull;
+    if (band == null) return null;
     final bandDoc =
         _db.collection('users').doc(uid).collection('bands').doc(band.id);
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -298,26 +322,41 @@ class CloudMigrator {
     final tipJar = _local.readTipJar(band.id);
     final relayJar = _local.readRelayJar(band.id);
     final bandSettings = _local.readBandSettingsOrNull(band.id);
+    final sessions = _local.readSessionHistory(band.id);
+    final tips = _local.readRelayHistory(band.id);
+    final history = _local.historyMark(band.id);
+    final mark = _local.uploadMark(band.id);
+    final hadPaymentMethod = _local.readHadPaymentMethod(band.id);
+    // Sent before, and removed here since: it goes there, too.
+    final sentJars = _local.readSentJars(band.id);
+    final jars = {'tipJar': tipJar?.toJson(), 'relayJar': relayJar?.toJson()};
     _checkAccount();
+    if (tipJar != null || relayJar != null) {
+      await _local.noteSentJars(band.id, [
+        for (final MapEntry(:key, :value) in jars.entries)
+          if (value != null || sentJars.contains(key)) key,
+      ]);
+      _checkAccount();
+    }
     await bandDoc.set({
       'name': band.name,
       'createdAtMs': band.createdAtMs,
       'country': ?band.country,
       'currency': ?band.currency,
       'thankYouMessage': ?band.thankYouMessage,
-      if (tipJar != null) 'tipJar': tipJar.toJson(),
-      if (relayJar != null) 'relayJar': relayJar.toJson(),
+      for (final MapEntry(:key, :value) in jars.entries)
+        if (value != null || sentJars.contains(key))
+          key: value ?? FieldValue.delete(),
       if (bandSettings != null) 'bandSettings': bandSettings.toJson(),
-      if (_local.readHadPaymentMethod(band.id)) 'hadPaymentMethod': true,
+      if (hadPaymentMethod) 'hadPaymentMethod': true,
       'updatedAtMs': now,
     }, SetOptions(merge: true));
 
-    final history = _local.historyMark(band.id);
     await _commitChunked(_db, [
-      for (final session in _local.readSessionHistory(band.id))
+      for (final session in sessions)
         (batch) => batch.set(bandDoc.collection('sessions').doc(session.id),
             {...session.toJson(), 'updatedAtMs': now}),
-      for (final tip in _local.readRelayHistory(band.id))
+      for (final tip in tips)
         (batch) => batch.set(bandDoc.collection('relayTips').doc(tip.id),
             {...tip.toJson(), 'updatedAtMs': now}),
     ], before: _checkAccount);
@@ -328,20 +367,15 @@ class CloudMigrator {
     // repository finds it and gives it its new name ([FirestoreRepository]).
     // It has that name already when another account got the band before, by an
     // upload that was cut off.
-    var hasStripeKey = false;
-    String? relaySecret;
-    try {
-      hasStripeKey = await _secure.readApiKey(band.id) != null ||
-          await _secure.readDeviceKey(band.id) != null;
-      relaySecret = await _secure.readRelaySecret(band.id);
-    } catch (_) {
-      // Locked keychain: skip this band's secrets, never the migration.
-      // The secret stays local-only in the keychain — which doubles as the
-      // cloud profile's cache under the same band id — so nothing breaks
-      // on this device, and the user can re-enter it to sync elsewhere.
-    }
+    //
+    // Locked keychain: skip this band's secrets, never the migration. The
+    // secret stays local-only in the keychain — which doubles as the cloud
+    // profile's cache under the same band id — so nothing breaks on this
+    // device, and the user can re-enter it to sync elsewhere.
+    final secrets = await _secretsOf(band.id);
+    final relaySecret = secrets?.relay;
     _checkAccount();
-    if (hasStripeKey) await _local.noteStripeKeyBand(uid, band.id);
+    if (secrets?.stripe != null) await _local.noteStripeKeyBand(uid, band.id);
     if (relaySecret != null) {
       // A refusal of the server ends the move like any other: without its
       // secret the profile is not whole in the account.
@@ -353,6 +387,7 @@ class CloudMigrator {
     // A deleted account has nothing any more, and its notes are gone already.
     _checkAccount();
     await _local.noteInAccount(uid, band.id, history: history);
+    return (mark: mark, secrets: secrets);
   }
 
   Future<void> _awaitPendingWrites() async {

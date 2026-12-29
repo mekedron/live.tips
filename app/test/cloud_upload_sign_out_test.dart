@@ -561,6 +561,148 @@ void main() {
       expect(p.local.readCloudUploadPending(), isNull);
     });
 
+    /// The artist is on the profiles of this device while the move goes on.
+    Future<_Phone> onThisDevice(WidgetTester tester) async {
+      final p = await restart(tester, holdAt: _Step.confirmation);
+      await p.container
+          .read(accountsDirectoryProvider.notifier)
+          .setActive(kLocalAccountId);
+      await p.settle();
+      expect(p.container.read(appStateProvider).accountId, _first);
+      return p;
+    }
+
+    Future<void> moveEnds(_Phone p) async {
+      p.connections.last.held!.complete();
+      p.connections.last.holdAt = null;
+      await p.settle();
+      expect(p.local.readCloudUploadPending(), isNull);
+      // What the open app has is what is stored.
+      expect([
+        for (final band in p.container.read(appStateProvider).accounts) band.id,
+      ], p.here);
+    }
+
+    testWidgets('a profile created meanwhile stays, and the open one moves',
+        (tester) async {
+      final p = await onThisDevice(tester);
+      final made = await p.container
+          .read(appStateProvider.notifier)
+          .createFirstBand(name: 'Brand New');
+      await moveEnds(p);
+      expect(p.here, [made!.id]);
+      expect(p.local.readAccountsRegistry()!.activeId, made.id);
+      expect(p.container.read(appStateProvider).accountId, made.id);
+      expect(find.byType(SnackBar), findsNothing);
+
+      // Nothing the open app writes later brings the other one back.
+      final app = p.container.read(appStateProvider.notifier);
+      await app.renameBand(p.container.read(accountDataRepositoryProvider),
+          made.id, 'Newer');
+      expect(p.here, [made.id]);
+      expect(p.local.readAccountsRegistry()!.accounts.single.name, 'Newer');
+    });
+
+    testWidgets('the open profile moves: it closes, and the artist reads it',
+        (tester) async {
+      final p = await onThisDevice(tester);
+      await moveEnds(p);
+      expect(p.here, isEmpty);
+      expect(p.container.read(appStateProvider).accountId, isEmpty);
+      expect(find.text(_moved), findsOneWidget);
+    });
+
+    final set2 = LiveSession(
+      id: 'set_2',
+      startedAt: DateTime.fromMillisecondsSinceEpoch(1751600000000),
+      endedAt: DateTime.fromMillisecondsSinceEpoch(1751600003600),
+      currency: 'eur',
+      goalMinor: 10000,
+      tips: const [],
+    );
+    final changes = <String, Future<void> Function(_Phone)>{
+      'a set was played': (p) => p.local.appendSessionToHistory(_first, set2),
+      'a set runs': (p) => p.local.saveActiveSession(_first, set2, null),
+      'the name changed': (p) => p.container
+          .read(appStateProvider.notifier)
+          .renameBand(p.container.read(accountDataRepositoryProvider), _first,
+              'New Name'),
+      'a setting changed': (p) => p.container
+          .read(appStateProvider.notifier)
+          .updateBand(p.container
+              .read(appStateProvider)
+              .band
+              .copyWith(lastGoalMinor: 4200)),
+      'a payment method changed': (p) => p.local.saveRelayJar(
+          _first,
+          p.local.readRelayJar(_first)!.copyWith(revolutUsername: 'other')),
+    };
+    for (final MapEntry(key: what, value: change) in changes.entries) {
+      testWidgets('$what meanwhile: the profile stays, and moves the next time',
+          (tester) async {
+        final p = await onThisDevice(tester);
+        await change(p);
+        final before = p.local.uploadMark(_first);
+        await moveEnds(p);
+        expect(p.here, [_first]);
+        expect(p.local.uploadMark(_first), before);
+        expect(p.local.hasActiveSession(_first), what == 'a set runs');
+        expect(p.container.read(appStateProvider).accountId, _first);
+        expect(find.byType(SnackBar), findsNothing);
+
+        // The set ends.
+        if (what == 'a set runs') {
+          await p.local.appendSessionToHistory(_first, set2);
+          await p.local.clearActiveSession(_first);
+        }
+        final name = p.local.readAccountsRegistry()!.accounts.single.name;
+        final settings = p.local.readBandSettings(_first);
+        final jar = p.local.readRelayJar(_first)!;
+        await p.container
+            .read(accountsDirectoryProvider.notifier)
+            .setActive(_ana.uid);
+        await p.settle();
+        expect(find.text(_question), findsOneWidget);
+        await p.tap('Move profiles');
+        expect(find.text(_moved), findsOneWidget);
+        expect(p.here, isEmpty);
+        expect(await p.bandsOf(_ana), [_first]);
+        final doc = 'users/${_ana.uid}/bands/$_first';
+        final band = (await p.server.doc(doc).get()).data()!;
+        expect(band['name'], name);
+        expect((band['bandSettings'] as Map?)?['lastGoalMinor'],
+            settings.lastGoalMinor);
+        expect((band['relayJar'] as Map)['revolutUsername'],
+            jar.revolutUsername);
+        final sets = await p.server.collection('$doc/sessions').get();
+        expect(sets.docs.map((d) => d.id),
+            what.startsWith('a set ') ? ['set_1', 'set_2'] : ['set_1']);
+      });
+    }
+
+    testWidgets('a new move waits for it, and then moves what is ticked now',
+        (tester) async {
+      final p = await onThisDevice(tester);
+      await p.addSecond();
+      await p.container
+          .read(accountsDirectoryProvider.notifier)
+          .setActive(_ana.uid);
+      await p.settle();
+      expect(find.text(_question), findsOneWidget);
+      await p.tap('Move profiles');
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(await p.bandsOf(_ana), [_first], reason: 'it waits');
+
+      p.connections.last.holdAt = null;
+      p.connections.last.held!.complete();
+      await p.settle();
+      expect(find.text(_moved), findsOneWidget);
+      expect(await p.bandsOf(_ana), unorderedEquals([_first, _second]));
+      expect(p.here, isEmpty);
+      expect(p.container.read(appStateProvider).accountId, _second);
+      p.expectFirstScreen();
+    });
+
     testWidgets('without a session it ends, and the next sign-in asks again',
         (tester) async {
       final p = await restart(tester, slot: false);
@@ -770,6 +912,23 @@ void main() {
       expect(await p.bandsOf(_ben), [_first]);
       expect(p.here, [_second]);
     });
+  });
+
+  testWidgets('a profile with an unfinished set stays, and the artist reads it',
+      (tester) async {
+    final p = await phone(tester);
+    await p.addSecond();
+    final open = p.local.readSessionHistory(_first).single;
+    await p.local.saveActiveSession(_first, open, null);
+    await p.signIn();
+    await p.tap('Move 2 profiles');
+    expect(find.text(_moved), findsNothing);
+    expect(find.textContaining('Still on this device: Solo Act.'),
+        findsOneWidget);
+    expect(p.here, [_first]);
+    expect(p.local.hasActiveSession(_first), isTrue);
+    expect(p.container.read(appStateProvider).accountId, _second);
+    p.expectFirstScreen();
   });
 
   testWidgets('a server that refuses the secret of the tip page ends the move',

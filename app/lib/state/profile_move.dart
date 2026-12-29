@@ -31,6 +31,9 @@ class ProfileMoveNotifier extends Notifier<int> {
   /// The move into account [uid], if one runs.
   ProfileMove? running(String uid) => _move?.uid == uid ? _move : null;
 
+  /// The end of the move that goes on after a restart. A new one waits for it.
+  Future<void> resumed = Future.value();
+
   /// Nothing is owed any more for [move].
   void end(ProfileMove move) {
     if (identical(_move, move)) _move = null;
