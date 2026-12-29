@@ -250,13 +250,10 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
             // The replacement jar was born without the band's song-request
             // config — the profile createJar re-sends carries no requests
             // part. Re-push it best-effort, first: it needs only the fresh
-            // jar + secret already in hand, and adoptRelinkedJar's
-            // notice-refresh read trips riverpod's debug-only cycle assert
-            // (relayLinkNoticeProvider watches appStateProvider), which in
-            // a debug build would eat everything after it. A failure just
-            // leaves a fan page without requests until the artist next
-            // edits them — the publish_failed warning in the editor's own
-            // seam covers that.
+            // jar + secret already in hand. A failure must not stop the jar
+            // from being adopted below; it just leaves a fan page without
+            // requests until the artist next edits them — the publish_failed
+            // warning in the editor's own seam covers that.
             final requests = store.readBandSettings(account.id).songRequests;
             if (requests.enabled || requests.songs.isNotEmpty) {
               try {
