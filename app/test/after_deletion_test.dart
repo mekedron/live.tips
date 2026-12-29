@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/firebase/account_service.dart';
+import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/features/account/delete_account.dart';
@@ -127,8 +129,6 @@ void main() {
     });
   }
 
-  testWidgets('"Join" says that it does not work right now', (tester) async {
-    final (w, phone, _) = await connected(tester);
   testWidgets('no set starts until the last of two deletions has ended',
       (tester) async {
     final (_, phone, account) = await connected(tester);
@@ -152,6 +152,8 @@ void main() {
     await tester.runAsync(set.stop);
   });
 
+  testWidgets('"Join" says that it does not work right now', (tester) async {
+    final (w, phone, _) = await connected(tester);
     await tester.runAsync(() => w.db.doc('users/$uid/live/current').set(entry));
     unawaited(phone.container
         .read(closedToSetsProvider)
@@ -265,6 +267,95 @@ void main() {
       expect(phone.app.accounts.map((band) => band.id),
           isNot(contains('acc_two')));
       expectGone(phone);
+    });
+
+    /// Holds the key storage back while [act] runs into it, lets the phone
+    /// leave the account then, and lets [act] go on.
+    Future<void> leaveDuring(StripeDevice phone, Future<Object?> Function() act,
+        {required bool Function() waits}) async {
+      final reads = Completer<void>();
+      phone.secure.afterRead = () => reads.future;
+      final done = act();
+      await pumpEventQueue();
+      expect(waits(), isTrue);
+      phone.secure.afterRead = null;
+      await phone.container.read(leaveAccountProvider)(uid);
+      await pumpEventQueue();
+      reads.complete();
+      await done;
+      await pumpEventQueue();
+    }
+
+    testWidgets('the artist is just opening another of its profiles',
+        (tester) async {
+      final (w, phone, _) = await connected(tester);
+      await tester.runAsync(() async {
+        await w.addBand(id: 'acc_two', name: 'Two');
+        await pumpEventQueue();
+        bool? opened;
+        await leaveDuring(phone, () async {
+          opened = await phone.container
+              .read(appStateProvider.notifier)
+              .switchAccount('acc_two');
+          return null;
+        }, waits: () => phone.app.switching);
+        expect(opened, isFalse);
+      });
+      expect(phone.app.accounts.map((band) => band.id),
+          isNot(contains('acc_two')));
+      expect(phone.app.accountId, isNot('acc_two'));
+      expectGone(phone);
+    });
+
+    testWidgets('the artist is just deleting one of its profiles',
+        (tester) async {
+      final (w, phone, _) = await connected(tester);
+      await tester.runAsync(() async {
+        await w.addBand(id: 'acc_two', name: 'Two');
+        await pumpEventQueue();
+        await leaveDuring(
+            phone,
+            () => phone.container
+                .read(appStateProvider.notifier)
+                .removeAccount(StripeWorld.band),
+            waits: () => phone.app.switching);
+      });
+      expect(phone.app.accounts.map((band) => band.id),
+          isNot(contains('acc_two')));
+      expect(phone.app.accountId, isNot('acc_two'));
+      expectGone(phone);
+    });
+
+    testWidgets('its deletion of a profile leaves the copy on this phone alone',
+        (tester) async {
+      final (_, phone, _) = await connected(tester);
+      await tester.runAsync(() async {
+        await phone.local.saveAccountsRegistry(AccountsRegistry(accounts: const [
+          BandAccount(id: StripeWorld.band, name: 'Neon Foxes', createdAtMs: 1),
+        ], activeId: StripeWorld.band));
+        await phone.secure.writeApiKey(StripeWorld.band, key);
+        final repo = phone.container.read(accountDataRepositoryProvider)
+            as FirestoreRepository;
+        // The server is slow to say what the profile has.
+        final lists = Completer<void>();
+        repo.serverGetOverride = (query) async {
+          await lists.future;
+          return query.get();
+        };
+        final done = phone.container
+            .read(appStateProvider.notifier)
+            .removeAccount(StripeWorld.band);
+        await pumpEventQueue();
+        expect(phone.app.switching, isTrue);
+        await phone.container.read(leaveAccountProvider)(uid);
+        await pumpEventQueue();
+        lists.complete();
+        await done;
+        await pumpEventQueue();
+        expect(await phone.secure.readApiKey(StripeWorld.band), key);
+      });
+      expect(phone.app.accounts.map((band) => band.id), [StripeWorld.band]);
+      expect(phone.app.switching, isFalse);
     });
   });
 }

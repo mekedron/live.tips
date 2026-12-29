@@ -808,11 +808,7 @@ class AppStateNotifier extends Notifier<AppState> {
     _reloadHeld = false;
     state = state.copyWith(switching: true);
     final repo = ref.read(accountDataRepositoryProvider);
-    // Another account opened during a wait, and has a reload of its own. This
-    // one would bring back what the artist has left.
-    final profile = ref.read(accountsDirectoryProvider).activeAccountId;
-    bool overtaken() =>
-        ref.read(accountsDirectoryProvider).activeAccountId != profile;
+    final overtaken = _overtaken();
     if (_landOn case final bandId?) {
       await _untilListed(repo, bandId);
       if (bandId != state.accountId) {
@@ -1565,9 +1561,19 @@ class AppStateNotifier extends Notifier<AppState> {
   /// has already set `switching`.
   bool get _switchAllowed => ref.read(liveSessionProvider) == null;
 
+  /// Asks, after a wait, whether another account opened since this call. That
+  /// one has a reload of its own, which also ends `switching`: whoever waited
+  /// would bring back what the artist has left.
+  bool Function() _overtaken() {
+    String open() => ref.read(accountsDirectoryProvider).activeAccountId;
+    final before = open();
+    return () => open() != before;
+  }
+
   /// Makes [id] the active band. Returns false when refused (unknown id,
-  /// mid-switch, or a live session on THIS device). Exits demo mode —
-  /// switching is an explicit "work with this band now".
+  /// mid-switch, a live session on THIS device, or another account that opened
+  /// meanwhile). Exits demo mode — switching is an explicit "work with this
+  /// band now".
   Future<bool> switchAccount(String id) async {
     if (state.switching) return false;
     if (id == state.accountId) {
@@ -1580,6 +1586,7 @@ class AppStateNotifier extends Notifier<AppState> {
     if (!_switchAllowed) return false;
 
     final previousId = state.accountId;
+    final overtaken = _overtaken();
     state = state.copyWith(switching: true);
     // A stale onboarding draft must never leak across bands — it would
     // hijack the next band's setup flow with this band's method choices, and
@@ -1599,6 +1606,8 @@ class AppStateNotifier extends Notifier<AppState> {
       keychainOk = false;
     }
 
+    if (overtaken()) return false;
+
     // The guard ran before the awaits — re-check nothing slipped in.
     if (!_switchAllowed) {
       state = state.copyWith(switching: false);
@@ -1606,6 +1615,7 @@ class AppStateNotifier extends Notifier<AppState> {
     }
 
     await repo.saveActiveBandId(id);
+    if (overtaken()) return false;
     _stripeRefreshes++;
     state = _stateOf(
       repo,
@@ -1721,6 +1731,7 @@ class AppStateNotifier extends Notifier<AppState> {
   Future<bool> removeAccount(String id) async {
     if (accountActionsBlocked) return false;
     if (!_registry.contains(id)) return false;
+    final overtaken = _overtaken();
     state = state.copyWith(switching: true);
     ref.read(onboardingDraftProvider.notifier).clear();
 
@@ -1781,7 +1792,8 @@ class AppStateNotifier extends Notifier<AppState> {
     }
     final registry = _registry.withoutAccount(id);
     await repo.removeBandEntry(id);
-    await _landAfterRemoval(id, registry);
+    if (!overtaken()) await _landAfterRemoval(repo, id, registry, overtaken);
+    await _dropSecrets(repo, id);
     return true;
   }
 
@@ -1790,11 +1802,11 @@ class AppStateNotifier extends Notifier<AppState> {
     return secure.inTurn(id, () => secure.deleteLastKeyChange(id));
   }
 
-  /// The tail of a removal: land the app on a surviving band and drop [id]'s
-  /// keychain secrets. Split out from [removeAccount] because the landing rule
-  /// is worth stating once, away from the wipe that precedes it.
-  Future<void> _landAfterRemoval(String id, AccountsRegistry registry) async {
-    final repo = ref.read(accountDataRepositoryProvider);
+  /// Lands the app on a band that survives the removal of [id]. Split out from
+  /// [removeAccount] because the landing rule is worth stating once, away from
+  /// the wipe that precedes it.
+  Future<void> _landAfterRemoval(AccountDataRepository repo, String id,
+      AccountsRegistry registry, bool Function() overtaken) async {
     // Load the successor BEFORE wiping, so the UI lands on coherent state.
     // Which successor is not this method's to invent: it answers with
     // [_pickActive], the same rule every other landing obeys — the last
@@ -1816,8 +1828,10 @@ class AppStateNotifier extends Notifier<AppState> {
         apiKey = await repo.readApiKey(successorId);
         relaySecret = await repo.readRelaySecret(successorId);
       } catch (_) {}
+      if (overtaken()) return;
     }
     if (successorId.isNotEmpty) await repo.saveActiveBandId(successorId);
+    if (overtaken()) return;
     state = _stateOf(
       repo,
       successorId,
@@ -1826,7 +1840,11 @@ class AppStateNotifier extends Notifier<AppState> {
       relaySecret: relaySecret,
       settings: state.settings,
     );
+  }
 
+  /// The tail of a removal: drops the keychain secrets that [repo] had of band
+  /// [id].
+  Future<void> _dropSecrets(AccountDataRepository repo, String id) async {
     final local = ref.read(localStoreProvider);
     final from = repo is FirestoreRepository ? repo.uid : kLocalAccountId;
     await local.forgetInAccount(from, id);
