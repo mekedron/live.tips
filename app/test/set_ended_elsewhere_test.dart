@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/features/home/home_screen.dart';
 import 'package:live_tips/features/live/live_screen.dart';
 import 'package:live_tips/features/live/stage/classic_stage.dart';
 import 'package:live_tips/features/live/stage/web_stage/web_stage.dart';
@@ -13,6 +14,7 @@ import 'package:live_tips/features/settings/stage_preview_screen.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/session_coordinator.dart';
+import 'package:live_tips/state/set_settler.dart';
 
 import 'helpers.dart';
 import 'offline_world.dart';
@@ -54,6 +56,21 @@ extension on Device {
         ),
       ),
     ));
+  }
+
+  /// The real Home, on its own.
+  Future<void> showHome() async {
+    _mockWakelock();
+    await world.tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        theme: buildLightTheme(),
+        localizationsDelegates: kTestL10nDelegates,
+        locale: const Locale('en'),
+        home: const Scaffold(body: HomeScreen()),
+      ),
+    ));
+    await routes();
   }
 
   Future<void> openStage() async {
@@ -352,6 +369,180 @@ void main() {
       await resumed(w, w.live.delete);
       _expectHomeAlone();
     });
+  });
+
+  group('"Resume session" on Home', () {
+    final resume = find.text('Resume session');
+
+    /// The tablet's app was closed during a set. [meanwhile] happens in the
+    /// account before the artist opens it again.
+    Future<Device> reopened(
+        OfflineWorld w, Future<void> Function(String id) meanwhile) async {
+      var tablet = await w.device('dev_tablet');
+      await tablet.goLive();
+      final id = tablet.stage!.session.id;
+      tablet = await tablet.restart('dev_tablet');
+      await meanwhile(id);
+      await tablet.showHome();
+      expect(resume, findsOneWidget);
+      return tablet;
+    }
+
+    Future<void> stoppedOnPhone(OfflineWorld w) async {
+      final phone = await w.device('dev_phone');
+      await phone.join();
+      await phone.stop();
+    }
+
+    Future<void> newer(OfflineWorld w, {required bool active}) async {
+      await w.moment();
+      final now = DateTime.now().millisecondsSinceEpoch;
+      await w.live.set({
+        'active': active,
+        'bandId': band,
+        'sessionId': 'ses_newer',
+        'startedAtMs': now,
+        'currency': 'usd',
+        'goalMinor': 1000,
+        'leaderDeviceId': 'dev_phone',
+        'leaderLeaseUntilMs': now + 3600000,
+      });
+    }
+
+    Future<void> expectSaid(Device tablet) async {
+      expect(find.text('This set is over'), findsOneWidget);
+      expect(_message, findsOneWidget);
+      await tablet.tap(find.text('OK'));
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.byType(LiveScreen), findsNothing);
+      expect(resume, findsNothing);
+      expect(find.text('Go live').hitTestable(), findsOneWidget);
+    }
+
+    offlineTest('it was stopped on another device: Home says so', (w) async {
+      final tablet = await reopened(w, (_) => stoppedOnPhone(w));
+      await tablet.tap(resume);
+      await w.wait(OfflineWorld.second);
+      await expectSaid(tablet);
+    });
+
+    offlineTest('from the question of "Go live", too', (w) async {
+      final tablet = await reopened(w, (_) => stoppedOnPhone(w));
+      await tablet.tap(find.text('Go live'));
+      await tablet.tap(find.text('Resume it'));
+      await w.wait(OfflineWorld.second);
+      await tablet.routes();
+      await expectSaid(tablet);
+    });
+
+    offlineTest('a newer one has ended since: Home says so', (w) async {
+      final tablet = await reopened(w, (_) => newer(w, active: false));
+      await tablet.tap(resume);
+      await w.wait(OfflineWorld.second);
+      await expectSaid(tablet);
+    });
+
+    offlineTest('the stage was opened meanwhile: Home says so once',
+        (w) async {
+      final tablet = await reopened(w, (_) => stoppedOnPhone(w));
+      final gate = tablet.firestore.silence = Completer<void>();
+      await tablet.tap(resume);
+      await tablet.tap(find.textContaining('Return to session'));
+      expect(find.byType(LiveScreen), findsOneWidget);
+      gate.complete();
+      await w.wait(OfflineWorld.second);
+      await tablet.routes();
+      await expectSaid(tablet);
+    });
+
+    offlineTest('it still runs on another device: the stage, no message',
+        (w) async {
+      final tablet = await reopened(
+          w,
+          (_) => w.live.update({
+                'leaderDeviceId': 'dev_phone',
+                'leaderLeaseUntilMs':
+                    DateTime.now().millisecondsSinceEpoch + 3600000,
+              }));
+      await tablet.tap(resume);
+      await w.wait(OfflineWorld.second);
+      await tablet.routes();
+      expect(find.byType(LiveScreen), findsOneWidget);
+      expect(_message, findsNothing);
+      await w.tester.pumpWidget(const SizedBox());
+    });
+
+    offlineTest('a newer one runs on another device: "already running"',
+        (w) async {
+      final tablet = await reopened(w, (_) => newer(w, active: true));
+      await tablet.tap(resume);
+      await w.wait();
+      expect(find.textContaining('already running'), findsOneWidget);
+      expect(_message, findsNothing);
+    });
+
+    offlineTest('no internet: the stage, no message', (w) async {
+      final tablet = await reopened(w, (_) => stoppedOnPhone(w));
+      tablet.firestore.offline();
+      await tablet.tap(resume);
+      await w.wait(const Duration(seconds: 12));
+      await tablet.routes();
+      expect(find.byType(LiveScreen), findsOneWidget);
+      expect(_message, findsNothing);
+      await w.tester.pumpWidget(const SizedBox());
+    });
+
+    offlineTest('the account refuses: another message', (w) async {
+      final tablet = await reopened(w, (_) => stoppedOnPhone(w));
+      tablet.firestore.refuse = firestoreError('permission-denied');
+      await tablet.tap(resume);
+      await w.wait(OfflineWorld.second);
+      expect(find.textContaining('could not do this right now'),
+          findsOneWidget);
+      expect(_message, findsNothing);
+      expect(resume, findsOneWidget);
+    });
+
+    offlineTest('the account changed meanwhile: no message', (w) async {
+      final tablet = await reopened(w, (_) => stoppedOnPhone(w));
+      final gate = tablet.firestore.silence = Completer<void>();
+      await tablet.tap(resume);
+      await tablet.container
+          .read(accountsDirectoryProvider.notifier)
+          .setActive(kLocalAccountId);
+      gate.complete();
+      await w.wait(OfflineWorld.second);
+      expect(tablet.stage, isNull);
+      expect(_message, findsNothing);
+    });
+
+    for (final finished in [true, false]) {
+      offlineTest(
+          'the app was closed during a "Stop" here, which is '
+          '${finished ? '' : 'not '}finished before the tap: no message',
+          (w) async {
+        var tablet = await w.device('dev_tablet');
+        await tablet.goLive();
+        tablet.firestore.silence = Completer<void>();
+        // It dies with the app.
+        unawaited(tablet.controller.stop().then((_) {}, onError: (_) {}));
+        await w.wait();
+        tablet = await tablet.restart('dev_tablet');
+        if (finished) {
+          await tablet.container.read(setSettlerProvider).run();
+          await w.wait();
+          expect((await w.liveData())['active'], isFalse);
+          expect(tablet.store.readStoppedSets(), isEmpty);
+        }
+        await tablet.showHome();
+        await tablet.tap(resume);
+        await w.wait(OfflineWorld.second);
+        expect((await w.liveData())['active'], isFalse);
+        expect(tablet.stage, isNull);
+        expect(resume, findsNothing);
+        expect(_message, findsNothing);
+      });
+    }
   });
 
   group('a sign-out during a stop', () {

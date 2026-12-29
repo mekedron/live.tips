@@ -13,6 +13,7 @@ import '../../domain/tip.dart';
 import '../../domain/live_session.dart';
 import '../onboarding/relay_setup_screen.dart'
     show confirmAndRegenerateRelayJar, renewingTipPagesProvider;
+import '../../state/auth_providers.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../state/session_coordinator.dart';
@@ -124,8 +125,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   /// Resumes the stored (crash-recovery) session, absorbing the "another
   /// device holds this session" outcome into the same snackbar Go live
-  /// shows — a silently dead Resume button teaches the artist nothing.
+  /// shows, and "another device ended it" into the stage's own message — a
+  /// silently dead Resume button teaches the artist nothing.
   Future<void> _resumeStored() async {
+    final navigator = Navigator.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final account = accountsDirectoryProvider.select((d) => d.activeAccountId);
+    final artist = container.read(account);
     final bool resumed;
     try {
       resumed = await ref
@@ -133,6 +139,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           .during(ref.read(liveSessionProvider.notifier).resumeStored);
     } on SessionAlreadyActiveException catch (e) {
       _showAlreadyLive(e);
+      return;
+    } on SessionSupersededException {
+      if (navigator.mounted && container.read(account) == artist) {
+        await sayEndedElsewhere(navigator, container);
+      }
       return;
     } catch (e) {
       _showRefused(e);
