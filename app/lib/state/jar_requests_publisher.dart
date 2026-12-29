@@ -201,8 +201,10 @@ class JarRequestsPublisher {
     unawaited(_publish());
   }
 
-  /// Whether there is a fan page to speak to.
-  bool get hasPage => _jar != null && _secret != null;
+  /// Whether there is a fan page that can be closed. This device may not have
+  /// its secret yet: an account can close its own page without it.
+  bool get hasPage =>
+      _jar != null && (_secret != null || _serverComputesTotals);
 
   /// [session] ended here — `{open: false}` so the fan page stops selling
   /// requests now instead of when the 12h window lapses. It does not wait for a

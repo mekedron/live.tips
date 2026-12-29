@@ -195,6 +195,22 @@ void main() {
       expect(p.heard.last['closeOf'], isNotNull);
     });
 
+    accountTest('stopped on a device without the key of the page: the account '
+        'closes it', (w, p) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      w.keys.remove('${SecureStore.kRelaySecretBase}_$band');
+      final b = await w.device('dev_b');
+      expect(b.container.read(appStateProvider).relaySecret, isNull);
+      await b.join();
+      a.close();
+      p.heard.clear();
+      await b.stop();
+      expect(p.open['jar_1'], isFalse);
+      expect(p.heard.single.containsKey('secret'), isFalse);
+      expect(b.store.readPagesToClose(), isEmpty);
+    });
+
     accountTest('the page is not given up while the account still calls the '
         'set running on the other device', (w, p) async {
       final a = await w.device('dev_a');
