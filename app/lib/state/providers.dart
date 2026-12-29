@@ -1464,7 +1464,7 @@ class AppStateNotifier extends Notifier<AppState> {
     return true;
   }
 
-  /// Writes a fresh unnamed band and makes it active. The ONE place a band
+  /// Writes a fresh band and makes it active. The ONE place a band
   /// entry is born, and it has exactly ONE caller: [createFirstBand], the name
   /// the artist just typed into the first step (which is now every "Add a
   /// profile" / "Create a new profile" too). An empty band list is never
@@ -1475,14 +1475,21 @@ class AppStateNotifier extends Notifier<AppState> {
   /// their last profile) was the deletion undone by a tap (#47). There is no
   /// "mint a band without a name" entry point left, and that is the point: a
   /// name is the ask.
-  Future<BandAccount> _mintBand() async {
+  Future<BandAccount> _mintBand(
+      {required String name,
+      String? country,
+      String? currency,
+      String? thankYouMessage}) async {
     final account = BandAccount(
       id: BandAccount.newId(),
-      name: '',
+      name: name,
       createdAtMs: DateTime.now().millisecondsSinceEpoch,
+      country: country,
+      currency: currency,
+      thankYouMessage: thankYouMessage,
     );
     final repo = ref.read(accountDataRepositoryProvider);
-    await repo.upsertBandEntry(account);
+    await answeredSoon(repo.upsertBandEntry(account));
     await repo.saveActiveBandId(account.id);
     return account;
   }
@@ -1500,12 +1507,22 @@ class AppStateNotifier extends Notifier<AppState> {
   ///
   /// It leaves the onboarding draft and the step counter alone: this is the run
   /// already in progress, not a new one. Returns null when refused (a live
-  /// session), or when the account was deleted at that moment.
-  Future<BandAccount?> createFirstBand() async {
+  /// session), or when the account was deleted at that moment. Throws when the
+  /// account's database says no. Without internet it says nothing, and the band
+  /// opens after a moment.
+  Future<BandAccount?> createFirstBand(
+      {String name = '',
+      String? country,
+      String? currency,
+      String? thankYouMessage}) async {
     if (accountActionBlockAfterStop != null) return null;
     String active() => ref.read(accountsDirectoryProvider).activeAccountId;
     final owner = active();
-    final account = await _mintBand();
+    final account = await _mintBand(
+        name: name,
+        country: country,
+        currency: currency,
+        thankYouMessage: thankYouMessage);
     // The account went meanwhile, and the band with it.
     if (active() != owner) return null;
     // A whole new AppState, never copyWith: the band that was open may have had
@@ -1513,7 +1530,12 @@ class AppStateNotifier extends Notifier<AppState> {
     // profile that owns none of them is another band's gig on this one's screen.
     state = AppState(
       accountId: account.id,
-      accounts: [...state.accounts, account],
+      // A snapshot can have brought the new band in already.
+      accounts: [
+        for (final other in state.accounts)
+          if (other.id != account.id) other,
+        account,
+      ],
       artist: state.artist,
       settings: state.settings,
     );

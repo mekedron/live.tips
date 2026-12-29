@@ -36,6 +36,16 @@ class StoppedSet {
   /// Null when this device did not read the set's card tips from Stripe.
   final SetLinks? links;
 
+  /// What may stay on the device after a sign-out.
+  StoppedSetNote get note => StoppedSetNote(
+        uid: uid,
+        bandId: bandId,
+        sessionId: session.id,
+        startedAt: session.startedAt,
+        endedAt: session.endedAt!,
+        led: led,
+      );
+
   Map<String, dynamic> toJson() => {
         'uid': uid,
         'bandId': bandId,
@@ -83,6 +93,60 @@ class StoppedSet {
     } catch (_) {
       return null;
     }
+  }
+}
+
+/// When a set ended that was stopped on this device, for an account that signed
+/// out before the account had heard of it. It stays until the next sign-in, on
+/// a device others may use, so it says nothing about fans, songs or the band.
+class StoppedSetNote {
+  const StoppedSetNote({
+    required this.uid,
+    required this.bandId,
+    required this.sessionId,
+    required this.startedAt,
+    required this.endedAt,
+    required this.led,
+  });
+
+  final String uid;
+  final String bandId;
+  final String sessionId;
+  final DateTime startedAt;
+  final DateTime endedAt;
+
+  /// See [StoppedSet.led].
+  final bool led;
+
+  Map<String, dynamic> toJson() => {
+        'uid': uid,
+        'bandId': bandId,
+        'sessionId': sessionId,
+        'startedAt': startedAt.millisecondsSinceEpoch,
+        'endedAt': endedAt.millisecondsSinceEpoch,
+        'led': led,
+      };
+
+  /// Null for anything unreadable.
+  static StoppedSetNote? fromJson(Map<String, dynamic> json) {
+    if (json
+        case {
+          'uid': final String uid,
+          'bandId': final String bandId,
+          'sessionId': final String sessionId,
+          'startedAt': final int startedAt,
+          'endedAt': final int endedAt,
+        }) {
+      return StoppedSetNote(
+        uid: uid,
+        bandId: bandId,
+        sessionId: sessionId,
+        startedAt: DateTime.fromMillisecondsSinceEpoch(startedAt),
+        endedAt: DateTime.fromMillisecondsSinceEpoch(endedAt),
+        led: json['led'] == true,
+      );
+    }
+    return null;
   }
 }
 

@@ -310,6 +310,20 @@ describe("case 3: Stop without internet", () => {
     expect(docs).toEqual(before);
   });
 
+  it("makes the whole list when the device only knew the end", async () => {
+    claim("tonight", 0);
+    at(MIN);
+    const tips = [await revolutTip("One"), await revolutTip("Two"), await revolutTip("Three")];
+    finish("tonight", 5 * MIN);
+    expect(listed("tonight")).toEqual([]);
+
+    await settle("tonight");
+
+    expect(listed("tonight").sort()).toEqual([...tips].sort());
+    expect(docs.get(setPath("tonight"))).toMatchObject({ bankedMinor: 1_000, bankedJars: 1 }); // 15 € of 10 €
+    expect(live()).toMatchObject({ active: false, endedAtMs: T0 + 5 * MIN });
+  });
+
   it("a tip paid after the end leaves the set for the archive, with the mark", async () => {
     claim("tonight", 0);
     at(2 * MIN);
