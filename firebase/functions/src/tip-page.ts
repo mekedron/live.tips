@@ -28,11 +28,11 @@ const INLINE_SCRIPT = `(function () {
     var v = minor / p.factor;
     return p.factor === 1 || v === Math.round(v) ? String(v) : v.toFixed(2);
   }
-  // Spaces make a long amount readable, and do not break the line.
+  // Spaces make a long amount readable. No line breaks inside an amount.
   function money(minor, p) {
     var num = plain(minor, p);
     if (minor / p.factor >= 10000) num = num.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '\\u00a0');
-    return p.symLeads ? p.sym + num : num + ' ' + p.sym;
+    return p.symLeads ? p.sym + num : num + '\\u00a0' + p.sym;
   }
 
   // What is on offer right now. The server sends the same shapes again with
@@ -81,6 +81,10 @@ const INLINE_SCRIPT = `(function () {
   var currentLabel = '';
   var isCard = false;
   var amountChosen = false; // the fan typed the amount or tapped a button for it
+  var amountCode = null; // the currency the amount in the field was meant in
+  // The two messages of the tip step, see paintTipMessage().
+  var notice = null;
+  var amountNote = '';
   var mode = 'tip';      // 'tip' | 'request'
   var reqSong = null;
   var votes = 1;
@@ -92,13 +96,33 @@ const INLINE_SCRIPT = `(function () {
 
   function each(list, fn) { Array.prototype.forEach.call(list, fn); }
   function visible(el) { return !!el && !el.closest('[hidden]'); }
-  function tell(el, text) {
+  function tell(el, text, more) {
     if (!el) return;
-    el.textContent = text;
-    show(el);
+    if (el === tipErrEl) {
+      notice = more || {};
+      notice.text = text;
+      amountNote = '';
+      paintTipMessage();
+    } else {
+      el.textContent = text;
+      show(el);
+    }
     if (!visible(el)) return;
     told = true;
     toldAt = Date.now();
+  }
+  // Under the button of the tip step stands what the artist changed (notice),
+  // until the fan taps that button, and what is up with the amount (amountNote),
+  // until the fan changes it. A notice can have
+  //   code: the new currency it is about,
+  //   rest: what is left of it when amountNote names the currency,
+  //   card: true when it means only the card.
+  function paintTipMessage() {
+    var text = !notice || (notice.card && !isCard) ? ''
+      : amountNote && notice.code ? notice.rest : notice.text;
+    text = text && amountNote ? text + ' ' + amountNote : text || amountNote;
+    if (tipErrEl.textContent !== text) tipErrEl.textContent = text;
+    (text ? show : hide)(tipErrEl);
   }
   // A tap this soon after a notice was meant for what stood there before: a
   // double tap, or a price that changed under the finger.
@@ -195,12 +219,14 @@ const INLINE_SCRIPT = `(function () {
     return a !== null && a >= current.min && a <= current.max ? a : null;
   }
   function amountProblem() {
-    if (isNaN(readAmount())) return 'Please type a plain number, without a comma or a dot for thousands, like 2000.';
+    if (isNaN(readAmount())) {
+      return 'Please type a plain number, without a comma or a dot' + (current.factor === 1 ? '' : ' for thousands') + ', like 2000.';
+    }
     return 'Please enter an amount from ' + money(current.min, current) + ' to ' + money(current.max, current) + '.';
   }
   function refuseAmount() {
-    tipErrEl.textContent = amountProblem();
-    show(tipErrEl);
+    amountNote = amountProblem();
+    paintTipMessage();
     amountEl.focus();
   }
   // What Stripe is asked to fill in. Null when the link takes another currency
@@ -212,6 +238,8 @@ const INLINE_SCRIPT = `(function () {
   function sizeAmount() {
     var len = amountEl.value.length || String(amountEl.placeholder).length || 1;
     amountEl.style.width = (len + 0.5) + 'ch';
+    // A digit is about 0.68 of the font size wide. The sign needs room too.
+    amountEl.style.fontSize = 'min(54px, calc((100vw - 110px) / ' + (len + 0.5) * 0.68 + '))';
   }
   function updateCta() {
     if (!current) return;
@@ -227,7 +255,9 @@ const INLINE_SCRIPT = `(function () {
   // The fan typed the amount or tapped a button for it.
   function amountChanged() {
     amountChosen = true;
-    hide(tipErrEl); // it was about the amount before
+    amountCode = current.code;
+    amountNote = '';
+    paintTipMessage();
     sizeAmount();
     updateCta();
   }
@@ -252,20 +282,25 @@ const INLINE_SCRIPT = `(function () {
     other.addEventListener('click', function () { amountEl.value = ''; amountChanged(); amountEl.focus(); });
     chipsEl.appendChild(other);
   }
+  function useUsualAmount() {
+    amountEl.value = plain(current.chips[1], current);
+    amountCode = current.code;
+    amountChosen = false;
+  }
   function selectMethod(btn) {
     var code = current && current.code;
     switchMethod(btn);
-    // The amount stays, but never as the same number of another currency. The
-    // middle preset is there from the start, so that it is a real value.
-    if (code !== current.code) {
-      var usual = current.chips[1];
-      amountEl.value = plain(usual, current);
-      amountChosen = false;
-      if (code) {
-        tipErrEl.textContent = 'You now pay in ' + current.code + '. The amount changed to ' + money(usual, current) + '.';
-        show(tipErrEl);
-      }
+    // The fan leaves the currency that the notice is about.
+    if (notice && notice.code && code !== current.code) notice = notice.rest ? { text: notice.rest } : null;
+    amountNote = '';
+    // The amount stays, but never as the same number of another currency, also
+    // when the artist changed it. The middle preset is there from the start, so
+    // that it is a real value.
+    if (amountCode !== current.code) {
+      useUsualAmount();
+      if (code) amountNote = 'You now pay in ' + current.code + '. The amount changed to ' + money(current.chips[1], current) + '.';
     }
+    paintTipMessage();
     paintMethod();
   }
   function switchMethod(btn) {
@@ -275,7 +310,6 @@ const INLINE_SCRIPT = `(function () {
     currentLabel = btn.getAttribute('data-label') || '';
     each(methodListEl.querySelectorAll('.method'), function (m) { m.classList.remove('selected'); });
     btn.classList.add('selected');
-    hide(tipErrEl);
   }
   function paintMethod() {
     applySymbol(current);
@@ -321,11 +355,15 @@ const INLINE_SCRIPT = `(function () {
     if (gone) switchMethod(methodListEl.querySelector('.method'));
     else current = methods[currentKey];
     var newCurrency = code !== current.code;
-    if (!amountChosen && (gone || newCurrency)) amountEl.value = plain(current.chips[1], current);
+    if (!amountChosen && (gone || newCurrency)) useUsualAmount();
     paintMethod();
 
     var news = [];
+    var more = {};
     if (gone) news.push(gone + ' is no longer available here.');
+    // Also when the fan has not reacted to it yet, and this replaces that notice.
+    if (gone && notice && notice.code === current.code) newCurrency = true;
+    if (newCurrency) more = { code: current.code, rest: news.join(' ') };
     if (newCurrency) news.push('The currency is now ' + current.code + '.');
     if (news.length) {
       news.push(newCurrency ? 'Check the amount before you continue.' : 'Check how you pay before you continue.');
@@ -333,8 +371,9 @@ const INLINE_SCRIPT = `(function () {
       if (visible(detailsEl) && mode === 'tip') goStep('s-tip');
     } else if (promised !== null && cardAmount() === null) {
       news.push('You now enter the amount on the payment page. Check the currency there before you pay.');
+      more = { card: true };
     }
-    if (news.length) tell(tipErrEl, news.join(' '));
+    if (news.length) tell(tipErrEl, news.join(' '), more);
     methodsApplied = text;
   }
   function closeRequests() {
@@ -419,7 +458,9 @@ const INLINE_SCRIPT = `(function () {
     amountEl.addEventListener('input', amountChanged);
     ctaEl.addEventListener('click', function () {
       if (unread()) return;
-      hide(tipErrEl);
+      notice = null;
+      amountNote = '';
+      paintTipMessage();
       // An empty field may go to Stripe, which asks for the amount.
       if (isCard ? isNaN(readAmount()) : parseAmount() === null) { refuseAmount(); return; }
       if (isCard) {
@@ -1111,7 +1152,7 @@ function formatMinor(minor: number, factor: number): string {
 function moneyMinor(minor: number, p: Pricing): string {
   let num = formatMinor(minor, p.factor);
   if (minor / p.factor >= 10_000) num = num.replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
-  return p.symLeads ? `${p.sym}${num}` : `${num} ${p.sym}`;
+  return p.symLeads ? `${p.sym}${num}` : `${num}\u00a0${p.sym}`;
 }
 
 /** Up to two initials for the header avatar — cosmetic, escaped like anything. */

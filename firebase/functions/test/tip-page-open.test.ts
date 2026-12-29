@@ -201,10 +201,10 @@ describe("an open page follows the artist", () => {
     p.click(p.id("tab-requests"));
     reprice(700, "https://buy.stripe.com/song1b");
     await p.poll();
-    expect(p.song("s1")!.textContent).toContain("Request · 7 €");
+    expect(p.song("s1")!.textContent).toContain("Request · 7\u00a0€");
     p.chooseSong("s1");
     p.byCard();
-    expect(p.text("req-continue")).toBe("Pay 7 € with card →");
+    expect(p.text("req-continue")).toBe("Pay 7\u00a0€ with card →");
     await p.pay("req-continue");
     expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1b"]);
   });
@@ -222,7 +222,7 @@ describe("an open page follows the artist", () => {
     expect(p.song("s9")!.querySelector("img")).toBeNull();
     expect(p.song("s9")!.querySelector(".song-title")!.textContent).toBe("<img src=x>");
     p.chooseSong("s9", 2);
-    expect(p.text("r-total")).toBe("2 × 9 € = 18 €");
+    expect(p.text("r-total")).toBe("2 × 9\u00a0€ = 18\u00a0€");
   });
 
   it("offers the card for a song whose first link arrives later", async () => {
@@ -262,7 +262,7 @@ describe("an open page follows the artist", () => {
     expect(p.text("tip-error")).toBe(
       "Monzo is no longer available here. The currency is now EUR. Check the amount before you continue.");
     p.click(p.method("mobilepay"));
-    expect(p.text("tip-cta")).toBe("Tip 5 € with MobilePay →");
+    expect(p.text("tip-cta")).toBe("Tip 5\u00a0€ with MobilePay →");
     expect(p.id("f-fallback").innerHTML).toContain("qr.mobilepay.fi");
     expect(p.id("f-fallback").innerHTML).not.toContain("monzo");
   });
@@ -279,7 +279,7 @@ describe("an open page follows the artist", () => {
     jar!.requestsConfig!.songs = [{ ...second!, priceMinor: 800 }, { id: "s9", title: "Gamma" }];
     await p.poll();
     expect(p.songs()).toEqual(["s2", "s9"]);
-    expect(p.song("s2")!.textContent).toContain("8 €");
+    expect(p.song("s2")!.textContent).toContain("8\u00a0€");
     expect(p.world.errors).toEqual([]);
   });
 
@@ -291,7 +291,7 @@ describe("an open page follows the artist", () => {
     await p.poll();
     p.chooseSong("s1");
     expect(p.reqMethod("revolut")).toBeNull();
-    expect(p.text("req-continue")).toBe("Pay 5 € with card →");
+    expect(p.text("req-continue")).toBe("Pay 5\u00a0€ with card →");
     p.chooseSong("s2"); // no card link
     expect(p.text("req-error")).toContain("cannot be paid for right now");
   });
@@ -307,7 +307,7 @@ describe("an open page follows the artist", () => {
     await p.poll();
     release();
     await settle();
-    expect(p.song("s1")!.textContent).toContain("8 €");
+    expect(p.song("s1")!.textContent).toContain("8\u00a0€");
   });
 });
 
@@ -333,7 +333,7 @@ describe("a fan never sees one price and pays another", () => {
     expect(p.text("tip-error")).toBe("The currency is now SEK. Check the amount before you continue.");
     expect(p.value("f-amount")).toBe("8");
     p.type("f-amount", "80");
-    expect(p.text("tip-cta")).toBe("Pay 80 kr with card →");
+    expect(p.text("tip-cta")).toBe("Pay 80\u00a0kr with card →");
     await p.pay("tip-cta");
     expect(p.went).toEqual([`same tab: ${NEW_LINK}?prefilled_amount=8000`]);
   });
@@ -342,7 +342,7 @@ describe("a fan never sees one price and pays another", () => {
     plain();
     const p = await openPage();
     p.type("f-amount", "8");
-    expect(p.text("tip-cta")).toBe("Pay 8 € with card →");
+    expect(p.text("tip-cta")).toBe("Pay 8\u00a0€ with card →");
     jar!.profile.methods.stripeUrl = NEW_LINK;
     jar!.stripeLink = { url: NEW_LINK, currency: "sek" };
     await p.pay("tip-cta");
@@ -361,15 +361,17 @@ describe("a fan never sees one price and pays another", () => {
     p.type("f-amount", "20");
     delete jar!.profile.methods.monzoUsername;
     await p.comeBack();
-    expect(p.text("tip-cta")).toBe("Pay 20 € with card →");
+    expect(p.text("tip-cta")).toBe("Pay 20\u00a0€ with card →");
     expect(p.text("tip-error")).toBe(
       "Monzo is no longer available here. The currency is now EUR. Check the amount before you continue.");
     p.click(p.method("revolut"));
     p.type("f-amount", "30");
     delete jar!.profile.methods.revolutUsername;
     await p.comeBack();
-    expect(p.text("tip-cta")).toBe("Pay 30 € with card →");
-    expect(p.text("tip-error")).toBe("Revolut is no longer available here. Check how you pay before you continue.");
+    expect(p.text("tip-cta")).toBe("Pay 30\u00a0€ with card →");
+    // The fan has not confirmed the new currency with the button yet.
+    expect(p.text("tip-error")).toBe(
+      "Revolut is no longer available here. The currency is now EUR. Check the amount before you continue.");
   });
 
   it("notices a new currency that has the same symbol", async () => {
@@ -387,7 +389,7 @@ describe("a fan never sees one price and pays another", () => {
     const p = await openPage();
     toKronor();
     await p.pay("tip-cta");
-    expect(p.text("tip-cta")).toBe("Pay 50 kr with card →");
+    expect(p.text("tip-cta")).toBe("Pay 50\u00a0kr with card →");
   });
 
   it("card song: a new price is shown first, votes stay, the second tap pays", async () => {
@@ -398,9 +400,9 @@ describe("a fan never sees one price and pays another", () => {
     reprice(700, "https://buy.stripe.com/song1b");
     await p.pay("req-continue");
     expect(p.went).toEqual([]);
-    expect(p.text("req-error")).toBe("One vote is now 7 €. Check the total before you continue.");
-    expect(p.text("r-total")).toBe("3 × 7 € = 21 €");
-    expect(p.text("req-continue")).toBe("Pay 21 € with card →");
+    expect(p.text("req-error")).toBe("One vote is now 7\u00a0€. Check the total before you continue.");
+    expect(p.text("r-total")).toBe("3 × 7\u00a0€ = 21\u00a0€");
+    expect(p.text("req-continue")).toBe("Pay 21\u00a0€ with card →");
     await p.pay("req-continue");
     expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1b"]);
     expect(p.text("req-error")).toBeNull();
@@ -415,12 +417,12 @@ describe("a fan never sees one price and pays another", () => {
     await p.poll(); // the price changes under the finger
     await p.pay("req-continue", true);
     expect(p.went).toEqual([]);
-    expect(p.text("req-error")).toContain("7 €");
+    expect(p.text("req-error")).toContain("7\u00a0€");
     reprice(900, "https://buy.stripe.com/song1c");
     await p.pay("req-continue"); // a double tap
     await p.pay("req-continue", true);
     expect(p.went).toEqual([]);
-    expect(p.text("req-error")).toContain("9 €");
+    expect(p.text("req-error")).toContain("9\u00a0€");
     await p.pay("req-continue");
     expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1c"]);
   });
@@ -472,7 +474,7 @@ describe("a fan never sees one price and pays another", () => {
     await p.pay("req-continue");
     expect(p.went).toEqual([]);
     expect(p.text("req-error")).toBe(
-      "Card is no longer available for this song. One vote is now 7 €. Check the total before you continue.");
+      "Card is no longer available for this song. One vote is now 7\u00a0€. Check the total before you continue.");
     expect(p.text("req-continue")).toBe("Continue with Revolut →");
   });
 
@@ -486,7 +488,7 @@ describe("a fan never sees one price and pays another", () => {
     expect(p.text("req-error")).toBe("This song cannot be paid for right now. Please pick another one or try again in a minute.");
     reprice(500, "https://buy.stripe.com/back");
     await p.poll();
-    expect(p.text("req-continue")).toBe("Pay 5 € with card →");
+    expect(p.text("req-continue")).toBe("Pay 5\u00a0€ with card →");
     expect(p.text("req-error")).toBeNull();
     jar!.requestsConfig!.songs.shift();
     await p.pay("req-continue");
@@ -522,8 +524,8 @@ describe("a fan never sees one price and pays another", () => {
     expect(verifyTurnstile).not.toHaveBeenCalled();
     expect(p.world.turnstileResets).toBe(0);
     expect(p.step()).toBe("s-details");
-    expect(p.text("f-title")).toBe("Wonderwall · 2 votes · 14 €");
-    expect(p.text("f-error")).toBe("One vote is now 7 €. Check the total before you continue.");
+    expect(p.text("f-title")).toBe("Wonderwall · 2 votes · 14\u00a0€");
+    expect(p.text("f-error")).toBe("One vote is now 7\u00a0€. Check the total before you continue.");
     expect([p.value("f-name"), p.value("f-message")]).toEqual(["Bo", "Hi!"]);
     await p.submit();
     expect(p.went).toEqual([expect.stringContaining("amount=1400")]);
@@ -553,9 +555,9 @@ describe("a fan never sees one price and pays another", () => {
     expect(p.went).toEqual([]);
     expect(p.step()).toBe("s-tip");
     expect(p.text("tip-error")).toBe("The currency is now SEK. Check the amount before you continue.");
-    expect(p.text("tip-cta")).toBe("Tip 8 kr with Revolut →");
+    expect(p.text("tip-cta")).toBe("Tip 8\u00a0kr with Revolut →");
     await p.pay("tip-cta");
-    expect(p.text("f-title")).toBe("Tip 8 kr with Revolut");
+    expect(p.text("f-title")).toBe("Tip 8\u00a0kr with Revolut");
     expect(p.value("f-name")).toBe("Bo");
     await p.submit();
     expect(p.went).toEqual([expect.stringMatching(/amount=800&currency=sek/)]);
@@ -609,7 +611,7 @@ describe("the amount and the payment method", () => {
     expect(p.text("tip-error")).toBeNull();
     p.click(p.method("card"));
     expect(p.value("f-amount")).toBe("5");
-    expect(p.text("tip-error")).toBe("You now pay in EUR. The amount changed to 5 €.");
+    expect(p.text("tip-error")).toBe("You now pay in EUR. The amount changed to 5\u00a0€.");
   });
 
   it("the button, the title, the stored tip and the payment app have the same amount", async () => {
@@ -617,9 +619,9 @@ describe("the amount and the payment method", () => {
     const p = await openPage();
     p.type("f-amount", "19 000");
     p.click(p.method("revolut"));
-    expect(p.text("tip-cta")).toBe("Tip 19\u00a0000 Ft with Revolut →");
+    expect(p.text("tip-cta")).toBe("Tip 19\u00a0000\u00a0Ft with Revolut →");
     await p.pay("tip-cta");
-    expect(p.text("f-title")).toBe("Tip 19\u00a0000 Ft with Revolut");
+    expect(p.text("f-title")).toBe("Tip 19\u00a0000\u00a0Ft with Revolut");
     await p.submit();
     expect(p.world.sent.at(-1)).toMatchObject({ amountMinor: 1_900_000, shownCurrency: "huf" });
     expect(p.went).toEqual([expect.stringMatching(/amount=1900000&currency=huf/)]);
@@ -657,6 +659,124 @@ describe("the amount and the payment method", () => {
   });
 });
 
+describe("a notice about the artist's change stays until the fan has read it", () => {
+  const NOTICE = "The currency is now EUR. Check the amount before you continue.";
+  const toEuro = () => {
+    jar!.profile.currency = "eur";
+    jar!.stripeLink = { url: LINK, currency: "eur" };
+  };
+  beforeEach(() => {
+    plain();
+    jar!.profile.currency = "huf";
+    jar!.stripeLink = { url: LINK, currency: "huf" };
+  });
+
+  it.each(["revolut", "card"])("5000 forint do not become 5000 euro when the fan taps %s", async (key) => {
+    const p = await openPage();
+    p.type("f-amount", "5000");
+    toEuro();
+    await p.comeBack();
+    expect(p.value("f-amount")).toBe("5000");
+    p.click(p.method(key));
+    expect(p.value("f-amount")).toBe("5");
+    expect(p.text("tip-error")).toBe("You now pay in EUR. The amount changed to 5\u00a0€.");
+    expect(p.text("tip-cta")).toContain(" 5\u00a0€ with ");
+    p.type("f-amount", "8"); // meant in euro now
+    expect(p.text("tip-error")).toBe(NOTICE);
+    p.click(p.method("card"));
+    p.click(p.method("revolut"));
+    expect(p.value("f-amount")).toBe("8");
+    expect(p.text("tip-error")).toBe(NOTICE);
+  });
+
+  it("also after the fan has seen the notice and tapped the button", async () => {
+    const p = await openPage();
+    p.type("f-amount", "5000");
+    toEuro();
+    await p.pay("tip-cta");
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${LINK}?prefilled_amount=500000`]);
+    p.click(p.method("revolut"));
+    expect(p.value("f-amount")).toBe("5");
+  });
+
+  it("the next key of 2000 forint does not remove it, and the button does after the pause", async () => {
+    const p = await openPage();
+    p.type("f-amount", "200");
+    toEuro();
+    await p.comeBack();
+    p.type("f-amount", "2000");
+    expect(p.text("tip-error")).toBe(NOTICE);
+    await p.pay("tip-cta", true);
+    expect(p.went).toEqual([]);
+    expect(p.text("tip-error")).toBe(NOTICE);
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${LINK}?prefilled_amount=200000`]);
+    expect(p.text("tip-error")).toBeNull();
+  });
+
+  it("nor does a key during 'One moment…'", async () => {
+    const p = await openPage();
+    p.type("f-amount", "200");
+    toEuro();
+    p.click(p.id("tip-cta"));
+    p.type("f-amount", "2000");
+    await settle();
+    p.type("f-amount", "20000");
+    expect(p.went).toEqual([]);
+    expect(p.text("tip-error")).toBe(NOTICE);
+  });
+
+  it("a method that is gone is still named after a tap on another one", async () => {
+    toEuro();
+    const p = await openPage();
+    p.click(p.method("revolut"));
+    p.type("f-amount", "8");
+    delete jar!.profile.methods.revolutUsername;
+    await p.comeBack();
+    const gone = "Revolut is no longer available here.";
+    expect(p.text("tip-error")).toBe(`${gone} Check how you pay before you continue.`);
+    p.click(p.method("card"));
+    expect(p.value("f-amount")).toBe("8");
+    expect(p.text("tip-error")).toBe(`${gone} Check how you pay before you continue.`);
+  });
+
+  it("a method that is gone together with its currency too", async () => {
+    toEuro();
+    const p = await openPage();
+    p.click(p.method("monzo"));
+    p.type("f-amount", "20");
+    delete jar!.profile.methods.monzoUsername;
+    await p.comeBack();
+    p.click(p.method("revolut"));
+    expect(p.text("tip-error")).toBe(
+      "Monzo is no longer available here. You now pay in EUR. The amount changed to 5\u00a0€.");
+  });
+
+  it("it does not name a currency that the fan has left", async () => {
+    const p = await openPage();
+    toEuro();
+    await p.comeBack();
+    p.click(p.method("monzo"));
+    expect(p.text("tip-error")).toBe("You now pay in GBP. The amount changed to £5.");
+    p.type("f-amount", "8");
+    expect(p.text("tip-error")).toBeNull();
+  });
+
+  it("the one about the amount at Stripe is there whenever the card is chosen", async () => {
+    toEuro();
+    const p = await openPage();
+    p.type("f-amount", "8");
+    jar!.stripeLink = { url: LINK, currency: "sek" };
+    await p.comeBack();
+    expect(p.text("tip-error")).toContain("You now enter the amount on the payment page.");
+    p.click(p.method("revolut"));
+    expect(p.text("tip-error")).toBeNull();
+    p.click(p.method("card"));
+    expect(p.text("tip-error")).toContain("You now enter the amount on the payment page.");
+  });
+});
+
 describe("the votes", () => {
   beforeEach(() => {
     jar!.profile.currency = "huf";
@@ -671,11 +791,11 @@ describe("the votes", () => {
     p.click(p.id("tab-requests"));
     p.chooseSong("s2", 2);
     await p.pay("req-continue");
-    expect(p.text("req-error")).toBe("You can send at most 1\u00a0000\u00a0000 Ft at once. Please choose 1 vote.");
+    expect(p.text("req-error")).toBe("You can send at most 1\u00a0000\u00a0000\u00a0Ft at once. Please choose 1 vote.");
     p.chooseSong("s1", 21);
     expect(p.text("req-error")).toBeNull();
     await p.pay("req-continue");
-    expect(p.text("req-error")).toBe("You can send at most 1\u00a0000\u00a0000 Ft at once. Please choose 20 votes or fewer.");
+    expect(p.text("req-error")).toBe("You can send at most 1\u00a0000\u00a0000\u00a0Ft at once. Please choose 20 votes or fewer.");
     await p.poll();
     expect(p.text("req-error")).toContain("20 votes or fewer"); // a question to the server does not clear it
     // Card payments never reach our server: the fan sets the quantity at Stripe.
@@ -685,7 +805,7 @@ describe("the votes", () => {
     p.click(p.reqMethod("revolut"));
     p.click(p.id("r-minus"));
     await p.pay("req-continue");
-    expect(p.text("f-title")).toBe("Wonderwall · 20 votes · 1\u00a0000\u00a0000 Ft");
+    expect(p.text("f-title")).toBe("Wonderwall · 20 votes · 1\u00a0000\u00a0000\u00a0Ft");
   });
 
   it("go back to the choice when a new price makes them too many", async () => {
@@ -696,7 +816,7 @@ describe("the votes", () => {
     reprice(6_000_000);
     await p.submit();
     expect(p.step()).toBe("s-votes");
-    expect(p.text("req-error")).toBe("One vote is now 60\u00a0000 Ft. Check the total before you continue.");
+    expect(p.text("req-error")).toBe("One vote is now 60\u00a0000\u00a0Ft. Check the total before you continue.");
     await p.pay("req-continue");
     expect(p.text("req-error")).toContain("Please choose 16 votes or fewer.");
   });
@@ -730,7 +850,7 @@ describe("the tap on the card button", () => {
     p.world.timers.at(-1)!();
     expect(p.went).toHaveLength(2);
     expect((p.id("tip-cta") as HTMLButtonElement).disabled).toBe(false);
-    expect(p.text("tip-cta")).toBe("Pay 5 € with card →");
+    expect(p.text("tip-cta")).toBe("Pay 5\u00a0€ with card →");
   });
 
   it("an error in the page's own update is reported and is not a lost connection", async () => {
@@ -761,6 +881,6 @@ describe("the tap on the card button", () => {
     p.click(p.method("revolut"));
     await settle();
     expect(p.went).toEqual([]);
-    expect(p.text("tip-cta")).toBe("Tip 9 € with Revolut →");
+    expect(p.text("tip-cta")).toBe("Tip 9\u00a0€ with Revolut →");
   });
 });

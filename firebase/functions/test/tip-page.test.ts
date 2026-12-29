@@ -168,7 +168,7 @@ describe("the suggested amounts", () => {
   it("stay the usual ones for an artist who chose nothing", () => {
     for (const none of [undefined, null]) {
       const eur = page(all, none);
-      expect(eur.chips()).toEqual(["2 €", "5 €", "10 €", "Other"]);
+      expect(eur.chips()).toEqual(["2\u00a0€", "5\u00a0€", "10\u00a0€", "Other"]);
       expect([eur.placeholder, eur.amount.value]).toEqual(["5", "5"]);
       const jpy = page({ ...all, currency: "jpy" }, none);
       expect(jpy.chips()).toEqual(["¥500", "¥1000", "¥2000", "Other"]);
@@ -220,18 +220,18 @@ describe("the suggested amounts", () => {
 
   it("show the artist's own, cents included, on the button, in the field and as its hint", () => {
     const p = page(all, { currency: "eur", amounts: [150, 250, 2000] });
-    expect(p.chips()).toEqual(["1.50 €", "2.50 €", "20 €", "Other"]);
+    expect(p.chips()).toEqual(["1.50\u00a0€", "2.50\u00a0€", "20\u00a0€", "Other"]);
     expect([p.placeholder, p.amount.value]).toEqual(["2.50", "2.50"]);
     p.choose("revolut");
-    p.tap("1.50 €");
+    p.tap("1.50\u00a0€");
     expect(p.amount.value).toBe("1.50");
-    expect(p.cta.textContent).toBe("Tip 1.50 € with Revolut →");
+    expect(p.cta.textContent).toBe("Tip 1.50\u00a0€ with Revolut →");
   });
 
   it("only for the methods that collect in their currency", () => {
     const p = page(all, { currency: "eur", amounts: [150, 250, 2000] });
     p.choose("mobilepay");
-    expect(p.chips()).toEqual(["1.50 €", "2.50 €", "20 €", "Other"]);
+    expect(p.chips()).toEqual(["1.50\u00a0€", "2.50\u00a0€", "20\u00a0€", "Other"]);
     p.choose("monzo");
     expect(p.chips()).toEqual(["£2", "£5", "£10", "Other"]);
     p.tap("Other");
@@ -242,13 +242,13 @@ describe("the suggested amounts", () => {
     const p = page({ ...all, currency: "jpy" }, { currency: "eur", amounts: [150, 250, 2000] });
     expect(p.chips()).toEqual(["¥500", "¥1000", "¥2000", "Other"]);
     p.choose("mobilepay");
-    expect(p.chips()).toEqual(["2 €", "5 €", "10 €", "Other"]);
+    expect(p.chips()).toEqual(["2\u00a0€", "5\u00a0€", "10\u00a0€", "Other"]);
   });
 
   it.each([
-    ["eur", "10001", "Please enter an amount from 1 € to 10\u00a0000 €."],
-    ["huf", "1000001", "Please enter an amount from 1 Ft to 1\u00a0000\u00a0000 Ft."],
-    ["thb", "200001", "Please enter an amount from 1 THB to 200\u00a0000 THB."],
+    ["eur", "10001", "Please enter an amount from 1\u00a0€ to 10\u00a0000\u00a0€."],
+    ["huf", "1000001", "Please enter an amount from 1\u00a0Ft to 1\u00a0000\u00a0000\u00a0Ft."],
+    ["thb", "200001", "Please enter an amount from 1\u00a0THB to 200\u00a0000\u00a0THB."],
     ["jpy", "1000001", "Please enter an amount from ¥1 to ¥1\u00a0000\u00a0000."],
   ])("name the smallest and the largest one to a fan who typed another: %s", (currency, tooMuch, text) => {
     for (const typed of [tooMuch, "0", "", " "]) {
@@ -263,18 +263,18 @@ describe("the suggested amounts", () => {
     p.choose("mobilepay");
     p.amount.value = "10001";
     p.cta.click();
-    expect(p.error.textContent).toBe("Please enter an amount from 1 € to 10\u00a0000 €.");
+    expect(p.error.textContent).toBe("Please enter an amount from 1\u00a0€ to 10\u00a0000\u00a0€.");
   });
 
   // The app reads an amount the same way (`suggested_amounts.dart`, `parse`).
   const UNREADABLE = "Please type a plain number, without a comma or a dot for thousands, like 2000.";
   it.each([
-    ["huf", "19000", "19\u00a0000 Ft"],
-    ["huf", "19 000", "19\u00a0000 Ft"],
-    ["huf", " 19\u00a0000 ", "19\u00a0000 Ft"],
-    ["huf", "19\u202f000", "19\u00a0000 Ft"],
-    ["huf", "19\u2009000", "19\u00a0000 Ft"],
-    ["huf", "1 000 000", "1\u00a0000\u00a0000 Ft"],
+    ["huf", "19000", "19\u00a0000\u00a0Ft"],
+    ["huf", "19 000", "19\u00a0000\u00a0Ft"],
+    ["huf", " 19\u00a0000 ", "19\u00a0000\u00a0Ft"],
+    ["huf", "19\u202f000", "19\u00a0000\u00a0Ft"],
+    ["huf", "19\u2009000", "19\u00a0000\u00a0Ft"],
+    ["huf", "1 000 000", "1\u00a0000\u00a0000\u00a0Ft"],
     ["huf", "19,000", null],
     ["huf", "19.000", null],
     ["jpy", "19 000", "¥19\u00a0000"],
@@ -282,16 +282,16 @@ describe("the suggested amounts", () => {
     ["jpy", "9999", "¥9999"],
     ["jpy", "19,000", null],
     ["jpy", "12.5", null],
-    ["eur", "12,50", "12.50 €"],
-    ["eur", "12.50", "12.50 €"],
-    ["eur", "12.5", "12.50 €"],
-    ["eur", "1 234,50", "1234.50 €"],
-    ["eur", "10 000", "10\u00a0000 €"],
+    ["eur", "12,50", "12.50\u00a0€"],
+    ["eur", "12.50", "12.50\u00a0€"],
+    ["eur", "12.5", "12.50\u00a0€"],
+    ["eur", "1 234,50", "1234.50\u00a0€"],
+    ["eur", "10 000", "10\u00a0000\u00a0€"],
     ["eur", "1,234.50", null],
     ["eur", "1,000", null],
     ["eur", "1.000", null],
     ["eur", "12,", null],
-    ["eur", "5 €", null],
+    ["eur", "5\u00a0€", null],
     ["eur", "1e3", null],
     ["eur", "-5", null],
     ["eur", "abc", null],
@@ -303,7 +303,8 @@ describe("the suggested amounts", () => {
     expect(p.cta.textContent).toBe(read ? `Tip ${read} with Revolut →` : "Tip with Revolut →");
     if (read) return;
     p.cta.click();
-    expect(p.error.textContent).toBe(UNREADABLE);
+    // Yen have no cents, so there "12.5" is refused as well.
+    expect(p.error.textContent).toBe(currency === "jpy" ? UNREADABLE.replace(" for thousands", "") : UNREADABLE);
   });
 
   describe("on the card button", () => {
@@ -315,7 +316,7 @@ describe("the suggested amounts", () => {
 
     it("go to Stripe, which asked for them again before", async () => {
       const p = card("eur", [150, 250, 2000], { url: URL, currency: "eur" });
-      expect(p.cta.textContent).toBe("Pay 2.50 € with card →");
+      expect(p.cta.textContent).toBe("Pay 2.50\u00a0€ with card →");
       await p.pay();
       p.tap("Other");
       expect(p.cta.textContent).toBe("Pay with card →");
@@ -335,18 +336,18 @@ describe("the suggested amounts", () => {
         await p.pay();
         expect(p.opened, what).toEqual([URL]);
         p.choose("revolut");
-        expect(p.cta.textContent, what).toBe("Tip 50 kr with Revolut →");
+        expect(p.cta.textContent, what).toBe("Tip 50\u00a0kr with Revolut →");
       }
     });
 
     it("are not promised below what Stripe accepts", async () => {
       const p = card("czk", [500, 1700, 1800], { url: URL, currency: "czk" });
-      p.tap("5 Kč");
+      p.tap("5\u00a0Kč");
       await p.pay();
-      p.tap("17 Kč");
+      p.tap("17\u00a0Kč");
       expect(p.cta.textContent).toBe("Pay with card →");
-      p.tap("18 Kč");
-      expect(p.cta.textContent).toBe("Pay 18 Kč with card →");
+      p.tap("18\u00a0Kč");
+      expect(p.cta.textContent).toBe("Pay 18\u00a0Kč with card →");
       await p.pay();
       expect(p.opened).toEqual([URL, `${URL}?prefilled_amount=1800`]);
     });
@@ -354,10 +355,10 @@ describe("the suggested amounts", () => {
     // Above these Stripe leaves its field empty: 90,000 kr, 30,000 ₪ and, in
     // forint, just under 1,000,000.
     it.each([
-      ["eur", "9000", "9000 €", "9001"],
-      ["sek", "80000", "80\u00a0000 kr", "80001"],
+      ["eur", "9000", "9000\u00a0€", "9001"],
+      ["sek", "80000", "80\u00a0000\u00a0kr", "80001"],
       ["ils", "20000", "₪20\u00a0000", "20001"],
-      ["huf", "900000", "900\u00a0000 Ft", "900001"],
+      ["huf", "900000", "900\u00a0000\u00a0Ft", "900001"],
       ["jpy", "900000", "¥900\u00a0000", "900001"],
     ])("are not promised where Stripe may drop them: %s", async (currency, most, shown, more) => {
       const p = card(currency, [2000, 5000, 10_000], { url: URL, currency });
@@ -516,8 +517,8 @@ describe("renderTipPage: song requests", () => {
 
   it("prices each card with the currency symbol: per-song override or the default", () => {
     const html = renderTipPage(profile, "sitekey", hostileConfig, openLive());
-    expect(html).toContain("Request · 3 €"); // default 300 minor
-    expect(html).toContain("Request · 5.50 €"); // s2's 550 override
+    expect(html).toContain("Request · 3\u00a0€"); // default 300 minor
+    expect(html).toContain("Request · 5.50\u00a0€"); // s2's 550 override
   });
 
   it("offers no Monzo request button on a EUR jar, even when the config lists it", () => {
@@ -543,7 +544,7 @@ describe("renderTipPage: song requests", () => {
     const html = renderTipPage(profile, "sitekey", hostileConfig, live);
     expect(html).toContain('<span class="song-action boost">Boost</span>');
     // s2 carries its own 550-minor override, not the 300-minor default.
-    expect(html).toContain('<span class="song-action">Request · 5.50 €</span>');
+    expect(html).toContain('<span class="song-action">Request · 5.50\u00a0€</span>');
     expect(html).toContain('<span class="song-action" hidden></span>');
   });
 
@@ -598,7 +599,7 @@ describe("renderTipPage: song requests", () => {
   it("puts spaces into a long amount, as the script does", () => {
     const live = openLive({ currency: "huf", songs: { s1: { t: 123_456_700, c: 3, s: "q" } } });
     expect(renderTipPage({ ...profile, currency: "huf" }, "sitekey", hostileConfig, live))
-      .toContain("1\u00a0234\u00a0567 Ft · 3 fans");
+      .toContain("1\u00a0234\u00a0567\u00a0Ft · 3 fans");
   });
 
   it("shows the live standing with the symbol, and mutes played/skipped songs under a badge", () => {
@@ -610,7 +611,7 @@ describe("renderTipPage: song requests", () => {
       },
     });
     const html = renderTipPage(profile, "sitekey", hostileConfig, live);
-    expect(html).toContain('<span class="song-standing">9 € · 3 fans</span>');
+    expect(html).toContain('<span class="song-standing">9\u00a0€ · 3 fans</span>');
     // Once a song is done, its standing is hidden — the badge takes over.
     expect(html).toContain('<span class="song-standing" hidden></span>');
     expect(html).toContain('<span class="song-badge">Played</span>');
