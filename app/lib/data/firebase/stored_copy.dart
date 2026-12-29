@@ -19,6 +19,10 @@ abstract class StoredCopy {
   /// Ends every listener. The next use starts the instance again.
   Future<void> stop();
 
+  /// Completes when the plugin is through with what still runs. Until then the
+  /// Firebase app has to stay. Null when nothing runs.
+  Future<void>? get underWay;
+
   /// Deletes the files. Fails while the instance runs.
   Future<void> clear();
 }
@@ -36,6 +40,9 @@ class _FirestoreCopy implements StoredCopy {
 
   @override
   Future<void> stop() => stopWithoutTransactions(_db, _db.terminate);
+
+  @override
+  Future<void>? get underWay => transactionsUnderWay(_db);
 
   @override
   Future<void> clear() => _db.clearPersistence();
@@ -56,6 +63,9 @@ class _NoStoredCopy implements StoredCopy {
 
   @override
   Future<void> stop() async {}
+
+  @override
+  Future<void>? get underWay => null;
 
   @override
   Future<void> clear() async {}

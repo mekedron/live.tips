@@ -481,6 +481,17 @@ with fans' names in it. The web keeps none.
   `AccountSessions.remove` stops that account's Firestore, ends the session, deletes the copy and
   closes its Firebase app. A deleted or revoked account goes the same way without the wait. The
   artist may open another account during the wait: the sign-out ends the account it was started for.
+- **Fans' names go first.** The app deletes its own records of the account's sets, and writes the
+  notes below, before it stops Firestore. A full storage loses the note, never the deletion.
+- **No transaction may be open when Firestore stops.** On iPhone a transaction that asks for a
+  document after that crashes the app, and the plugin's native side goes on trying after the app's
+  own time limit. So `transact` starts no read once its caller has given up or the copy is being
+  stopped (`stopWithoutTransactions`), and during a sign-out `SetSettler` first asks the server over
+  plain HTTP. Without an answer it starts nothing.
+- **The Firebase app closes last.** A transaction without an answer stays in the plugin for up to
+  30 s, and its last word names the app, which crashes an iPhone when the app was deleted
+  meanwhile. So `AccountSessions` deletes the app when `transactionsUnderWay` is through. The session
+  and the stored copy are gone long before that.
 - **A stopped set that was not finished in time** leaves a `StoppedSetNote`: account, band and set
   IDs, start, end, and whether this device led. Nothing about fans, songs or the band. The next
   sign-in to that account on this device ends the set by the same rules as a record, but writes only

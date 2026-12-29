@@ -339,6 +339,17 @@ class AccountSessions {
     // The clearing opened it again. Android looks through every open Firestore
     // for each call, and one of a deleted app fails the calls of all accounts.
     await _stop(copy);
+    final underWay = copy?.underWay;
+    if (underWay == null) return _delete(appName);
+    // Without a connection that takes up to 30 s, too long for a sign-out. The
+    // app is empty by now, and [_retired] keeps every sign-in off it.
+    unawaited(underWay.then((_) async {
+      await _stop(copy);
+      await _delete(appName);
+    }));
+  }
+
+  Future<void> _delete(String appName) async {
     final custom = _closeApp;
     if (custom != null) return custom(appName);
     try {

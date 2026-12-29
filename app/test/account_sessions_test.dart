@@ -423,6 +423,25 @@ void main() {
       expect(log.where((l) => l.startsWith('clear')), isEmpty);
     });
 
+    test('the app is deleted only when nothing of it runs any more', () async {
+      final sessions = device();
+      await signIn(sessions, 'uid_a');
+      final copy = copies.values.last;
+      final running = Completer<void>();
+      copy.underWay = running.future;
+
+      await sessions.remove('uid_a');
+      expect(copy.files, isFalse, reason: 'the sign-out does not wait');
+      expect(log.where((l) => l.startsWith('close')), isEmpty);
+      // Its name stays taken meanwhile.
+      await signIn(sessions, 'uid_b');
+      expect(copies.values.last, isNot(same(copy)));
+
+      running.complete();
+      await pumpEventQueue();
+      expect(log.where((l) => l.startsWith('close')), ['close ${copy.name}']);
+    });
+
     test('unsent changes get a few seconds, not more', () {
       fakeAsync((async) {
         final sessions = device();
@@ -455,6 +474,9 @@ class _FakeCopy implements StoredCopy {
   /// How often somebody starts it again right after a stop.
   int restarts = 0;
   void Function()? onStop;
+
+  @override
+  Future<void>? underWay;
 
   @override
   bool hasFiles = true;

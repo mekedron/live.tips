@@ -10,10 +10,15 @@ class TransactionAbandoned implements Exception {
   const TransactionAbandoned();
 }
 
-/// What runs on one Firestore instance.
+/// What runs on one Firestore instance. A transaction stays in here until the
+/// plugin is through with it, which can be 30 s after the app gave up on it.
 class _Running {
   final transactions = <Future<void>>{};
-  bool ended = false;
+  bool stopping = false;
+
+  /// How often the instance was stopped. The next use starts it again, but a
+  /// transaction from before stays ended.
+  int stops = 0;
 }
 
 final _running = Expando<_Running>();
@@ -31,15 +36,26 @@ Future<void> stopWithoutTransactions(
   Duration patience = const Duration(seconds: 1),
 }) async {
   final running = _running[db] ??= _Running();
-  running.ended = true;
+  running
+    ..stopping = true
+    ..stops += 1;
   try {
     await Future.wait([...running.transactions])
         .timeout(patience, onTimeout: () => const []);
     await stop();
   } finally {
-    // The next use starts the instance again. What ran before stays ended.
-    if (identical(_running[db], running)) _running[db] = null;
+    running.stopping = false;
   }
+}
+
+/// Completes when the plugin is through with every transaction of [transact]
+/// on [db]. Null when there is none.
+///
+/// Its last word on a transaction names the Firebase app, and an iPhone app
+/// closes when that one was deleted meanwhile.
+Future<void>? transactionsUnderWay(FirebaseFirestore db) {
+  final transactions = _running[db]?.transactions ?? const {};
+  return transactions.isEmpty ? null : Future.wait([...transactions]);
 }
 
 /// Reads [refs] from the server, then lets [apply] write and answer.
@@ -67,8 +83,12 @@ Future<T> transact<T>(
   StackTrace? trace;
   var late = false;
   final running = _running[db] ??= _Running();
+  final stops = running.stops;
   void check() {
-    if (late || running.ended || !(wanted?.call() ?? true)) {
+    if (late ||
+        running.stopping ||
+        running.stops != stops ||
+        !(wanted?.call() ?? true)) {
       throw const TransactionAbandoned();
     }
   }

@@ -69,6 +69,9 @@ class _Copy implements StoredCopy {
   }
 
   @override
+  Future<void>? get underWay => null;
+
+  @override
   Future<void> clear() async => log.add('clear');
 }
 

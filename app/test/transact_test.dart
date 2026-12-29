@@ -93,4 +93,25 @@ void main() {
     db.answers.single.complete();
     expect(await done, 1);
   });
+
+  test('what the app gave up on is under way until the plugin is through',
+      () async {
+    final db = _Db();
+    expect(transactionsUnderWay(db), isNull);
+    await expectLater(
+        transact<void>(db, [db.ref('one')], (_, _) {},
+            patience: const Duration(milliseconds: 10)),
+        throwsA(isA<TimeoutException>()));
+    await stopWithoutTransactions(db, db.stop,
+        patience: const Duration(milliseconds: 10));
+
+    var through = false;
+    unawaited(transactionsUnderWay(db)!.then((_) => through = true));
+    await pumpEventQueue();
+    expect(through, isFalse);
+    db.answers.single.complete();
+    await pumpEventQueue();
+    expect(through, isTrue);
+    expect(transactionsUnderWay(db), isNull);
+  });
 }
