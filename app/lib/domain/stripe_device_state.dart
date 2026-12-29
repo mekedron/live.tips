@@ -27,6 +27,7 @@ class StripeDeviceState {
     this.reportedLinks = const [],
     this.reportedAtMs,
     this.makingSongLinks = false,
+    this.setupLeft = false,
   });
 
   /// The tip link (`plink_…`) the key on this device cannot see. While it is
@@ -101,6 +102,10 @@ class StripeDeviceState {
   /// app was closed, or there was no connection.
   final bool makingSongLinks;
 
+  /// The artist left the setup of the tip link without making one. The app does
+  /// not open it again by itself.
+  final bool setupLeft;
+
   /// Whether connection [connectionId] knows all of [links].
   bool knows(String? connectionId, Iterable<String> links) =>
       connectionId != null &&
@@ -151,6 +156,7 @@ class StripeDeviceState {
     List<String>? reportedLinks,
     int? reportedAtMs,
     bool? makingSongLinks,
+    bool? setupLeft,
   }) =>
       StripeDeviceState(
         unfitFor: unfitFor == _unset ? this.unfitFor : unfitFor as String?,
@@ -184,6 +190,7 @@ class StripeDeviceState {
         reportedLinks: reportedLinks ?? this.reportedLinks,
         reportedAtMs: reportedAtMs ?? this.reportedAtMs,
         makingSongLinks: makingSongLinks ?? this.makingSongLinks,
+        setupLeft: setupLeft ?? this.setupLeft,
       );
 
   factory StripeDeviceState.fromJson(Map<String, dynamic> json) =>
@@ -222,6 +229,7 @@ class StripeDeviceState {
         ],
         reportedAtMs: (json['reportedAtMs'] as num?)?.toInt(),
         makingSongLinks: json['makingSongLinks'] == true,
+        setupLeft: json['setupLeft'] == true,
       );
 
   static TipJar? _jar(Object? json) =>
@@ -249,5 +257,6 @@ class StripeDeviceState {
         if (reportedLinks.isNotEmpty) 'reportedLinks': reportedLinks,
         'reportedAtMs': ?reportedAtMs,
         if (makingSongLinks) 'makingSongLinks': true,
+        if (setupLeft) 'setupLeft': true,
       };
 }

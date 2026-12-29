@@ -110,6 +110,7 @@ class LocalStore {
   static const kTipsPresentedAtBase = 'tips_presented_at_v1';
   static const kStripeDeviceStateBase = 'stripe_device_state_v1';
   static const kHadPaymentMethodBase = 'had_payment_method_v1';
+  static const kInAccountsBase = 'in_accounts_v1';
 
   /// The namespace demo play owns. Demo is not a band, and it must not write
   /// into one: its "Go live" persists a crash snapshot, a goal, a QR mode, a
@@ -148,6 +149,7 @@ class LocalStore {
     kTipsPresentedAtBase,
     kStripeDeviceStateBase,
     kHadPaymentMethodBase,
+    kInAccountsBase,
   ];
 
   static String accountKey(String base, String accountId) =>
@@ -678,12 +680,41 @@ class LocalStore {
           if (other != uid) ...readStripeKeyBands(other),
       };
 
-  /// Whether an account has band [bandId] of the profile without one, too, as
-  /// far as this device knows: an upload that was cut off leaves it with both.
+  /// Whether an account may have band [bandId] of the profile without one, too:
+  /// an upload that was cut off leaves it with both. That upload may not have
+  /// come to this band yet ([accountKeeps]).
   bool accountHasToo(String bandId) =>
       (readCloudUploadPending()?.bandIds.contains(bandId) ?? false) ||
+      accountKeeps(bandId);
+
+  /// Whether this device has seen band [bandId] of the profile without an
+  /// account whole in an account, too.
+  bool accountKeeps(String bandId) =>
+      _inAccounts(bandId).isNotEmpty ||
       readStripeKeyAccounts()
           .any((uid) => readStripeKeyBands(uid).contains(bandId));
+
+  /// The accounts that have band [bandId], too. It outlives their sign-out.
+  List<String> _inAccounts(String bandId) =>
+      _prefs.getStringList(accountKey(kInAccountsBase, bandId)) ?? const [];
+
+  Future<void> noteInAccount(String uid, String bandId) async {
+    final known = _inAccounts(bandId);
+    if (!_owned(bandId) || known.contains(uid)) return;
+    await _prefs
+        .setStringList(accountKey(kInAccountsBase, bandId), [...known, uid]);
+  }
+
+  Future<void> forgetInAccount(String uid, String bandId) async {
+    final left = [
+      for (final other in _inAccounts(bandId))
+        if (other != uid) other,
+    ];
+    final key = accountKey(kInAccountsBase, bandId);
+    left.isEmpty
+        ? await _prefs.remove(key)
+        : await _prefs.setStringList(key, left);
+  }
 
   Future<void> noteStripeKeyBand(String uid, String bandId) async {
     final known = readStripeKeyBands(uid);
@@ -752,14 +783,21 @@ class LocalStore {
         ...next,
       ]);
 
-  /// Account [uid] is deleted: what it has left is for whoever deleted it.
-  Future<void> disownStripeLeftovers(String uid) => _saveStripeLeftovers([
-        for (final kept in readStripeLeftovers())
-          if (kept.uid != uid)
-            kept
-          else if (!kept.left.isEmpty)
-            kept.withoutAccount(),
-      ]);
+  /// Account [uid] is deleted: what it has left is for whoever deleted it, and
+  /// it has none of the bands here any more.
+  Future<void> disownStripeLeftovers(String uid) async {
+    for (final band
+        in readAccountsRegistry()?.accounts ?? const <BandAccount>[]) {
+      await forgetInAccount(uid, band.id);
+    }
+    await _saveStripeLeftovers([
+      for (final kept in readStripeLeftovers())
+        if (kept.uid != uid)
+          kept
+        else if (!kept.left.isEmpty)
+          kept.withoutAccount(),
+    ]);
+  }
 
   /// The tip URL of a jar that stopped working and was auto-replaced, kept
   /// until the artist dismisses the "please reprint" notice. Null when there

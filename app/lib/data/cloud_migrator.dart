@@ -310,6 +310,7 @@ class CloudMigrator {
       // cloud profile's cache under the same band id — so nothing breaks
       // on this device, and the user can re-enter it to sync elsewhere.
     }
+    await _local.noteInAccount(uid, band.id);
   }
 
   Future<void> _awaitPendingWrites() async {

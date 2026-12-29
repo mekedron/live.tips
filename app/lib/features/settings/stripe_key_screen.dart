@@ -275,6 +275,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
               ],
             ),
             const SizedBox(height: 14),
+            if (app.stripeNeedsJar) const StripeFinishSetupButton(),
             StripeReplaceWarning(s.t('settings.stripe_key.replace_warning')),
             const SizedBox(height: 14),
           ],
