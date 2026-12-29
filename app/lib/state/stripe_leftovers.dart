@@ -138,12 +138,13 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
       cleanUp.requests?.close();
       return nothing;
     }
-    final link = repo.readTipJar(bandId)?.paymentLinkId;
-    if (link != kept.id) {
+    if (!leavesWith(repo, bandId, kept.id)) {
       cleanUp.requests?.close();
       // Without a tip link only the links of the songs are still to go. With
       // another one the artist has connected Stripe again.
-      if (link == null) await keys.followTipLink(repo, bandId);
+      if (repo.readTipJar(bandId) == null) {
+        await keys.followTipLink(repo, bandId);
+      }
       return kept.left;
     }
     await ref.read(appStateProvider.notifier).disconnectStripe(repo, bandId);
@@ -191,7 +192,8 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
     final mark = kept.unconfirmed;
     return kept.uid == null &&
         mark?.leaving == StripeLeaving.profile &&
-        _local.readTipJar(mark!.bandId)?.paymentLinkId == kept.id;
+        leavesWith(LocalStoreRepository(_local, () => ref.read(secureStoreProvider)),
+            mark!.bandId, kept.id);
   }
 
   /// The accounts of which nobody knows whether they are deleted. Without one
@@ -516,6 +518,19 @@ class StripeLeavingAttempt {
 final stripeLeftoversProvider =
     NotifierProvider<StripeLeftoversNotifier, List<KeptLeftovers>>(
         StripeLeftoversNotifier.new);
+
+/// Whether band [bandId] of [data] still has what the list [id] was made for:
+/// its tip link, or a song link when it has no tip link.
+bool leavesWith(AccountDataRepository data, String bandId, String id) {
+  final jar = data.readTipJar(bandId);
+  return jar != null
+      ? jar.paymentLinkId == id
+      : data
+          .readBandSettings(bandId)
+          .songRequests
+          .stripeLinkTargets
+          .containsKey(id);
+}
 
 /// What the bands of [repo] use at Stripe, as far as this device knows. Null
 /// while it knows nothing about them yet.

@@ -2922,21 +2922,26 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         webhookIds:
             connectionId == null || endpointId == null ? const [] : endpointIds,
         linkList: [
-          if (jar != null && !linksDone) ...[
-            ?listed(jar.paymentLinkId),
+          // In an account a band without a tip link has no list.
+          if ((jar != null || repo is! FirestoreRepository) && !linksDone) ...[
+            if (jar != null) ?listed(jar.paymentLinkId),
             for (final MapEntry(key: id, value: song) in songLinks.entries)
               ?listed(id, song: song.title),
             for (final id in replaced) ?listed(id, song: ''),
           ],
         ],
-        livemode: connection?.livemode ?? jar?.livemode ?? true,
+        livemode: connection?.livemode ??
+            jar?.livemode ??
+            (key == null || stripeKeyIsLive(key)),
       ),
       endpointIds: endpointIds,
       linkIds: [
         for (final id in [?jar?.paymentLinkId, ...songLinks.keys, ...replaced])
           if (!spares.spares(id)) id,
       ],
-      id: jar?.paymentLinkId,
+      id: jar?.paymentLinkId ??
+          songLinks.keys.firstOrNull ??
+          replaced.firstOrNull,
       bandId: bandId,
       connectionId: connectionId,
     );

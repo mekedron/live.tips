@@ -456,6 +456,62 @@ void main() {
     });
   });
 
+  /// Its song still sells, and it has no tip link.
+  Future<_Scene> withoutTip(WidgetTester tester, {String account = 'B'}) async {
+    final s = await scene(tester, account: account);
+    await tester.runAsync(() => s.device.local.clearTipJar(band));
+    s.w.stripe.links.remove(s.tip);
+    s.fans.links = {'sng_1': s.song};
+    s.device = (await tester.runAsync(() =>
+        start(s.w, s.fans, s.device.local, s.device.secure.values)))!;
+    expect(s.device.app.tipJar, isNull);
+    return s;
+  }
+
+  void expectSongListed() {
+    expect(cleanUp, findsOneWidget);
+    expect(find.text('Tips — Neon Foxes'), findsNothing);
+    expect(find.textContaining('Wonderwall'), findsOneWidget);
+  }
+
+  group('without an account and without a tip link, "Disconnect Stripe":', () {
+    testWidgets('the song link goes off', (tester) async {
+      final s = await withoutTip(tester);
+      await disconnect(tester, s);
+      expect(s.device.app.hasStripe, isFalse);
+      expect(s.linksOn, isEmpty);
+      expect(s.device.app.band.songRequests.stripeLinkTargets, isEmpty);
+      expect(cleanUp, findsNothing);
+    });
+
+    testWidgets('Stripe refuses the key: the song link is in the list',
+        (tester) async {
+      final s = await withoutTip(tester);
+      s.w.stripe.keys.remove(oldKey);
+      await disconnect(tester, s);
+      expect(s.device.app.hasStripe, isFalse);
+      expectSongListed();
+      expect(s.device.local.readStripeLeftovers().single.left.livemode, isFalse);
+    });
+
+    for (final leaving in [StripeLeaving.disconnect, StripeLeaving.profile]) {
+      testWidgets('closed before anything was done (${leaving.name})',
+          (tester) async {
+        final s = await withoutTip(tester);
+        await tester.runAsync(() async => s.device.container
+            .read(stripeLeftoversProvider.notifier)
+            .begin(leaving, [await s.device.stripe.cleanUpFor(band)]));
+        expect(s.device.local.readStripeLeftovers(), hasLength(1));
+        await restart(tester, s);
+        final done = leaving == StripeLeaving.disconnect;
+        expect(s.device.app.hasStripe, !done);
+        expect(s.linksOn, done ? isEmpty : [s.song]);
+        expect(cleanUp, findsNothing);
+        expect(s.device.local.readStripeLeftovers(), isEmpty);
+      });
+    }
+  });
+
   group('without an account, a key of the same Stripe account:', () {
     testWidgets('the song keeps its link, and only the old tip link goes off',
         (tester) async {
