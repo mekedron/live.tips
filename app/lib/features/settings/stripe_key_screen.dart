@@ -13,6 +13,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
 import '../first_start/start_widgets.dart';
+import '../account/signed_out.dart';
 import '../stripe/card_tips.dart';
 import '../stripe/new_key_button.dart';
 import '../stripe/stripe_settings_view.dart';
@@ -33,10 +34,12 @@ class StripeKeyScreen extends ConsumerWidget {
   const StripeKeyScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      ref.watch(artistKindProvider) == ArtistKind.noAccount
-          ? const _LocalStripeKeyScreen()
-          : const StripeSettingsView();
+  Widget build(BuildContext context, WidgetRef ref) => SignedInOnly(
+        title: context.s.t('settings.stripe_key.title'),
+        child: ref.watch(artistKindProvider) == ArtistKind.noAccount
+            ? const _LocalStripeKeyScreen()
+            : const StripeSettingsView(),
+      );
 }
 
 class _LocalStripeKeyScreen extends ConsumerStatefulWidget {
@@ -74,11 +77,11 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
     // Stripe has answered.
     final app = ref.read(appStateProvider);
     final repo = ref.read(accountDataRepositoryProvider);
-    final notifier = ref.read(appStateProvider.notifier);
     final keys = ref.read(stripeKeyProvider.notifier);
-    final oldJar = app.tipJar;
-    final oldKey = app.apiKey;
+    final leftovers = ref.read(stripeLeftoversProvider.notifier);
+    final bandId = app.accountId;
     final replacing = app.hasStripe;
+    StripeLeavingAttempt? attempt;
 
     setState(() => _busy = true);
     final probe =
@@ -94,46 +97,9 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
         return;
       }
 
-      // Build the link with the new key BEFORE mutating any state — a failure
-      // here leaves the band exactly as it was. Details come from what's
-      // already configured (Account details), never re-asked here.
-      final draft = tipPageDraft(context.s, app);
-      final jar = await StripeRequests(probe).createTipJar(
-        currency: draft.currency,
-        displayName: draft.displayName,
-        thankYouMessage: draft.thankYouMessage,
-      );
-      try {
-        if (!notifier.hasBand(repo, app.accountId)) throw const BandGone();
-        await notifier.connect(repo, app.accountId, key);
-        if (!await notifier.setTipJar(repo, app.accountId, jar)) {
-          throw const BandGone();
-        }
-      } catch (_) {
-        // Unless the band has it, and only its name could not be saved.
-        if (repo.readTipJar(app.accountId)?.paymentLinkId != jar.paymentLinkId) {
-          await StripeRequests(probe).retireOrphan(jar);
-        }
-        rethrow;
-      }
-
-      // Re-point the connected-mode tip page's card button at the new link,
-      // before the old one goes.
-      await keys.followTipLink(repo, app.accountId);
-
-      // Retire the previous link with the previous key (best effort — it may
-      // live in a different account the new key can't touch).
-      if (oldJar != null && oldKey != null && !oldJar.isDemo) {
-        final oldClient = StripeClient(oldKey);
-        try {
-          await StripeRequests(
-            oldClient,
-          ).deactivatePaymentLink(oldJar.paymentLinkId);
-        } catch (_) {
-        } finally {
-          oldClient.close();
-        }
-      }
+      attempt = await keys.connectWithoutAccount(
+          StripeRequests(probe), repo, bandId, key,
+          draft: tipPageDraft(context.s, app));
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -154,6 +120,8 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
     } finally {
       probe.close();
       if (mounted) setState(() => _busy = false);
+      // After the page has closed: this opens the list.
+      if (attempt != null) await leftovers.unclear(attempt, ask: false);
     }
   }
 
@@ -215,7 +183,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       await notifier.disconnectStripe(repo, app.accountId);
       // Drop the card button and the song links from the connected-mode fan
       // page.
-      await keys.followTipLink(repo, app.accountId);
+      await keys.followTipLink(repo, app.accountId, gone: cleanUp.linkIds);
       if (attempt != null) await leftovers.confirm(attempt);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

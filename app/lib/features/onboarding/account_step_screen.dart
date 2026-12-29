@@ -272,7 +272,7 @@ class _AccountStepScreenState extends ConsumerState<AccountStepScreen> {
               if (auth.error != null) ...[
                 const SizedBox(height: 12),
                 Text(
-                  auth.error!,
+                  auth.error!.text(context.s),
                   style: TextStyle(
                     fontFamily: kFontBody,
                     fontSize: 13,

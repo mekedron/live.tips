@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/app.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
+import 'package:live_tips/data/firebase/reconnect_now.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/repository/account_data_repository.dart';
 import 'package:live_tips/domain/app_account.dart';
@@ -370,7 +371,9 @@ void main() {
             localStoreProvider.overrideWithValue(store),
             secureStoreProvider.overrideWithValue(FakeSecureStore()),
             initialApiKeyProvider.overrideWithValue(null),
-            authServiceProvider.overrideWithValue(FakeAuthService()),
+            // Its sign-in is good, so nothing asks for a new one.
+            authServiceProvider.overrideWithValue(FakeAuthService(
+                user: const AuthUser(uid: _uid, kind: AccountKind.google))),
           ],
           child: const LiveTipsApp(),
         ),
@@ -477,8 +480,7 @@ void main() {
     testWidgets('the LOCAL form does not pretend to have an account',
         (tester) async {
       // The device profile with no profiles left, beside a cloud account the
-      // device knows but is signed out of. There is no account for a device
-      // profile to be "in" — so no name, no email, no provider pill may appear
+      // device knows. There is no account for a device profile to be "in" — so no name, no email, no provider pill may appear
       // here, and the known account's name must NOT be borrowed as an identity.
       SharedPreferences.setMockInitialValues({});
       final store = LocalStore(await SharedPreferences.getInstance());
@@ -501,7 +503,9 @@ void main() {
             localStoreProvider.overrideWithValue(store),
             secureStoreProvider.overrideWithValue(FakeSecureStore()),
             initialApiKeyProvider.overrideWithValue(null),
-            authServiceProvider.overrideWithValue(FakeAuthService()),
+            // Its sign-in is good, so nothing asks for a new one.
+            authServiceProvider.overrideWithValue(FakeAuthService(
+                user: const AuthUser(uid: _uid, kind: AccountKind.google))),
           ],
           child: const LiveTipsApp(),
         ),
@@ -585,6 +589,7 @@ void main() {
     Future<CacheFirstFirestore> signIn(
       WidgetTester tester, {
       void Function(CacheFirstFirestore db)? before,
+      ReconnectNow Function(FirebaseFirestore db)? reconnect,
     }) async {
       final db = CacheFirstFirestore(_uid);
       before?.call(db);
@@ -595,6 +600,8 @@ void main() {
           localStoreProvider.overrideWithValue(await seededStore()),
           secureStoreProvider.overrideWithValue(FakeSecureStore()),
           initialApiKeyProvider.overrideWithValue(null),
+          if (reconnect != null)
+            reconnectNowFactoryProvider.overrideWithValue(reconnect),
           firestoreProvider.overrideWithValue(db),
           authServiceProvider.overrideWithValue(FakeAuthService()),
         ],
@@ -678,6 +685,31 @@ void main() {
       await tester.pump();
       expect(container.read(accountDataRepositoryProvider), same(before),
           reason: 'a new one would ask from the start, at every tap');
+    });
+
+    testWidgets('"Try again" ends the wait of Firestore when the internet is '
+        'back, once', (tester) async {
+      var probes = 0;
+      var redials = 0;
+      late CacheFirstFirestore db;
+      db = await signIn(tester,
+          reconnect: (_) => ReconnectNow(
+                db: db,
+                probe: () async => probes++,
+                redial: () async {
+                  redials++;
+                  db.report(foxes, fromCache: false);
+                },
+              ));
+      await tester.pump(const Duration(minutes: 2));
+      expectMessage();
+      expect(probes, 0, reason: 'only a tap asks');
+
+      await tester.tap(find.text('Try again'));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect((probes, redials), (1, 1));
+      expect(find.text('The Foxes'), findsOneWidget);
     });
 
     testWidgets('"Try again" listens anew after the listener failed',

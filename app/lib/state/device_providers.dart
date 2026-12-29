@@ -54,32 +54,63 @@ final accountDatabaseProvider = Provider<FirebaseFirestore?>((ref) {
   return ref.watch(firestoreProvider);
 });
 
-final deviceRegistryProvider = Provider<DeviceRegistry>((ref) => DeviceRegistry(
-      db: ref.watch(accountDatabaseProvider),
-      deviceId: ref.watch(deviceIdProvider),
-      kind: ref.watch(deviceKindProvider)?.name,
-      canScan: ref.watch(scannerAvailableProvider),
-      // Through the provider, not the bare function: tests override it so
-      // registration doesn't hang on the device-info platform channel.
-      describe: ref.watch(describeDeviceProvider),
-      accountExists: (uid) async =>
-          switch (await ref.read(accountStandingProvider)(uid)) {
-        null => null,
-        final standing => standing != AccountStanding.gone,
-      },
-    ));
+final deviceRegistryProvider = Provider<DeviceRegistry>(
+    (ref) => _registries(ref)(ref.watch(accountDatabaseProvider)));
+
+/// The registry of an account that is signed in here, open or not. Made for each
+/// call: a kept one could hold the closed connection of an earlier session.
+final accountRegistryProvider =
+    Provider<DeviceRegistry Function(String uid)>((ref) {
+  final sessions = ref.watch(accountSessionsProvider);
+  final registry = _registries(ref);
+  return (uid) => registry(sessions.sessionFor(uid)?.firestore);
+});
+
+DeviceRegistry Function(FirebaseFirestore? db) _registries(Ref ref) {
+  final deviceId = ref.watch(deviceIdProvider);
+  final kind = ref.watch(deviceKindProvider)?.name;
+  final canScan = ref.watch(scannerAvailableProvider);
+  // Through the provider, not the bare function: tests override it so
+  // registration doesn't hang on the device-info platform channel.
+  final describe = ref.watch(describeDeviceProvider);
+  final leaving = ref.watch(leavingAccountsProvider);
+  return (db) => DeviceRegistry(
+        db: db,
+        deviceId: deviceId,
+        kind: kind,
+        canScan: canScan,
+        describe: describe,
+        accountExists: (uid) async =>
+            switch (await ref.read(accountStandingProvider)(uid)) {
+          null => null,
+          final standing => standing != AccountStanding.gone,
+        },
+        leaving: leaving.contains,
+      );
+}
 
 /// How this device names itself when asking to be let into an account —
 /// a provider so tests don't hang on the device-info platform channel.
 final describeDeviceProvider = Provider<Future<DeviceDescription> Function()>(
     (ref) => describeThisDevice);
 
+/// For the device that asks to be let in, which needs no sign-in. What an account
+/// does with its own devices and codes goes through [accountLinkCodesProvider].
 final linkCodeServiceProvider = Provider<LinkCodeService>(
   (ref) => LinkCodeService(
     functions: ref.watch(functionsProvider),
     db: ref.watch(firestoreProvider),
   ),
 );
+
+/// The same calls for account [uid], which has to sign them
+/// ([accountFunctionsProvider]): they sign its devices out and let new ones in.
+final accountLinkCodesProvider =
+    Provider<LinkCodeService Function(String? uid)>(
+        (ref) => (uid) => LinkCodeService(
+              functions: ref.read(accountFunctionsProvider)(uid),
+              db: ref.read(firestoreProvider),
+            ));
 
 /// Every device signed into the CURRENT cloud account, this one first.
 /// Empty in local mode / signed out — there is no device list to speak of.

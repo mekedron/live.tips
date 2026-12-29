@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
 import '../../state/providers.dart';
 import '../../widgets/lt_ui.dart';
+import '../account/signed_out.dart';
 import '../cards/cards_screen.dart';
 import 'qr_ready_screen.dart';
 import 'start_flow.dart';
@@ -75,34 +76,38 @@ class AddWayScreen extends ConsumerWidget {
     final has = [for (final w in ways) if (hasWay(app, w)) w];
     // Without a tip page the printed code leads to Stripe's own page.
     final newCode = app.hasStripe && app.relayJar == null;
-    return StartPage(
-      title: s.t('start.add.title'),
-      top: [
-        if (newCode)
-          StartNote(
-            icon: Icons.qr_code_2_rounded,
-            text: s.t('start.add.new_code'),
-          )
-        else if (has.isNotEmpty)
-          StartLead(s.t('start.add.same_code')),
-        const SizedBox(height: 14),
-        for (final way in [...has, ...ways.where((w) => !has.contains(w))])
-          _WayCard(
-            way: way,
-            connected: !has.contains(way)
-                ? null
-                : switch (way) {
-                    TipMethod.stripe => s.t('start.way.cards_connected'),
-                    TipMethod.mobilepay => s.t('start.way.cards_connected'),
-                    _ => '@${valueOnPage(app.relayJar, way)}',
-                  },
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => way == TipMethod.stripe
-                  ? const CardsScreen()
-                  : WayFieldScreen(way: way, add: true),
-            )),
-          ),
-      ],
+    final title = s.t('start.add.title');
+    return SignedInOnly(
+      title: title,
+      child: StartPage(
+        title: title,
+        top: [
+          if (newCode)
+            StartNote(
+              icon: Icons.qr_code_2_rounded,
+              text: s.t('start.add.new_code'),
+            )
+          else if (has.isNotEmpty)
+            StartLead(s.t('start.add.same_code')),
+          const SizedBox(height: 14),
+          for (final way in [...has, ...ways.where((w) => !has.contains(w))])
+            _WayCard(
+              way: way,
+              connected: !has.contains(way)
+                  ? null
+                  : switch (way) {
+                      TipMethod.stripe => s.t('start.way.cards_connected'),
+                      TipMethod.mobilepay => s.t('start.way.cards_connected'),
+                      _ => '@${valueOnPage(app.relayJar, way)}',
+                    },
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => way == TipMethod.stripe
+                    ? const CardsScreen()
+                    : WayFieldScreen(way: way, add: true),
+              )),
+            ),
+        ],
+      ),
     );
   }
 }

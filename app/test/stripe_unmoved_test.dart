@@ -27,6 +27,7 @@ import 'package:live_tips/features/stripe/stripe_steps_screen.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/root_world.dart';
 import 'package:live_tips/state/stripe_move.dart';
 import 'package:live_tips/widgets/lt_ui.dart';
 
@@ -69,9 +70,17 @@ void main() {
       child: MaterialApp(
         localizationsDelegates: kTestL10nDelegates,
         theme: buildLightTheme(),
-        home: StripeLeftoversHost(child: Scaffold(body: page)),
+        home: StripeLeftoversHost(
+            child: Scaffold(body: page is SecurityScreen ? null : page)),
       ),
     ));
+    if (page is SecurityScreen) {
+      // As the app opens it: the page goes when its account does.
+      unawaited(tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(RootBoundRoute<void>(builder: (_) => page)));
+      await tester.pump();
+    }
     if (settles) await settle(tester);
   }
 
@@ -425,7 +434,7 @@ void main() {
             (tester) async {
           final account = _Account();
           final (w, phone) = await unmoved(tester, songs: songs, also: [
-            accountServiceProvider.overrideWithValue(account),
+            accountServiceProvider.overrideWithValue((_) => account),
           ]);
           account.world = w;
           if (webhook) w.addOldWebhook();
@@ -467,7 +476,7 @@ void main() {
               connection: StripeWorld.onServer('wxyz', live: isLive));
           phone = await w.device(sessions: sessions, also: [
             if (account != null)
-              accountServiceProvider.overrideWithValue(account),
+              accountServiceProvider.overrideWithValue((_) => account),
           ]);
         });
         final address = w.addOldWebhook();
@@ -966,7 +975,7 @@ void main() {
         if (name != 'No Hook') addresses[id] = w.addOldWebhook(id);
       }
       phone = await w.device(
-          also: [accountServiceProvider.overrideWithValue(account)]);
+          also: [accountServiceProvider.overrideWithValue((_) => account)]);
     });
     await show(tester, phone, const SecurityScreen());
     await tester.tap(find.widgetWithText(OutlinedButton, 'Delete account'));

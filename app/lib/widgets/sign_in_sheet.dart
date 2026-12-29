@@ -6,6 +6,7 @@ import '../data/firebase/auth_service.dart';
 import '../domain/pending_redirect.dart';
 import '../features/first_start/start_widgets.dart';
 import '../l10n/app_localizations.dart';
+import '../state/sign_in_error.dart';
 import '../state/auth_providers.dart';
 import '../state/new_flow.dart';
 import 'legal_notice.dart';
@@ -155,7 +156,7 @@ class _SignInSheet extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                 child: Text(
-                  auth.error!,
+                  auth.error!.text(context.s),
                   style: TextStyle(
                     fontFamily: kFontBody,
                     fontSize: 12.5,
@@ -172,20 +173,13 @@ class _SignInSheet extends ConsumerWidget {
 }
 
 /// What went wrong with a sign-in of the new flow, and what to do about it.
-String? signInErrorText(BuildContext context, AuthState auth) {
-  if (auth.error == null) return null;
-  return switch (auth.errorCode) {
-    kAccountLimit => auth.error,
-    'credential-already-in-use' ||
-    'email-already-in-use' ||
-    'provider-already-linked' =>
-      context.s.t('start.save.in_use'),
-    'account-exists-with-different-credential' =>
-      context.s.t('start.save.other_sign_in'),
-    'network-request-failed' => context.s.t('start.save.offline'),
-    _ => context.s.t('start.save.failed'),
-  };
-}
+String? signInErrorText(BuildContext context, AuthState auth) =>
+    switch (auth.error) {
+      null => null,
+      SignInError(kind: SignInErrorKind.inUse) =>
+        context.s.t('start.save.in_use'),
+      final error => error.text(context.s),
+    };
 
 /// Apple and Google, one under the other.
 class SignInRows extends ConsumerWidget {

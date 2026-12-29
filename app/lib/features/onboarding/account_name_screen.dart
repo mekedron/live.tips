@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../widgets/lt_ui.dart';
+import '../account/signed_out.dart';
 import 'account_step_screen.dart';
 import 'profile_pick_screen.dart';
 
@@ -118,7 +119,9 @@ class _AccountNameScreenState extends ConsumerState<AccountNameScreen> {
     // when the provider handed over no name, and the run's length is still not
     // known here (the account may hold profiles, and picking one ends
     // onboarding on the spot). See OnboardingStep.
-    final busy = ref.watch(authControllerProvider).busy;
+    final auth = ref.watch(authControllerProvider);
+    final leaving = ref.watch(signingOutProvider).contains(auth.user?.uid);
+    final busy = auth.busy || leaving;
     // The arrow is not the only way back: Android's system Back and the iOS
     // edge-swipe pop a route whatever the app bar shows. They pop into the root
     // the sign-in rebuilt, which is the whole bug — so they are intercepted and
@@ -145,7 +148,7 @@ class _AccountNameScreenState extends ConsumerState<AccountNameScreen> {
             ? 'settings.account.rename_title'
             : 'onboarding.account_name.title')),
       ),
-      body: Center(
+      body: leaving ? const SignedOutBody() : Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: ListView(

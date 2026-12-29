@@ -15,6 +15,7 @@ import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
+import '../account/signed_out.dart';
 import '../onboarding/onboarding_flow.dart';
 import '../settings/relay_method_screen.dart' show NameProfileButton, ProfileWithoutName, changeRelayMethod;
 import 'qr_ready_screen.dart';
@@ -22,7 +23,7 @@ import 'start_widgets.dart';
 import 'way_value.dart';
 
 /// The one field for Revolut, MobilePay or Monzo.
-class WayFieldScreen extends ConsumerStatefulWidget {
+class WayFieldScreen extends StatelessWidget {
   const WayFieldScreen({super.key, required this.way, this.add = false})
       : assert(way != TipMethod.stripe);
 
@@ -33,10 +34,23 @@ class WayFieldScreen extends ConsumerStatefulWidget {
   final bool add;
 
   @override
-  ConsumerState<WayFieldScreen> createState() => _WayFieldScreenState();
+  Widget build(BuildContext context) => SignedInOnly(
+        title: way.l10nLabel(context),
+        child: _WayFieldPage(way: way, add: add),
+      );
 }
 
-class _WayFieldScreenState extends ConsumerState<WayFieldScreen> {
+class _WayFieldPage extends ConsumerStatefulWidget {
+  const _WayFieldPage({required this.way, required this.add});
+
+  final TipMethod way;
+  final bool add;
+
+  @override
+  ConsumerState<_WayFieldPage> createState() => _WayFieldScreenState();
+}
+
+class _WayFieldScreenState extends ConsumerState<_WayFieldPage> {
   final _field = TextEditingController();
   late final String _bandId = ref.read(appStateProvider).accountId;
   bool _busy = false;

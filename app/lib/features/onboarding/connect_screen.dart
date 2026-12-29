@@ -11,7 +11,9 @@ import '../../domain/tip_method.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
+import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
+import '../account/signed_out.dart';
 import '../stripe/stripe_connected_view.dart';
 import '../stripe/stripe_key_form.dart';
 import '../stripe/stripe_widgets.dart';
@@ -21,14 +23,24 @@ import 'onboarding_flow.dart';
 /// their own dashboard, pastes it here, and we verify every permission
 /// before letting them through. Step number comes from the onboarding draft
 /// (falls back to 1 of 2 when opened standalone, e.g. from Settings).
-class ConnectScreen extends ConsumerStatefulWidget {
+class ConnectScreen extends StatelessWidget {
   const ConnectScreen({super.key});
 
   @override
-  ConsumerState<ConnectScreen> createState() => _ConnectScreenState();
+  Widget build(BuildContext context) => SignedInOnly(
+        title: context.s.t('onboarding.connect.title'),
+        child: const _ConnectPage(),
+      );
 }
 
-class _ConnectScreenState extends ConsumerState<ConnectScreen> {
+class _ConnectPage extends ConsumerStatefulWidget {
+  const _ConnectPage();
+
+  @override
+  ConsumerState<_ConnectPage> createState() => _ConnectScreenState();
+}
+
+class _ConnectScreenState extends ConsumerState<_ConnectPage> {
   final _keyController = TextEditingController();
   bool _busy = false;
   String? _error;
@@ -73,8 +85,9 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     // answered.
     final repo = ref.read(accountDataRepositoryProvider);
     final bandId = ref.read(appStateProvider).accountId;
-    final notifier = ref.read(appStateProvider.notifier);
     final keys = ref.read(stripeKeyProvider.notifier);
+    final leftovers = ref.read(stripeLeftoversProvider.notifier);
+    StripeLeavingAttempt? attempt;
     setState(() => _busy = true);
     final client =
         StripeClient(key, httpClient: ref.read(stripeHttpClientProvider)());
@@ -86,27 +99,10 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
         // Build the tip link right here — reusing the details from step 1 —
         // and move on. No jar-setup page, no QR: onboarding just advances to
         // the next method (or the final QR screen).
-        final draft = _tipPageDraft();
-        final jar = await StripeRequests(client).createTipJar(
-          currency: draft.currency,
-          displayName: draft.displayName,
-          thankYouMessage: draft.thankYouMessage,
-        );
-        try {
-          if (!notifier.hasBand(repo, bandId)) throw const BandGone();
-          await notifier.connect(repo, bandId, key);
-          if (!await notifier.setTipJar(repo, bandId, jar)) {
-            throw const BandGone();
-          }
-        } catch (_) {
-          // Unless the band has it, and only its name could not be saved.
-          if (repo.readTipJar(bandId)?.paymentLinkId != jar.paymentLinkId) {
-            await StripeRequests(client).retireOrphan(jar);
-          }
-          rethrow;
-        }
-        // A band that was connected before has a tip page and songs.
-        await keys.followTipLink(repo, bandId);
+        // A band that was connected before has links, a tip page and songs.
+        attempt = await keys.connectWithoutAccount(
+            StripeRequests(client), repo, bandId, key,
+            draft: _tipPageDraft());
         if (mounted) _next();
       } else {
         setState(() {
@@ -120,6 +116,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     } finally {
       client.close();
       if (mounted) setState(() => _busy = false);
+      // Over the next step: this opens the list.
+      if (attempt != null) await leftovers.unclear(attempt, ask: false);
     }
   }
 

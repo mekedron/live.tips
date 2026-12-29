@@ -13,6 +13,7 @@ import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/data/tip_source.dart';
 import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/live_session.dart';
+import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/live/stage/stage_resolver.dart';
@@ -63,6 +64,9 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
   /// that they failed.
   int loseAnswers = 0;
 
+  /// The same for transactions that take the lead.
+  int loseLeads = 0;
+
   /// Transactions wait until this completes.
   Completer<void>? silence;
 
@@ -93,6 +97,7 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
   Future<void> Function()? beforeTransaction;
 
   int transactions = 0;
+  DocumentSnapshot<Map<String, dynamic>>? _heard;
   final _live = <StreamController<DocumentSnapshot<Map<String, dynamic>>>>[];
 
   static const _livePath = 'users/$uid/live/current';
@@ -120,12 +125,14 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
     }
     final T result;
     var sized = false;
+    var led = false;
     try {
       result = await inner.runTransaction<T>((tx) async {
         try {
           final mine = _Tx(tx, this);
           final answer = await transactionHandler(mine);
           sized = mine.sized;
+          led = mine.led;
           return answer;
         } catch (_) {
           throw const JsError();
@@ -136,6 +143,10 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
     }
     if (sized && loseAnswers > 0) {
       loseAnswers--;
+      throw firestoreError('unavailable');
+    }
+    if (led && loseLeads > 0) {
+      loseLeads--;
       throw firestoreError('unavailable');
     }
     return result;
@@ -218,6 +229,7 @@ class _Tx extends Fake implements Transaction {
   final Transaction inner;
   final DeviceFirestore db;
   bool sized = false;
+  bool led = false;
 
   static DocumentReference<T> _real<T>(DocumentReference<T> ref) =>
       switch (ref) {
@@ -245,6 +257,7 @@ class _Tx extends Fake implements Transaction {
   Transaction update(
       DocumentReference documentReference, Map<Object, Object?> data) {
     if (data.containsKey('capacityMinor')) sized = true;
+    if (data.containsKey('leaderDeviceId')) led = true;
     inner.update(_real(documentReference), data);
     return this;
   }
@@ -349,6 +362,7 @@ class _LiveRef extends Fake implements DocumentReference<Map<String, dynamic>> {
       onListen: () => sub = inner.snapshots().listen((snap) {
         // Offline, nothing new comes in.
         if (db.refuse == null && db.silence == null && !db.deaf) {
+          db._heard = snap;
           out.add(_Snap(snap, false));
         }
       }),
@@ -359,8 +373,18 @@ class _LiveRef extends Fake implements DocumentReference<Map<String, dynamic>> {
   }
 
   @override
-  Future<DocumentSnapshot<Map<String, dynamic>>> get([GetOptions? options]) =>
-      inner.get(options);
+  Future<DocumentSnapshot<Map<String, dynamic>>> get(
+      [GetOptions? options]) async {
+    if (options?.source == Source.server) {
+      if (db.refuse case final refuse?) throw refuse;
+      // The real one asks its listener first. Seen behind a proxy that stopped
+      // passing anything on.
+      if (db.silence != null) {
+        return db._heard ?? await db.silence!.future.then((_) => inner.get());
+      }
+    }
+    return inner.get(options);
+  }
 
   @override
   String get id => inner.id;
@@ -572,8 +596,12 @@ class OfflineWorld {
   final keys = {'${SecureStore.kApiKeyBase}_$band': 'sk_test_key'};
 
   /// With [stage3d] its stage is the 3D one, and the page in it never answers.
+  /// With [realPublisher] it speaks to the fan page while it has internet, and
+  /// [Device.saidOpen] is what the page heard.
   Future<Device> device(String id,
-      {MemoryPrefs? prefs, bool stage3d = false}) async {
+      {MemoryPrefs? prefs,
+      bool stage3d = false,
+      bool realPublisher = false}) async {
     final kind = guest ? AccountKind.anonymous : AccountKind.google;
     final own = prefs ?? MemoryPrefs();
     final store = LocalStore(own);
@@ -626,7 +654,32 @@ class OfflineWorld {
       relayChannelFactoryProvider.overrideWithValue(
           ({required demo, required jar, required secret}) => null),
       jarRequestsPublisherFactoryProvider.overrideWithValue(
-          ({required serverComputesTotals}) => _Publisher(device.published)),
+          ({required serverComputesTotals}) => realPublisher
+              ? JarRequestsPublisher(
+                  client: fakeRelayClient(FakeCallables({
+                    'setJarRequests': (args) {
+                      if (device.firestore.refuse != null) {
+                        throw FakeFunctionsException('unavailable');
+                      }
+                      if (args['open'] case final bool open) {
+                        device.saidOpen.add(open);
+                      }
+                      return const {};
+                    },
+                  })),
+                  jar: const RelayJar(
+                    jarId: 'jar_1',
+                    tipUrl: 'https://tip.live.tips/t/jar_1',
+                    artistName: 'The Sondheims',
+                    currency: 'usd',
+                    createdAtMs: 1,
+                  ),
+                  secret: 'sec_1',
+                  serverComputesTotals: serverComputesTotals,
+                  whereIsSet: (set) =>
+                      whereSetIs(device.firestore, uid, set, deviceId: id),
+                )
+              : _Publisher(device.published)),
       accountCallablesProvider.overrideWithValue((account) => (name, args) {
             if (name != 'settleSet') {
               return device.onCall?.call(name, args) ?? Future.value(const {});
@@ -676,6 +729,9 @@ class Device {
 
   /// Whether each word to the fan page on open requests also clears its queue.
   final List<bool> published = [];
+
+  /// What the fan page heard from here about open requests.
+  final List<bool> saidOpen = [];
 
   /// What this device asked of `settleSet`.
   final List<Map<String, dynamic>> settled = [];

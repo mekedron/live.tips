@@ -17,6 +17,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/code_scanner.dart';
 import '../../widgets/lt_ui.dart';
+import '../account/signed_out.dart';
 import '../first_start/start_widgets.dart';
 import 'stripe_key_sheet.dart';
 import 'stripe_steps_screen.dart';
@@ -79,14 +80,23 @@ enum _Phase {
 
 /// The device that needs the key. It always writes the request, whether it
 /// shows the code or scans it, and removes it again whatever comes of it.
-class StripeGetKeyScreen extends ConsumerStatefulWidget {
+class StripeGetKeyScreen extends StatelessWidget {
   const StripeGetKeyScreen({super.key});
 
   @override
-  ConsumerState<StripeGetKeyScreen> createState() => _StripeGetKeyScreenState();
+  Widget build(BuildContext context) => const SignedInOnly(
+        child: _StripeGetKeyPage(),
+      );
 }
 
-class _StripeGetKeyScreenState extends ConsumerState<StripeGetKeyScreen> {
+class _StripeGetKeyPage extends ConsumerStatefulWidget {
+  const _StripeGetKeyPage();
+
+  @override
+  ConsumerState<_StripeGetKeyPage> createState() => _StripeGetKeyScreenState();
+}
+
+class _StripeGetKeyScreenState extends ConsumerState<_StripeGetKeyPage> {
   // The account and the band this was opened for. The page goes when either
   // changes.
   late final KeyTransfers? _transfers;

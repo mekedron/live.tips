@@ -156,7 +156,8 @@ void main() {
       localStoreProvider.overrideWithValue(store),
       secureStoreProvider.overrideWithValue(FakeSecureStore()),
       initialApiKeyProvider.overrideWithValue(null),
-      linkCodeServiceProvider.overrideWithValue(codes ?? _Codes()),
+      linkCodeServiceProvider.overrideWithValue(codes ??= _Codes()),
+      accountLinkCodesProvider.overrideWithValue((_) => codes!),
       newFlowReleaseProvider
           .overrideWithValue(on ? NewFlow.everyone : NewFlow.off),
       artistKindProvider.overrideWithValue(kind),

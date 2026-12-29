@@ -1,20 +1,24 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseFirestore;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
+import '../../data/firebase/reconnect_now.dart';
 import '../../data/repository/account_data_repository.dart';
 import '../../domain/app_account.dart';
 import '../../domain/band_account.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
+import '../../state/ended_account.dart';
 import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
+import '../account/signed_out.dart';
 import '../first_start/start_widgets.dart';
 import '../settings/settings_screen.dart';
 import '../stripe/stripe_added_notice.dart';
@@ -94,9 +98,13 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
   /// The deadline passed without an answer.
   bool _late = false;
 
+  /// Of the last tap on "Try again", and the database it is for.
+  (FirebaseFirestore, ReconnectNow)? _reconnect;
+
   @override
   void dispose() {
     _timer?.cancel();
+    _reconnect?.$2.dispose();
     super.dispose();
   }
 
@@ -124,10 +132,21 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
 
   /// The spinner again, with a deadline of its own ([_arm]). A repository that
   /// still listens stays: a new one would ask from the start, and on a slow
-  /// connection every tap would push the answer further away.
+  /// connection every tap would push the answer further away. But after an
+  /// outage Firestore itself may be waiting, for up to a minute and a half:
+  /// [ReconnectNow] ends that, and spares an answer that is on its way.
   void _retry() {
+    final db = ref.read(firestoreProvider);
     if (ref.read(accountDataRepositoryProvider).stoppedListening) {
       ref.invalidate(accountDataRepositoryProvider);
+    } else if (db != null) {
+      if (_reconnect?.$1 != db) {
+        _reconnect?.$2.dispose();
+        _reconnect = (db, ref.read(reconnectNowFactoryProvider)(db));
+      }
+      unawaited(_reconnect!.$2.tap(
+          answered: () =>
+              ref.read(accountDataRepositoryProvider).serverAnswered));
     }
     setState(() => _late = false);
   }
@@ -266,12 +285,15 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
     final app = ref.watch(appStateProvider);
     final repo = ref.watch(accountDataRepositoryProvider);
     final asRoot = widget.asRoot;
+    // The open account needs a new sign-in: what this device has under it is no
+    // answer about its profiles.
+    final openEnded = asRoot ? ref.watch(endedAccountProvider) : null;
     // As the root, the question is about the account's profiles as they ARE:
     // an unnamed, unfinished one is still a profile the artist can go back
     // into, and hiding it would leave the app asking about a list nobody can
     // see. The onboarding fork asks the narrower question — "is there
     // anything here worth re-entering?" — and ignores the placeholders.
-    final known = _known(repo, app);
+    final known = openEnded == null ? _known(repo, app) : const <BandAccount>[];
     final existing = known == null
         ? null
         : [
@@ -343,8 +365,23 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
     // already asking about, under a name for something it cannot do (#43). The
     // identity stays: knowing whose tablet this is tonight is not a door.
     final venue = ref.watch(venueModeActiveProvider);
-    final emptyAccount =
-        empty && !local && !venue && ref.watch(newFlowProvider);
+    // After a restart no account is open that needs a new sign-in, and without a
+    // profile on this device the artist would only see that there is none.
+    final ended = openEnded ??
+        (asRoot && empty && local
+            ? ref.watch(endedAccountsProvider).firstOrNull
+            : null);
+    // Whether that account is the only one to go to.
+    final onlyEnded = ended != null &&
+        !ref
+            .watch(accountsDirectoryProvider)
+            .accounts
+            .any((a) => !a.isLocal && a.id != ended.id);
+    final emptyAccount = empty &&
+        !local &&
+        !venue &&
+        ended == null &&
+        ref.watch(newFlowProvider);
     return Scaffold(
       appBar: AppBar(
         title: Text(s.t('onboarding.profile_pick.title')),
@@ -366,39 +403,44 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
             children: [
-              if (asRoot)
+              // One thing at a time: nothing works before the sign-in.
+              if (asRoot && ended == null)
                 const StripeCleanUpCard(padding: EdgeInsets.only(bottom: 20)),
-              Text(
-                s.t(!empty
-                    ? 'onboarding.profile_pick.heading'
-                    : local
-                        ? 'onboarding.profile_pick.empty_heading_local'
-                        : 'onboarding.profile_pick.empty_heading'),
-                style: outfitStyle(22, c.text, weight: FontWeight.w800),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                s.t(!empty
-                    ? 'onboarding.profile_pick.subtitle'
-                    : local
-                        ? 'onboarding.profile_pick.empty_subtitle_local'
-                        : emptyAccount
-                            ? 'start.empty.body'
-                            : 'onboarding.profile_pick.empty_subtitle'),
-                style: TextStyle(
-                  fontFamily: kFontBody,
-                  fontSize: 14,
-                  height: 1.5,
-                  color: c.textSecondary,
+              if (ended != null)
+                SignedOutCard(ended, closed: true)
+              else ...[
+                Text(
+                  s.t(!empty
+                      ? 'onboarding.profile_pick.heading'
+                      : local
+                          ? 'onboarding.profile_pick.empty_heading_local'
+                          : 'onboarding.profile_pick.empty_heading'),
+                  style: outfitStyle(22, c.text, weight: FontWeight.w800),
                 ),
-              ),
+                const SizedBox(height: 6),
+                Text(
+                  s.t(!empty
+                      ? 'onboarding.profile_pick.subtitle'
+                      : local
+                          ? 'onboarding.profile_pick.empty_subtitle_local'
+                          : emptyAccount
+                              ? 'start.empty.body'
+                              : 'onboarding.profile_pick.empty_subtitle'),
+                  style: TextStyle(
+                    fontFamily: kFontBody,
+                    fontSize: 14,
+                    height: 1.5,
+                    color: c.textSecondary,
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               // WHO is being asked. The root form is a forced question with
               // nothing under it, and "is this the right account?" is the first
               // half of it — so the answer stands on the screen, above the
               // profiles, with the door to change it beside the identity it
               // raises rather than floating in the app bar (#51).
-              if (asRoot) ...[
+              if (asRoot && !onlyEnded) ...[
                 _AccountIdentity(
                   account: account,
                   onSwitch: venue || emptyAccount ? null : _switchAccount,
@@ -427,7 +469,10 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
                   child: Text(s.t('start.empty.create'),
                       textAlign: TextAlign.center),
                 ),
-              ] else
+              ]
+              // Beside the button of a guest it would offer the same thing
+              // twice. And a new profile cannot go into [openEnded].
+              else if (openEnded == null && ended?.kind != AccountKind.anonymous)
                 AddProfileRow(
                   title: s.t('onboarding.profile_pick.create'),
                   enabled: !app.switching,

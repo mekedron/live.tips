@@ -10,6 +10,7 @@ import '../core/countries.dart';
 import '../data/tip_source.dart';
 import '../data/firebase/callables.dart';
 import '../data/firebase/firestore_redialer.dart';
+import '../data/firebase/reconnect_now.dart';
 import '../data/firebase/transact.dart';
 import '../data/fx_source.dart';
 import '../data/local_store.dart';
@@ -45,6 +46,7 @@ import 'cloud_session_coordinator.dart';
 import 'device_providers.dart';
 import 'jar_requests_publisher.dart';
 import 'live_session_controller.dart';
+import 'old_tip_pages.dart';
 import 'onboarding_draft.dart';
 import 'session_coordinator.dart';
 import 'set_settler.dart';
@@ -933,12 +935,43 @@ class AppStateNotifier extends Notifier<AppState> {
     }
   }
 
+  /// During a set the tip page follows, too, when another device has replaced
+  /// it: the old one is gone, and with it the QR code on the stage.
+  Future<void> _followPage() async {
+    final live = ref.read(liveSessionProvider.notifier);
+    final repo = ref.read(accountDataRepositoryProvider);
+    final accountId = state.accountId;
+    final page = repo.readRelayJar(accountId);
+    bool replaced() =>
+        live.runsOn(repo) &&
+        state.accountId == accountId &&
+        page != null &&
+        state.relayJar != null &&
+        page.jarId != state.relayJar!.jarId &&
+        page.jarId == repo.readRelayJar(accountId)?.jarId;
+    if (!replaced()) return;
+    String? secret;
+    try {
+      secret = await repo.readRelaySecret(accountId);
+    } catch (_) {
+      // Locked keychain. The page knows its account without it.
+    }
+    if (!ref.mounted || !replaced()) return;
+    state = state.copyWith(
+        relayJar: page, relaySecret: secret ?? state.relaySecret);
+    live.followPage();
+  }
+
   /// A cloud snapshot moved a mirror: fold the fresh reads into state.
   void _onRemoteChange() {
     // [_untilListed] is waiting for this, and the reload reads everything.
     if (_landOn != null) return;
     // Mid-set the session owns the stage; the archives refresh on their own.
-    if (ref.read(liveSessionProvider) != null) return _followLook();
+    if (ref.read(liveSessionProvider) != null) {
+      _followLook();
+      unawaited(_followPage());
+      return;
+    }
     final repo = ref.read(accountDataRepositoryProvider);
     if (!repo.isWarm) return; // silence — it says nothing about the bands
     final accounts = repo.listBands();
@@ -1138,6 +1171,7 @@ class AppStateNotifier extends Notifier<AppState> {
     }
     if (state.accountId == accountId) {
       state = state.copyWith(relayJar: jar, relaySecret: secret, demo: false);
+      ref.read(liveSessionProvider.notifier).followPage();
     }
     return (confirmed: Future.wait([secretSaved, jarSaved])..ignore());
   }
@@ -1156,6 +1190,7 @@ class AppStateNotifier extends Notifier<AppState> {
     }
     if (state.accountId == accountId) {
       state = state.copyWith(relayJar: jar, relaySecret: secret);
+      ref.read(liveSessionProvider.notifier).followPage();
     }
   }
 
@@ -1188,28 +1223,65 @@ class AppStateNotifier extends Notifier<AppState> {
     state = state.copyWith(relayJar: null, relaySecret: null);
   }
 
-  /// Persists a replacement jar minted by the keep-alive when the old one was
-  /// gone (404) or its secret was stale (401), for [accountId] (which may not
-  /// be the active band). Records the old tip URL so the artist is told to
-  /// reprint, and updates live state when it's the active band's jar.
-  /// [onlyHere] is for a profile of this phone while an account is open.
-  Future<void> adoptRelinkedJar(
+  /// Band [accountId] of [repo] gets [jar], made by the keep-alive, in place of
+  /// [gone], which is not there any more or refuses the band's secret. Records
+  /// the old tip URL so the artist is told to reprint, and updates live state
+  /// when it's the active band's jar.
+  ///
+  /// False, with nothing saved, when the band has another page by now or is
+  /// gone itself: [jar] is then nobody's.
+  Future<bool> adoptRelinkedJar(
+    AccountDataRepository repo,
     String accountId,
     RelayJar jar,
-    String secret,
-    String oldTipUrl, {
-    bool onlyHere = false,
+    String secret, {
+    required RelayJar gone,
+    bool Function()? wanted,
   }) async {
-    final repo = onlyHere
-        ? LocalStoreRepository(
-            ref.read(localStoreProvider), () => ref.read(secureStoreProvider))
-        : ref.read(accountDataRepositoryProvider);
-    await repo.writeRelaySecret(accountId, secret);
-    await repo.saveRelayJar(accountId, jar);
-    await repo.writeRelayLinkReplaced(accountId, oldTipUrl);
+    if (!hasBand(repo, accountId)) return false;
+    if (repo is FirestoreRepository) {
+      // Another device may have replaced it a moment ago, and that page is on
+      // the artist's posters already.
+      //
+      // First of all a note: when the answer is lost, the account may have the
+      // new page all the same ([settleRelinkedPages]).
+      final local = ref.read(localStoreProvider);
+      await local.writeRelayLinkPending(accountId,
+          goneTipUrl: gone.tipUrl, madeJarId: jar.jarId);
+      if (!await repo.replaceGonePage(accountId,
+          gone: gone.jarId, page: jar, secret: secret, wanted: wanted)) {
+        await local.clearRelayLinkPending(accountId);
+        return false;
+      }
+    } else {
+      await repo.writeRelaySecret(accountId, secret);
+      await repo.saveRelayJar(accountId, jar);
+    }
+    await repo.writeRelayLinkReplaced(accountId, gone.tipUrl);
+    if (!ref.mounted) return true;
+    await ref.read(localStoreProvider).clearRelayLinkPending(accountId);
     ref.read(_relayLinkWritesProvider.notifier).bump();
     if (state.accountId == accountId) {
       state = state.copyWith(relayJar: jar, relaySecret: secret);
+      ref.read(liveSessionProvider.notifier).followPage();
+    }
+    return true;
+  }
+
+  /// The bands of [repo] whose new page the account took without this device
+  /// hearing of it ([adoptRelinkedJar]): the artist is told now.
+  Future<void> settleRelinkedPages(AccountDataRepository repo) async {
+    final local = ref.read(localStoreProvider);
+    for (final band in repo.listBands()) {
+      final pending = local.readRelayLinkPending(band.id);
+      if (pending == null ||
+          repo.readRelayJar(band.id)?.jarId != pending.madeJarId) {
+        continue;
+      }
+      await repo.writeRelayLinkReplaced(band.id, pending.goneTipUrl);
+      await local.clearRelayLinkPending(band.id);
+      if (!ref.mounted) return;
+      ref.read(_relayLinkWritesProvider.notifier).bump();
     }
   }
 
@@ -1468,7 +1540,9 @@ class AppStateNotifier extends Notifier<AppState> {
       return AccountActionBlock.localSession;
     }
     try {
-      if (ref.read(liveBandIdProvider) != null) {
+      // Not [liveBandIdProvider]: it keeps its answer until the entry of the
+      // set changes, and a set that died without a stop changes nothing.
+      if (liveBandId(ref.read(activeSessionProvider).value) != null) {
         return AccountActionBlock.remoteSession;
       }
     } catch (_) {
@@ -1681,6 +1755,8 @@ class AppStateNotifier extends Notifier<AppState> {
         // Offline, already gone, or a rotated secret — nothing more to do.
       }
     }
+
+    await ref.read(oldTipPagesProvider).dropBand(id);
 
     // Subtree first, band entry second: the cloud repository enumerates a
     // band's session/tip/secret docs by its collections, and deleting the
@@ -2028,6 +2104,11 @@ final firestoreRedialerFactoryProvider =
     Provider<FirestoreRedialer Function(FirebaseFirestore db)>(
         (ref) => (db) => FirestoreRedialer(db: db));
 
+/// Builds what a tap on "Try again" uses. A seam for the same reason.
+final reconnectNowFactoryProvider =
+    Provider<ReconnectNow Function(FirebaseFirestore db)>(
+        (ref) => (db) => ReconnectNow(db: db));
+
 /// Builds the relay push tip feed for a session — a seam mirroring
 /// [tipSourceFactoryProvider] so controller tests can hand in a fake
 /// channel. Null means "this session has no relay feed": demo sessions
@@ -2096,16 +2177,55 @@ typedef JarRequestsPublisherFactory = JarRequestsPublisher Function(
     {required bool serverComputesTotals});
 
 final jarRequestsPublisherFactoryProvider =
-    Provider<JarRequestsPublisherFactory>(
-        (ref) => ({required serverComputesTotals}) {
-          final app = ref.read(appStateProvider);
-          return JarRequestsPublisher(
-            client: ref.read(relayClientProvider),
-            jar: app.demo ? null : app.relayJar,
-            secret: app.demo ? null : app.relaySecret,
-            serverComputesTotals: serverComputesTotals,
-          );
-        });
+    Provider<JarRequestsPublisherFactory>((ref) {
+  final lines = <String, JarRequestsLine>{};
+  return ({required serverComputesTotals}) {
+    final app = ref.read(appStateProvider);
+    final client = ref.read(relayClientProvider);
+    final uid = ref.read(authControllerProvider).user?.uid;
+    // Only a cloud set has its totals counted by the server, and only such a
+    // set can have other devices in it. Asked for only then: a device gets its
+    // id when it is first needed.
+    final deviceId = serverComputesTotals ? ref.read(deviceIdProvider) : null;
+    final settler = serverComputesTotals ? ref.read(setSettlerProvider) : null;
+    return JarRequestsPublisher(
+      client: client,
+      clientNow: () => ref.mounted ? ref.read(relayClientProvider) : client,
+      jar: app.demo ? null : app.relayJar,
+      secret: app.demo ? null : app.relaySecret,
+      serverComputesTotals: serverComputesTotals,
+      whereIsSet: deviceId != null && settler != null && uid != null
+          ? (id) async {
+              // Looked up right before the question: the set may be over and
+              // the account signed out by now.
+              final db = settler.databaseOf(uid);
+              if (db == null) throw StateError('signed out');
+              return whereSetIs(db, uid, id, deviceId: deviceId);
+            }
+          : null,
+      line: lines[app.relayJar?.jarId ?? ''] ??= JarRequestsLine(),
+    );
+  };
+});
+
+/// Where the account says the set [sessionId] stands. Throws when the server
+/// does not answer: this device's copy can be older than a stop elsewhere.
+///
+/// In a transaction, because the set listens to the same document. A plain read
+/// with `Source.server` is answered with what the listener heard last, also
+/// over a connection that is dead without anybody knowing.
+Future<SetInAccount> whereSetIs(
+    FirebaseFirestore db, String uid, String sessionId,
+    {required String deviceId}) {
+  return transact(db, [db.doc('users/$uid/live/current')], (tx, docs) {
+    final data = docs.single.data();
+    if (data?['active'] != true) return SetInAccount.over;
+    if (data?['sessionId'] != sessionId) return SetInAccount.replaced;
+    return data?['leaderDeviceId'] == deviceId
+        ? SetInAccount.ledHere
+        : SetInAccount.ledElsewhere;
+  });
+}
 
 /// Stable per-device id for multi-device session coordination (who leads,
 /// whose lease it is). A provider so two "devices" in one test process can
@@ -2196,6 +2316,27 @@ final activeSessionProvider = StreamProvider<ActiveSessionInfo?>((ref) {
       .snapshots()
       .map((snap) => ActiveSessionInfo.fromData(snap.data()));
 });
+
+/// How long the deletion of an account waits for [setOnServerProvider].
+const kSetOnServerPatience = Duration(seconds: 10);
+
+/// What the server says about the running set of account [uid] right now. For
+/// an entry that says "active" but looks too old: either the set died, or this
+/// device was offline and has not heard of it since. Throws without an answer.
+final setOnServerProvider =
+    Provider<Future<ActiveSessionInfo?> Function(String uid)>(
+        (ref) => (uid) async {
+              // The account's own: another one can be open by now.
+              final db =
+                  ref.read(accountSessionsProvider).sessionFor(uid)?.firestore ??
+                      ref.read(firestoreProvider);
+              if (db == null) throw StateError('no database');
+              final entry = await db
+                  .doc('users/$uid/live/current')
+                  .get(const GetOptions(source: Source.server))
+                  .timeout(kSetOnServerPatience);
+              return ActiveSessionInfo.fromData(entry.data());
+            });
 
 /// The band the signed-in account is LIVE on right now — on any device — or
 /// null when it isn't. ONE definition of "the account is live", shared by

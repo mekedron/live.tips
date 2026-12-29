@@ -13,6 +13,7 @@ import '../../l10n/enum_labels.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
+import '../account/signed_out.dart';
 
 /// The currency the band's own amounts are in.
 String suggestedAmountsCurrency(AppState app) =>
@@ -59,16 +60,25 @@ String amountRangeError(BuildContext context, String currency) => context.s.t(
 ///
 /// The tip page is changed first and the band only when that worked, so the
 /// app never shows amounts that fans do not see.
-class SuggestedAmountsScreen extends ConsumerStatefulWidget {
+class SuggestedAmountsScreen extends StatelessWidget {
   const SuggestedAmountsScreen({super.key});
 
   @override
-  ConsumerState<SuggestedAmountsScreen> createState() =>
-      _SuggestedAmountsScreenState();
+  Widget build(BuildContext context) => SignedInOnly(
+        title: context.s.t('settings.amounts.title'),
+        child: const _SuggestedAmountsPage(),
+      );
+}
+
+class _SuggestedAmountsPage extends ConsumerStatefulWidget {
+  const _SuggestedAmountsPage();
+
+  @override
+  ConsumerState<_SuggestedAmountsPage> createState() => _SuggestedAmountsScreenState();
 }
 
 class _SuggestedAmountsScreenState
-    extends ConsumerState<SuggestedAmountsScreen> {
+    extends ConsumerState<_SuggestedAmountsPage> {
   /// The band and the currency the fields are about.
   late final String _bandId;
   late final String _currency;

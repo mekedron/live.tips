@@ -56,6 +56,9 @@ class _Db extends FakeFirebaseFirestore {
 
   final sources = <Source?>[];
 
+  /// How often each transaction may try.
+  final attempts = <int>[];
+
   DocumentReference<Map<String, dynamic>> get inner => super.doc(_doc);
 
   @override
@@ -68,6 +71,7 @@ class _Db extends FakeFirebaseFirestore {
   Future<T> runTransaction<T>(TransactionHandler<T> transactionHandler,
       {Duration timeout = const Duration(seconds: 30),
       int maxAttempts = 5}) async {
+    attempts.add(maxAttempts);
     await onWrite?.call();
     return super.runTransaction(transactionHandler);
   }
@@ -243,6 +247,16 @@ void main() {
       expect(await ask(_container(local, db: db)), isNull);
     });
 
+    test('an account whose acceptance is not here yet, only on the server: no',
+        () async {
+      // Right after a sign-in the doc holds what the app itself wrote.
+      final (local, db) = await _account(accepted: null);
+      db.onWrite = () => db.inner.set({
+            'termsAcceptance': {'version': kTermsVersion, 'language': 'en'},
+          }, SetOptions(merge: true));
+      expect(await ask(_container(local, db: db)), isNull);
+    });
+
     test('an account whose session is gone: no', () async {
       final (local, db) = await _account();
       expect(await ask(_container(local, db: db, signedIn: false)), isNull);
@@ -312,6 +326,21 @@ void main() {
       answer.complete();
       await tester.pumpAndSettle();
       expect(_notice, findsOneWidget);
+    });
+
+    testWidgets('a slow server is waited for as by the call that records it',
+        (tester) async {
+      final (local, db) = await _account();
+      db.onWrite = () => Future<void>.delayed(const Duration(seconds: 20));
+      await _start(tester, local, db: db);
+      await tester.pump(const Duration(seconds: 19));
+      expect(_notice, findsNothing);
+      db.onWrite = null;
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(_notice, findsOneWidget);
+      await tester.pump(const Duration(seconds: 30));
+      expect(db.attempts.first, 5);
     });
 
     testWidgets('never on top of another dialog or an onboarding step',
@@ -587,13 +616,21 @@ void main() {
         () => Completer<void>().future,
       ]) {
         final (local, db) = await _account();
-        db.onWrite = onWrite;
+        // The first transaction only asks whether the notice is owed.
+        var asked = false;
+        db.onWrite = () {
+          if (asked) return onWrite();
+          asked = true;
+          return Future.value();
+        };
         await _start(tester, local, db: db);
         expect(_notice, findsOneWidget);
         await tester.tap(find.text('Not now'));
         await tester.pumpAndSettle();
         expect(_notice, findsNothing);
       }
+      // The app gives up on the one that hangs.
+      await tester.pump(const Duration(seconds: 30));
     });
 
     testWidgets('no account: recorded on the device, once', (tester) async {

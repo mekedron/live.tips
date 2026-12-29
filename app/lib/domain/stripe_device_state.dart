@@ -17,6 +17,7 @@ class StripeDeviceState {
     this.leavingSongs = const {},
     this.leavingName,
     this.oldKeyHint,
+    this.taken = false,
     this.connected = false,
     this.linkSaved = false,
     this.givenUp = false,
@@ -70,11 +71,15 @@ class StripeDeviceState {
   /// `rk_live_…wxyz` of the key the band used before that connect.
   final String? oldKeyHint;
 
+  /// The server took that connect. This device may still have the old key, and
+  /// with it the only means to switch [leavingLinks] off.
+  final bool taken;
+
   /// The server took that connect and this device has its key. What is left is
   /// the account's database, which has not confirmed everything yet.
   final bool connected;
 
-  /// With [connected]: the database has confirmed [pendingJar], so the artist's
+  /// With [taken]: the database has confirmed [pendingJar], so the artist's
   /// other devices know that link, too.
   final bool linkSaved;
 
@@ -158,6 +163,7 @@ class StripeDeviceState {
     Map<String, String>? leavingSongs,
     Object? leavingName = _unset,
     Object? oldKeyHint = _unset,
+    bool? taken,
     bool? connected,
     bool? linkSaved,
     bool? givenUp,
@@ -193,6 +199,7 @@ class StripeDeviceState {
             leavingName == _unset ? this.leavingName : leavingName as String?,
         oldKeyHint:
             oldKeyHint == _unset ? this.oldKeyHint : oldKeyHint as String?,
+        taken: taken ?? this.taken,
         connected: connected ?? this.connected,
         linkSaved: linkSaved ?? this.linkSaved,
         givenUp: givenUp ?? this.givenUp,
@@ -230,6 +237,7 @@ class StripeDeviceState {
         },
         leavingName: json['leavingName'] as String?,
         oldKeyHint: json['oldKeyHint'] as String?,
+        taken: json['taken'] == true || json['connected'] == true,
         connected: json['connected'] == true,
         linkSaved: json['linkSaved'] == true,
         givenUp: json['givenUp'] == true,
@@ -269,6 +277,7 @@ class StripeDeviceState {
         if (leavingSongs.isNotEmpty) 'leavingSongs': leavingSongs,
         'leavingName': ?leavingName,
         'oldKeyHint': ?oldKeyHint,
+        if (taken) 'taken': true,
         if (connected) 'connected': true,
         if (linkSaved) 'linkSaved': true,
         if (givenUp) 'givenUp': true,

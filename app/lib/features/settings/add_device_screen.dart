@@ -68,6 +68,9 @@ class AddDeviceScreen extends ConsumerStatefulWidget {
 class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
   LinkCode? _code;
 
+  /// The account that was open when this page was.
+  late final String? _uid;
+
   /// Held, not re-derived per build: the countdown rebuilds this screen every
   /// second, and a fresh stream each time would tear down and re-open the
   /// Firestore listener on every tick.
@@ -91,6 +94,7 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
   @override
   void initState() {
     super.initState();
+    _uid = ref.read(authControllerProvider).user?.uid;
     if (!_saveFirst) {
       unawaited(_create());
       return;
@@ -118,7 +122,7 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
       _codeStream = null;
     });
     try {
-      final service = ref.read(linkCodeServiceProvider);
+      final service = ref.read(accountLinkCodesProvider)(_uid);
       final code = await service.createLinkCode();
       if (!mounted) return;
       setState(() {
@@ -156,7 +160,7 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
   Future<void> _confirm(String code) async {
     setState(() => _confirming = true);
     try {
-      await ref.read(linkCodeServiceProvider).confirmLinkCode(code);
+      await ref.read(accountLinkCodesProvider)(_uid).confirmLinkCode(code);
     } on LinkCodeError catch (e) {
       if (!mounted) return;
       setState(() {

@@ -6,8 +6,10 @@ import '../../domain/app_account.dart';
 import '../../domain/pending_redirect.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
+import '../../state/sign_in_error.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../widgets/lt_ui.dart';
+import '../account/signed_out.dart';
 
 /// Sign-in methods — the door the app was missing (#32), and the way out (#33).
 ///
@@ -70,7 +72,7 @@ class _SignInMethodsScreenState extends ConsumerState<SignInMethodsScreen> {
     // reported error is a failure.
     if (user == null) {
       final error = ref.read(authControllerProvider).error;
-      if (error != null) _snack(s.t('settings.sign_in_methods.link_failed'));
+      if (error != null) _snack(error.text(s));
       return;
     }
     _snack(s.t('settings.sign_in_methods.linked_snack', {
@@ -129,9 +131,10 @@ class _SignInMethodsScreenState extends ConsumerState<SignInMethodsScreen> {
     final ok = await auth.unlinkProvider(kind);
     if (!mounted) return;
     setState(() => _busy = false);
+    final error = ref.read(authControllerProvider).error;
     _snack(ok
         ? s.t('settings.sign_in_methods.unlinked_snack', {'method': method})
-        : s.t('settings.sign_in_methods.unlink_failed'));
+        : (error ?? const SignInError(SignInErrorKind.failed)).text(s));
   }
 
   @override
@@ -143,18 +146,8 @@ class _SignInMethodsScreenState extends ConsumerState<SignInMethodsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(s.t('settings.sign_in_methods.title'))),
-      body: user == null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  s.t('settings.security.signed_out'),
-                  textAlign: TextAlign.center,
-                  style:
-                      TextStyle(fontFamily: kFontBody, color: c.textSecondary),
-                ),
-              ),
-            )
+      body: user == null || ref.watch(signingOutProvider).contains(user.uid)
+          ? const SignedOutBody()
           : Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),

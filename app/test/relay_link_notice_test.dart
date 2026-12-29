@@ -10,6 +10,9 @@ import 'package:live_tips/features/home/setup_home_screen.dart';
 import 'package:live_tips/features/settings/relay_method_screen.dart';
 import 'package:live_tips/state/providers.dart';
 
+import 'package:live_tips/features/home/home_screen.dart';
+import 'package:live_tips/widgets/qr_card.dart';
+
 import 'helpers.dart';
 
 const _other = 'acc_2';
@@ -70,7 +73,11 @@ void main() {
   Future<void> replacePage(
       WidgetTester tester, ProviderContainer app, String band) async {
     await app.read(appStateProvider.notifier).adoptRelinkedJar(
-        band, _jar('jar_new', TipMethod.revolut), 'sec_new', _oldUrl);
+        app.read(accountDataRepositoryProvider),
+        band,
+        _jar('jar_new', TipMethod.revolut),
+        'sec_new',
+        gone: _jar('jar_old', TipMethod.revolut));
     await tester.pumpAndSettle();
   }
 
@@ -116,6 +123,19 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(card, findsNothing);
     expect(store.readRelayLinkReplaced(kTestAccountId), isNull);
+  });
+
+  testWidgets('an open "Show QR" window shows the new page', (tester) async {
+    final (app, _) = await start(tester);
+    showFullscreenQr(tester.element(find.byType(HomeScreen)),
+        app.read(appStateProvider).activeQrUrl!);
+    await tester.pumpAndSettle();
+    final code = find.descendant(
+        of: find.byType(Dialog), matching: find.byType(QrBlock));
+    expect(tester.widget<QrBlock>(code).data, endsWith('/jar_$kTestAccountId'));
+
+    await replacePage(tester, app, kTestAccountId);
+    expect(tester.widget<QrBlock>(code).data, endsWith('/jar_new'));
   });
 
   testWidgets('removing the tip page takes the card with it', (tester) async {

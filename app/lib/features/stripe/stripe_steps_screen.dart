@@ -8,6 +8,7 @@ import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
+import '../account/signed_out.dart';
 import '../cards/cards_screen.dart';
 import 'stripe_connected_view.dart';
 import 'stripe_key_form.dart';
@@ -33,7 +34,7 @@ Future<bool> openStripeSteps(
       false;
 }
 
-class StripeStepsScreen extends ConsumerStatefulWidget {
+class StripeStepsScreen extends StatelessWidget {
   const StripeStepsScreen({
     super.key,
     this.paste = false,
@@ -47,10 +48,23 @@ class StripeStepsScreen extends ConsumerStatefulWidget {
   final String? oldKeyTail;
 
   @override
-  ConsumerState<StripeStepsScreen> createState() => _StripeStepsScreenState();
+  Widget build(BuildContext context) => SignedInOnly(
+        title: context.s.t('onboarding.connect.title'),
+        child: _StripeStepsPage(paste: paste, oldKeyTail: oldKeyTail),
+      );
 }
 
-class _StripeStepsScreenState extends ConsumerState<StripeStepsScreen> {
+class _StripeStepsPage extends ConsumerStatefulWidget {
+  const _StripeStepsPage({required this.paste, required this.oldKeyTail});
+
+  final bool paste;
+  final String? oldKeyTail;
+
+  @override
+  ConsumerState<_StripeStepsPage> createState() => _StripeStepsScreenState();
+}
+
+class _StripeStepsScreenState extends ConsumerState<_StripeStepsPage> {
   late int _step = widget.paste ? 2 : 1;
   StripeConnected? _connected;
   late final StripeKeyController _keys;

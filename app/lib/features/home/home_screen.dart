@@ -15,6 +15,7 @@ import '../../domain/suggested_amounts.dart';
 import '../onboarding/relay_setup_screen.dart'
     show confirmAndRegenerateRelayJar, renewingTipPagesProvider;
 import '../../state/auth_providers.dart';
+import '../../state/ended_account.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../state/session_coordinator.dart';
@@ -283,7 +284,7 @@ class _ReprintNoticeCard extends ConsumerWidget {
 // Mobile · 390-style single column with the logo top bar
 // ---------------------------------------------------------------------------
 
-class _MobileHome extends StatelessWidget {
+class _MobileHome extends ConsumerWidget {
   const _MobileHome(
       {required this.app, required this.goalCard, required this.noLink});
 
@@ -292,7 +293,7 @@ class _MobileHome extends StatelessWidget {
   final bool noLink;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.lt;
     final url = app.activeQrUrl;
     // Phones skip Recent tips — History sits one tap away in the nav. Tablets
@@ -327,7 +328,8 @@ class _MobileHome extends StatelessWidget {
                 children: [
                   const BandNameButton(fontSize: 24, weight: FontWeight.w700),
                   const HomeStepCard(),
-                  const StripeCleanUpCard(),
+                  if (ref.watch(endedAccountProvider) == null)
+                    const StripeCleanUpCard(),
                   const _ReprintNoticeCard(),
                   const PushNudgeWithoutSteps(),
                   if (goalCard case final card?) ...[
@@ -380,7 +382,8 @@ class _DesktopHome extends ConsumerWidget {
             children: [
               const BandNameButton(fontSize: 32, weight: FontWeight.w800),
               const HomeStepCard(),
-              const StripeCleanUpCard(),
+              if (ref.watch(endedAccountProvider) == null)
+                const StripeCleanUpCard(),
               const _ReprintNoticeCard(),
               const SizedBox(height: 28),
               Row(
@@ -1002,7 +1005,7 @@ class _TipLinkRowCard extends ConsumerWidget {
               ),
             ],
           ),
-          if (_showRecreate(app)) ...[
+          if (_showRecreate(ref, app)) ...[
             const SizedBox(height: 12),
             const _NewTipLinkButton(),
           ],
@@ -1014,9 +1017,11 @@ class _TipLinkRowCard extends ConsumerWidget {
 
 /// Whether the "new link" button makes sense right now: in Stripe mode it
 /// recreates the payment link (needs a Stripe key; demo fakes it), in
-/// connected mode it regenerates the relay jar (needs one).
-bool _showRecreate(AppState app) {
+/// connected mode it regenerates the relay jar (needs one). While the sign-in
+/// has ended the account could not get the new one.
+bool _showRecreate(WidgetRef ref, AppState app) {
   if (app.demo) return true;
+  if (ref.watch(endedAccountProvider) != null) return false;
   return app.effectiveQrMode == QrMode.connected ? app.hasRelay : app.hasStripe;
 }
 
@@ -1143,7 +1148,7 @@ class _DesktopTipLinkCard extends ConsumerWidget {
               ),
             ],
           ),
-          if (_showRecreate(app)) ...[
+          if (_showRecreate(ref, app)) ...[
             const SizedBox(height: 12),
             const _NewTipLinkButton(),
           ],

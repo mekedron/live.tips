@@ -10,6 +10,7 @@ import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
 import '../../state/auth_providers.dart';
+import '../../state/ended_account.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/new_flow.dart';
 import '../../state/notifications_providers.dart';
@@ -17,6 +18,7 @@ import '../../state/profile_save.dart';
 import '../../state/providers.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
+import '../account/signed_out.dart';
 import '../cards/cards_screen.dart';
 import '../first_start/start_flow.dart';
 import '../notifications/push_nudge_card.dart';
@@ -285,6 +287,8 @@ Widget? readyCard(BuildContext context, WidgetRef ref) {
 /// Whether "Save your profile" can be offered to the profile that is open.
 bool canSaveProfile(WidgetRef ref) =>
     ref.watch(newFlowProvider) &&
+    // Its account has the profile already, and only waits for the sign-in.
+    ref.watch(endedAccountProvider) == null &&
     !ref.watch(venueModeActiveProvider) &&
     !ref.watch(appStateProvider.select((app) => app.demo)) &&
     platformSupportsCloudAccounts &&
@@ -297,6 +301,7 @@ bool canSaveProfile(WidgetRef ref) =>
 /// [canSaveProfile] once, for a page that opens.
 bool canSaveProfileNow(WidgetRef ref) =>
     ref.read(newFlowProvider) &&
+    ref.read(endedAccountProvider) == null &&
     !ref.read(venueModeActiveProvider) &&
     !ref.read(appStateProvider).demo &&
     platformSupportsCloudAccounts &&
@@ -435,13 +440,18 @@ class _NotificationsStepState extends ConsumerState<_NotificationsStep> {
   }
 }
 
-/// The one step on Home. How the saving goes comes first, then trouble with
-/// Stripe, then the profile, the notifications and cards.
+/// The one step on Home. An account that needs a new sign-in comes first: until
+/// then nothing else can be done. Then how the saving goes, trouble with Stripe,
+/// the profile, the notifications and cards.
 class HomeStepCard extends ConsumerWidget {
   const HomeStepCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(endedAccountProvider) case final ended?) {
+      return Padding(
+          padding: const EdgeInsets.only(top: 14), child: SignedOutCard(ended));
+    }
     final card = profileCard(context, ref);
     if (card == null) {
       return StripeHomeCard(otherwise: _afterSetCard(context, ref));

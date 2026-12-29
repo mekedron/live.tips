@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/legal.dart';
+import '../data/firebase/transact.dart';
 import '../data/repository/firestore_repository.dart';
 import '../domain/app_account.dart';
 import '../domain/device_kind.dart';
@@ -89,7 +90,22 @@ final termsNoticeProvider = FutureProvider<TermsNoticeTarget?>((ref) async {
               ));
       return null;
     }
-    return TermsNoticeTarget(accountId: active, db: db);
+    // Right after a sign-in the answer above can be missing the acceptance: the
+    // app has just written the account's name, and until the server's copy is
+    // here the doc holds that alone. A transaction reads the server's copy.
+    final doc = db.doc('users/$active');
+    final proven = await transact<bool>(
+        db,
+        [doc],
+        (_, docs) => switch (docs.single.data()?['termsAcceptance']) {
+              final Map<Object?, Object?> accepted =>
+                isCurrentTermsVersion(accepted['version']),
+              _ => false,
+            },
+        // As long as the call that records an acceptance: both can come together.
+        patience: const Duration(seconds: 30),
+        attempts: 5);
+    return proven ? null : TermsNoticeTarget(accountId: active, db: db);
   } catch (e) {
     debugPrint('terms acceptance read failed: $e');
     return null;
@@ -153,8 +169,8 @@ final recordTermsNoticeShownProvider =
                 // A transaction, because two devices can show it at once and
                 // a plain write queued offline would land over the other's.
                 final doc = db.doc('users/${target.accountId}');
-                await db.runTransaction<void>((tx) async {
-                  final snap = await tx.get(doc);
+                await transact<void>(db, [doc], (tx, docs) {
+                  final snap = docs.single;
                   final shown = snap.data()?['termsNotice'];
                   if (shown is Map && isCurrentTermsVersion(shown['version'])) {
                     return;
@@ -173,7 +189,7 @@ final recordTermsNoticeShownProvider =
                   } else {
                     tx.set(doc, record);
                   }
-                });
+                }, patience: const Duration(seconds: 30), attempts: 5);
               } catch (e) {
                 debugPrint('terms notice record failed: $e');
               }

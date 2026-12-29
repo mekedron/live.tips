@@ -15,6 +15,7 @@ import '../../state/deleted_accounts.dart';
 import '../../state/device_providers.dart';
 import '../../state/new_flow.dart';
 import '../../state/root_world.dart';
+import '../../state/sign_in_error.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
 import '../first_start/start_widgets.dart';
@@ -51,6 +52,10 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
   _Phase _phase = _Phase.scanning;
   LinkCodeErrorKind? _error;
 
+  /// This device has as many accounts as it can hold: an account has to go
+  /// before a code can help.
+  bool _full = false;
+
   /// Set once a code is in flight, so a camera that keeps firing frames (or a
   /// double-tapped Continue) cannot start a second handshake.
   bool _busy = false;
@@ -61,6 +66,7 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
 
   /// Only the first phone can help, with a new code.
   bool get _codeIsGone => switch (_error) {
+        _ when _full => true,
         LinkCodeErrorKind.notFound ||
         LinkCodeErrorKind.failedPrecondition =>
           true,
@@ -116,6 +122,11 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
     });
   }
 
+  void _refuseFull() => setState(() {
+        _full = true;
+        _phase = _Phase.failed;
+      });
+
   void _submitManual() {
     final code = parseLinkCode(_manual.text);
     if (code == null) return _refuse();
@@ -129,6 +140,7 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
     setState(() {
       _phase = _Phase.redeeming;
       _error = null;
+      _full = false;
     });
     final deletedAccounts = ref.read(deletedAccountsProvider);
     // The account that opens may take this screen with it.
@@ -140,6 +152,8 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
         throw const LinkCodeError(LinkCodeErrorKind.network, 'no answer');
       }
       if (!mounted) return;
+      // Before the code is used up, and before the first phone is asked.
+      if (ref.read(accountSessionsProvider).isFull) return _refuseFull();
       // The one from before belongs to the session that may have ended now.
       final service = ref.read(linkCodeServiceProvider);
       // Not before the first wait: a code link gets here from [initState].
@@ -171,6 +185,12 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
           .read(authControllerProvider.notifier)
           .signInWithCustomToken(token, termsLanguage: termsLanguage);
       if (user == null) {
+        // Another sign-in may have taken the last place meanwhile.
+        if (mounted &&
+            ref.read(authControllerProvider).error?.kind ==
+                SignInErrorKind.accountLimit) {
+          return _refuseFull();
+        }
         throw const LinkCodeError(LinkCodeErrorKind.unknown, 'sign-in failed');
       }
       justAdded.set();
@@ -202,6 +222,8 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
   }
 
   void _retry() {
+    // Nothing on this page can help: the artist signs out of an account first.
+    if (_full) return Navigator.of(context).pop();
     // The new flow has nothing to scan or type: the code came with a link.
     if (_newFlow && widget.initialCode != null) {
       if (!_codeIsGone) return unawaited(_redeem(widget.initialCode!));
@@ -411,10 +433,14 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
     );
   }
 
+  String _fullText(BuildContext context) => context.s.t('start.code.limit',
+      {'max': ref.read(accountSessionsProvider).maxAccounts});
+
   Widget _errorBody(BuildContext context) {
     final c = context.lt;
     final s = context.s;
     final message = switch (_error) {
+      _ when _full => _fullText(context),
       LinkCodeErrorKind.notFound => s.t('settings.scan_device.error_not_found'),
       LinkCodeErrorKind.failedPrecondition =>
         s.t('settings.scan_device.error_expired'),
@@ -443,8 +469,8 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
           ),
           const SizedBox(height: 18),
           LtPrimaryButton(
-            label: s.t('settings.scan_device.retry'),
-            icon: Icons.refresh_rounded,
+            label: s.t(_full ? 'common.ok' : 'settings.scan_device.retry'),
+            icon: _full ? null : Icons.refresh_rounded,
             onPressed: _retry,
           ),
         ],
@@ -460,13 +486,15 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
           const StartBadge(Icons.warning_amber_rounded,
               kind: StartBadgeKind.problem),
           '',
-          s.t(switch (_error) {
-            LinkCodeErrorKind.notFound => 'start.code.wrong',
-            LinkCodeErrorKind.failedPrecondition => 'start.code.expired',
-            LinkCodeErrorKind.resourceExhausted => 'start.code.too_often',
-            LinkCodeErrorKind.network => 'start.save.offline',
-            _ => 'start.save.failed',
-          }),
+          _full
+              ? _fullText(context)
+              : s.t(switch (_error) {
+                  LinkCodeErrorKind.notFound => 'start.code.wrong',
+                  LinkCodeErrorKind.failedPrecondition => 'start.code.expired',
+                  LinkCodeErrorKind.resourceExhausted => 'start.code.too_often',
+                  LinkCodeErrorKind.network => 'start.save.offline',
+                  _ => 'start.save.failed',
+                }),
         ),
       _Phase.done => (
           const StartBadge(Icons.check_rounded, kind: StartBadgeKind.done),

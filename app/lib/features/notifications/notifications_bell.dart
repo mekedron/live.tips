@@ -23,7 +23,10 @@ class NotificationsBell extends ConsumerWidget {
     final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
     if (uid == null) return const SizedBox.shrink();
     final c = context.lt;
-    final unread = ref.watch(unreadNotificationsProvider);
+    // Zero while the streams are still warming up: a badge that flashes a
+    // number and takes it back reads as a bug.
+    final unread = ref.watch(unreadNotificationsProvider
+        .select((unread) => unread.value?.length ?? 0));
     ref.watch(tipsBehindBellProvider);
     // Two digits is a badge; more is a smear. The page itself shows the rest.
     final label = unread > 99 ? '99+' : '$unread';
