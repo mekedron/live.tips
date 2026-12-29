@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/data/firebase/firestore_redialer.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
 
+import 'helpers.dart';
 import 'offline_world.dart';
 
 int inFuture(Duration by) =>
@@ -494,6 +496,49 @@ void main() {
       expect(a.redials, inInclusiveRange(1, 8));
 
       a.firestore.online();
+      await w.wait(const Duration(seconds: 20));
+      expect(seen, [PollHealth.error, PollHealth.ok]);
+    });
+
+    offlineTest(
+        'opening the app shows no warning, and neither does the answer from the '
+        'cache that comes with a redial', (w) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      await a.firestore.hear(fromCache: false);
+      await w.wait();
+      final seen = <PollHealth>[];
+      a.container.listen(liveSessionProvider.select((s) => s!.health),
+          (_, health) => seen.add(health));
+
+      leaveApp(w.tester);
+      await a.firestore.hear(fromCache: true);
+      await w.wait(const Duration(seconds: 30));
+      openApp(w.tester);
+      await w.wait(const Duration(seconds: 1));
+      await a.firestore.hear(fromCache: false);
+      await w.wait(const Duration(seconds: 20));
+      expect(seen, isEmpty);
+
+      // An outage that is still there is shown.
+      leaveApp(w.tester);
+      a.firestore.offline();
+      await a.firestore.hear(fromCache: true);
+      await w.wait(const Duration(seconds: 30));
+      openApp(w.tester);
+      await w.wait(const Duration(seconds: 9));
+      expect(seen, [PollHealth.error]);
+
+      // After the redial Firestore answers from the cache once more.
+      a.firestore.deaf = true;
+      a.serverAnswers = true;
+      a.firestore.online();
+      final redials = a.redials;
+      await w.wait(FirestoreRedialer.every);
+      expect(a.redials, redials + 1);
+      await a.firestore.hear(fromCache: true);
+      await w.wait();
+      await a.firestore.hear(fromCache: false);
       await w.wait(const Duration(seconds: 20));
       expect(seen, [PollHealth.error, PollHealth.ok]);
     });

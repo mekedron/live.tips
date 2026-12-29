@@ -16,16 +16,6 @@ import 'package:live_tips/widgets/tip_tile.dart';
 import 'helpers.dart';
 import 'stripe_world.dart';
 
-/// The real one reads the band from the notifier that refreshes it, which
-/// Riverpod refuses in debug builds only.
-class _NoNotice extends RelayLinkNoticeNotifier {
-  @override
-  String? build() => null;
-
-  @override
-  void refresh() {}
-}
-
 const _relayJar = RelayJar(
   jarId: 'jar_1',
   tipUrl: 'https://live.tips/t/jar_1',
@@ -96,7 +86,6 @@ void main() {
         initialRelaySecretProvider
             .overrideWithValue(await secure.readRelaySecret(kTestAccountId)),
         relayClientProvider.overrideWithValue(fakeRelayClient(FakeCallables())),
-        relayLinkNoticeProvider.overrideWith(_NoNotice.new),
       ],
       child: const LiveTipsApp(),
     ));

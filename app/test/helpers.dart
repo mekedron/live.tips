@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_test/flutter_test.dart' show TestFailure;
+import 'package:flutter_test/flutter_test.dart' show TestFailure, WidgetTester;
 import 'package:live_tips/core/legal.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/local_store.dart';
@@ -655,3 +655,17 @@ TipJar tipLink(String url, {String currency = 'eur'}) => TipJar(
       displayName: 'Maya',
       livemode: false,
     );
+
+/// The app leaves the screen.
+void leaveApp(WidgetTester tester) => const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+
+/// The app is opened again.
+void openApp(WidgetTester tester) => const [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
