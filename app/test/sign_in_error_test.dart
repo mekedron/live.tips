@@ -159,6 +159,27 @@ void main() {
       });
     });
 
+    test('a link that comes through after it changes nothing when another '
+        'account is open by then', () async {
+      final auth = _SlowAuth(user: _guest);
+      final container = await guest(auth);
+      fakeAsync((time) {
+        container.read(authControllerProvider.notifier).consumePendingRedirect();
+        time.elapse(const Duration(seconds: 30));
+        final directory = container.read(accountsDirectoryProvider.notifier);
+        directory.upsert(const AppAccount(
+            id: 'uid_other', name: 'Owls', kind: AccountKind.apple));
+        directory.setActive('uid_other');
+        time.flushMicrotasks();
+
+        auth.answer.complete(_linked);
+        time.elapse(const Duration(seconds: 1));
+        expect(entry(container).id, 'uid_other');
+        expect(container.read(authControllerProvider).user?.kind,
+            AccountKind.anonymous);
+      });
+    });
+
     test('a new try after a link that went through says that it worked',
         () async {
       final container = await guest(_SlowAuth(user: _linked),
@@ -171,6 +192,24 @@ void main() {
       expect(resume?.user?.uid, 'uid_guest');
       expect(entry(container).kind, AccountKind.google);
     });
+  });
+
+  test('Google added to an Apple account counts', () async {
+    const both = AuthUser(
+        uid: 'uid_guest',
+        kind: AccountKind.apple,
+        email: 'casey@example.com',
+        providers: [AccountKind.apple, AccountKind.google]);
+    final local = await seededStore();
+    await local.savePendingRedirect(pending(link: true));
+    final auth = _SlowAuth()..answer.complete(both);
+    final container = containerWith(local, auth, bridge: token);
+    final resume = await container
+        .read(authControllerProvider.notifier)
+        .consumePendingRedirect();
+    expect(resume?.user?.providers, both.providers);
+    expect(container.read(authControllerProvider).user?.providers,
+        both.providers);
   });
 
   group('a sign-in in the app of a phone', () {
@@ -193,6 +232,14 @@ void main() {
       final state = await fail(StateError('Null check operator'));
       expect(state.busy, isFalse);
       expect(state.error?.kind, SignInErrorKind.failed);
+    });
+
+    test('with a sign-in that is off on our side names it', () async {
+      final state =
+          await fail(FirebaseAuthException(code: 'operation-not-allowed'));
+      expect(state.error?.kind, SignInErrorKind.notOffered);
+      expect(state.error!.text(await AppLocalizations.load(const Locale('en'))),
+          contains('Apple'));
     });
 
     test('closed by the artist is no error', () async {

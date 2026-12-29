@@ -347,7 +347,9 @@ class AuthController extends Notifier<AuthState> {
           ? _startRedirect(OAuthProviderKind.apple,
               link: link, origin: origin, termsLanguage: termsLanguage)
           : _run((s) => s.signInWithApple(link: link),
-              inPlace: link, termsLanguage: termsLanguage);
+              provider: OAuthProviderKind.apple,
+              inPlace: link,
+              termsLanguage: termsLanguage);
 
   Future<AuthUser?> signInWithGoogle({
     bool link = false,
@@ -358,7 +360,9 @@ class AuthController extends Notifier<AuthState> {
           ? _startRedirect(OAuthProviderKind.google,
               link: link, origin: origin, termsLanguage: termsLanguage)
           : _run((s) => s.signInWithGoogle(link: link),
-              inPlace: link, termsLanguage: termsLanguage);
+              provider: OAuthProviderKind.google,
+              inPlace: link,
+              termsLanguage: termsLanguage);
 
   /// A guest account needs no provider page, so it never redirects — the same
   /// in-page sign-in on every platform.
@@ -404,6 +408,7 @@ class AuthController extends Notifier<AuthState> {
   /// — today's single-session behavior, unchanged.
   Future<AuthUser?> _run(
     Future<AuthUser?> Function(AuthService) attempt, {
+    OAuthProviderKind? provider,
     bool inPlace = false,
     String? termsLanguage,
   }) async {
@@ -448,7 +453,7 @@ class AuthController extends Notifier<AuthState> {
           // Android reports the closed page of Apple as an error.
           error: e is FirebaseException && SignInError.isCancel(e.code)
               ? null
-              : SignInError.of(e));
+              : SignInError.of(e, provider: provider?.name));
       return null;
     } finally {
       _signingIn = false;
