@@ -2343,7 +2343,8 @@ final activeSessionProvider = StreamProvider<ActiveSessionInfo?>((ref) {
 });
 
 /// How long the deletion of an account waits for [setOnServerProvider].
-const kSetOnServerPatience = Duration(seconds: 10);
+/// Every deletion asks, also over a slow connection.
+const kSetOnServerPatience = Duration(seconds: 30);
 
 /// What the server says about the running set of account [uid] right now. This
 /// device may have been offline and not have heard of a set, or of its end.

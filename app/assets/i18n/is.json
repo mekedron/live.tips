@@ -439,6 +439,7 @@
   "settings.sign_in_methods.delete_dialog_body_moved": "Eytt, endanlega:\n• öllum prófílum og stillingum þeirra\n• þjórfjársíðunum þínum — hlekkirnir á tip.live.tips hætta að virka\n• þjórfjársögunni þinni og fyrri settum{key}\n• öllum tækjum sem eru innskráð hér, og aðgangnum sjálfum\n\nÞað sem verður eftir: greiðslurnar þínar, útgreiðslur og viðskiptavinir eru á ÞÍNUM Stripe-reikningi. Þau eru þín, og við látum þau vera þar. Tæknilegar færslur um eyðinguna haldast í nokkra daga, og öryggisafrit af gagnagrunninum, ef einhver eru, þar til þau renna út.",
   "settings.sign_in_methods.delete_dialog_key": "Stripe-lyklinum í þessu tæki og tilkynningum Stripe til live.tips",
   "settings.sign_in_methods.delete_failed": "Við gátum ekki athugað hvort reikningnum þínum var eytt. Tengstu netinu og opnaðu live.tips aftur. Ef reikningurinn er enn til staðar skaltu eyða honum aftur.",
+  "settings.sign_in_methods.delete_not_sent": "Reikningnum þínum var ekki eytt. Athugaðu nettenginguna þína og reyndu svo aftur.",
   "settings.stage.capacity_save": "Vista",
   "settings.stage.capacity_sheet_title": "Hversu mikið fyllir eitt ílát?",
   "settings.stage.capacity_subtitle": "Svona mikið fé fyllir það",

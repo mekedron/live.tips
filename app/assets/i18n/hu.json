@@ -414,6 +414,7 @@
   "settings.security.intro": "Minden készülék, amely be van jelentkezve ebbe a fiókba. A profilok, a borravalók és az előzmények mindegyikre szinkronizálódnak — ezért egy fiókban heverő régi telefont érdemes levenni a listáról.",
   "settings.security.reauth_failed_unfinished": "Nem sikerült minden készüléket elérni, és ez a készülék nem tudott újra bejelentkezni. Koppints erre: „Try again”.",
   "settings.sign_in_methods.delete_failed": "Nem tudtuk ellenőrizni, hogy a fiókod törlődött-e. Csatlakozz az internethez, és nyisd meg újra a live.tips alkalmazást. Ha a fiókod még megvan, töröld újra.",
+  "settings.sign_in_methods.delete_not_sent": "A fiókodat nem töröltük. Ellenőrizd az internetkapcsolatodat, majd próbáld újra.",
   "settings.stage.capacity_save": "Mentés",
   "settings.stage.capacity_sheet_title": "Mennyi tölt meg egy edényt?",
   "settings.stage.capacity_subtitle": "Ennyi pénztől telik meg",

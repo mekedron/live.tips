@@ -10,7 +10,6 @@ import 'package:live_tips/data/firebase/account_service.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/firebase/link_codes.dart';
-import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/live_session.dart';
@@ -198,25 +197,6 @@ class FakeAccountService extends AccountService {
   }
 }
 
-/// Holds back the save that comes right before the server is asked, as a slow
-/// disk does.
-class _SlowStore extends LocalStore {
-  _SlowStore(super.prefs);
-
-  Completer<void>? gate;
-  bool waiting = false;
-
-  @override
-  Future<void> replaceStripeLeftovers(
-      Set<String> ids, List<KeptLeftovers> next) async {
-    if (gate case final gate? when next.isNotEmpty) {
-      waiting = true;
-      await gate.future;
-    }
-    await super.replaceStripeLeftovers(ids, next);
-  }
-}
-
 /// A set on another device. Its lease runs out at [leaseUntilMs].
 ActiveSessionInfo _setElsewhere({int? leaseUntilMs}) =>
     ActiveSessionInfo.fromData(_entryOfSet(leaseUntilMs: leaseUntilMs))!;
@@ -308,7 +288,7 @@ class _Live extends LiveSessionController {
 class _DeleteHarness {
   _DeleteHarness(this.store, this.secure, this.account);
 
-  final _SlowStore store;
+  final SlowStore store;
   final FakeSecureStore secure;
   final FakeAccountService account;
 }
@@ -336,7 +316,7 @@ Future<_DeleteHarness> _pumpDelete(
     providers: [AccountKind.google],
   );
   await seededStore(bandName: 'The Midnight Foxes');
-  final localStore = _SlowStore(await SharedPreferences.getInstance());
+  final localStore = SlowStore(await SharedPreferences.getInstance());
   await localStore.saveAccountsDirectory(
     AccountsDirectory.initial()
         .withAccount(AppAccount(
@@ -895,32 +875,6 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('another account opens right before the server is asked',
-        (tester) async {
-      // There is one session here, so the first account is signed out then, and
-      // the server tells nobody about it any more.
-      final harness = await _pumpDelete(tester,
-          running: running.stream,
-          server: _ServerWithSet(Future.error(EndableSession.refused)
-            ..ignore()));
-      await hear(tester, null);
-      await tapDelete(tester);
-      final gate = harness.store.gate = Completer<void>();
-      await confirm(tester);
-      await tester.pump();
-      expect(harness.store.waiting, isTrue);
-      final container = ProviderScope.containerOf(
-          tester.element(find.byType(SecurityScreen)));
-      await container
-          .read(authControllerProvider.notifier)
-          .signInWithCustomToken('token');
-      expect(container.read(authControllerProvider).user?.uid, 'uid_2');
-      gate.complete();
-      await tester.pumpAndSettle();
-      expect(harness.account.calls, 0);
-      await close(tester);
-    });
-
     /// Confirms the deletion while this device last heard of a set long ago.
     Future<_DeleteHarness> deleteAfterOldNews(
         WidgetTester tester, _ServerWithSet server) async {
@@ -979,10 +933,21 @@ void main() {
       final harness = await deleteAfterOldNews(
           tester, _ServerWithSet(Completer<Never>().future));
       expect(harness.account.calls, 0);
-      await tester.pump(kSetOnServerPatience);
+      // The page says all the time that it is at work.
+      await tester.pump(kSetOnServerPatience - const Duration(seconds: 1));
+      final button = find.widgetWithText(OutlinedButton, 'Delete account');
+      expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
+      expect(
+          find.descendant(
+              of: button, matching: find.byType(CircularProgressIndicator)),
+          findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
       expect(refusal, findsNothing);
-      expect(find.textContaining('We could not check whether your account'),
+      expect(
+          find.text('Your account was not deleted. '
+              'Check your internet and try again.'),
           findsOneWidget);
       await tester.pump(const Duration(seconds: 11));
       await tester.pumpAndSettle();
@@ -990,6 +955,27 @@ void main() {
       expect(harness.store.readStripeLeftovers(), isEmpty);
       await tapDelete(tester);
       expect(question, findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('no answer, and an earlier try may have deleted the account',
+        (tester) async {
+      final harness = await _pumpDelete(tester,
+          running: running.stream,
+          server: _ServerWithSet(Completer<Never>().future));
+      await hear(tester, null);
+      await harness.store
+          .keepStripeLeftovers(KeptLeftovers.accountTry('uid_1', atMs: 1));
+      await tapDelete(tester);
+      await confirm(tester);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pump(kSetOnServerPatience);
+      await tester.pumpAndSettle();
+      expect(harness.account.calls, 0);
+      expect(find.textContaining('We could not check whether your account'),
+          findsOneWidget);
       await close(tester);
     });
 

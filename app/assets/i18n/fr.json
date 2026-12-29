@@ -414,6 +414,7 @@
   "settings.security.intro": "Tous les appareils connectés à ce compte. Les profils, les pourboires et l'historique se synchronisent sur chacun d'eux — un vieux téléphone au fond d'un tiroir mérite donc d'être retiré de la liste.",
   "settings.security.reauth_failed_unfinished": "Tous les appareils n'ont pas été atteints et cet appareil n'a pas pu se reconnecter. Touchez « Try again ».",
   "settings.sign_in_methods.delete_failed": "Nous n'avons pas pu vérifier si votre compte a été supprimé. Connectez-vous à Internet et rouvrez live.tips. Si votre compte est toujours là, supprimez-le à nouveau.",
+  "settings.sign_in_methods.delete_not_sent": "Votre compte n'a pas été supprimé. Vérifiez votre connexion Internet, puis réessayez.",
   "settings.stage.capacity_save": "Enregistrer",
   "settings.stage.capacity_sheet_title": "Combien pour remplir un récipient ?",
   "settings.stage.capacity_subtitle": "La somme qu’il faut pour le remplir",

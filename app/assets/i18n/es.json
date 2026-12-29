@@ -439,6 +439,7 @@
   "settings.sign_in_methods.delete_dialog_body_moved": "Se borra para siempre:\n• todos los perfiles y sus ajustes\n• tus páginas de propinas: los enlaces de tip.live.tips dejan de funcionar\n• tu historial de propinas y tus sesiones pasadas{key}\n• todos los dispositivos con sesión iniciada aquí y la propia cuenta\n\nLo que se conserva: tus pagos, transferencias y clientes están en TU cuenta de Stripe. Son tuyos y los dejamos ahí. Los registros técnicos del borrado se conservan unos días, y las copias de seguridad de la base de datos que pueda haber, hasta que caduquen.",
   "settings.sign_in_methods.delete_dialog_key": "la clave de Stripe de este dispositivo y los avisos de Stripe a live.tips",
   "settings.sign_in_methods.delete_failed": "No hemos podido comprobar si tu cuenta se ha eliminado. Conéctate a internet y vuelve a abrir live.tips. Si tu cuenta sigue ahí, elimínala otra vez.",
+  "settings.sign_in_methods.delete_not_sent": "Tu cuenta no se ha eliminado. Comprueba tu conexión a internet e inténtalo de nuevo.",
   "settings.stage.capacity_save": "Guardar",
   "settings.stage.capacity_sheet_title": "¿Cuánto llena un recipiente?",
   "settings.stage.capacity_subtitle": "Cuánto dinero lo llena",
