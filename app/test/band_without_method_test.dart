@@ -20,16 +20,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
 
-/// The real one reads the band from the notifier that refreshes it, which
-/// Riverpod refuses in debug builds only.
-class _NoNotice extends RelayLinkNoticeNotifier {
-  @override
-  String? build() => null;
-
-  @override
-  void refresh() {}
-}
-
 /// TIP-107: without an account, a band that was in use opens Home after its
 /// last payment method was removed, and a new device still opens the first
 /// start.
@@ -80,7 +70,6 @@ void main() {
         initialRelaySecretProvider.overrideWithValue(secret),
         relayClientProvider.overrideWithValue(fakeRelayClient(FakeCallables())),
         newFlowReleaseProvider.overrideWithValue(release),
-        relayLinkNoticeProvider.overrideWith(_NoNotice.new),
       ],
       child: const LiveTipsApp(),
     ));

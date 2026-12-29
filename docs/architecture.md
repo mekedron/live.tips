@@ -286,6 +286,17 @@ keychain for the fast path) so any device can serve the tip page offline. The
   moment can still lack the link. So every device, whenever it checks the open band, compares the
   band's links with what it knows to be reported, and reports what is missing. The next catch-up
   goes back to the time when all links were last known, or to the start of the band.
+- **An old link goes off last.** When another tip or song link takes its place, the band's record
+  comes first, then the fan page, and the old link goes off at Stripe only after both. Until then the
+  device notes it (`replacedLinks` in `StripeDeviceState`). It asks the account's database and tells
+  the fan page again before it switches the link off, also after a restart. While it cannot be sure,
+  or once the device is signed out, both links stay on. The page never shows a card link beside a
+  price that the link does not charge. When Stripe does not answer the switch-off, the app waits five
+  minutes or for its next start before it asks again, because other changes wait in the same line.
+  Only the device that replaced a link knows of it. So when another device disconnects the band or
+  moves it to another Stripe account, this one switches its noted links off with the key it still has,
+  as soon as it learns of it or at its next start, and at the latest before the artist removes that
+  key. What the key cannot do goes into the list "Clean up in Stripe".
 - **A song link is reported only with proof.** During a move to another Stripe account the band has
   the new connection before the new song links. The server never forgets a song link and has room
   for 200. So a device reports one only when its key sees both the connection's webhook and the link
@@ -460,11 +471,17 @@ A set starts, runs and stops without the server, and is put right when it is bac
   Firestore can wait for minutes before it tries again: its own wait grows to 90 seconds, and on a
   phone that of the connection below it to about two and a half minutes. While the status says that
   the connection is gone, the app asks Firestore's server for any answer every 3 seconds, and has
-  Firestore connect again when one comes. In a healthy set with an account it does nothing. Firestore's
+  Firestore connect again when one comes. If Firestore stays away nevertheless, the pause between two
+  such redials grows from 5 seconds to a minute, so that none cuts off the one before it. A new outage
+  starts small again. In a healthy set with an account it does nothing. Firestore's
   own off and on keeps the connection below it, and with it that second wait. So the iPhone redials
   through `AppDelegate.swift`, and Android first ends that wait in `ReconnectableChannels.kt`.
   A leader that lost its lease renewals counts as back only when one goes through, not when
   Firestore answers again: every redial makes it answer again.
+  Firestore also answers from the cache when nothing is wrong: once after each redial, and on Android
+  from 15 seconds after the app left the screen until the server is heard again after the return. So a
+  loss that comes up while the app is hidden, or within 8 seconds after it was opened or redialed, is
+  shown only if the server is not back when those 8 seconds are over.
   After an update of Firestore or gRPC, repeat the Android test: cut the servers for five minutes
   without airplane mode. If the update builds connections in another way, nothing else warns that
   Android is slow again.
