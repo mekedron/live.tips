@@ -258,6 +258,9 @@ class FirestoreRepository implements AccountDataRepository {
 
   void _onBandsSnapshot(QuerySnapshot<Map<String, dynamic>> snap) {
     final fromCache = snap.metadata.isFromCache;
+    // Before the return below: that a write arrived is no other change.
+    _notingCopies =
+        _notingCopies.then((_) => _noteCopies(snap)).catchError(_ignore);
     // The same bands again: a write of ours was acknowledged, or the network
     // came or went. Only the server's first word is news.
     if (snap.docChanges.isEmpty && (fromCache || _bandsSettled)) return;
@@ -307,6 +310,38 @@ class FirestoreRepository implements AccountDataRepository {
       _warm = true;
     }
     _notify();
+  }
+
+  /// One look after the other, or an older one has the last word.
+  Future<void> _notingCopies = Future.value();
+
+  /// The profile without an account may have some of the bands of [snap], too:
+  /// then this device notes what they use.
+  Future<void> _noteCopies(QuerySnapshot<Map<String, dynamic>> snap) async {
+    final here = _local.readAccountsRegistry();
+    if (here == null || here.accounts.isEmpty) return;
+    for (final doc in snap.docs) {
+      final band =
+          here.contains(doc.id) ? _decodeBand(doc.id, doc.data()) : null;
+      if (band == null) continue;
+      await _local.noteAccountCopy(
+        uid,
+        doc.id,
+        tipJar: band.tipJar,
+        links: [
+          ?band.tipJar?.paymentLinkId,
+          ...?band.bandSettings?.songRequests.stripeLinkTargets.keys,
+        ],
+        songs: band.bandSettings?.songRequests,
+        page: band.relayJar?.jarId,
+        confirmed:
+            !snap.metadata.isFromCache && !doc.metadata.hasPendingWrites,
+      );
+    }
+    // A cache never proves that a band is gone.
+    if (!snap.metadata.isFromCache) {
+      await _local.noteAccountBands(uid, {for (final doc in snap.docs) doc.id});
+    }
   }
 
   // One listener for the whole collection: the two settings documents arrive
@@ -494,24 +529,22 @@ class FirestoreRepository implements AccountDataRepository {
     if (_local.readPendingSecretWipes().contains(bandId)) return;
     final old = await _secure.readApiKey(bandId);
     final own = await _secure.readDeviceKey(bandId);
-    // Only one of the two stays, and the newer one wins. When the artist
-    // removed the key that both had, none stays. While both places have the
-    // band, each keeps what it has.
+    // Only one of the two stays, and the newer one wins. A key that was removed
+    // in the profile without an account was only that profile's. While both
+    // places have the band, each keeps what it has.
     final last = _alsoWithoutAccount(bandId)
         ? null
         : await _secure.readLastKeyChange(bandId);
-    final outdated = last == LastKeyChange.replacesAccount;
-    final oldWins =
-        outdated || old != null && last == LastKeyChange.besideAccount;
+    final oldWins = old != null &&
+        (last == LastKeyChange.replacesAccount ||
+            last == LastKeyChange.besideAccount);
     // Written before the old one goes: a crash between the two leaves two
     // copies, never none.
     if (old != null && (own == null || oldWins)) {
       // Not [writeApiKey]: a removal that failed meanwhile stays on the list.
       await _saveDeviceKey(bandId, old);
-    } else if (old == null && outdated) {
-      await _secure.deleteDeviceKey(bandId);
     }
-    if (old != null || oldWins) await _dropOldKey(bandId);
+    if (old != null || last != null) await _dropOldKey(bandId);
     // The app may have read the other key already.
     if (oldWins) _notify();
   }
