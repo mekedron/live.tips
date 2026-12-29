@@ -17,6 +17,8 @@ import 'package:live_tips/data/stripe/stripe_requests.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
+import 'package:live_tips/features/live/live_screen.dart';
+import 'package:live_tips/features/live/stage/stage_resolver.dart';
 import 'package:live_tips/features/onboarding/profile_pick_screen.dart';
 import 'package:live_tips/features/onboarding/welcome_screen.dart';
 import 'package:live_tips/features/settings/security_screen.dart';
@@ -31,6 +33,7 @@ import 'package:live_tips/state/venue_providers.dart';
 import 'package:live_tips/widgets/lt_ui.dart';
 
 import 'helpers.dart';
+import 'live_screen_leave_test.dart' show mockWakelock;
 import 'stripe_world.dart';
 
 /// The bands of an account whose server has not answered yet.
@@ -583,6 +586,85 @@ void main() {
       await settle(tester);
     }
     expect(open, findsOneWidget);
+  });
+
+  group('a list that comes during a set', () {
+    late _Live live;
+    final set = LiveSession(
+      id: 'ses_1',
+      startedAt: DateTime(2026),
+      currency: 'eur',
+      goalMinor: 1000,
+    );
+
+    Future<StripeDevice> phone(WidgetTester tester, StripeWorld w,
+        {StripeDevice? restarts}) async {
+      live = _Live();
+      late StripeDevice phone;
+      await tester.runAsync(() async {
+        if (restarts == null) await w.addBand();
+        phone = await w.device(restarts: restarts, also: [
+          liveSessionProvider.overrideWith(() => live),
+          stageCapabilityProvider.overrideWithValue(false),
+        ]);
+      });
+      await start(tester, phone);
+      return phone;
+    }
+
+    /// The artist plays, and the list arrives.
+    Future<void> play(WidgetTester tester, StripeDevice phone) async {
+      mockWakelock();
+      live.put(LiveState(session: set));
+      openLiveStage(tester.state<NavigatorState>(find.byType(Navigator).first),
+          set, returning: true);
+      await tester.runAsync(() async {
+        await phone.local
+            .saveActiveSession(phone.app.accountId, set, null);
+        await phone.local.keepStripeLeftovers(
+            const KeptLeftovers('plink_tip', full, uid: null));
+        await phone.container.read(stripeLeftoversProvider.notifier).show();
+      });
+      await settle(tester);
+      expect(phone.container.read(stripeLeftoversProvider), hasLength(1));
+      expect(done, findsNothing);
+    }
+
+    testWidgets('opens after its summary', (tester) async {
+      final device = await phone(tester, StripeWorld());
+      await play(tester, device);
+      await tester.runAsync(
+          () => device.local.clearActiveSession(device.app.accountId));
+      await tap(tester, find.byIcon(Icons.stop_rounded));
+      await tap(tester, find.text('Stop'));
+      expect(device.container.read(liveSessionProvider), isNull);
+      expect(find.text('Set done'), findsOneWidget);
+      expect(done, findsNothing, reason: 'the summary comes first');
+
+      await tap(tester, find.text('Done'));
+      expect(done, findsOneWidget);
+      await tap(tester, later);
+      expect(done, findsNothing, reason: 'it opens by itself only once');
+      expect(open, findsOneWidget);
+    });
+
+    testWidgets('is still there after a restart, and waits until the set is '
+        'given up', (tester) async {
+      final w = StripeWorld();
+      var device = await phone(tester, w);
+      await play(tester, device);
+
+      await tester.pumpWidget(const SizedBox());
+      device = await phone(tester, w, restarts: device);
+      expect(device.container.read(storedSessionProvider), isNotNull);
+      expect(done, findsNothing);
+
+      await tester.runAsync(
+          () => device.local.clearActiveSession(device.app.accountId));
+      device.container.read(storedSessionProvider.notifier).refresh();
+      await settle(tester);
+      expect(done, findsOneWidget);
+    });
   });
 
   group('the list itself:', () {
