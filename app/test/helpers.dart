@@ -534,6 +534,7 @@ class FakeCallables {
     _checkText(profile['message'], 'message', 200, 800);
   }
 
+  static final _setId = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
   static final _songId = RegExp(r'^[A-Za-z0-9_-]{1,32}$');
 
   /// The `setJarRequests` contract, as the server pins it: at most 100
@@ -565,6 +566,19 @@ class FakeCallables {
   /// an over-cap or misshapen queue must fail in this suite, not on stage.
   static void _checkRequestsQueue(Map<String, dynamic> args) {
     final queue = args['queue'];
+    final resetBy = args['resetBy'];
+    if (resetBy != null &&
+        (queue == null || resetBy is! String || !_setId.hasMatch(resetBy))) {
+      throw FakeFunctionsException('invalid-argument', 'bad resetBy');
+    }
+    final closeOf = args['closeOf'];
+    if (closeOf != null &&
+        (args.length != 4 ||
+            args['open'] != false ||
+            closeOf is! String ||
+            !_setId.hasMatch(closeOf))) {
+      throw FakeFunctionsException('invalid-argument', 'bad closeOf');
+    }
     if (queue is! Map) return;
     if (queue.length > 150) {
       throw FakeFunctionsException(

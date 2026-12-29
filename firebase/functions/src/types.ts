@@ -89,4 +89,6 @@ export interface RequestsLive {
   currency: string;
   /** songId → totals: t = totalMinor, c = count, s = queued/playing/skipped. */
   songs: Record<string, { t: number; c: number; s: "q" | "p" | "k" }>;
+  /** The set whose fresh start last cleared `songs` (setJarRequests). */
+  resetBy?: string;
 }

@@ -61,7 +61,9 @@ class StripeCleanUp {
               !(refused && await _sees(requests, id))) {
             return all;
           }
-          if (refused) linksStay.add(id);
+          // Not found while the tip link was: it was made in another account,
+          // and may still take money there.
+          linksStay.add(id);
         }
       }
       // Last: another device of the artist makes a missing webhook again while

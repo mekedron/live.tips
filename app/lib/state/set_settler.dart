@@ -82,7 +82,11 @@ class SetSettler {
   bool _disposed = false;
 
   /// Whether account [uid] is still signed in on this device.
-  bool signedIn(String uid) => _dbFor(uid) != null;
+  bool signedIn(String uid) => databaseOf(uid) != null;
+
+  /// The Firestore of account [uid] as it is now. One from before a sign-out
+  /// must not be asked anything: that ends an iPhone app.
+  FirebaseFirestore? databaseOf(String uid) => _dbFor(uid);
 
   /// Whether this device stopped the set [sessionId] of account [uid].
   bool holds(String uid, String sessionId) =>
