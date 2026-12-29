@@ -64,6 +64,8 @@ class _FanPage {
 
   late final client = RelayClient(auth: FakeRelayAuth(), invoke: _call);
 
+  static int _start(String set) => int.parse(set.substring(4), radix: 36);
+
   Future<Map<String, dynamic>> _call(
       String name, Map<String, dynamic> args) async {
     tries++;
@@ -79,7 +81,7 @@ class _FanPage {
     if (knowsCloseOf &&
         closeOf != null &&
         resetBy != null &&
-        closeOf != resetBy) {
+        _start(resetBy!) > _start(closeOf)) {
       return const {};
     }
     final queue = args['queue'] as Map<String, dynamic>?;
@@ -459,6 +461,23 @@ void main() {
         expect(page.open, knows);
       });
     }
+
+    test('stopped a set that took requests only later on, while an older one '
+        'has left its name on the page', () async {
+      final page = _FanPage()
+        ..resetBy = 'ses_1'
+        ..holds = true;
+      final publisher =
+          _publisher(page, whereIsSet: (_) async => SetInAccount.over);
+      publisher.onOpenChanged(_set('ses_2'));
+      await _wait(1);
+      page.holds = false;
+      publisher.onStop();
+      page.held.single.complete();
+      await _wait();
+      expect(page.heard.last['closeOf'], 'ses_2');
+      expect(page.open, isFalse);
+    });
 
     test('runs a new set: this one does not close it', () async {
       final page = _FanPage();

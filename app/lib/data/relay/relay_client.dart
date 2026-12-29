@@ -311,7 +311,7 @@ class RelayClient {
   /// The server does that once per set; a repeat brings only its verdicts.
   ///
   /// [closeOf], with [open] false, is the id of the set that is over. The
-  /// server ignores the close when another set has reset the page since.
+  /// server ignores the close when a newer set has reset the page.
   Future<void> setJarRequests({
     required RelayJar jar,
     required String secret,
