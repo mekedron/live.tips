@@ -276,7 +276,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         await notifier.connect(data, bandId, key);
         await local.endStripeTripOf(bandId);
         if (!notifier.hasBand(data, bandId)) throw const BandGone();
-        await leftovers.closeDisconnect(null, bandId);
+        await leftovers.closeDisconnect(null, bandId,
+            link: old.paymentLinkId);
         _askAgain();
         return (old: old, fits: true, oldKey: oldKey);
       }, data: data);
@@ -288,6 +289,13 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       if (made?.attempt case final attempt?) {
         await leftovers.unclear(attempt, ask: false);
       }
+      // The fan page may still miss an earlier change of the Stripe account.
+      final late =
+          fits ? leftovers.linksOfOpenChanges(bandId) : const <String>{};
+      final shown = made?.shown ??
+          (late.isEmpty || await followTipLink(data, bandId, gone: late));
+      // Opens the list of that change.
+      if (late.isNotEmpty && shown) await leftovers.show();
       _showOffTipLinks();
       final oldTail = stripeKeyTail(oldKey ?? '');
       return StripeConnectResult(
@@ -296,7 +304,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         newTipLink: made != null,
         oldKeyTail: oldTail.isEmpty || oldKey == key ? null : oldTail,
         oldKeyLive: oldKey == null ? null : stripeKeyIsLive(oldKey),
-        pageHasOldLink: old != null && made != null && !made.shown,
+        pageHasOldLink: old != null && !shown,
       );
     } finally {
       requests.close();

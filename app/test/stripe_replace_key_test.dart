@@ -463,11 +463,12 @@ void main() {
   group('the new flow, without an account, a key of another Stripe account:', () {
     /// What the page "Cards" does once the artist has said yes to the change.
     Future<StripeConnectResult?> change(WidgetTester tester, _Scene s,
-        {bool cutOff = false}) async {
+        {bool cutOff = false, String? key}) async {
       await show(tester, s.device);
       StripeConnectResult? result;
       final done = s.device.stripe
-          .connectHere(newKey, draft: StripeDevice.draft, changeAccount: true)
+          .connectHere(key ?? newKey,
+              draft: StripeDevice.draft, changeAccount: true)
           .then((r) => result = r);
       await settle(tester);
       if (!cutOff) await tester.runAsync(() => done);
@@ -505,6 +506,48 @@ void main() {
       expectListed(s);
       expect(s.fans.deadEnds, isEmpty);
     });
+
+    for (final (what, second) in [
+      ('a second key of the new account', fakeKey('mnop')),
+      ('the same new key again', newKey),
+    ]) {
+      testWidgets('$what, while the fan page does not answer: the list of the '
+          'old links stays', (tester) async {
+        final s = await scene(tester);
+        s.w.stripe.allow(second, account: 'B');
+        s.fans.offline = true;
+        await change(tester, s);
+        final again = await change(tester, s, key: second);
+        expect(again!.changedAccount, isFalse);
+        expect(again.pageHasOldLink, isTrue);
+        expect(s.device.local.readStripeLeftovers(), hasLength(1));
+        await restart(tester, s);
+        expect(cleanUp, findsNothing, reason: 'the page still shows them');
+        expect(s.linksOn, containsAll([s.tip, s.song]));
+
+        s.fans.offline = false;
+        await restart(tester, s);
+        expect(await s.device.secure.readApiKey(band), second);
+        expect(s.fans.links.values.map(s.accountOf), ['B', 'B']);
+        expectListed(s);
+        expect(s.fans.deadEnds, isEmpty);
+      });
+
+      testWidgets('$what, and the fan page answers again: it follows at once',
+          (tester) async {
+        final s = await scene(tester);
+        s.w.stripe.allow(second, account: 'B');
+        s.fans.offline = true;
+        await change(tester, s);
+        s.fans.offline = false;
+        final again = await change(tester, s, key: second);
+        expect(again!.pageHasOldLink, isFalse);
+        expect(s.fans.links.values.map(s.accountOf), ['B', 'B']);
+        expectListed(s);
+        await restart(tester, s);
+        expectListed(s);
+      });
+    }
 
     testWidgets('closed after the new key is saved, before the fan page has '
         'the new link: the old links stay on until it has', (tester) async {

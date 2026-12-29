@@ -383,10 +383,23 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
       _openDisconnects(uid, bandId)
           .any((kept) => kept.unconfirmed!.connectingAgain);
 
+  /// The links that band [bandId], which has no account, left in other Stripe
+  /// accounts while its fan page may still have them.
+  Set<String> linksOfOpenChanges(String bandId) => {
+        for (final kept in _openDisconnects(null, bandId))
+          if (kept.unconfirmed!.newLink != null)
+            for (final link in kept.left.linkList) link.id,
+      };
+
   /// Band [bandId] of account [uid] is disconnected, or connected again: no
   /// disconnect of it is open any more. Null is the profile without an account.
-  Future<void> closeDisconnect(String? uid, String bandId) {
-    final ids = {for (final kept in _openDisconnects(uid, bandId)) kept.id};
+  /// With [link] only what is about that tip link: the band can have left others
+  /// in other Stripe accounts.
+  Future<void> closeDisconnect(String? uid, String bandId, {String? link}) {
+    final ids = {
+      for (final kept in _openDisconnects(uid, bandId))
+        if (link == null || kept.id == link) kept.id,
+    };
     _held.removeAll(ids);
     return _local.dropStripeLeftovers(ids);
   }
