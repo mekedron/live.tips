@@ -181,6 +181,10 @@ Future<AccountsRegistry> sweepPhantomBands(
     try {
       if (await secure.readApiKey(band.id) != null) continue;
       if (await secure.readRelaySecret(band.id) != null) continue;
+      // An account may have the band, too, and what was done here says nothing
+      // about its key.
+      await secure.inTurn(
+          band.id, () => secure.deleteLastKeyChange(band.id));
     } catch (_) {
       // Locked or prompting keychain: it cannot tell us this band is empty,
       // so it stays. Nothing is deleted on a guess.

@@ -13,6 +13,7 @@ import '../data/firebase/emulators.dart';
 import '../data/firebase/auth_service.dart';
 import '../data/firebase/device_registry.dart';
 import '../data/firebase/callables.dart';
+import '../data/secure_store.dart';
 import '../domain/app_account.dart';
 import '../domain/device_kind.dart';
 import '../domain/pending_redirect.dart';
@@ -981,7 +982,8 @@ Future<void> forgetAccountBands(
 
 /// Band [id] is gone from account [from] and stays here, because something else
 /// on this device has it, too. The profile without an account finds a key only
-/// under the name it had before the upload.
+/// under the name it had before the upload. The newer key wins, and none comes
+/// back that the artist removed there.
 Future<void> returnKey(Ref ref, String id, {required String from}) async {
   final local = ref.read(localStoreProvider);
   if (local.readAccountsRegistry()?.contains(id) != true) return;
@@ -989,10 +991,19 @@ Future<void> returnKey(Ref ref, String id, {required String from}) async {
   await secure.inTurn(id, () async {
     final key = await secure.readDeviceKey(id);
     if (key == null) return;
-    if (await secure.readApiKey(id) == null) await secure.writeApiKey(id, key);
+    final wins = switch (await secure.readLastKeyChange(id)) {
+      LastKeyChange.account => true,
+      LastKeyChange.replacesAccount => false,
+      LastKeyChange.besideAccount ||
+      null => await secure.readApiKey(id) == null,
+    };
+    if (wins) await secure.writeApiKey(id, key);
     final others = local.readStripeKeyAccounts().difference({from});
     if (others.any((uid) => local.readStripeKeyBands(uid).contains(id))) return;
+    // The note last: without it, a removed key would come back from a run that
+    // stopped here.
     await secure.deleteDeviceKey(id);
+    await secure.deleteLastKeyChange(id);
   });
 }
 

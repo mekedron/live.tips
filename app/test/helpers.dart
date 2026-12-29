@@ -48,6 +48,10 @@ class FakeSecureStore extends SecureStore {
   /// Runs before a key goes from its old slot.
   Future<void> Function()? beforeDeleteApiKey;
 
+  /// Runs before the note about the last change is written: the place for a
+  /// test to end the app between the key and the note.
+  Future<void> Function()? beforeNote;
+
   /// Runs before a key that is not confirmed goes.
   Future<void> Function()? beforeDeletePendingKey;
 
@@ -67,6 +71,7 @@ class FakeSecureStore extends SecureStore {
   @override
   Future<void> writeApiKey(String accountId, String key) async {
     _check();
+    await beforeWrite?.call(SecureStore.kApiKeyBase);
     values['${SecureStore.kApiKeyBase}_$accountId'] = key.trim();
   }
 
@@ -75,6 +80,26 @@ class FakeSecureStore extends SecureStore {
     _check();
     await beforeDeleteApiKey?.call();
     values.remove('${SecureStore.kApiKeyBase}_$accountId');
+  }
+
+  @override
+  Future<LastKeyChange?> readLastKeyChange(String bandId) async {
+    _check();
+    return LastKeyChange.values
+        .asNameMap()[values['${SecureStore.kLastKeyChangeBase}_$bandId']];
+  }
+
+  @override
+  Future<void> writeLastKeyChange(String bandId, LastKeyChange change) async {
+    _check();
+    await beforeNote?.call();
+    values['${SecureStore.kLastKeyChangeBase}_$bandId'] = change.name;
+  }
+
+  @override
+  Future<void> deleteLastKeyChange(String bandId) async {
+    _check();
+    values.remove('${SecureStore.kLastKeyChangeBase}_$bandId');
   }
 
   /// Runs before a key is read.
