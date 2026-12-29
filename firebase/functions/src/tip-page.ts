@@ -120,7 +120,7 @@ const INLINE_SCRIPT = `(function () {
     });
     if (outdated()) text.push('Please reload this page to see how you can pay.');
     else if (text.length && !changes.currency) text.push('Check how you pay before you continue.');
-    if (changes.closed) text.push('Song requests just closed. You can still send a regular tip.');
+    if (changes.closed) text.push('Song requests just closed.' + (outdated() ? '' : ' You can still send a regular tip.'));
     if (changes.currency) text.push('The currency is now ' + current.code + '.');
     if (changes.reset) text.push('The amount changed to ' + money(readAmount(), current) + '.');
     if (changes.card && isCard && cardAmount() === null) {

@@ -685,6 +685,20 @@ describe("a page opened with card alone", () => {
       expect(p.world.errors).toEqual([]);
     });
 
+  it("promises no regular tip when requests close and the card goes away at once", async () => {
+    openRequests();
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    jar!.profile.methods = { revolutUsername: "ana" };
+    closeRequests();
+    await p.poll();
+    expect(p.step()).toBe("s-tip");
+    expect(p.text("tip-error")).toBe(`${RELOAD} Song requests just closed.`);
+    jar!.profile.methods = { stripeUrl: LINK };
+    await p.poll();
+    expect(p.text("tip-error")).toBe("Song requests just closed. You can still send a regular tip.");
+  });
+
   it("goes on when the card comes back", async () => {
     const p = await openPage();
     p.type("f-amount", "8");
