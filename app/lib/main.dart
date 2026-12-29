@@ -216,6 +216,10 @@ Future<void> main() async {
     }
   }
 
+  // Before anything new is made or sent: an older version may have left a band
+  // both here and in an account without a note of what that got.
+  await localStore.noteOldCopies();
+
   String? apiKey;
   String? relaySecret;
   if (kDebugMode && _devStripeKey.isNotEmpty) {

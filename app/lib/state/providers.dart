@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../core/countries.dart';
+import '../core/one_tab.dart';
 import '../data/tip_source.dart';
 import '../data/firebase/callables.dart';
 import '../data/firebase/firestore_redialer.dart';
@@ -1718,7 +1719,8 @@ class AppStateNotifier extends Notifier<AppState> {
     }
 
     // Best effort: retire the band's connected-mode jar on the relay so the
-    // public fan page dies with the local copy. Failures are ignored —
+    // public fan page dies with the band. Not when the account's copy uses it,
+    // or may use it (OtherCopy). Failures are ignored —
     // jar retirement must never block the removal.
     final jar = repo.readRelayJar(id);
     String? secret;
@@ -1729,7 +1731,10 @@ class AppStateNotifier extends Notifier<AppState> {
         secret = await repo.readRelaySecret(id);
       } catch (_) {}
     }
-    if (jar != null && secret != null) {
+    final spared = jar != null &&
+        repo is! FirestoreRepository &&
+        ref.read(localStoreProvider).accountCopy(id).spares(jar.jarId);
+    if (jar != null && secret != null && !spared) {
       try {
         await ref
             .read(relayClientProvider)
@@ -1805,7 +1810,7 @@ class AppStateNotifier extends Notifier<AppState> {
 
     final local = ref.read(localStoreProvider);
     final from = repo is FirestoreRepository ? repo.uid : kLocalAccountId;
-    await local.forgetInAccount(from, id);
+    if (repo is FirestoreRepository) await local.letGoInAccount(from, id);
     if (local.bandsBesides(from).contains(id)) {
       try {
         await returnKey(ref, id, from: from);
@@ -2079,10 +2084,20 @@ final relayAuthProvider = Provider<RelayAuth>((ref) => RelayAuth(
 /// The jar callables. Long-lived: it holds no socket and no connection, so
 /// there is nothing to close.
 final relayClientProvider = Provider<RelayClient>(
-  (ref) => RelayClient(
-    auth: ref.watch(relayAuthProvider),
-    functions: ref.watch(functionsProvider),
-  ),
+  (ref) {
+    final db = ref.watch(firestoreProvider);
+    return RelayClient(
+      auth: ref.watch(relayAuthProvider),
+      functions: ref.watch(functionsProvider),
+      read: db == null
+          ? null
+          : (jarId) async => (await db
+                  .doc('jars/$jarId')
+                  .get(const GetOptions(source: Source.server))
+                  .timeout(const Duration(seconds: 15)))
+              .data(),
+    );
+  },
 );
 
 /// Builds what brings Firestore back quickly after an outage, one per set. A
@@ -2232,6 +2247,10 @@ Future<SetInAccount> whereSetIs(
 final deviceIdProvider =
     Provider<String>((ref) => ref.watch(localStoreProvider).deviceId());
 
+/// Tells the tabs of a browser apart, which [deviceIdProvider] cannot. A seam: a
+/// test has no browser.
+final oneTabProvider = Provider<OneTab Function(String name)>((ref) => oneTab);
+
 /// Builds the coordination/transport layer for one session — a seam
 /// mirroring [tipSourceFactoryProvider] so tests can hand in a fake. The
 /// default picks the cloud coordinator when the active profile is a
@@ -2276,6 +2295,7 @@ final sessionCoordinatorFactoryProvider =
           events: events,
           settler: ref.read(setSettlerProvider),
           redialer: ref.read(firestoreRedialerFactoryProvider)(db),
+          openTab: ref.read(oneTabProvider),
           handOver: app.stripeMoved
               ? (tips) => StripeHookApi(ref.read(accountCallablesProvider)(uid))
                   .catchUp(app.accountId, tips)

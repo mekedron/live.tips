@@ -403,7 +403,7 @@ class _FakeCoordinator implements SessionCoordinator {
   bool get publishesRequests => true;
 
   @override
-  bool get passesOnRequests => true;
+  bool get passesOnTips => true;
 
   @override
   bool get serverComputesRequestTotals => false;

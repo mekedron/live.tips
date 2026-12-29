@@ -549,6 +549,8 @@ void main() {
           expect(find.textContaining('move your profiles'), findsNothing);
           expect(p.local.readCloudUploadPending(), isNull);
           expect(p.local.accountHasToo(_first), isTrue);
+          expect(p.local.accountCopy(_first).spares('jar_1'), isTrue,
+              reason: 'the account has the tip page, or may have it');
         });
       }
     }
@@ -872,7 +874,8 @@ void main() {
         (tester) async {
       final p = await restart(tester, slot: false);
       expect(p.local.readCloudUploadPending(), isNull);
-      expect(p.local.accountHasToo(_first), isTrue);
+      expect(p.local.accountHasToo(_first), isFalse,
+          reason: 'nothing was sent');
       p.expectWhole(_first);
       expect(find.byType(SnackBar), findsNothing);
 
@@ -980,7 +983,10 @@ void main() {
         p.container.read(deletedAccountsProvider).look(suspect: _ana.uid));
     await p.settle();
     p.expectFirstScreen();
-    p.expectWhole(_first);
+    expect(p.here, [_first]);
+    expect(p.local.readSessionHistory(_first), hasLength(1));
+    expect(p.local.readRelayJar(_first), isNull,
+        reason: 'the tip page went with the account');
     expect(find.textContaining('Your account and everything in it are gone'),
         findsOneWidget);
     expect(find.textContaining(_keptOne), findsOneWidget);

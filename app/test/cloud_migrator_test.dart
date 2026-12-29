@@ -453,9 +453,61 @@ void main() {
     expect(local.accountHasData('acc_a'), isTrue);
     expect(local.readRelayJar('acc_b'), isNotNull);
     expect(local.readAccountsRegistry()!.accounts, hasLength(2));
-    // A part of them may be in the account.
+    // The account refused the first one and never heard of the second.
+    for (final id in ['acc_a', 'acc_b']) {
+      expect(local.accountHasToo(id), isFalse);
+      expect(local.accountCopy(id).exists, isFalse);
+    }
+  });
+
+  test('a move that ends early: only a band that was sent may be in the '
+      'account', () async {
+    final (local, secure) = await _seedTwoBands();
+    var here = true;
+    final migrator = CloudMigrator(
+        local: local,
+        secure: secure,
+        db: FakeFirebaseFirestore(),
+        accountHere: () => here);
+    await expectLater(
+        migrator.uploadLocalBands(_uid,
+            // The first one has arrived, and the account leaves.
+            onProgress: (_, done, _) => here = done == 0),
+        throwsA(isA<CloudUploadException>()));
+    await local.endCloudUpload(_uid);
+    expect(local.accountCopy('acc_a').uses, contains('plink_1'));
     expect(local.accountHasToo('acc_a'), isTrue);
-    expect(local.accountHasToo('acc_b'), isTrue);
+    expect(local.accountCopy('acc_b').exists, isFalse);
+    expect(local.accountHasToo('acc_b'), isFalse);
+  });
+
+  test('a move of an older version that ends: every band may be in the '
+      'account', () async {
+    final (local, _) = await _seedTwoBands();
+    await local.prefs.setString(
+        'cloud_upload_pending_v1', '{"uid":"$_uid","bandIds":["acc_a"]}');
+    await local.endCloudUpload(_uid);
+    expect(local.accountCopy('acc_a').inDoubt('plink_1'), isTrue);
+    expect(local.accountCopy('acc_b').exists, isFalse);
+  });
+
+  test('a move of an older version goes on: the account keeps the tip link it '
+      'has got since', () async {
+    final (local, secure) = await _seedTwoBands();
+    final db = FakeFirebaseFirestore();
+    final band = db.doc('users/$_uid/bands/acc_a');
+    await band.set({
+      'name': 'Alpha',
+      'createdAtMs': 1,
+      'tipJar': {..._tipJar.toJson(), 'paymentLinkId': 'plink_2'},
+    });
+    await local.prefs.setString(
+        'cloud_upload_pending_v1', '{"uid":"$_uid","bandIds":["acc_a"]}');
+    await CloudMigrator(local: local, secure: secure, db: db)
+        .uploadLocalBands(_uid);
+    expect(((await band.get()).data()!['tipJar'] as Map)['paymentLinkId'],
+        'plink_2');
+    expect(local.hasBand('acc_a'), isFalse);
   });
 
   test('a band stays when its secrets changed during the upload', () async {

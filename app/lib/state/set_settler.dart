@@ -730,8 +730,11 @@ final setSettlerProvider = Provider<SetSettler>((ref) {
     deviceId: () => ref.read(deviceIdProvider),
     dbFor: (uid) {
       if (!ref.mounted) return null;
-      final own = ref.read(accountSessionsProvider).sessionFor(uid)?.firestore;
-      if (own != null) return own;
+      final session = ref.read(accountSessionsProvider).sessionFor(uid);
+      // When a sign-in has ended by itself, Firestore refuses everything. That
+      // is no answer about the set, which waits for the next sign-in.
+      if (session?.hasEnded ?? false) return null;
+      if (session?.firestore case final own?) return own;
       // An open account without a slot of its own: the legacy session.
       final open = ref.read(authControllerProvider).user?.uid == uid &&
           ref.read(accountsDirectoryProvider).active.id == uid;
