@@ -21,8 +21,10 @@ const settle = () => new Promise((done) => setTimeout(done, 5));
 function openTab(req: { provider: string; linkToken?: string }) {
   const storage = new Map<string, string>();
   const calls: string[] = [];
-  const tab = { calls, reloads: 0, left: undefined as string | undefined, load, restore };
+  const tab = { calls, reloads: 0, left: undefined as string | undefined, load, restore, signedIn, mint: (token: string) => mint(token) };
   let window: JSDOM["window"];
+  let result: object | null = null;
+  let mint = (_token: string) => {};
   let hash = "#req=" + encodeURIComponent(JSON.stringify({ return: APP, state: "nonce", ...req }));
 
   async function load() {
@@ -54,10 +56,12 @@ function openTab(req: { provider: string; linkToken?: string }) {
       // Both leave the page and never answer it.
       signInWithRedirect: never("signIn"),
       linkWithRedirect: never("link"),
-      getRedirectResult: async () => { calls.push("result"); return null; },
+      getRedirectResult: async () => { calls.push("result"); return result; },
       signOut: async () => {},
       getFunctions: () => ({}),
-      httpsCallable: () => async () => ({ data: {} }),
+      httpsCallable: () => () => new Promise((done) => {
+        mint = (token) => done({ data: { token } });
+      }),
     });
     await settle();
   }
@@ -67,6 +71,12 @@ function openTab(req: { provider: string; linkToken?: string }) {
     Object.defineProperty(event, "persisted", { value: persisted });
     window.dispatchEvent(event);
     await settle();
+  }
+
+  /** The provider sends the browser here again, with a result to hand out. */
+  async function signedIn() {
+    result = { user: {} };
+    await load();
   }
   return tab;
 }
@@ -97,5 +107,19 @@ describe("one step back from the provider's page", () => {
     await tab.restore(false);
     expect(tab.reloads).toBe(0);
     expect(tab.left).toBeUndefined();
+  });
+
+  it("does not reload a page that is finishing a sign-in", async () => {
+    const tab = openTab({ provider: "google" });
+    await tab.load();
+    await tab.signedIn();
+
+    await tab.restore(true);
+    expect(tab.reloads).toBe(0);
+
+    tab.mint("session");
+    await settle();
+    const answer = encodeURIComponent(JSON.stringify({ v: 1, state: "nonce", token: "session" }));
+    expect(tab.left).toBe(`${APP}#signin=${answer}`);
   });
 });
