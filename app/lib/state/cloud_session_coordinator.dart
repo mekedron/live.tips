@@ -607,6 +607,14 @@ class CloudSessionCoordinator implements SessionCoordinator {
   VesselCount? _picked;
   int _renewedAtMs = 0;
 
+  /// Another device had the lead since this one last told the fan page. Kept
+  /// until a renewal has its answer: the account can have noted a takeover that
+  /// this device never heard of.
+  bool _lostLead = false;
+
+  /// The account names another device as the leader, by what was heard last.
+  bool _ledElsewhere = false;
+
   /// The one way to change a running set's doc: a transaction that writes only
   /// while the doc names this set as running. Unlike a plain write it does not
   /// wait in a queue for the connection, where it would later land in whatever
@@ -650,6 +658,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
         final lease = _leaseDue;
         _leaseDue = false;
         VesselCount? count;
+        var took = false;
         try {
           final ours = await transact<bool>(_db, [_liveDoc], (tx, docs) {
             final data = docs.single.data();
@@ -657,9 +666,22 @@ class CloudSessionCoordinator implements SessionCoordinator {
               return false;
             }
             final size = _sizeToSend(fields, data!);
+            // Another device may have taken the lead while this one was away.
+            // Its lease is not renewed from here, or nobody could follow when
+            // it goes; once it has run out, this device leads again.
+            final leads = data['leaderDeviceId'] == _deviceId;
+            if (!leads && _isLeader) _lostLead = true;
+            took = lease &&
+                (leads
+                    ? _lostLead
+                    : !leaseAlive(
+                        (data['leaderLeaseUntilMs'] as num?)?.toInt() ?? 0,
+                        nowMs: _nowMs));
             final changes = {
               ...fields,
-              if (lease) 'leaderLeaseUntilMs': _nowMs + leaseMs,
+              if (took) 'leaderDeviceId': _deviceId,
+              if (lease && (leads || took))
+                'leaderLeaseUntilMs': _nowMs + leaseMs,
             }..remove('capacityMinor');
             count = null;
             if (size != null && _session != null) {
@@ -696,7 +718,13 @@ class CloudSessionCoordinator implements SessionCoordinator {
               when !_disposed && !_unsent.containsKey('capacityMinor')) {
             _events.onRemoteCapacity(count);
           }
+          // Nobody held the lease, so the server took the set for over.
+          if (took) {
+            _lostLead = false;
+            _settleDue = true;
+          }
           if (lease) _renewed();
+          if (took && !_disposed) _events.onLeadershipTaken();
         } catch (e) {
           _unsent = {...fields, ..._unsent};
           _picked ??= picked;
@@ -1085,6 +1113,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
       return;
     }
     _lastLeaseUntilMs = (data['leaderLeaseUntilMs'] as num?)?.toInt() ?? 0;
+    _ledElsewhere = data['leaderDeviceId'] != _deviceId;
 
     // Goal edits are last-write-wins through the doc; the controller
     // ignores echoes of its own value. A field with an edit of ours still on
@@ -1257,6 +1286,9 @@ class CloudSessionCoordinator implements SessionCoordinator {
 
   @override
   bool get publishesRequests => _isLeader;
+
+  @override
+  bool get passesOnRequests => _isLeader && !_ledElsewhere;
 
   /// Cloud sessions run on a ROUTED jar (the claim installs the route on
   /// every attach, [JarClaimer]) — the server bumps the fan-page totals at

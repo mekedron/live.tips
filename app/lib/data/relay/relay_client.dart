@@ -311,12 +311,20 @@ class RelayClient {
   /// totals are server-computed at tip-accept time, #71 Phase 3). The
   /// server refuses queue and statuses together: a wholesale set and a
   /// field-targeted write under it cannot share one update.
+  ///
+  /// [resetBy] is the id of a fresh set whose [queue] replaces last night's.
+  /// The server does that once per set; a repeat brings only its verdicts.
+  ///
+  /// [closeOf], with [open] false, is the id of the set that is over. The
+  /// server ignores the close when a newer set has reset the page.
   Future<void> setJarRequests({
     required RelayJar jar,
     required String secret,
     Map<String, dynamic>? config,
     bool? open,
     Map<String, dynamic>? queue,
+    String? resetBy,
+    String? closeOf,
     Map<String, dynamic>? statuses,
   }) async {
     await _send('setJarRequests', {
@@ -325,6 +333,8 @@ class RelayClient {
       'config': ?config,
       'open': ?open,
       'queue': ?queue,
+      'resetBy': ?resetBy,
+      'closeOf': ?closeOf,
       'statuses': ?statuses,
     });
   }
