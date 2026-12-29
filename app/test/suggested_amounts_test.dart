@@ -203,7 +203,8 @@ void main() {
     'jpy': [500, 1000, 2000],
   };
 
-  test('the next goal: a saved 100 stays unless one small tip reaches it', () {
+  test('the next goal: a saved 100 or 50 stays unless one small tip '
+      'reaches it', () {
     const forgotten = {
       'huf': 4000000,
       'inr': 1000000,
@@ -211,12 +212,21 @@ void main() {
       'mxn': 200000,
       'thb': 200000,
     };
+    const forgotten50 = {
+      ...forgotten,
+      'sek': 100000,
+      'nok': 100000,
+      'dkk': 100000,
+      'hkd': 100000,
+    };
     for (final currency in kNewFlowCurrencies) {
       expect(nextGoal(null, currency), smallTip(currency) * 20,
           reason: currency);
       expect(nextGoal(10000, currency), forgotten[currency] ?? 10000,
           reason: currency);
-      for (final chosen in [5000, 9999, 10001, 15000, 7000000]) {
+      expect(nextGoal(5000, currency), forgotten50[currency] ?? 5000,
+          reason: currency);
+      for (final chosen in [4999, 5001, 9999, 10001, 15000, 7000000]) {
         expect(nextGoal(chosen, currency), chosen, reason: currency);
       }
     }

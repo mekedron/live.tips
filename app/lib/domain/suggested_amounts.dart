@@ -28,10 +28,12 @@ int usualGoal(String currency) => likeEuros(100, currency);
 
 /// The goal the next set starts with, when the last one was [saved].
 ///
-/// A saved 100 counts as none where one [smallTip] reaches it, as in forint:
-/// every band once started with 100, and it was saved without being chosen.
+/// A saved 100 or 50 counts as none where one [smallTip] reaches it, as in
+/// forint: older apps started a band with one of them, whatever the currency,
+/// and saved it without the artist choosing it.
 int nextGoal(int? saved, String currency) =>
-    saved == null || (saved == 10000 && saved <= smallTip(currency))
+    saved == null ||
+            ((saved == 10000 || saved == 5000) && saved <= smallTip(currency))
         ? usualGoal(currency)
         : saved;
 

@@ -104,7 +104,7 @@ void main() {
     });
     if (silent) {
       await store.saveBandSettings(
-          _otherBand, const BandSettings(lastGoalMinor: 5000));
+          _otherBand, const BandSettings(lastGoalMinor: 6000));
       await store.saveRelayJar(
           _otherBand, RelayJar.fromJson({...page.toJson(), 'currency': currency}));
     }
@@ -332,8 +332,8 @@ void main() {
       await type('300');
       await notifier.switchAccount(_otherBand);
       await tester.pumpAndSettle();
-      expect(shows(5000), findsOneWidget);
-      expect(goal(tester), 5000);
+      expect(shows(6000), findsOneWidget);
+      expect(goal(tester), 6000);
       expect(
           container
               .read(localStoreProvider)
