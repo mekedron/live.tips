@@ -312,8 +312,8 @@ export const REQUESTS_OPEN_MS = 12 * 3_600_000;
  * `closeOf` names the set that a late close is for. It is ignored when a newer
  * set has reset the page: that one may just have opened. The name of an older
  * set says nothing, because a set that takes requests only later on leaves it
- * there. A close without `closeOf`, as from Stop and from older apps, always
- * closes.
+ * there. A close without `closeOf` always closes: a page without an account
+ * knows no names of sets, and older apps send none at Stop.
  */
 export async function setJarRequestsHandler(request: CallableRequest): Promise<{ ok: true }> {
   const uid = requireUid(request);
