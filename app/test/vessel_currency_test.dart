@@ -116,6 +116,35 @@ void main() {
       return device;
     }
 
+    offlineTest('has a fitting goal after a saved 100, and saves it at the start',
+        (w) async {
+      final doc = w.db.doc('users/$uid/bands/$band');
+      await doc.set({
+        'name': 'The Sondheims',
+        'createdAtMs': 1,
+        'currency': 'huf',
+        'bandSettings': {'lastGoalMinor': 10000},
+      });
+      Future<Object?> saved() async =>
+          ((await doc.get()).data()!['bandSettings'] as Map)['lastGoalMinor'];
+      final a = await w.device('dev_a');
+      AppState app() => a.container.read(appStateProvider);
+      expect(app().activeAccount!.country, isNull);
+      expect(app().goalMinor, 4000000);
+      expect((app().band.lastGoalMinor, await saved()), (10000, 10000),
+          reason: 'reading it writes nothing');
+
+      await a.goLive(goal: app().goalMinor);
+      expect(a.stage!.session.goalMinor, 4000000);
+      expect(await saved(), 4000000);
+
+      // 100 typed during the set is the goal of this set.
+      a.controller.editGoal(10000);
+      await w.wait();
+      expect(a.stage!.session.goalMinor, 10000);
+      expect((await w.liveData())['goalMinor'], 10000);
+    });
+
     Future<void> tip(OfflineWorld w, String set, String id, int forint) async {
       await w.setDoc(set).collection('tips').doc(id).set({
         ...fanTip(id, amount: forint * 100).toJson(),
