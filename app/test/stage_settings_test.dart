@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/stage_settings.dart';
+import 'package:live_tips/state/providers.dart';
 
 void main() {
   group('StageSettings', () {
@@ -233,9 +234,10 @@ void main() {
     test('default goal matches the default vessel', () {
       // 100 major units — what the out-of-the-box beer mug is rated for, so
       // a fresh stage never opens with a jar/goal mismatch.
-      expect(const BandSettings().lastGoalMinor, 10000);
+      final goal = const AppState(settings: AppSettings()).goalMinor;
+      expect(goal, 10000);
       expect(
-        JarVessel.forGoal(const BandSettings().lastGoalMinor, 'eur'),
+        JarVessel.forGoal(goal, 'eur'),
         const StageSettings().vessel,
       );
     });

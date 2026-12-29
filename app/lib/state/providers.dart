@@ -363,6 +363,14 @@ class AppState {
         final country => currencyOfCountry(country),
       };
 
+  /// The goal of the next set: the last one the band used, else the usual one.
+  ///
+  /// A profile without a country starts with 100 of its currency, the size the
+  /// default beer mug is rated for. So does the demo.
+  int get goalMinor =>
+      band.lastGoalMinor ??
+      (demo || activeAccount?.country == null ? 10000 : usualGoal(currency));
+
   /// What fans pay for the band's songs in: the tip page shows them.
   String get songCurrency => relayJar?.currency ?? currency;
 
@@ -1183,15 +1191,15 @@ class AppStateNotifier extends Notifier<AppState> {
   /// Persists the active band's own preferences (QR mode, goal, poster) —
   /// under [AppState.storageId], so a demo's goal and stage look are the
   /// demo's, not the band the demo happens to be standing in front of (#52).
+  /// The screen follows at once: without internet no save is confirmed.
   Future<void> updateBand(BandSettings band) async {
-    final storageId = state.storageId;
-    await ref
+    final saved = ref
         .read(state.demo
             ? _demoRepositoryProvider
             : accountDataRepositoryProvider)
-        .saveBandSettings(storageId, band);
-    if (state.storageId != storageId) return;
+        .saveBandSettings(state.storageId, band);
     state = state.copyWith(band: band);
+    await saved;
   }
 
   /// Saves the song requests of the band, or the demo, that is stored under

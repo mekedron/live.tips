@@ -14,11 +14,15 @@ import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/tip_jar.dart';
+import 'package:live_tips/features/first_start/start_name_screen.dart';
+import 'package:live_tips/features/first_start/country_picker.dart';
+import 'package:live_tips/features/home/setup_home_screen.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/widgets/profile_switcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'cache_first_firestore.dart';
 import 'helpers.dart';
 
 /// A band that was in use is not an unfinished profile: switching away from it
@@ -83,12 +87,13 @@ Future<_World> _pump(
   WidgetTester tester, {
   required bool signedIn,
   String usedName = 'The Foxes',
+  FakeFirebaseFirestore? account,
 }) async {
   await tester.binding.setSurfaceSize(const Size(700, 1400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   SharedPreferences.setMockInitialValues({});
   final local = LocalStore(await SharedPreferences.getInstance());
-  final db = FakeFirebaseFirestore();
+  final db = account ?? FakeFirebaseFirestore();
   final bands = [
     BandAccount(id: _used, name: usedName, createdAtMs: 1),
     const BandAccount(id: _other, name: 'Night Shift', createdAtMs: 2),
@@ -103,7 +108,7 @@ Future<_World> _pump(
         ))
         .withActive(_uid));
     await local.saveActiveCloudBand(_uid, _used);
-    for (final band in bands) {
+    for (final band in account == null ? bands : const <BandAccount>[]) {
       await _bandDoc(db, band.id)
           .set({'name': band.name, 'createdAtMs': band.createdAtMs});
     }
@@ -125,18 +130,14 @@ Future<_World> _pump(
   addTearDown(container.dispose);
   container.read(appStateProvider);
   await tester.pumpWidget(UncontrolledProviderScope(
+    key: UniqueKey(),
     container: container,
     child: MaterialApp(
       localizationsDelegates: kTestL10nDelegates,
       locale: const Locale('en'),
       theme: buildLightTheme(),
-      home: Scaffold(
-        body: Consumer(
-          builder: (context, ref, _) => TextButton(
-            onPressed: () => showProfileSheet(context, ref),
-            child: const Text('profiles'),
-          ),
-        ),
+      home: const Scaffold(
+        body: SetupHomeScreen(),
       ),
     ),
   ));
@@ -149,14 +150,32 @@ DocumentReference<Map<String, dynamic>> _bandDoc(
         FakeFirebaseFirestore db, String id) =>
     db.collection('users').doc(_uid).collection('bands').doc(id);
 
-/// Opens the other band. The histories are read on the first question, so the
-/// band is asked about once before, as Home and History do in the app.
+/// Opens the other band from the Home of [_used], as the artist does.
 Future<void> _switchAway(WidgetTester tester, _World world) async {
-  world.repo.accountHasData(_used);
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('profiles'));
+  await tester.tap(find.descendant(
+      of: find.byType(BandNameButton), matching: find.byType(InkWell)));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Night Shift'));
+  await tester.pumpAndSettle();
+}
+
+/// The first start of the open band in [country], up to the question after the
+/// name, and back.
+Future<void> _startIn(WidgetTester tester, _World world, String country) async {
+  final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+  navigator.push(MaterialPageRoute<void>(
+      builder: (_) => const StartNameScreen(practice: false)));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField), 'The Foxes');
+  await tester.tap(find.byType(CountryRow));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField).last, country);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(country).last);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Continue'));
+  await tester.pumpAndSettle();
+  navigator.popUntil((route) => route.isFirst);
   await tester.pumpAndSettle();
 }
 
@@ -189,6 +208,18 @@ void main() {
                 .single
                 .title,
             'Wonderwall');
+      });
+
+      testWidgets('a started band with a goal of its own is kept',
+          (tester) async {
+        final world = await _pump(tester, signedIn: signedIn);
+        await _startIn(tester, world, 'Sweden');
+        final state = world.container.read(appStateProvider);
+        await world.app.updateBand(state.band.copyWith(lastGoalMinor: 10000));
+        await tester.pumpAndSettle();
+
+        await _expectKept(tester, world);
+        expect(world.repo.readBandSettings(_used).lastGoalMinor, 10000);
       });
 
       testWidgets('a band with only history is kept', (tester) async {
@@ -237,12 +268,26 @@ void main() {
         expect(world.bands, [_other]);
       });
 
+      for (final country in ['Sweden', 'Poland', 'Finland']) {
+        testWidgets('a band that was only started in $country is offered too',
+            (tester) async {
+          final world = await _pump(tester, signedIn: signedIn);
+          await _startIn(tester, world, country);
+          expect(world.container.read(appStateProvider).activeAccount!.country,
+              isNotNull);
+
+          await _switchAway(tester, world);
+          expect(
+              find.text('Discard this unfinished profile?'), findsOneWidget);
+          await tester.tap(find.text('Discard & switch'));
+          await tester.pumpAndSettle();
+          expect(world.bands, [_other]);
+        });
+      }
+
       testWidgets('an unnamed band that was never used is still collected',
           (tester) async {
         final world = await _pump(tester, signedIn: signedIn, usedName: '');
-        world.repo.accountHasData(_used);
-        await tester.pumpAndSettle();
-
         expect(await world.app.switchAccount(_other), isTrue);
         await tester.pumpAndSettle();
         expect(world.bands, [_other]);
@@ -271,6 +316,85 @@ void main() {
     await tester.pumpAndSettle();
 
     await _expectKept(tester, world);
+  });
+
+  testWidgets('after a restart, a phone that knew the band was empty asks too',
+      (tester) async {
+    final db = CacheFirstFirestore(_uid, emptyHistories: true)
+      ..report({
+        _used: {'name': 'The Foxes', 'createdAtMs': 1},
+        _other: {'name': 'Night Shift', 'createdAtMs': 2},
+      }, fromCache: false);
+    final world = await _pump(tester, signedIn: true, account: db);
+
+    await _switchAway(tester, world);
+    expect(find.text('Discard this unfinished profile?'), findsOneWidget);
+  });
+
+  testWidgets('a history that only the phone calls empty keeps the band',
+      (tester) async {
+    final db = CacheFirstFirestore(_uid,
+        emptyHistories: true, confirmsHistories: false)
+      ..report({
+        _used: {'name': 'The Foxes', 'createdAtMs': 1},
+        _other: {'name': 'Night Shift', 'createdAtMs': 2},
+      }, fromCache: false);
+    final world = await _pump(tester, signedIn: true, account: db);
+    expect(world.repo.accountHasData(_used), isNull);
+
+    await _expectKept(tester, world);
+  });
+
+  testWidgets('a band that another device used while the question was open is '
+      'kept', (tester) async {
+    final world = await _pump(tester, signedIn: true);
+    await _switchAway(tester, world);
+    expect(find.text('Discard this unfinished profile?'), findsOneWidget);
+
+    final set = LiveSession(
+      id: 'ses_1',
+      startedAt: DateTime.utc(2026, 7, 3, 20),
+      endedAt: DateTime.utc(2026, 7, 3, 22),
+      currency: 'eur',
+      goalMinor: 10000,
+    );
+    final played = _bandDoc(world.db, _used).collection('sessions').doc(set.id);
+    await played.set(set.toJson());
+    await tester.pumpAndSettle();
+    expect(world.repo.accountHasData(_used), isTrue);
+
+    await tester.tap(find.text('Discard & switch'));
+    await tester.pumpAndSettle();
+    expect(world.container.read(appStateProvider).accountId, _other);
+    expect(world.bands, [_used, _other]);
+    expect((await played.get()).exists, isTrue);
+  });
+
+  testWidgets('without internet nobody can say it, and the band is kept',
+      (tester) async {
+    final db = CacheFirstFirestore(_uid)
+      ..report({
+        _used: {'name': 'The Foxes', 'createdAtMs': 1},
+        _other: {'name': 'Night Shift', 'createdAtMs': 2},
+      }, fromCache: true);
+    final world = await _pump(tester, signedIn: true, account: db);
+    expect(world.repo.accountHasData(_used), isNull);
+
+    await _expectKept(tester, world);
+  });
+
+  testWidgets('the goal of a started band is the same on a second device',
+      (tester) async {
+    final first = await _pump(tester, signedIn: true);
+    await _startIn(tester, first, 'Sweden');
+    final doc = (await _bandDoc(first.db, _used).get()).data()!;
+    expect(doc, isNot(contains('bandSettings')));
+
+    final second = await _pump(tester, signedIn: true, account: first.db);
+    final state = second.container.read(appStateProvider);
+    expect(state.currency, 'sek');
+    expect(state.goalMinor, 100000);
+    expect(state.goalMinor, first.container.read(appStateProvider).goalMinor);
   });
 
   test('deleting a band on this device takes its mark along', () async {
