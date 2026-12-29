@@ -531,6 +531,13 @@ with fans' names in it. The web keeps none.
 - **A session that fails to open at the start** has not ended. It keeps its slot and its copy, with
   the changes the server does not have, and the next start tries again. The copy goes when the
   artist signs in to that account anew, or removes it.
+- **A session that ended by itself**, for example after "Sign out everywhere else" on another device,
+  stays until the next start or the next sign-in to that account: `commit` puts the new session in its
+  place and deletes the old copy, with the changes the server never got. The app hears of the end only
+  when it renews the sign-in, up to an hour later, so `commit` asks the server before it keeps a
+  session. Only the server's clear word ends one: no internet, no answer within 5 s and any other
+  error do not. Once the app knows, the account sheet says so, a tap signs in again, and it
+  does not count for the limit of five accounts.
 - **The default app** also carries guest tips. Stopping its Firestore ends listeners without a word,
   so a tip feed that is open listens again (`defaultCleared`).
 
