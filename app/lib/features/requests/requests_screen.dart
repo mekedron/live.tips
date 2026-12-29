@@ -302,7 +302,7 @@ class _RequestCard extends StatelessWidget {
   final ValueChanged<String> onMarkVerified;
 
   /// Below the width it has on a phone of 360, the money goes under the title
-  /// and the button of a tip under the tip.
+  /// and the button of a tip under the tip, and long texts take more lines.
   @override
   Widget build(BuildContext context) => LayoutBuilder(
       builder: (context, box) => _card(context, narrow: box.maxWidth < 320));
@@ -337,8 +337,8 @@ class _RequestCard extends StatelessWidget {
                     children: [
                       Text(
                         entry.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        maxLines: narrow ? null : 1,
+                        overflow: narrow ? null : TextOverflow.ellipsis,
                         style: outfitStyle(15, c.text, weight: FontWeight.w700),
                       ),
                       Text(
@@ -349,8 +349,8 @@ class _RequestCard extends StatelessWidget {
                               : context.s.t('requests.count',
                                   {'n': entry.requesterCount}),
                         ].join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        maxLines: narrow ? null : 1,
+                        overflow: narrow ? null : TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: kFontBody,
                           fontSize: 12.5,
@@ -387,9 +387,9 @@ class _RequestCard extends StatelessWidget {
             Divider(height: 1, color: c.divider),
             for (final tip in entry.tips)
               if (tip.verified)
-                TipTile(tip: tip)
+                TipTile(tip: tip, wrap: narrow)
               else if (narrow) ...[
-                TipTile(tip: tip),
+                TipTile(tip: tip, wrap: true),
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: _verifyButton(context, tip.id),

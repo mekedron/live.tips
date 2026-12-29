@@ -17,6 +17,7 @@ class TipTile extends StatelessWidget {
     super.key,
     required this.tip,
     this.showTime = false,
+    this.wrap = false,
     this.padding = const EdgeInsets.symmetric(vertical: 8),
     this.onTap,
   });
@@ -25,6 +26,9 @@ class TipTile extends StatelessWidget {
 
   /// true → right-aligned time under the amount (History style).
   final bool showTime;
+
+  /// true → a long name or message takes more lines instead of being cut.
+  final bool wrap;
   final EdgeInsetsGeometry padding;
 
   /// When set, the row becomes tappable and shows a subtle open-in-new hint —
@@ -53,8 +57,8 @@ class TipTile extends StatelessWidget {
                   children: [
                     Text(
                       tip.displayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: wrap ? null : 1,
+                      overflow: wrap ? null : TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: kFontBody,
                         fontSize: 14,
@@ -74,8 +78,8 @@ class TipTile extends StatelessWidget {
                       : (showTime
                             ? context.s.t('widgets.tip_tile.no_message')
                             : relativeTime(context, tip.createdAt)),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: wrap ? null : 1,
+                  overflow: wrap ? null : TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: kFontBody,
                     fontSize: 12.5,

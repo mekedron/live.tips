@@ -155,6 +155,42 @@ void main() {
     }
   });
 
+  testWidgets('long texts of a request take more lines on a phone of 320',
+      (tester) async {
+    const song = 'Midnight Train to Budapest and Back Again';
+    const fan = 'Anna from the front row';
+    const wish = 'Please play this one for my sister, it is her birthday!';
+    for (final verified in [false, true]) {
+      for (final width in [320.0, 360.0]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.binding.setSurfaceSize(Size(width, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await pumpRequests(tester, texts: texts['en']);
+        await container
+            .read(liveSessionProvider.notifier)
+            .start(goalMinor: 10000);
+        events.onTips([
+          request('r', 1200000,
+              currency: 'huf',
+              songTitle: song,
+              verified: verified,
+              name: fan,
+              message: wish),
+        ]);
+        await tester.pump();
+        await tester.tap(find.text(song));
+        await tester.pump();
+        for (final text in [song, fan, wish]) {
+          final box = tester.renderObject<RenderParagraph>(find.descendant(
+              of: find.text(text), matching: find.byType(RichText)));
+          expect(box.maxLines, width == 320 ? null : 1,
+              reason: '$width $text, as before from 360 on');
+          expect(box.didExceedMaxLines && width == 320, isFalse);
+        }
+      }
+    }
+  });
+
   for (final language in ['en', 'de', 'fi']) {
     for (final (currency, amount) in [('eur', 1500), ('huf', 1200000)]) {
       testWidgets('all of a request can be read on a phone of 320: '
