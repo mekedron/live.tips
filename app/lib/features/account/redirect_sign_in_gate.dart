@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
@@ -81,7 +82,7 @@ class _RedirectSignInGateState extends ConsumerState<RedirectSignInGate> {
     final error = resume.error;
     if (error != null) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(error)),
+        SnackBar(content: Text(error.text(context.s))),
       );
       return;
     }

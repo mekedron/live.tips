@@ -24,6 +24,10 @@ import '../domain/stopped_set.dart';
 import '../domain/tip_jar.dart';
 import 'local_cipher.dart';
 
+/// A tip page that band [bandId] had until it got a new link during set
+/// [sessionId]. The tips that still wait on it belong to that set.
+typedef OldTipPage = ({String bandId, String jarId, String sessionId});
+
 /// Non-secret local persistence. Two kinds of keys live here: device-wide
 /// ones (the accounts registry, device settings) and per-band ones — every
 /// band-owned blob (jars, histories, the active session, band settings) is
@@ -108,6 +112,7 @@ class LocalStore {
   static const kRelaySeenAtBase = 'relay_seen_at_v1';
   static const kRelayHistoryBase = 'relay_history_v1';
   static const kRelayLinkReplacedBase = 'relay_link_replaced_v1';
+  static const kRelayLinkPendingBase = 'relay_link_pending_v1';
   static const kBandSettingsBase = 'band_settings_v1';
   static const kTipsPresentedAtBase = 'tips_presented_at_v1';
   static const kStripeDeviceStateBase = 'stripe_device_state_v1';
@@ -148,6 +153,7 @@ class LocalStore {
     kRelaySeenAtBase,
     kRelayHistoryBase,
     kRelayLinkReplacedBase,
+    kRelayLinkPendingBase,
     kBandSettingsBase,
     kTipsPresentedAtBase,
     kStripeDeviceStateBase,
@@ -164,6 +170,11 @@ class LocalStore {
   static const relayHistoryCap = 1000;
 
   // --- Accounts registry ---
+
+  /// Whether the profile without an account has band [id]. While a band moves
+  /// into an account, both have it.
+  bool hasBand(String id) =>
+      readAccountsRegistry()?.accounts.any((band) => band.id == id) ?? false;
 
   /// Null means "never migrated/created" (a fresh install); a registry with
   /// NO accounts is a different answer — the artist removed the last local
@@ -622,6 +633,11 @@ class LocalStore {
   Future<void> writeRelaySeenAt(String accountId, int ms) async {
     if (!_owned(accountId)) return;
     await _prefs.setInt(accountKey(kRelaySeenAtBase, accountId), ms);
+  }
+
+  Future<void> clearRelaySeenAt(String accountId) async {
+    if (!_owned(accountId)) return;
+    await _prefs.remove(accountKey(kRelaySeenAtBase, accountId));
   }
 
   /// The device-local presented-tips watermark (#71): the `createdAt` (ms)
@@ -1086,6 +1102,71 @@ class LocalStore {
     await _prefs.remove(accountKey(kRelayLinkReplacedBase, accountId));
   }
 
+  /// The keep-alive is giving the band the page [madeJarId] in place of the one
+  /// at [goneTipUrl], and has not heard yet that the account took it. The notice
+  /// ([writeRelayLinkReplaced]) follows once the band has it.
+  ({String goneTipUrl, String madeJarId})? readRelayLinkPending(
+      String accountId) {
+    if (!_owned(accountId)) return null;
+    final json = _readMap(accountKey(kRelayLinkPendingBase, accountId));
+    return switch (json) {
+      {'gone': final String gone, 'made': final String made} => (
+          goneTipUrl: gone,
+          madeJarId: made,
+        ),
+      _ => null,
+    };
+  }
+
+  Future<void> writeRelayLinkPending(String accountId,
+      {required String goneTipUrl, required String madeJarId}) async {
+    if (!_owned(accountId)) return;
+    await _setString(accountKey(kRelayLinkPendingBase, accountId),
+        jsonEncode({'gone': goneTipUrl, 'made': madeJarId}));
+  }
+
+  Future<void> clearRelayLinkPending(String accountId) async {
+    if (!_owned(accountId)) return;
+    await _prefs.remove(accountKey(kRelayLinkPendingBase, accountId));
+  }
+
+  static const _kOldTipPages = 'old_tip_pages_v1';
+
+  /// The pages that wait to be emptied, see [OldTipPage]. Not a band's own data:
+  /// a band that moves into an account takes its sets along, and the tips have
+  /// to find them there.
+  List<OldTipPage> readOldTipPages() {
+    try {
+      return [
+        for (final page in jsonDecode(_getString(_kOldTipPages) ?? '[]') as List)
+          (
+            bandId: page['bandId'] as String,
+            jarId: page['jarId'] as String,
+            sessionId: page['sessionId'] as String,
+          ),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> saveOldTipPages(List<OldTipPage> pages) async {
+    if (pages.isEmpty) {
+      await _prefs.remove(_kOldTipPages);
+      return;
+    }
+    await _setString(
+        _kOldTipPages,
+        jsonEncode([
+          for (final page in pages)
+            {
+              'bandId': page.bandId,
+              'jarId': page.jarId,
+              'sessionId': page.sessionId,
+            },
+        ]));
+  }
+
   // --- Relay tip history (device-local tip-page archive) ---
 
   /// Fan-declared tip-page (Revolut/MobilePay) tips recorded on this
@@ -1266,10 +1347,13 @@ class LocalStore {
     }
   }
 
+  /// A set that is saved already is replaced: a tip can come after its end.
   Future<void> appendSessionToHistory(
       String accountId, LiveSession session) async {
     if (!_owned(accountId)) return;
-    final history = readSessionHistory(accountId)..add(session);
+    final history = readSessionHistory(accountId);
+    final at = history.indexWhere((s) => s.id == session.id);
+    at < 0 ? history.add(session) : history[at] = session;
     await _setString(
       accountKey(kHistoryBase, accountId),
       jsonEncode(history.map((s) => s.toJson()).toList()),

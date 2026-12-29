@@ -9,8 +9,8 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../domain/app_account.dart';
 
-/// Thrown when a sign-in cannot proceed for a reason worth telling the
-/// user (as opposed to a silent cancellation, which returns null).
+/// Thrown when a sign-in cannot proceed on this device (as opposed to a silent
+/// cancellation, which returns null). [message] is for the console.
 class AuthUnavailableException implements Exception {
   const AuthUnavailableException(this.message);
   final String message;

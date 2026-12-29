@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,9 +11,11 @@ import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/pending_redirect.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/account/redirect_sign_in_gate.dart';
+import 'package:live_tips/l10n/app_localizations.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/onboarding_draft.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/sign_in_error.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
 
 import 'helpers.dart';
@@ -71,6 +75,8 @@ Future<
   AuthUser? nextUser,
   BridgeResponse? bridge,
   Object? launchError,
+  Future<void> Function()? broughtBack,
+  void Function()? reload,
   PendingRedirect? pending,
   AccountsDirectory? directory,
 }) async {
@@ -97,6 +103,9 @@ Future<
       if (launchError != null) throw launchError;
       launched.add(uri);
     }),
+    if (broughtBack != null)
+      pageBroughtBackProvider.overrideWithValue(broughtBack),
+    if (reload != null) pageReloaderProvider.overrideWithValue(reload),
     // A link's outbound token, without Cloud Functions underneath.
     linkTokenMinterProvider.overrideWithValue(() async => 'token_guest_out'),
   ]);
@@ -409,7 +418,7 @@ void main() {
     expect(resume.error, isNotNull);
     final state = h.container.read(authControllerProvider);
     expect(state.busy, isFalse, reason: 'THE bug: a spinner with no way out');
-    expect(state.error, contains('different sign-in method'));
+    expect(state.error?.kind, SignInErrorKind.otherSignIn);
     // A failed record is not retried forever.
     expect(h.local.readPendingRedirect(), isNull);
   });
@@ -437,13 +446,57 @@ void main() {
         .consumePendingRedirect();
 
     expect(resume!.user, isNull);
-    expect(resume.error, contains('Apple'),
+    final said = resume.error!.text(await AppLocalizations.load(const Locale('en')));
+    expect(said, contains('Apple'),
         reason: 'the record knows which method was refused — say it');
-    expect(resume.error, isNot(contains('ry again')),
+    expect(said, isNot(contains('ry again')),
         reason: 'retrying a console-config error is advice that cannot work');
     expect(h.container.read(authControllerProvider).busy, isFalse);
     // Consumed, not retried: the record is gone whatever the message says.
     expect(h.local.readPendingRedirect(), isNull);
+  });
+
+  group('going back to an app that the browser kept in its memory', () {
+    test('starts it anew, and until then it does nothing', () async {
+      final back = Completer<void>();
+      var reloads = 0;
+      final h = await _harness(
+          broughtBack: () => back.future, reload: () => reloads++);
+      final auth = h.container.read(authControllerProvider.notifier);
+      await auth.signInWithApple(origin: RedirectOrigin.onboarding);
+      expect(reloads, 0);
+
+      back.complete();
+      await pumpEventQueue();
+      expect(reloads, 1);
+      expect(h.container.read(authControllerProvider).busy, isTrue);
+      expect(h.local.readPendingRedirect(), isNotNull,
+          reason: 'the start needs it for the onboarding draft');
+    });
+
+    test('after the sign-in had finished: the account stays on the device',
+        () async {
+      final back = Completer<void>();
+      final h = await _harness(
+        nextUser: _guest,
+        broughtBack: () => back.future,
+      );
+      final auth = h.container.read(authControllerProvider.notifier);
+      await auth.signInWithGoogle(origin: RedirectOrigin.onboarding);
+      // The page that the sign-in came back to is a new one.
+      await h.local.clearPendingRedirect();
+      await h.local.saveAccountsDirectory(AccountsDirectory.initial()
+          .withAccount(const AppAccount(
+              id: 'uid_casey', name: 'Casey', kind: AccountKind.google))
+          .withActive('uid_casey'));
+
+      back.complete();
+      await pumpEventQueue();
+      await auth.signInAnonymously();
+      final saved = h.local.readAccountsDirectory()!;
+      expect(saved.contains('uid_casey'), isTrue);
+      expect(saved.activeAccountId, 'uid_casey');
+    });
   });
 
   test('a sign-in that cannot even leave is an error, not a spinner',
@@ -458,7 +511,7 @@ void main() {
 
     final state = h.container.read(authControllerProvider);
     expect(state.busy, isFalse);
-    expect(state.error, 'bridge unreachable');
+    expect(state.error?.kind, SignInErrorKind.unavailable);
     // Nothing left behind to be consumed by the next boot.
     expect(h.local.readPendingRedirect(), isNull);
   });
@@ -548,7 +601,7 @@ void main() {
 
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('the app'), findsOneWidget);
-    expect(find.text('This account has been disabled.'), findsOneWidget);
+    expect(find.text('This account is switched off. Write to us: contact@live.tips'), findsOneWidget);
   });
 
   testWidgets('a device that is signed out again at once stays on the start '
@@ -588,48 +641,57 @@ void main() {
     expect(find.text('the app'), findsOneWidget);
   });
 
-  testWidgets('the onboarding draft the reload destroyed is put back',
-      (tester) async {
-    final h = await _harness(
-      bridge: const BridgeResponse(nonce: 'n1', token: 'token_casey'),
-      pending: PendingRedirect(
-        appName: 'acct_slot_0',
-        provider: 'google',
-        link: false,
-        origin: RedirectOrigin.app,
-        nonce: 'n1',
-        draft: const OnboardingDraft(
-          name: 'Nightbirds',
-          currency: 'dkk',
-          methods: {TipMethod.mobilepay},
-          mobilepayBoxId: '12345',
-        ).toJson(),
-      ),
-    );
-
-    await tester.pumpWidget(UncontrolledProviderScope(
-      container: h.container,
-      child: MaterialApp(
-        localizationsDelegates: kTestL10nDelegates,
-        locale: const Locale('en'),
-        theme: buildLightTheme(),
-        home: const RedirectSignInGate(
-          child: Scaffold(body: Text('the app')),
+  for (final (outcome, bridge) in [
+    (
+      'after a sign-in',
+      const BridgeResponse(nonce: 'n1', token: 'token_casey'),
+    ),
+    ('after going back without one', null),
+  ]) {
+    testWidgets('the onboarding draft the reload destroyed is put back '
+        '$outcome',
+        (tester) async {
+      final h = await _harness(
+        bridge: bridge,
+        pending: PendingRedirect(
+          appName: 'acct_slot_0',
+          provider: 'google',
+          link: false,
+          origin: RedirectOrigin.app,
+          nonce: 'n1',
+          draft: const OnboardingDraft(
+            name: 'Nightbirds',
+            currency: 'dkk',
+            methods: {TipMethod.mobilepay},
+            mobilepayBoxId: '12345',
+          ).toJson(),
         ),
-      ),
-    ));
-    await tester.pumpAndSettle();
+      );
 
-    final draft = h.container.read(onboardingDraftProvider);
-    expect(draft, isNotNull);
-    expect(draft!.name, 'Nightbirds');
-    expect(draft.currency, 'dkk');
-    expect(draft.methods, {TipMethod.mobilepay});
-    expect(draft.mobilepayBoxId, '12345');
-    // And with the draft comes the step counter: the run's length IS the draft
-    // (one method chosen → "3 of 3"), so restoring one restores the other.
-    expect(draft.totalSteps, 3);
-  });
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: h.container,
+        child: MaterialApp(
+          localizationsDelegates: kTestL10nDelegates,
+          locale: const Locale('en'),
+          theme: buildLightTheme(),
+          home: const RedirectSignInGate(
+            child: Scaffold(body: Text('the app')),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      final draft = h.container.read(onboardingDraftProvider);
+      expect(draft, isNotNull);
+      expect(draft!.name, 'Nightbirds');
+      expect(draft.currency, 'dkk');
+      expect(draft.methods, {TipMethod.mobilepay});
+      expect(draft.mobilepayBoxId, '12345');
+      // And with the draft comes the step counter: the run's length IS the draft
+      // (one method chosen → "3 of 3"), so restoring one restores the other.
+      expect(draft.totalSteps, 3);
+    });
+  }
 
   test('the bridge fragment round-trips: what signin.html sends is what the '
       'boot parses', () {

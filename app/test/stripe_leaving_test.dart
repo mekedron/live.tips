@@ -135,7 +135,7 @@ void main() {
           sessions: sessions,
           also: [
             if (account != null)
-              accountServiceProvider.overrideWithValue(account),
+              accountServiceProvider.overrideWithValue((_) => account),
           ]);
     });
     return (w, device);
@@ -248,7 +248,7 @@ void main() {
       late StripeDevice phone;
       await tester.runAsync(() async {
         phone = await w.device(
-            also: [accountServiceProvider.overrideWithValue(_Account())]);
+            also: [accountServiceProvider.overrideWithValue((_) => _Account())]);
         await _keysOfUnknownBand(phone);
       });
       await open(tester, phone, const SecurityScreen());
@@ -264,7 +264,7 @@ void main() {
     await tester.runAsync(() async {
       await w.addBand();
       phone = await w.device(also: [
-        linkCodeServiceProvider.overrideWithValue(_Unfinished()),
+        accountLinkCodesProvider.overrideWithValue((_) => _Unfinished()),
       ]);
       await w.db.doc('users/${StripeWorld.uid}/devices/old').set({
         'name': 'Old Pixel',
@@ -1532,7 +1532,7 @@ void main() {
         await tester.runAsync(() async {
           await w.addBand();
           phone = await w.device(
-              also: [accountServiceProvider.overrideWithValue(account)]);
+              also: [accountServiceProvider.overrideWithValue((_) => account)]);
         });
         await open(tester, phone, const SecurityScreen());
         await deleteAccount(tester);
