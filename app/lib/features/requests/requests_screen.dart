@@ -79,14 +79,17 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
                     context.s.t('requests.title'),
                     style: outfitStyle(20, c.text, weight: FontWeight.w700),
                   ),
-                  const Spacer(),
                   // The mid-set pause lever, right where the queue lives.
                   if (live != null) ...[
-                    Text(
-                      context.s.t(live.session.requestsOpen
-                          ? 'requests.taking'
-                          : 'requests.paused_pill'),
-                      style: outfitStyle(12.5, c.textSecondary),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        context.s.t(live.session.requestsOpen
+                            ? 'requests.taking'
+                            : 'requests.paused_pill'),
+                        textAlign: TextAlign.end,
+                        style: outfitStyle(12.5, c.textSecondary),
+                      ),
                     ),
                     const SizedBox(width: 6),
                     Switch(
@@ -298,10 +301,25 @@ class _RequestCard extends StatelessWidget {
   final ValueChanged<String?> onSetStatus;
   final ValueChanged<String> onMarkVerified;
 
+  /// Below the width it has on a phone of 360, the money goes under the title
+  /// and the button of a tip under the tip.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+      builder: (context, box) => _card(context, narrow: box.maxWidth < 320));
+
+  Widget _card(BuildContext context, {required bool narrow}) {
     final c = context.lt;
     final sunk = !entry.active;
+    final money = [
+      Text(
+        formatAmount(entry.totalMinor, currency, approximate: approximate),
+        style: outfitStyle(15, c.accent, weight: FontWeight.w700),
+      ),
+      if (sunk)
+        _StatusChip(status: entry.status!)
+      else if (entry.unverifiedCount > 0)
+        _UnverifiedCountChip(count: entry.unverifiedCount),
+    ];
     final card = LtCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Column(
@@ -339,25 +357,17 @@ class _RequestCard extends StatelessWidget {
                           color: c.textSecondary,
                         ),
                       ),
+                      if (narrow) Wrap(spacing: 8, children: money),
                     ],
                   ),
                 ),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      formatAmount(entry.totalMinor, currency,
-                          approximate: approximate),
-                      style:
-                          outfitStyle(15, c.accent, weight: FontWeight.w700),
-                    ),
-                    if (sunk)
-                      _StatusChip(status: entry.status!)
-                    else if (entry.unverifiedCount > 0)
-                      _UnverifiedCountChip(count: entry.unverifiedCount),
-                  ],
-                ),
+                if (!narrow) ...[
+                  const SizedBox(width: 12),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: money,
+                  ),
+                ],
                 // Copy sits INSIDE the expand tap-target on purpose: the
                 // title's fastest route to the chords app is one tap, not
                 // expand-then-hunt.
@@ -376,24 +386,22 @@ class _RequestCard extends StatelessWidget {
             const SizedBox(height: 4),
             Divider(height: 1, color: c.divider),
             for (final tip in entry.tips)
-              Row(
-                children: [
-                  Expanded(child: TipTile(tip: tip)),
-                  if (!tip.verified) ...[
+              if (tip.verified)
+                TipTile(tip: tip)
+              else if (narrow) ...[
+                TipTile(tip: tip),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: _verifyButton(context, tip.id),
+                ),
+              ] else
+                Row(
+                  children: [
+                    Expanded(child: TipTile(tip: tip)),
                     const SizedBox(width: 6),
-                    TextButton(
-                      onPressed: () => onMarkVerified(tip.id),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: Text(context.s.t('requests.mark_verified')),
-                    ),
+                    _verifyButton(context, tip.id),
                   ],
-                ],
-              ),
+                ),
             const SizedBox(height: 6),
             Row(
               children: [
@@ -428,6 +436,16 @@ class _RequestCard extends StatelessWidget {
     // Played/skipped songs stay legible but visibly out of the running.
     return sunk ? Opacity(opacity: 0.55, child: card) : card;
   }
+
+  Widget _verifyButton(BuildContext context, String tipId) => TextButton(
+        onPressed: () => onMarkVerified(tipId),
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: Text(context.s.t('requests.mark_verified')),
+      );
 }
 
 class _RankBadge extends StatelessWidget {

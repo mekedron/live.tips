@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
@@ -6,7 +8,9 @@ import 'package:live_tips/data/tip_channel.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/tip.dart';
+import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/requests/requests_screen.dart';
+import 'package:live_tips/l10n/app_localizations.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
@@ -66,12 +70,17 @@ class _FakeCoordinator implements SessionCoordinator {
 Tip request(String id, int amount,
         {String songId = 'sng_1',
         String songTitle = 'Wonderwall',
+        String currency = 'usd',
+        TipMethod method = TipMethod.stripe,
         bool verified = true,
-        String? name}) =>
+        String? name,
+        String? message}) =>
     Tip(
       id: id,
       amountMinor: amount,
-      currency: 'usd',
+      currency: currency,
+      method: method,
+      message: message,
       createdAt: DateTime(2026, 7, 3, 21),
       livemode: false,
       verified: verified,
@@ -80,12 +89,27 @@ Tip request(String id, int amount,
       name: name,
     );
 
+class _Loaded extends LocalizationsDelegate<AppLocalizations> {
+  const _Loaded(this.texts);
+
+  final AppLocalizations texts;
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<AppLocalizations> load(Locale locale) => SynchronousFuture(texts);
+
+  @override
+  bool shouldReload(_Loaded old) => old.texts != texts;
+}
+
 void main() {
   late ProviderContainer container;
   late SessionEvents events;
 
   Future<void> pumpRequests(WidgetTester tester,
-      {ActiveSessionInfo? activeInfo}) async {
+      {ActiveSessionInfo? activeInfo, AppLocalizations? texts}) async {
     final store = await seededStore();
     container = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(store),
@@ -111,13 +135,69 @@ void main() {
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-        localizationsDelegates: kTestL10nDelegates,
+        localizationsDelegates: [
+          if (texts != null) _Loaded(texts),
+          ...kTestL10nDelegates,
+        ],
         locale: const Locale('en'),
         theme: buildLightTheme(),
         home: const Scaffold(body: RequestsScreen()),
       ),
     ));
     await tester.pump();
+  }
+
+  final texts = <String, AppLocalizations>{};
+  setUpAll(() async {
+    await loadAppFonts();
+    for (final language in ['en', 'de', 'fi']) {
+      texts[language] = await AppLocalizations.load(Locale(language));
+    }
+  });
+
+  for (final language in ['en', 'de', 'fi']) {
+    for (final (currency, amount) in [('eur', 1500), ('huf', 1200000)]) {
+      testWidgets('all of a request can be read on a phone of 320: '
+          '$language, $currency', (tester) async {
+        for (final width in [320.0, 360.0]) {
+          await tester.pumpWidget(const SizedBox());
+          await tester.binding.setSurfaceSize(Size(width, 900));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          await pumpRequests(tester, texts: texts[language]);
+          await container
+              .read(liveSessionProvider.notifier)
+              .start(goalMinor: 10000);
+          events.onTips([
+            request('r', amount,
+                currency: currency,
+                method: TipMethod.revolut,
+                verified: false,
+                name: 'Maya',
+                message: 'For Anna'),
+          ]);
+          await tester.pump();
+          await tester.tap(find.text('Wonderwall'));
+          await tester.pump();
+
+          final screen = Offset.zero & Size(width, 900);
+          for (final text in [
+            if (width == 320) ...['Wonderwall', 'Maya', 'For Anna', 'Revolut'],
+          ]) {
+            final box = tester.renderObject<RenderParagraph>(find.descendant(
+                of: find.text(text), matching: find.byType(RichText)));
+            expect(box.didExceedMaxLines, isFalse, reason: '$width $text');
+            expect(box.size.height, lessThan(26), reason: '$width $text');
+            expect(box.size.width, greaterThan(20), reason: '$width $text');
+          }
+          expect(screen.contains(tester.getBottomRight(find.byType(Switch))),
+              isTrue);
+          final button = tester.getRect(find.byType(TextButton).first);
+          final message = tester.getRect(find.text('For Anna'));
+          expect(button.top >= message.bottom, width == 320,
+              reason: 'as before from 360 on');
+        }
+      });
+    }
   }
 
   testWidgets('no live session → the explain-yourself empty state',
