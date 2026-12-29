@@ -403,7 +403,8 @@ class _ProfilePickScreenState extends ConsumerState<ProfilePickScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
             children: [
-              if (asRoot)
+              // One thing at a time: nothing works before the sign-in.
+              if (asRoot && ended == null)
                 const StripeCleanUpCard(padding: EdgeInsets.only(bottom: 20)),
               if (ended != null)
                 SignedOutCard(ended, closed: true)

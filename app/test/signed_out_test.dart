@@ -22,6 +22,7 @@ import 'package:live_tips/data/tip_source.dart';
 import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/device_kind.dart';
+import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/account/signed_out.dart';
@@ -576,6 +577,26 @@ void main() {
           expect(phone.active, _casey.id);
           expect(find.byType(AppShell), findsOneWidget);
           expect(find.text(_title), findsNothing);
+          await close(tester);
+        });
+
+        testWidgets('what is left at Stripe waits for the sign-in',
+            (tester) async {
+          final phone = await phoneOf(tester, newFlow, [_casey]);
+          await phone.local.keepStripeLeftovers(const KeptLeftovers(
+            'plink_tip',
+            StripeLeftovers(bandName: 'Band', links: true),
+            uid: null,
+            later: true,
+          ));
+          await tester.runAsync(() => phone.end(_casey));
+          await restart(tester, phone);
+          await show(tester, phone);
+          expect(_card(_title), findsOneWidget);
+          expect(find.text('Open the list'), findsNothing);
+          await tap(tester, find.text('Sign in with Google'));
+          expect(find.byType(AppShell), findsOneWidget);
+          expect(find.text('Open the list'), findsOneWidget);
           await close(tester);
         });
 
