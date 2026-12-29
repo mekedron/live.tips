@@ -820,6 +820,15 @@ Map<String, TipJar?> cloudTipLinks(Ref ref, String uid) {
   return {for (final id in cloudBandIds(ref, uid)) id: repo.readTipJar(id)};
 }
 
+/// The bands of [now], each with its tip link when that is the one it had
+/// [before]. Whether a key here fits a link that came since, nobody has checked.
+Map<String, TipJar?> _settledTipLinks(
+        Map<String, TipJar?> before, Map<String, TipJar?> now) =>
+    {
+      for (final MapEntry(key: id, value: link) in now.entries)
+        id: link?.paymentLinkId == before[id]?.paymentLinkId ? link : null,
+    };
+
 /// SIGN OUT, as the word promises: the account's Firebase session ends AND the
 /// account leaves this device — the cached copies of its profiles, their
 /// keychain secrets, the memory of which profile it was on, and its row in the
@@ -850,7 +859,7 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       // below swaps it for the local profile's, and the only list of the
       // profiles this device cached goes with it.
       final bandIds = cloudBandIds(ref, uid);
-      final keeps = cloudTipLinks(ref, uid);
+      final linksBefore = cloudTipLinks(ref, uid);
       // A guest cannot sign in again, so nobody would ever need the notes.
       final guest = ref.read(authControllerProvider).user?.kind ==
           AccountKind.anonymous;
@@ -897,6 +906,10 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
         // The artist may have opened another account during the wait. From here
         // on everything names [uid], and the open account stays as it is.
         final open = ref.read(accountsDirectoryProvider).activeAccountId == uid;
+        // The account may have changed during the wait, too.
+        final keeps = ref.read(authControllerProvider).user?.uid == uid
+            ? _settledTipLinks(linksBefore, cloudTipLinks(ref, uid))
+            : {for (final id in linksBefore.keys) id: null};
         if (open) {
           // The artist tapped "Sign out" — they are LEAVING this account, not
           // choosing where to land. The local mode must not have its lone profile
@@ -1006,8 +1019,8 @@ Future<void> forgetAccountBands(
     ...local.readStripeKeyBands(uid),
   }) {
     if (shared.contains(id)) {
-      if (keeps.containsKey(id)) await local.noteInAccount(uid, id);
       try {
+        if (keeps.containsKey(id)) await local.noteInAccount(uid, id);
         await returnKey(ref, id, from: uid, tipLink: keeps[id]);
       } catch (_) {
         locked.add(id);
@@ -1055,15 +1068,17 @@ Future<void> returnKey(Ref ref, String id,
       LastKeyChange.besideAccount ||
       null => await secure.readApiKey(id) == null,
     };
+    if (wins) await secure.writeApiKey(id, key);
+    // After the key: a run that stops in between leaves no link beside a key of
+    // another Stripe account.
     if (tipLink != null &&
         local.readTipJar(id) == null &&
         stripeKeyIsLive(key) == tipLink.livemode &&
         local.readStripeDeviceState(id).unfitFor != tipLink.paymentLinkId &&
         !local.readOffTipLinks().contains(tipLink.paymentLinkId) &&
-        (wins || await secure.readApiKey(id) == key)) {
+        await secure.readApiKey(id) == key) {
       await local.saveTipJar(id, tipLink);
     }
-    if (wins) await secure.writeApiKey(id, key);
     final others = local.readStripeKeyAccounts().difference({from});
     if (others.any((uid) => local.readStripeKeyBands(uid).contains(id))) return;
     // The note last: without it, a removed key would come back from a run that

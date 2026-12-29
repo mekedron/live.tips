@@ -8,7 +8,9 @@ import 'package:live_tips/data/cloud_migrator.dart';
 import 'package:live_tips/data/repository/account_data_repository.dart';
 import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/band_account.dart';
+import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/relay_jar.dart';
+import 'package:live_tips/domain/stopped_set.dart';
 import 'package:live_tips/domain/stripe_device_state.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/features/settings/account_details_screen.dart';
@@ -19,6 +21,7 @@ import 'package:live_tips/l10n/en_strings.g.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/deleted_accounts.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/set_settler.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
 
 import 'helpers.dart';
@@ -152,6 +155,94 @@ void main() {
       expect(phone.app.apiKey, key);
       expect(phone.app.tipJar, isNull);
       expect(phone.app.opensStripeSetup, isTrue);
+    });
+
+    group('while it waits for a stopped set', () {
+      /// The sign-out waits for the end of a set, and [change] happens.
+      Future<void> during(Future<void> Function() change) async {
+        final settler = phone.container.read(setSettlerProvider);
+        await settler.add(
+            StoppedSet(
+              uid: StripeWorld.uid,
+              bandId: band,
+              session: LiveSession(
+                id: 'ses_1',
+                startedAt: DateTime.now().subtract(const Duration(hours: 1)),
+                endedAt: DateTime.now(),
+                currency: 'eur',
+                goalMinor: 1000,
+                tips: const [],
+              ),
+              led: true,
+              serverKeepsCards: false,
+            ),
+            hold: true);
+        var done = false;
+        final out =
+            phone.container.read(signOutProvider)().then((_) => done = true);
+        await pumpEventQueue();
+        expect(done, isFalse);
+        await change();
+        await pumpEventQueue();
+        expect(done, isFalse, reason: 'the change comes during the wait');
+        await phone.local.forgetStoppedSets(StripeWorld.uid);
+        settler.release('ses_1');
+        await out;
+        await pumpEventQueue();
+      }
+
+      test('the link that stayed the same comes along', () async {
+        await cutOff(link: 'plink_a');
+        await during(() async {});
+        expect(phone.local.readTipJar(band)?.paymentLinkId, 'plink_a');
+      });
+
+      test('no link comes when the account gets another one', () async {
+        await cutOff(link: 'plink_a');
+        await during(
+            () => w.bandDoc().update({'tipJar': w.jar('plink_b').toJson()}));
+        expect(await phone.secure.readApiKey(band), key);
+        expect(phone.local.readTipJar(band), isNull);
+        expect(phone.local.accountHasToo(band), isTrue);
+      });
+
+      test('no link comes when the account loses its own', () async {
+        await cutOff(link: 'plink_a');
+        await during(() => w.bandDoc().update({'tipJar': FieldValue.delete()}));
+        expect(phone.local.readTipJar(band), isNull);
+      });
+
+      test('a band deleted in the account leaves no link and no claim',
+          () async {
+        await cutOff(link: 'plink_a');
+        await during(() => w.bandDoc().delete());
+        expect(phone.local.readTipJar(band), isNull);
+        expect(phone.local.accountHasToo(band), isFalse);
+      });
+
+      test('a key replaced in the account comes back, not the older one',
+          () async {
+        await cutOff(link: 'plink_a');
+        await during(() => phone.container
+            .read(accountDataRepositoryProvider)
+            .writeApiKey(band, other));
+        expect(await phone.secure.readApiKey(band), other);
+      });
+    });
+
+    test('no link comes when its key cannot be saved', () async {
+      await cutOff(link: 'plink_a');
+      await without().writeApiKey(band, other);
+      await phone.container
+          .read(accountDataRepositoryProvider)
+          .writeApiKey(band, key);
+      phone.secure.beforeWrite = (_) async => throw Exception('no keychain');
+      await phone.container.read(signOutProvider)();
+      await pumpEventQueue();
+      expect(await phone.secure.readApiKey(band), other);
+      expect(phone.local.readTipJar(band), isNull);
+      expect(await phone.secure.readDeviceKey(band), key,
+          reason: 'it is not lost');
     });
 
     test('a deletion leaves the link of the account on', () async {
