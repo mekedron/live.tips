@@ -477,7 +477,7 @@ class _CardsScreenState extends ConsumerState<_CardsPage>
 
   Future<void> _changeAccount() async {
     if (!await confirmStripeChange(
-            context, ref.read(appStateProvider).displayName) ||
+            context, ref.read(appStateProvider)) ||
         !mounted) {
       return;
     }

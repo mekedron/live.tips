@@ -753,6 +753,8 @@ void main() {
       expect(await phone.device.secure.readApiKey(_band), _key);
       expect(w.stripe.links.keys, [link]);
       await _tap(tester, 'Use this Stripe account from now on');
+      expect(_says('The QR code of your tip page stays the same.'), findsNothing,
+          reason: 'there is no tip page');
       await _tap(tester, 'Change account');
       expect(_says('Please print the new one. The old one takes no more cards.'),
           findsOneWidget);
@@ -840,6 +842,8 @@ void main() {
       phone.copied = _next;
       await _tap(tester, 'Paste the key');
       await _tap(tester, 'Use this Stripe account from now on');
+      expect(_says('The QR code of your tip page stays the same.'),
+          findsOneWidget);
       await _tap(tester, 'Change account');
       expect(phone.app.activeQrUrl, code);
       expect(find.text('Your QR code stays the same.', findRichText: true),
@@ -866,6 +870,10 @@ void main() {
       await _tap(tester, 'Change account');
       expect(find.text('Cards work now'), findsOneWidget);
       expect(_says('Your tip page still uses your old Stripe account.'),
+          findsOneWidget);
+      expect(
+          _says('Until then, card tips go to your old Stripe account and do not '
+              'show in live.tips.'),
           findsOneWidget);
       expect(phone.app.tipJar!.paymentLinkId, isNot(link));
       expect(w.stripe.links[link]!['active'], isTrue);

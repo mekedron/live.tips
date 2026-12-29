@@ -125,7 +125,7 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
       }
     }
     if (ask && mounted && await confirmStripeChange(
-            context, ref.read(appStateProvider).displayName) && mounted) {
+            context, ref.read(appStateProvider)) && mounted) {
       await _connect(changeAccount: true);
     }
   }
@@ -212,8 +212,8 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
   }
 }
 
-/// Asks before band [name] goes to another Stripe account (5h).
-Future<bool> confirmStripeChange(BuildContext context, String name) async {
+/// Asks before the open band goes to another Stripe account (5h).
+Future<bool> confirmStripeChange(BuildContext context, AppState app) async {
     return await showDialog<bool>(
           context: context,
           builder: (context) {
@@ -222,8 +222,11 @@ Future<bool> confirmStripeChange(BuildContext context, String name) async {
               constraints: const BoxConstraints(maxWidth: 440),
               scrollable: true,
               title: Text(s.t('stripe.change.title')),
-              content: Text(s.t(
-                  'stripe.change.body', {'band': stripeBandName(s, name)})),
+              content: Text([
+                s.t('stripe.change.body',
+                    {'band': stripeBandName(s, app.displayName)}),
+                if (app.hasRelay) s.t('stripe.change.page_stays'),
+              ].join(' ')),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(false),
