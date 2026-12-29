@@ -12,6 +12,7 @@ import 'package:live_tips/features/account/redirect_sign_in_gate.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/onboarding_draft.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/stripe_key_controller.dart';
 
 import 'helpers.dart';
 
@@ -548,6 +549,43 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('the app'), findsOneWidget);
     expect(find.text('This account has been disabled.'), findsOneWidget);
+  });
+
+  testWidgets('a device that is signed out again at once stays on the start '
+      'page', (tester) async {
+    final h = await _harness(
+      bridge: const BridgeResponse(nonce: 'n1', token: 'token_casey'),
+      pending: const PendingRedirect(
+        appName: 'acct_slot_0',
+        provider: 'google',
+        link: false,
+        origin: RedirectOrigin.onboarding,
+        nonce: 'n1',
+      ),
+    );
+    // The artist had signed this device out from another one.
+    h.container.listen(authControllerProvider.select((s) => s.user?.uid),
+        (_, uid) {
+      if (uid == null) return;
+      Future.microtask(() => h.container
+          .read(stripeKeyProvider.notifier)
+          .leaveAccount(uid, deleted: false));
+    });
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: h.container,
+      child: MaterialApp(
+        localizationsDelegates: kTestL10nDelegates,
+        locale: const Locale('en'),
+        theme: buildLightTheme(),
+        home: const RedirectSignInGate(
+          child: Scaffold(body: Text('the app')),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(h.auth.redeemedTokens, ['token_casey']);
+    expect(h.container.read(authControllerProvider).user, isNull);
+    expect(find.text('the app'), findsOneWidget);
   });
 
   testWidgets('the onboarding draft the reload destroyed is put back',
