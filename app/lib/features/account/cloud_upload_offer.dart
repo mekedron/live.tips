@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../data/cloud_migrator.dart';
 import '../../data/repository/account_data_repository.dart';
 import '../../domain/band_account.dart';
+import '../../domain/profile_save.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
@@ -141,10 +142,13 @@ class _CloudUploadOfferGateState extends ConsumerState<CloudUploadOfferGate> {
     }
     // Anything worth moving? A profile counts once it was named or holds any
     // data — pristine placeholder profiles travel as noise, not value.
-    final registry = local.readAccountsRegistry();
+    final saving = local.readProfileSave();
     final worthMoving = [
-      for (final band in registry?.accounts ?? const <BandAccount>[])
-        if (band.name.trim().isNotEmpty || local.accountHasData(band.id))
+      for (final band in local.bandsWorthKeeping())
+        // On its way into an account already ("Save your profile").
+        if (saving == null ||
+            saving.step == SaveStep.look ||
+            !(saving.only?.contains(band.id) ?? true))
           band,
     ];
     // …and anything left to ASK about? The flag means "this account

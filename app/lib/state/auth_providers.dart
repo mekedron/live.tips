@@ -17,6 +17,7 @@ import '../data/secure_store.dart';
 import '../domain/app_account.dart';
 import '../domain/device_kind.dart';
 import '../domain/pending_redirect.dart';
+import '../domain/profile_save.dart';
 import 'onboarding_draft.dart';
 import 'providers.dart';
 
@@ -228,7 +229,7 @@ final recordLocalTermsAcceptanceProvider =
 final keyInBrowserStorageProvider = Provider<bool>((ref) => kIsWeb);
 
 class AuthState {
-  const AuthState({this.user, this.busy = false, this.error});
+  const AuthState({this.user, this.busy = false, this.error, this.errorCode});
 
   /// The signed-in Firebase user, or null (local mode / signed out).
   final AuthUser? user;
@@ -239,17 +240,25 @@ class AuthState {
   /// The last sign-in failure, user-facing. Cleared on the next attempt.
   final String? error;
 
+  /// What [error] is about, as Firebase calls it and without "auth/". Null when
+  /// it has no name for it.
+  final String? errorCode;
+
   AuthState copyWith({
     AuthUser? user,
     bool clearUser = false,
     bool? busy,
     String? error,
+    String? errorCode,
     bool clearError = false,
   }) =>
       AuthState(
         user: clearUser ? null : (user ?? this.user),
         busy: busy ?? this.busy,
         error: clearError ? null : (error ?? this.error),
+        errorCode: clearError || error != null
+            ? errorCode
+            : (errorCode ?? this.errorCode),
       );
 }
 
@@ -334,7 +343,7 @@ class AuthController extends Notifier<AuthState> {
           ? _startRedirect(OAuthProviderKind.apple,
               link: link, origin: origin, termsLanguage: termsLanguage)
           : _run((s) => s.signInWithApple(link: link),
-              inPlace: link, termsLanguage: termsLanguage);
+              inPlace: link, origin: origin, termsLanguage: termsLanguage);
 
   Future<AuthUser?> signInWithGoogle({
     bool link = false,
@@ -345,7 +354,7 @@ class AuthController extends Notifier<AuthState> {
           ? _startRedirect(OAuthProviderKind.google,
               link: link, origin: origin, termsLanguage: termsLanguage)
           : _run((s) => s.signInWithGoogle(link: link),
-              inPlace: link, termsLanguage: termsLanguage);
+              inPlace: link, origin: origin, termsLanguage: termsLanguage);
 
   /// A guest account needs no provider page, so it never redirects — the same
   /// in-page sign-in on every platform.
@@ -392,6 +401,7 @@ class AuthController extends Notifier<AuthState> {
   Future<AuthUser?> _run(
     Future<AuthUser?> Function(AuthService) attempt, {
     bool inPlace = false,
+    RedirectOrigin origin = RedirectOrigin.app,
     String? termsLanguage,
   }) async {
     if (state.busy) return null;
@@ -414,6 +424,9 @@ class AuthController extends Notifier<AuthState> {
         state = state.copyWith(busy: false);
         return null;
       }
+      if (origin == RedirectOrigin.save && !inPlace) {
+        return await _keepForSave(user, pending, termsLanguage);
+      }
       if (pending != null) await sessions.commit(pending, user.uid);
       if (termsLanguage != null) _settleTerms(user.uid);
       // Publish the user BEFORE flipping the directory: the repository
@@ -428,12 +441,60 @@ class AuthController extends Notifier<AuthState> {
     } catch (e) {
       if (pending != null) unawaited(sessions.abandon(pending));
       debugPrint('sign-in failed: $e');
-      state = state.copyWith(busy: false, error: friendlyAuthError(e));
+      state = state.copyWith(
+          busy: false, error: friendlyAuthError(e), errorCode: _codeOf(e));
       return null;
     } finally {
       _signingIn = false;
     }
   }
+
+  /// "Save your profile": [user] is signed in, and nothing else changes. The
+  /// profile on the phone stays open, and the account is in no list, until the
+  /// move is through ([openSaved]). The note comes first: a restart right after
+  /// the sign-in has to know what it was for.
+  Future<AuthUser> _keepForSave(
+      AuthUser user, PendingSession? pending, String? termsLanguage) async {
+    final sessions = ref.read(accountSessionsProvider);
+    await ref.read(localStoreProvider).saveProfileSave(ProfileSaveRecord(
+          uid: user.uid,
+          known: sessions.isAlive(user.uid) ||
+              ref.read(accountsDirectoryProvider).contains(user.uid),
+        ));
+    if (pending != null) await sessions.commit(pending, user.uid);
+    state = state.copyWith(busy: false);
+    if (termsLanguage != null) {
+      unawaited(_recordTermsAcceptance(user.uid, termsLanguage));
+    }
+    return user;
+  }
+
+  /// Who is signed in to account [uid] on this phone, whichever is open.
+  AuthUser? signedInAs(String uid) {
+    final session = ref.read(accountSessionsProvider).sessionFor(uid);
+    final user = (session == null
+            ? ref.read(authServiceProvider)
+            : ref.read(slotAuthServiceFactoryProvider)(session.auth))
+        .currentUser;
+    return user?.uid == uid ? user : null;
+  }
+
+  /// Lists account [uid] of "Save your profile" on this phone, and opens it
+  /// when [open] says so.
+  Future<void> openSaved(String uid, {bool open = true}) async {
+    final user = signedInAs(uid);
+    if (user == null) return;
+    final entry = _entryFor(user);
+    // Listed before the user is published: whoever waits for a fresh sign-in
+    // must not take this for one (CloudUploadOfferGate).
+    await ref.read(accountsDirectoryProvider.notifier).upsert(entry);
+    if (!open) return unawaited(_writeProfileDoc(entry));
+    state = state.copyWith(user: user, busy: false);
+    await _adopt(user);
+  }
+
+  /// The next attempt starts without the message of an old one.
+  void forgetError() => state = state.copyWith(clearError: true);
 
   /// The web half of [_run]: opens the slot, writes down everything the return
   /// leg will need, and hands the browser to the auth bridge (never to the
@@ -502,7 +563,8 @@ class AuthController extends Notifier<AuthState> {
       if (pending != null) unawaited(sessions.abandon(pending));
       await store.clearPendingRedirect();
       debugPrint('redirect sign-in failed to start: $e');
-      state = state.copyWith(busy: false, error: friendlyAuthError(e));
+      state = state.copyWith(
+          busy: false, error: friendlyAuthError(e), errorCode: _codeOf(e));
       return null;
     } finally {
       _signingIn = false;
@@ -553,7 +615,10 @@ class AuthController extends Notifier<AuthState> {
       final failure = response.error;
       if (failure != null) {
         final message = friendlyBridgeError(failure, provider: record.provider);
-        state = state.copyWith(busy: false, error: message);
+        state = state.copyWith(
+            busy: false,
+            error: message,
+            errorCode: failure.replaceFirst('auth/', ''));
         return RedirectResume(record: record, user: null, error: message);
       }
       final AuthService service;
@@ -590,10 +655,14 @@ class AuthController extends Notifier<AuthState> {
           return RedirectResume(record: record, user: null);
         }
       }
+      final termsLanguage = record.termsLanguage;
+      if (record.origin == RedirectOrigin.save && !record.link) {
+        await _keepForSave(user, pending, termsLanguage);
+        return RedirectResume(record: record, user: user);
+      }
       if (pending != null) await sessions.commit(pending, user.uid);
       state = state.copyWith(user: user, busy: false);
       await _adopt(user);
-      final termsLanguage = record.termsLanguage;
       if (termsLanguage != null) {
         unawaited(_recordTermsAcceptance(user.uid, termsLanguage));
       }
@@ -603,7 +672,8 @@ class AuthController extends Notifier<AuthState> {
       await store.clearPendingRedirect();
       debugPrint('redirect sign-in failed: $e');
       final message = friendlyAuthError(e);
-      state = state.copyWith(busy: false, error: message);
+      state = state.copyWith(
+          busy: false, error: message, errorCode: _codeOf(e));
       return RedirectResume(record: record, user: null, error: message);
     } finally {
       _signingIn = false;
@@ -614,22 +684,7 @@ class AuthController extends Notifier<AuthState> {
   /// users/{uid} profile doc.
   Future<void> _adopt(AuthUser user) async {
     final directory = ref.read(accountsDirectoryProvider.notifier);
-    final existing = ref
-        .read(accountsDirectoryProvider)
-        .accounts
-        .where((a) => a.id == user.uid)
-        .firstOrNull;
-    final entry = AppAccount(
-      id: user.uid,
-      // A name chosen in the app wins over the provider's; a fresh account
-      // starts with whatever the provider knows.
-      name: existing != null && existing.name.isNotEmpty
-          ? existing.name
-          : (user.displayName ?? ''),
-      kind: user.kind,
-      email: user.email,
-      lastUsedAtMs: DateTime.now().millisecondsSinceEpoch,
-    );
+    final entry = _entryFor(user);
     await directory.upsert(entry);
     await directory.setActive(user.uid);
     // The sign-in that just succeeded is PROOF under one-account-per-email:
@@ -651,6 +706,25 @@ class AuthController extends Notifier<AuthState> {
       await forgetCloudAccountOnDevice(ref, twin.id, const []);
     }
     unawaited(_writeProfileDoc(entry));
+  }
+
+  AppAccount _entryFor(AuthUser user) {
+    final existing = ref
+        .read(accountsDirectoryProvider)
+        .accounts
+        .where((a) => a.id == user.uid)
+        .firstOrNull;
+    return AppAccount(
+      id: user.uid,
+      // A name chosen in the app wins over the provider's; a fresh account
+      // starts with whatever the provider knows.
+      name: existing != null && existing.name.isNotEmpty
+          ? existing.name
+          : (user.displayName ?? ''),
+      kind: user.kind,
+      email: user.email,
+      lastUsedAtMs: DateTime.now().millisecondsSinceEpoch,
+    );
   }
 
   /// Whether [kind] may be detached from the signed-in account right now.
@@ -709,8 +783,13 @@ class AuthController extends Notifier<AuthState> {
     if (entry != null) unawaited(_writeProfileDoc(entry));
   }
 
+  /// The account's own database. It need not be the open account.
+  FirebaseFirestore? _dbOf(String uid) =>
+      ref.read(accountSessionsProvider).sessionFor(uid)?.firestore ??
+      ref.read(firestoreProvider);
+
   Future<void> _writeProfileDoc(AppAccount entry) async {
-    final db = ref.read(firestoreProvider);
+    final db = _dbOf(entry.id);
     if (db == null) return;
     try {
       await db.doc('users/${entry.id}').set({
@@ -739,8 +818,7 @@ class AuthController extends Notifier<AuthState> {
 
   /// Notes on the account's own doc which terms were accepted, in which
   /// language, and when. Best effort: a failure is logged and never reaches
-  /// the act it belongs to. [uid] must be the active account, which is what
-  /// [firestoreProvider] resolves to.
+  /// the act it belongs to.
   ///
   /// The acceptance stays on the device until the server confirms it, and the
   /// next start repeats an unconfirmed one ([termsNoticeProvider]) with
@@ -754,7 +832,7 @@ class AuthController extends Notifier<AuthState> {
     try {
       // Both resolved before the first await: the active account can change
       // during it, and the record belongs to [uid].
-      final db = ref.read(firestoreProvider);
+      final db = _dbOf(uid);
       final local = ref.read(localStoreProvider);
       if (db == null) return;
       await local.savePendingTermsAcceptance(
@@ -1079,6 +1157,16 @@ String _bridgeProviderLabel(String? provider) => switch (provider) {
       'google' => 'Google',
       _ => 'That',
     };
+
+String? _codeOf(Object e) => switch (e) {
+      FirebaseException() => e.code.replaceFirst('auth/', ''),
+      AccountLimitException() => kAccountLimit,
+      _ => null,
+    };
+
+/// [AuthState.errorCode] when this phone is signed in to as many accounts as
+/// it can be. [AuthState.error] says what to do then.
+const kAccountLimit = 'account-limit';
 
 /// Reduces provider/SDK exceptions to something worth showing on a button.
 String friendlyAuthError(Object e) {

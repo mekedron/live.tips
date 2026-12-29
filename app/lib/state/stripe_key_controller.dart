@@ -75,6 +75,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     return result;
   }
 
+  /// Completes when nothing is under way for the profiles on this phone, which
+  /// may still write to them after their page was closed.
+  Future<void> localWorkDone() => _last[''] ?? Future.value();
+
   /// Null for a profile without an account, which has no server to deal with.
   FirestoreRepository? get _repo {
     final repo = ref.read(accountDataRepositoryProvider);

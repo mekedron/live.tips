@@ -24,15 +24,14 @@ import '../../widgets/qr_card.dart';
 import '../live/live_screen.dart';
 import '../live/stage/web_stage/stage_files.dart';
 import '../notifications/notifications_bell.dart';
-import '../notifications/push_nudge_card.dart';
 import '../poster/poster_screen.dart';
+import '../save/save_cards.dart';
 import '../settings/stage_preview_screen.dart';
 import '../settings/stage_settings_section.dart';
 import '../setup/jar_setup_screen.dart';
 import '../shell/app_shell.dart';
 import '../stripe/stripe_key_sheet.dart';
 import '../stripe/stripe_clean_up_list.dart';
-import '../stripe/stripe_move_card.dart';
 import '../stripe/stripe_tips_line.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -316,10 +315,10 @@ class _MobileHome extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 children: [
                   const BandNameButton(fontSize: 24, weight: FontWeight.w700),
-                  const StripeHomeCard(),
+                  const HomeStepCard(),
                   const StripeCleanUpCard(),
                   const _ReprintNoticeCard(),
-                  const PushNudgeCard(),
+                  const PushNudgeAfterSteps(),
                   if (goalCard case final card?) ...[
                     const SizedBox(height: 14),
                     card,
@@ -369,7 +368,7 @@ class _DesktopHome extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const BandNameButton(fontSize: 32, weight: FontWeight.w800),
-              const StripeHomeCard(),
+              const HomeStepCard(),
               const StripeCleanUpCard(),
               const _ReprintNoticeCard(),
               const SizedBox(height: 28),

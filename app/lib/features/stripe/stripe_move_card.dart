@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -6,10 +8,13 @@ import '../../data/stripe/stripe_connector.dart';
 import '../../data/stripe/stripe_problem.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/live_session_controller.dart';
+import '../../state/new_flow.dart';
+import '../../state/profile_save.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_move.dart';
 import '../../state/venue_providers.dart';
+import '../save/save_cards.dart';
 import 'stripe_key_sheet.dart';
 import 'stripe_leaving.dart';
 import 'stripe_steps_screen.dart';
@@ -54,7 +59,10 @@ class StripeMoveCard extends ConsumerWidget {
 /// the front. The start of a band whose tips arrive without the key has its own
 /// check of the key already ([StripeKeyGuard]), so Home does not ask then.
 class StripeHomeCard extends ConsumerStatefulWidget {
-  const StripeHomeCard({super.key});
+  const StripeHomeCard({super.key, this.otherwise});
+
+  /// What stands here when there is nothing to say about Stripe.
+  final Widget? otherwise;
 
   @override
   ConsumerState<StripeHomeCard> createState() => _StripeHomeCardState();
@@ -84,6 +92,14 @@ class _StripeHomeCardState extends ConsumerState<StripeHomeCard>
     }
     setState(() => _cameBack = true);
     ref.invalidate(recentTipsProvider);
+  }
+
+  String get _keyStepCard =>
+      'key_step.${ref.read(appStateProvider).accountId}';
+
+  bool _keyStepNow() {
+    ref.watch(laterCardsProvider);
+    return ref.read(laterCardsProvider.notifier).shows(_keyStepCard);
   }
 
   @override
@@ -133,8 +149,20 @@ class _StripeHomeCardState extends ConsumerState<StripeHomeCard>
         ref.watch(appStateProvider.select((app) =>
             app.artist == ArtistKind.signedIn &&
             app.canChangeStripe &&
-            app.stripeConnection == null))) {
-      card = StripeNotice(
+            app.stripeConnection == null)) &&
+        (!ref.watch(newFlowProvider) || _keyStepNow())) {
+      card = ref.watch(newFlowProvider)
+          ? StepCard(
+              icon: Icons.credit_card_rounded,
+              title: s.t('start.key_step.title'),
+              body: s.t('start.key_step.body'),
+              action: s.t('start.key_step.action'),
+              onAction: () => openStripeSteps(context),
+              onLater: () => unawaited(ref
+                  .read(laterCardsProvider.notifier)
+                  .later(_keyStepCard)),
+            )
+          : StripeNotice(
         icon: Icons.key_rounded,
         warning: false,
         title: s.t('stripe.card_permission.title'),
@@ -142,6 +170,8 @@ class _StripeHomeCardState extends ConsumerState<StripeHomeCard>
         action: s.t('onboarding.connect.title'),
         onAction: () => openStripeSteps(context),
       );
+    } else if (widget.otherwise case final otherwise?) {
+      card = otherwise;
     } else {
       return const SizedBox.shrink();
     }

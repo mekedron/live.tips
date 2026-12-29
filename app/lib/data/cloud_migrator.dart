@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import '../domain/band_account.dart';
+import '../domain/profile_save.dart';
 import 'local_store.dart';
 import 'secure_store.dart';
 
@@ -246,6 +247,115 @@ class CloudMigrator {
     ));
     await _local.clearCloudUploadPending();
     return migratedActiveId;
+  }
+
+  /// "Save your profile": moves the profiles [record] names while the artist
+  /// goes on with them. What changes on the phone meanwhile is sent again, and
+  /// the copies on the phone go only when the account has everything.
+  ///
+  /// [ready] completes when nobody works with the profiles on this phone, and
+  /// answers false when the move was called off. [open] is told which profile
+  /// the account opens on. It runs after the last look at the phone's copies
+  /// and before they go, and switches to the account at once.
+  ///
+  /// Throws what went wrong. Everything can be repeated then.
+  ///
+  /// Returns the profiles that moved, or null when the move was called off.
+  Future<List<BandAccount>?> saveProfiles(
+    ProfileSaveRecord record, {
+    required Future<bool> Function() ready,
+    required Future<void> Function(String bandId) open,
+    void Function()? onProgress,
+  }) async {
+    final uid = record.uid;
+    List<BandAccount> chosen() => [
+          for (final band in _local.bandsWorthKeeping())
+            if (record.only?.contains(band.id) ?? true) band,
+        ];
+    bool calledOff() => _local.readProfileSave()?.uid != uid;
+
+    if (record.step != SaveStep.clear) {
+      final sent = <String, String>{};
+      while (true) {
+        final bands = chosen();
+        final current = _local.readProfileSave() ?? record;
+        // Written down before anything leaves the phone.
+        await _local.saveProfileSave(current.copyWith(
+            sent: {...current.sent, for (final b in bands) b.id}.toList()));
+        for (final band in bands) {
+          final content = _local.bandContent(band.id);
+          if (sent[band.id] == content) continue;
+          await _uploadBand(uid, band);
+          sent[band.id] = content;
+          onProgress?.call();
+        }
+        await _awaitPendingWrites();
+        if (!await ready() || calledOff()) return null;
+        final now = chosen();
+        // The artist may have gone on in the profile, or made another one.
+        if (now.any((b) => sent[b.id] != _local.bandContent(b.id))) continue;
+        await _dropDeleted(uid, record, now);
+        if (calledOff()) return null;
+        // Deleting took a while. Only what is unchanged now may go.
+        if (chosen().any((b) => sent[b.id] != _local.bandContent(b.id))) {
+          continue;
+        }
+        break;
+      }
+    }
+
+    final registry = _local.readAccountsRegistry() ??
+        const AccountsRegistry(accounts: [], activeId: '');
+    // After a restart the phone may have a profile that was never sent.
+    final sent = (_local.readProfileSave() ?? record).sent;
+    final moved = [for (final b in chosen()) if (sent.contains(b.id)) b];
+    final ids = {for (final b in moved) b.id};
+    await _local
+        .saveProfileSave((_local.readProfileSave() ?? record)
+            .copyWith(step: SaveStep.clear));
+    if (moved.isNotEmpty) {
+      await open(ids.contains(registry.activeId)
+          ? registry.activeId
+          : moved.first.id);
+    }
+    for (final id in ids) {
+      await _local.wipeAccount(id, moved: true);
+    }
+    final left = [
+      for (final band in registry.accounts)
+        if (!ids.contains(band.id) &&
+            // An empty one without a name does not outlive a move of all.
+            (record.only != null || chosen().contains(band)))
+          band,
+    ];
+    await _local.saveAccountsRegistry(AccountsRegistry(
+      accounts: left,
+      activeId: left.any((b) => b.id == registry.activeId)
+          ? registry.activeId
+          : (left.isEmpty ? '' : left.first.id),
+    ));
+    await _local.clearProfileSave();
+    return moved;
+  }
+
+  /// A profile the artist deleted on the phone while it was on its way must not
+  /// come back out of the account. The server removes the rest after it, see
+  /// `bandDeleted`.
+  Future<void> _dropDeleted(
+      String uid, ProfileSaveRecord record, List<BandAccount> kept) async {
+    final sent = (_local.readProfileSave() ?? record).sent;
+    final here = _local.readAccountsRegistry()?.accounts ?? const [];
+    for (final id in sent) {
+      if (here.any((b) => b.id == id) || kept.any((b) => b.id == id)) continue;
+      final band =
+          _db.collection('users').doc(uid).collection('bands').doc(id);
+      for (final part in ['sessions', 'relayTips', 'secrets']) {
+        for (final doc in (await band.collection(part).get()).docs) {
+          await doc.reference.delete();
+        }
+      }
+      await band.delete();
+    }
   }
 
   Future<void> _uploadBand(String uid, BandAccount band) async {

@@ -510,6 +510,32 @@ class AppStateNotifier extends Notifier<AppState> {
   /// lands on the chooser instead of auto-entering the fallback's profile.
   void holdPickerAfterAccountExit() => _pickerAfterExit = true;
 
+  /// The profile the next reload lands on, see [landOn].
+  String? _landOn;
+
+  /// "Save your profile" is about to open the account on [bandId]. The account
+  /// may not have delivered its profiles yet, and what is on the screen stays
+  /// there until it has: nobody gets to see an empty app. What was typed for the
+  /// profile stays, too. The answer comes when the account is open.
+  Future<void> landOn(String bandId) {
+    _landOn = bandId;
+    return (_landed ??= Completer<void>()).future;
+  }
+
+  Completer<void>? _landed;
+
+  Future<void> _untilListed(AccountDataRepository repo, String bandId) async {
+    bool listed() => repo.listBands().any((b) => b.id == bandId);
+    if (listed()) return;
+    final heard = Completer<void>();
+    final sub = ref.listen(repoRevisionProvider, (_, _) {
+      if (listed() && !heard.isCompleted) heard.complete();
+    });
+    await heard.future
+        .timeout(const Duration(seconds: 15), onTimeout: () {});
+    sub.close();
+  }
+
   @override
   AppState build() {
     // Profile switches (directory) and remote snapshots (cloud revision)
@@ -763,8 +789,16 @@ class AppStateNotifier extends Notifier<AppState> {
     }
     _reloadHeld = false;
     state = state.copyWith(switching: true);
-    ref.read(onboardingDraftProvider.notifier).clear();
     final repo = ref.read(accountDataRepositoryProvider);
+    if (_landOn case final bandId?) {
+      await _untilListed(repo, bandId);
+      if (bandId != state.accountId) {
+        ref.read(onboardingDraftProvider.notifier).clear();
+      }
+      _landOn = null;
+    } else {
+      ref.read(onboardingDraftProvider.notifier).clear();
+    }
     final answer = _bandAnswer;
     var accounts = _bandsOf(repo);
     // A profile with no bands has no bands — a fresh cloud account, or one
@@ -823,10 +857,16 @@ class AppStateNotifier extends Notifier<AppState> {
       relaySecret: relaySecret,
       settings: _withOwnRail(repo.readSettings()),
     );
+    _landed?.complete();
+    _landed = null;
     // The history/stored-session notifiers watch the band id and the cloud
     // revision themselves — pushing refreshes at them from here would make
     // them depend on this notifier that already depends on them.
   }
+
+  /// Reads the profiles on this phone again, after one of them has moved into an
+  /// account that is not open.
+  Future<void> profilesMoved() => _reloadForProfile();
 
   /// The session just ended on this device: run the reload a live set held
   /// back (see [_reloadForProfile]), if any. Called by the session
@@ -879,6 +919,8 @@ class AppStateNotifier extends Notifier<AppState> {
 
   /// A cloud snapshot moved a mirror: fold the fresh reads into state.
   void _onRemoteChange() {
+    // [_untilListed] is waiting for this, and the reload reads everything.
+    if (_landOn != null) return;
     // Mid-set the session owns the stage; the archives refresh on their own.
     if (ref.read(liveSessionProvider) != null) return _followLook();
     final repo = ref.read(accountDataRepositoryProvider);
@@ -1105,13 +1147,18 @@ class AppStateNotifier extends Notifier<AppState> {
   /// gone (404) or its secret was stale (401), for [accountId] (which may not
   /// be the active band). Records the old tip URL so the artist is told to
   /// reprint, and updates live state when it's the active band's jar.
+  /// [onlyHere] is for a profile of this phone while an account is open.
   Future<void> adoptRelinkedJar(
     String accountId,
     RelayJar jar,
     String secret,
-    String oldTipUrl,
-  ) async {
-    final repo = ref.read(accountDataRepositoryProvider);
+    String oldTipUrl, {
+    bool onlyHere = false,
+  }) async {
+    final repo = onlyHere
+        ? LocalStoreRepository(
+            ref.read(localStoreProvider), () => ref.read(secureStoreProvider))
+        : ref.read(accountDataRepositoryProvider);
     await repo.writeRelaySecret(accountId, secret);
     await repo.saveRelayJar(accountId, jar);
     await repo.writeRelayLinkReplaced(accountId, oldTipUrl);

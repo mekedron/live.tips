@@ -15,6 +15,7 @@ import '../domain/fx_rates.dart';
 import '../domain/live_session.dart';
 import '../domain/news.dart';
 import '../domain/pending_redirect.dart';
+import '../domain/profile_save.dart';
 import '../domain/relay_jar.dart';
 import '../domain/stripe_device_state.dart';
 import '../domain/stripe_leftovers.dart';
@@ -210,10 +211,20 @@ class LocalStore {
       accountKeyBases
           .any((base) => _prefs.containsKey(accountKey(base, accountId)));
 
-  /// Removes every local blob belonging to [accountId].
-  Future<void> wipeAccount(String accountId) async {
+  /// What an account's band keeps on this phone, too, under the same id: a set
+  /// that was cut off, and the note that the QR code is a new one.
+  static const _staysHere = [
+    kActiveSessionBase,
+    kActiveCursorBase,
+    kRelayLinkReplacedBase,
+  ];
+
+  /// Removes every local blob belonging to [accountId]. [moved] says that the
+  /// band lives on in an account.
+  Future<void> wipeAccount(String accountId, {bool moved = false}) async {
     if (!_owned(accountId)) return;
     for (final base in accountKeyBases) {
+      if (moved && _staysHere.contains(base)) continue;
       await _prefs.remove(accountKey(base, accountId));
     }
   }
@@ -461,6 +472,92 @@ class LocalStore {
     await _prefs.remove(_kCloudUploadPending);
   }
 
+  // --- "Save your profile" ---
+  //
+  // Not the pending upload above, on purpose: a version of the app without
+  // "Save your profile" would finish that one behind the artist's back and
+  // leave the phone without a profile. It does not know this record, and simply
+  // opens the profile on the phone.
+
+  static const _kProfileSave = 'profile_save_v1';
+
+  ProfileSaveRecord? readProfileSave() {
+    final json = _readMap(_kProfileSave);
+    if (json == null) return null;
+    try {
+      return ProfileSaveRecord.fromJson(json);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveProfileSave(ProfileSaveRecord record) =>
+      _setString(_kProfileSave, jsonEncode(record.toJson()));
+
+  Future<void> clearProfileSave() async {
+    await _prefs.remove(_kProfileSave);
+  }
+
+  /// The local profiles that are worth keeping: they have a name or data.
+  List<BandAccount> bandsWorthKeeping() => [
+        for (final band
+            in readAccountsRegistry()?.accounts ?? const <BandAccount>[])
+          if (band.name.trim().isNotEmpty || accountHasData(band.id)) band,
+      ];
+
+  /// What band [accountId] holds on this phone, to tell whether it changed.
+  String bandContent(String accountId) => jsonEncode([
+        readAccountsRegistry()
+            ?.accounts
+            .where((b) => b.id == accountId)
+            .firstOrNull
+            ?.toJson(),
+        for (final base in accountKeyBases)
+          if (base != kRelaySeenAtBase && !_staysHere.contains(base))
+            _prefs.get(accountKey(base, accountId))?.toString(),
+      ]);
+
+  // --- Cards on Home that take a "Not now" ---
+  //
+  // It counts per card and profile. The card stays away until the next set on
+  // this phone has ended.
+
+  static const _kLaterBase = 'later_card_v1_';
+  static const _kSetsEnded = 'sets_ended_v1';
+
+  int readSetsEnded() => _prefs.getInt(_kSetsEnded) ?? 0;
+
+  Future<void> noteSetEnded() =>
+      _prefs.setInt(_kSetsEnded, readSetsEnded() + 1);
+
+  /// How often the artist said "Not now" to [card], and after how many sets the
+  /// last time.
+  ({int times, int sets}) readLater(String card) {
+    final json = _readMap('$_kLaterBase$card');
+    return (
+      times: (json?['times'] as num?)?.toInt() ?? 0,
+      sets: (json?['sets'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Future<void> noteLater(String card) => _setString(
+      '$_kLaterBase$card',
+      jsonEncode({
+        'times': readLater(card).times + 1,
+        'sets': readSetsEnded(),
+      }));
+
+  // --- The Home Screen step ---
+
+  static const _kHomeScreenStep = 'home_screen_step_v1';
+
+  /// Null before a profile was saved, true while the step still has to be
+  /// shown, false once it was.
+  bool? readHomeScreenStepDue() => _prefs.getBool(_kHomeScreenStep);
+
+  Future<void> saveHomeScreenStepDue(bool due) =>
+      _prefs.setBool(_kHomeScreenStep, due);
+
   // --- Pending web redirect sign-in ---
   //
   // Written BEFORE the browser is handed to Apple/Google and consumed exactly
@@ -683,6 +780,7 @@ class LocalStore {
   /// far as this device knows: an upload that was cut off leaves it with both.
   bool accountHasToo(String bandId) =>
       (readCloudUploadPending()?.bandIds.contains(bandId) ?? false) ||
+      (readProfileSave()?.sent.contains(bandId) ?? false) ||
       readStripeKeyAccounts()
           .any((uid) => readStripeKeyBands(uid).contains(bandId));
 

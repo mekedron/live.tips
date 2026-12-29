@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/theme.dart';
 import '../data/firebase/auth_service.dart';
 import '../domain/pending_redirect.dart';
+import '../features/first_start/start_widgets.dart';
 import '../l10n/app_localizations.dart';
 import '../state/auth_providers.dart';
 import '../state/new_flow.dart';
@@ -36,10 +37,24 @@ Future<AuthUser?> showSignInSheet(
   );
 }
 
+/// The same sheet for "Save your profile", where the artist signs in to keep the
+/// profile on this phone. A guest of today ([link]) gets the sign-in added to
+/// the account that is open.
+Future<AuthUser?> showSaveSheet(BuildContext context, {required bool link}) =>
+    showModalBottomSheet<AuthUser?>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) =>
+          _SignInSheet(origin: RedirectOrigin.save, saves: true, link: link),
+    );
+
 class _SignInSheet extends ConsumerWidget {
-  const _SignInSheet({required this.origin});
+  const _SignInSheet(
+      {required this.origin, this.saves = false, this.link = false});
 
   final RedirectOrigin origin;
+  final bool saves;
+  final bool link;
 
   Future<void> _attempt(
     BuildContext context,
@@ -50,6 +65,20 @@ class _SignInSheet extends ConsumerWidget {
     // Pop only on success — a cancellation or error leaves the sheet up
     // (the error renders inline under the options).
     if (user != null && context.mounted) navigator.pop(user);
+  }
+
+  /// What went wrong, with what to do about it.
+  String? _error(BuildContext context, AuthState auth) {
+    if (auth.error == null || !saves) return auth.error;
+    return switch (auth.errorCode) {
+      kAccountLimit => auth.error,
+      'credential-already-in-use' ||
+      'email-already-in-use' ||
+      'provider-already-linked' =>
+        context.s.t('start.save.in_use'),
+      'network-request-failed' => context.s.t('start.save.offline'),
+      _ => context.s.t('start.save.failed'),
+    };
   }
 
   @override
@@ -68,10 +97,26 @@ class _SignInSheet extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
               child: Text(
-                context.s.t('widgets.account_switcher.sign_in_title'),
+                context.s.t(saves
+                    ? 'start.save.title'
+                    : 'widgets.account_switcher.sign_in_title'),
                 style: outfitStyle(18, c.text, weight: FontWeight.w700),
               ),
             ),
+            if (saves)
+              for (final text in ['start.save.sheet_body', 'start.save.sheet_note'])
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+                  child: Text(
+                    context.s.t(text),
+                    style: TextStyle(
+                      fontFamily: kFontBody,
+                      fontSize: 14.5,
+                      height: 1.5,
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ),
             _ProviderRow(
               leading: Icon(Icons.apple, size: 22, color: c.text),
               label: context.s.t('widgets.account_switcher.sign_in_apple'),
@@ -79,7 +124,7 @@ class _SignInSheet extends ConsumerWidget {
               onTap: () => _attempt(
                   context,
                   () => controller.signInWithApple(
-                      origin: origin, termsLanguage: lang)),
+                      link: link, origin: origin, termsLanguage: lang)),
             ),
             _ProviderRow(
               leading: Text(
@@ -91,11 +136,11 @@ class _SignInSheet extends ConsumerWidget {
               onTap: () => _attempt(
                   context,
                   () => controller.signInWithGoogle(
-                      origin: origin, termsLanguage: lang)),
+                      link: link, origin: origin, termsLanguage: lang)),
             ),
             // The new flow makes no guests: a profile without a sign-in stays
             // on the phone.
-            if (!ref.watch(newFlowProvider))
+            if (!saves && !ref.watch(newFlowProvider))
               _ProviderRow(
                 leading: Icon(Icons.person_outline_rounded, size: 22, color: c.text),
                 label: context.s.t('onboarding.account_step.guest'),
@@ -103,6 +148,11 @@ class _SignInSheet extends ConsumerWidget {
                 enabled: !auth.busy,
                 onTap: () => _attempt(context,
                     () => controller.signInAnonymously(termsLanguage: lang)),
+              ),
+            if (saves)
+              StartTextButton(
+                label: context.s.t('start.not_now'),
+                onPressed: auth.busy ? null : () => Navigator.of(context).pop(),
               ),
             const Padding(
               padding: EdgeInsets.fromLTRB(12, 10, 12, 0),
@@ -119,7 +169,16 @@ class _SignInSheet extends ConsumerWidget {
                   ),
                 ),
               ),
-            if (auth.error != null)
+            if (_error(context, auth) case final error? when saves)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+                child: StartNote(
+                  icon: Icons.warning_amber_rounded,
+                  text: error,
+                  attention: true,
+                ),
+              )
+            else if (auth.error != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                 child: Text(

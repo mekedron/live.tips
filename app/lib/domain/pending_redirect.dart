@@ -102,6 +102,11 @@ enum RedirectOrigin {
   /// on the Settings tab.
   settings,
 
+  /// "Save your profile": the profile on the phone stays open and moves into
+  /// the account (state/profile_save.dart). An older version of the app takes
+  /// it for [app].
+  save,
+
   /// Anywhere else: the app root is fine.
   app,
 }

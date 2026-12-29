@@ -137,10 +137,14 @@ class StartPage extends StatelessWidget {
 }
 
 class StartHeading extends StatelessWidget {
-  const StartHeading(this.text, {super.key, this.centered = false});
+  const StartHeading(this.text,
+      {super.key, this.centered = false, this.maxLines});
 
   final String text;
   final bool centered;
+
+  /// For a heading with a name in it, which can be long.
+  final int? maxLines;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -148,6 +152,8 @@ class StartHeading extends StatelessWidget {
         child: Text(
           text,
           textAlign: centered ? TextAlign.center : null,
+          maxLines: maxLines,
+          overflow: maxLines == null ? null : TextOverflow.ellipsis,
           style: outfitStyle(26, context.lt.text, weight: FontWeight.w800),
         ),
       );
