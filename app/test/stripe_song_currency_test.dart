@@ -47,7 +47,6 @@ void main() {
     final phone = await w.device(also: [
       relayClientProvider.overrideWithValue(
           RelayClient(auth: FakeRelayAuth(), invoke: page.call)),
-      relayLinkNoticeProvider.overrideWith(_NoNotice.new),
       liveSessionProvider.overrideWith(_Set.new),
     ]);
     final s = _Scene(w, phone, page);
@@ -363,8 +362,7 @@ void main() {
           const SongEntry(id: 'sng_c', title: 'Help'),
         ]));
       } else {
-        await s.phone.stripe.publishSongs(s.repo, band,
-            last: (page: null, secret: null, requests: s.requests));
+        await s.phone.stripe.publishSongs(s.repo, band);
       }
       expect(s.page.wrongPrice, isFalse);
       expect(s.page.offers, isTrue);
@@ -404,8 +402,7 @@ void main() {
       await pumpEventQueue();
       expect(s.requests.songs, hasLength(3));
       expect(s.requests.currency, 'usd');
-      await s.phone.stripe.publishSongs(s.repo, band,
-          last: (page: null, secret: null, requests: s.requests));
+      await s.phone.stripe.publishSongs(s.repo, band);
       expect(s.phone.app.takesSongRequests, isFalse);
       expect(s.page.offers, isFalse);
       expect(s.page.wrongPrice, isFalse);
@@ -421,8 +418,7 @@ void main() {
       const SongEntry(id: 'sng_c', title: 'Help'),
     ]).copyWith(enabled: false));
     await s.phone.saveSongs(s.requests.copyWith(enabled: true));
-    await s.phone.stripe.publishSongs(s.repo, band,
-        last: (page: null, secret: null, requests: s.requests));
+    await s.phone.stripe.publishSongs(s.repo, band);
     expect(s.requests.enabled, isTrue);
     expect(s.requests.currency, 'nok');
     expect(s.phone.app.takesSongRequests, isFalse);
@@ -516,8 +512,7 @@ void main() {
               ...s.requests.songs,
               const SongEntry(id: 'sng_c', title: 'Help'),
             ]));
-        unawaited(s.phone.stripe.publishSongs(s.repo, band,
-            last: (page: null, secret: null, requests: s.requests)));
+        unawaited(s.phone.stripe.publishSongs(s.repo, band));
       };
       await s.phone.stripe.connect(key, draft: (
         currency: s.phone.app.currency,
@@ -595,7 +590,6 @@ void main() {
       final again = await s.w.device(restarts: s.phone, also: [
         relayClientProvider.overrideWithValue(
             RelayClient(auth: FakeRelayAuth(), invoke: s.page.call)),
-        relayLinkNoticeProvider.overrideWith(_NoNotice.new),
         liveSessionProvider.overrideWith(_Set.new),
       ]);
       await again.container.read(appStateProvider.notifier).switchAccount(band);
@@ -1114,8 +1108,7 @@ class _Scene {
       next = next.copyWith(currency: app.songCurrency);
     }
     await phone.saveSongs(next);
-    await phone.stripe.publishSongs(repo, app.accountId,
-        last: (page: app.relayJar, secret: app.relaySecret, requests: next));
+    await phone.stripe.publishSongs(repo, app.accountId);
     await pumpEventQueue();
   }
 
@@ -1211,14 +1204,6 @@ class _Page {
     }
     return const {};
   }
-}
-
-class _NoNotice extends RelayLinkNoticeNotifier {
-  @override
-  String? build() => null;
-
-  @override
-  void refresh() {}
 }
 
 class _Set extends LiveSessionController {

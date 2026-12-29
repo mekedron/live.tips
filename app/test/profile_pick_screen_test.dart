@@ -17,6 +17,7 @@ import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'cache_first_firestore.dart';
 import 'helpers.dart';
 
 /// Signing in to an EXISTING cloud account during onboarding used to march
@@ -568,6 +569,181 @@ void main() {
 
     expect(find.text('the root'), findsOneWidget);
     expect(find.byType(OnboardingDetailsScreen), findsNothing);
+  });
+
+  group('a slow connection (TIP-138)', () {
+    const spinner = CircularProgressIndicator;
+    const foxes = {
+      _bandId: <String, dynamic>{'name': 'The Foxes', 'createdAtMs': 1},
+    };
+    const unnamed = {
+      'acc_new': <String, dynamic>{'name': '', 'createdAtMs': 1},
+    };
+    final message = find.textContaining('We could not load your profiles yet');
+
+    /// Signs in with a server that has not said anything yet.
+    Future<CacheFirstFirestore> signIn(
+      WidgetTester tester, {
+      void Function(CacheFirstFirestore db)? before,
+    }) async {
+      final db = CacheFirstFirestore(_uid);
+      before?.call(db);
+      await tester.binding.setSurfaceSize(const Size(600, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          localStoreProvider.overrideWithValue(await seededStore()),
+          secureStoreProvider.overrideWithValue(FakeSecureStore()),
+          initialApiKeyProvider.overrideWithValue(null),
+          firestoreProvider.overrideWithValue(db),
+          authServiceProvider.overrideWithValue(FakeAuthService()),
+        ],
+        child: const LiveTipsApp(),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Get started'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sign in with Google'));
+      // The circle never settles.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(ProfilePickScreen), findsOneWidget);
+      return db;
+    }
+
+    void expectWaiting() {
+      expect(find.byType(spinner), findsOneWidget);
+      expect(message, findsNothing);
+      expect(find.byType(OnboardingDetailsScreen), findsNothing);
+    }
+
+    void expectMessage() {
+      expect(message, findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+      expect(find.byType(spinner), findsNothing);
+      expect(find.byType(OnboardingDetailsScreen), findsNothing);
+    }
+
+    testWidgets('no answer: a message instead of the setup, and "Try again" '
+        'waits 8 s more', (tester) async {
+      await signIn(tester);
+      expectWaiting();
+      await tester.pump(const Duration(seconds: 8));
+      expectMessage();
+      await tester.pump(const Duration(minutes: 5));
+      expectMessage();
+
+      await tester.tap(find.text('Try again'));
+      await tester.pump();
+      expectWaiting();
+      await tester.pump(const Duration(seconds: 7));
+      expectWaiting();
+      await tester.pump(const Duration(seconds: 1));
+      expectMessage();
+    });
+
+    testWidgets('a late answer with a profile shows it without a tap',
+        (tester) async {
+      final db = await signIn(tester);
+      await tester.pump(const Duration(seconds: 8));
+      expectMessage();
+
+      db.report(foxes, fromCache: false);
+      await tester.pumpAndSettle();
+      expect(message, findsNothing);
+      expect(find.text('The Foxes'), findsOneWidget);
+      expect(find.byType(OnboardingDetailsScreen), findsNothing);
+    });
+
+    testWidgets('a late answer without a profile opens the setup without a tap',
+        (tester) async {
+      final db = await signIn(tester);
+      await tester.pump(const Duration(seconds: 8));
+      expectMessage();
+
+      db.report(const {}, fromCache: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(OnboardingDetailsScreen), findsOneWidget);
+    });
+
+    testWidgets('"Try again" leaves a listener that still listens alone',
+        (tester) async {
+      await signIn(tester);
+      final container = ProviderScope.containerOf(
+          tester.element(find.byType(ProfilePickScreen)));
+      final before = container.read(accountDataRepositoryProvider);
+      await tester.pump(const Duration(seconds: 8));
+      await tester.tap(find.text('Try again'));
+      await tester.pump();
+      expect(container.read(accountDataRepositoryProvider), same(before),
+          reason: 'a new one would ask from the start, at every tap');
+    });
+
+    testWidgets('"Try again" listens anew after the listener failed',
+        (tester) async {
+      final db = await signIn(tester);
+      db.fail();
+      await tester.pump(const Duration(seconds: 8));
+      expectMessage();
+      // Nobody listens any more.
+      db.report(foxes, fromCache: false);
+      await tester.pump(const Duration(seconds: 1));
+      expectMessage();
+
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('The Foxes'), findsOneWidget);
+      expect(find.byType(OnboardingDetailsScreen), findsNothing);
+    });
+
+    testWidgets('an unnamed profile from the cache does not prove that there is '
+        'no other', (tester) async {
+      final db = await signIn(tester,
+          before: (db) => db.report(unnamed, fromCache: true));
+      expectWaiting();
+      await tester.pump(const Duration(seconds: 8));
+      expectMessage();
+
+      db.report({...unnamed, ...foxes}, fromCache: false);
+      await tester.pumpAndSettle();
+      expect(find.text('The Foxes'), findsOneWidget);
+    });
+
+    testWidgets('the server confirms that the unnamed one is all there is',
+        (tester) async {
+      final db = await signIn(tester,
+          before: (db) => db.report(unnamed, fromCache: true));
+      expectWaiting();
+      db.report(unnamed, fromCache: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(OnboardingDetailsScreen), findsOneWidget);
+    });
+
+    testWidgets('the empty store of this device is no answer about an account',
+        (tester) async {
+      final local = await seededStore();
+      final secure = FakeSecureStore();
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          localStoreProvider.overrideWithValue(local),
+          secureStoreProvider.overrideWithValue(secure),
+          initialApiKeyProvider.overrideWithValue(null),
+          accountDataRepositoryProvider.overrideWithValue(
+              _Mirror(local, () => secure, warm: true)),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: kTestL10nDelegates,
+          locale: const Locale('en'),
+          theme: buildLightTheme(),
+          home: const ProfilePickScreen(),
+        ),
+      ));
+      await tester.pump(const Duration(seconds: 1));
+      expectWaiting();
+      await tester.pump(const Duration(seconds: 8));
+      expectMessage();
+    });
   });
 
   /// THE SPINNER THAT NEVER RESOLVED (#54).

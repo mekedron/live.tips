@@ -191,6 +191,14 @@ async function returnLeg(req) {
 
 const req = parseRequest();
 if (req) {
+  // One step back from the provider's page can bring this page out of the
+  // browser's back/forward cache: still "Signing you in…", and no script runs
+  // again. A reload starts the return leg, which knows how to get home — the
+  // request is stashed and gone from the address since before the page left.
+  // Only here: the return leg gets its result once, and a reload would lose it.
+  addEventListener("pageshow", (event) => {
+    if (event.persisted) location.reload();
+  });
   outbound(req);
 } else {
   const stashed = sessionStorage.getItem(STASH);

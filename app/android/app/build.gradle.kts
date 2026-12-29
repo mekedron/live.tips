@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -7,6 +9,12 @@ plugins {
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Flutter hands over every --dart-define as Base64, separated by commas.
+val usesFirebaseEmulators = (findProperty("dart-defines") as String?).orEmpty()
+    .split(",")
+    .map { String(Base64.getDecoder().decode(it)) }
+    .any { it.startsWith("LIVETIPS_EMULATOR_HOST=") && !it.endsWith("=") }
 
 android {
     namespace = "com.mekedron.livetips"
@@ -31,6 +39,13 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    // Never the release build, which ignores LIVETIPS_EMULATOR_HOST.
+    if (usesFirebaseEmulators) {
+        for (type in listOf("debug", "profile")) {
+            sourceSets.getByName(type).manifest.srcFile("src/emulators/AndroidManifest.xml")
+        }
     }
 
     buildTypes {

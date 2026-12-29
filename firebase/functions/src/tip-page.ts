@@ -28,9 +28,11 @@ const INLINE_SCRIPT = `(function () {
     var v = minor / p.factor;
     return p.factor === 1 || v === Math.round(v) ? String(v) : v.toFixed(2);
   }
+  // Spaces make a long amount readable. No line breaks inside an amount.
   function money(minor, p) {
     var num = plain(minor, p);
-    return p.symLeads ? p.sym + num : num + ' ' + p.sym;
+    if (minor / p.factor >= 10000) num = num.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '\\u00a0');
+    return p.symLeads ? p.sym + num : num + '\\u00a0' + p.sym;
   }
 
   // What is on offer right now. The server sends the same shapes again with
@@ -78,7 +80,7 @@ const INLINE_SCRIPT = `(function () {
   var currentKey = null; // 'card' | 'revolut' | 'mobilepay' | 'monzo'
   var currentLabel = '';
   var isCard = false;
-  var amountChosen = false; // the fan typed the amount or tapped a button for it
+  var changes = { gone: {} }; // what paintChanges() tells the fan
   var mode = 'tip';      // 'tip' | 'request'
   var reqSong = null;
   var votes = 1;
@@ -92,11 +94,37 @@ const INLINE_SCRIPT = `(function () {
   function visible(el) { return !!el && !el.closest('[hidden]'); }
   function tell(el, text) {
     if (!el) return;
-    el.textContent = text;
-    show(el);
+    if (el === tipErrEl) { changes.note = text; paintChanges(); }
+    else { el.textContent = text; show(el); }
+    noticed(el);
+  }
+  function noticed(el) {
     if (!visible(el)) return;
     told = true;
     toldAt = Date.now();
+  }
+  // The message under the button of the tip step. It is built from everything
+  // that changed since the fan last tapped the button:
+  //   gone: payment methods that went away, closed: the song requests did,
+  //   currency: it is another one, reset: and with it the amount,
+  //   card: Stripe no longer gets the amount, note: any other text.
+  function paintChanges() {
+    if (!tipErrEl) return;
+    var text = [];
+    Object.keys(changes.gone).forEach(function (k) {
+      if (!methods[k]) text.push(changes.gone[k] + ' is no longer available here.');
+    });
+    if (text.length && !changes.currency) text.push('Check how you pay before you continue.');
+    if (changes.closed) text.push('Song requests just closed. You can still send a regular tip.');
+    if (changes.currency) text.push('The currency is now ' + current.code + '.');
+    if (changes.reset) text.push('The amount changed to ' + money(readAmount(), current) + '.');
+    if (changes.card && isCard && cardAmount() === null) {
+      text.push('You now enter the amount on the payment page. Check the currency there before you pay.');
+    }
+    if (changes.note) text.push(changes.note);
+    text = text.join(' ');
+    if (tipErrEl.textContent !== text) tipErrEl.textContent = text;
+    (text ? show : hide)(tipErrEl);
   }
   // A tap this soon after a notice was meant for what stood there before: a
   // double tap, or a price that changed under the finger.
@@ -177,27 +205,47 @@ const INLINE_SCRIPT = `(function () {
   if (tabReq) tabReq.addEventListener('click', function () { setFlow('request'); });
 
   // -------------------------------------------------------------- tip step
-  function parseAmount() {
-    if (!current) return null;
-    var a = Math.round(parseFloat((amountEl.value || '').replace(',', '.')) * current.factor);
-    if (!isFinite(a) || a < current.min || a > current.max) return null;
-    return a;
+  // What the field says, in minor units: null when it is empty, NaN when it
+  // cannot be read. '19,000' is refused, not taken for 19. The app has the same
+  // rule (suggested_amounts.dart, SuggestedAmounts.parse).
+  function readAmount() {
+    var text = amountEl.value.replace(/\\s/g, '');
+    if (!text) return null;
+    var readable = current.factor === 1 ? /^\\d+$/ : /^\\d+([.,]\\d{1,2})?$/;
+    return readable.test(text) ? Math.round(parseFloat(text.replace(',', '.')) * current.factor) : NaN;
   }
-  function amountHint() {
+  // The amount of the tip. Null when there is none that can be sent, and
+  // amountProblem() says why.
+  function parseAmount() {
+    var a = current ? readAmount() : null;
+    return a !== null && a >= current.min && a <= current.max ? a : null;
+  }
+  function amountProblem() {
+    if (isNaN(readAmount())) {
+      return 'Please type a plain number, without a comma or a dot' + (current.factor === 1 ? '' : ' for thousands') + ', like 2000.';
+    }
     return 'Please enter an amount from ' + money(current.min, current) + ' to ' + money(current.max, current) + '.';
+  }
+  function refuseAmount() {
+    changes.note = amountProblem();
+    paintChanges();
+    amountEl.focus();
   }
   // What Stripe is asked to fill in. Null when the link takes another currency
   // or Stripe would drop the amount: the button must not promise it then.
   function cardAmount() {
     var a = parseAmount();
-    return a !== null && current.cardMin !== null && a >= current.cardMin ? a : null;
+    return a !== null && current.cardRange && a >= current.cardRange[0] && a <= current.cardRange[1] ? a : null;
   }
   function sizeAmount() {
     var len = amountEl.value.length || String(amountEl.placeholder).length || 1;
     amountEl.style.width = (len + 0.5) + 'ch';
+    // A digit is about 0.68 of the font size wide. The sign needs room too.
+    amountEl.style.fontSize = 'min(54px, calc((100vw - 110px) / ' + (len + 0.5) * 0.68 + '))';
   }
   function updateCta() {
     if (!current) return;
+    paintChanges();
     var a = isCard ? cardAmount() : parseAmount();
     if (isCard) {
       ctaEl.textContent = a !== null ? 'Pay ' + money(a, current) + ' with card →' : 'Pay with card →';
@@ -206,6 +254,13 @@ const INLINE_SCRIPT = `(function () {
     ctaEl.textContent = a !== null
       ? 'Tip ' + money(a, current) + ' with ' + currentLabel + ' →'
       : 'Tip with ' + currentLabel + ' →';
+  }
+  // The fan typed the amount or tapped a button for it.
+  function amountChanged() {
+    changes.reset = false;
+    changes.note = '';
+    sizeAmount();
+    updateCta();
   }
   function applySymbol(p) {
     if (p.symLeads) { symPre.textContent = p.sym; show(symPre); hide(symPost); }
@@ -218,31 +273,41 @@ const INLINE_SCRIPT = `(function () {
       b.type = 'button';
       b.className = 'chip';
       b.textContent = money(c, p);
-      b.addEventListener('click', function () { amountChosen = true; amountEl.value = plain(c, p); sizeAmount(); updateCta(); });
+      b.addEventListener('click', function () { amountEl.value = plain(c, p); amountChanged(); });
       chipsEl.appendChild(b);
     });
     var other = document.createElement('button');
     other.type = 'button';
     other.className = 'chip other';
     other.textContent = 'Other';
-    other.addEventListener('click', function () { amountChosen = true; amountEl.value = ''; sizeAmount(); amountEl.focus(); updateCta(); });
+    other.addEventListener('click', function () { amountEl.value = ''; amountChanged(); amountEl.focus(); });
     chipsEl.appendChild(other);
   }
+  // Takes over the price rules of a method. Never the same number in another
+  // currency: the field gets the middle preset then, as at the start.
+  function usePricing(next) {
+    var changed = !!current && current.code !== next.code;
+    var fill = !current || (changed && amountEl.value.trim());
+    current = next;
+    if (fill) amountEl.value = plain(current.chips[1], current);
+    if (!changed) return;
+    changes.currency = true;
+    changes.reset = !!fill;
+    changes.note = ''; // it named amounts of the currency before
+    amountEl.blur(); // the next key still belongs to the number before
+  }
   function selectMethod(btn) {
+    changes.note = '';
     switchMethod(btn);
-    // Pre-fill the middle preset so the amount is a real value from the start.
-    amountEl.value = plain(current.chips[1], current);
-    amountChosen = false;
     paintMethod();
   }
   function switchMethod(btn) {
     currentKey = btn.getAttribute('data-method');
-    current = methods[currentKey];
+    usePricing(methods[currentKey]);
     isCard = currentKey === 'card';
     currentLabel = btn.getAttribute('data-label') || '';
     each(methodListEl.querySelectorAll('.method'), function (m) { m.classList.remove('selected'); });
     btn.classList.add('selected');
-    hide(tipErrEl);
   }
   function paintMethod() {
     applySymbol(current);
@@ -285,30 +350,26 @@ const INLINE_SCRIPT = `(function () {
     });
 
     var gone = methods[currentKey] ? '' : currentLabel;
-    if (gone) switchMethod(methodListEl.querySelector('.method'));
-    else current = methods[currentKey];
-    var newCurrency = code !== current.code;
-    if (!amountChosen && (gone || newCurrency)) amountEl.value = plain(current.chips[1], current);
+    if (gone) {
+      changes.gone[currentKey] = gone;
+      switchMethod(methodListEl.querySelector('.method'));
+    } else usePricing(methods[currentKey]);
+    var stop = gone || code !== current.code;
+    var dropped = !stop && promised !== null && cardAmount() === null;
+    if (dropped) changes.card = true;
+    // The details step of a song belongs to applyRequests.
+    if (stop && visible(detailsEl) && mode === 'tip') goStep('s-tip');
     paintMethod();
-
-    var news = [];
-    if (gone) news.push(gone + ' is no longer available here.');
-    if (newCurrency) news.push('The currency is now ' + current.code + '.');
-    if (news.length) {
-      news.push(newCurrency ? 'Check the amount before you continue.' : 'Check how you pay before you continue.');
-      // The details step of a song belongs to applyRequests.
-      if (visible(detailsEl) && mode === 'tip') goStep('s-tip');
-    } else if (promised !== null && cardAmount() === null) {
-      news.push('You now enter the amount on the payment page. Check the currency there before you pay.');
-    }
-    if (news.length) tell(tipErrEl, news.join(' '));
+    if (stop || dropped) noticed(tipErrEl);
     methodsApplied = text;
   }
   function closeRequests() {
     if (tabReq) hide(tabReq);
     if (flow !== 'request') return;
     setFlow('tip');
-    tell(tipErrEl, 'Song requests just closed. You can still send a regular tip.');
+    changes.closed = true;
+    paintChanges();
+    noticed(tipErrEl);
   }
   // Questions are numbered: an answer that was overtaken by a newer one is old.
   var asked = 0, applied = 0;
@@ -383,10 +444,13 @@ const INLINE_SCRIPT = `(function () {
     });
     var firstMethod = methodListEl.querySelector('.method');
     if (firstMethod) selectMethod(firstMethod);
-    amountEl.addEventListener('input', function () { amountChosen = true; sizeAmount(); updateCta(); });
+    amountEl.addEventListener('input', amountChanged);
     ctaEl.addEventListener('click', function () {
       if (unread()) return;
-      hide(tipErrEl);
+      changes = { gone: {} };
+      paintChanges();
+      // An empty field may go to Stripe, which asks for the amount.
+      if (isCard ? isNaN(readAmount()) : parseAmount() === null) { refuseAmount(); return; }
       if (isCard) {
         var promised = cardAmount();
         payByCard(ctaEl, tipErrEl, updateCta, function () {
@@ -396,12 +460,6 @@ const INLINE_SCRIPT = `(function () {
           var a = cardAmount();
           return current.href + (a !== null ? '?prefilled_amount=' + a : '');
         });
-        return;
-      }
-      if (parseAmount() === null) {
-        tipErrEl.textContent = amountHint();
-        show(tipErrEl);
-        amountEl.focus();
         return;
       }
       mode = 'tip';
@@ -434,7 +492,7 @@ const INLINE_SCRIPT = `(function () {
         body.shownCurrency = req.currency.toLowerCase();
       } else {
         var a = parseAmount();
-        if (a === null) { errEl.textContent = amountHint(); show(errEl); return; }
+        if (a === null) { errEl.textContent = amountProblem(); show(errEl); return; }
         body.amountMinor = a;
         body.shownCurrency = current.code.toLowerCase();
       }
@@ -787,6 +845,8 @@ const INLINE_SCRIPT = `(function () {
 
     applyRequests = function (data) {
       if (tabReq) show(tabReq);
+      changes.closed = false;
+      paintChanges();
       byId = {};
       data.songs.forEach(function (s) { byId[s.id] = { t: s.totalMinor, c: s.count, s: s.status }; });
       var next = data.offer && data.offer.requests;
@@ -1035,29 +1095,37 @@ function pricing(currency: string, own?: SuggestedAmounts | null) {
 type Pricing = ReturnType<typeof pricing>;
 
 /**
- * The smallest amounts, in minor units, that Stripe fills in on a card link.
+ * The smallest and the largest amount, in minor units, that the card button
+ * names and Stripe fills in. A currency that is not here gets no amount.
  *
- * Stripe ignores an amount below its minimum charge
+ * Smallest: Stripe ignores an amount below its minimum charge
  * (https://docs.stripe.com/currencies#minimum-and-maximum-charge-amounts), and
  * a charge that is converted for the payout has to reach the minimum of the
  * PAYOUT currency. This page does not know that one, so each value is at least
  * the documented minimum and worth about 0.65 € or more, which is above the
- * minimum of every payout currency in Stripe's list. A currency that is not
- * here gets no amount.
+ * minimum of every payout currency in Stripe's list.
+ *
+ * Largest: above a maximum per currency, a round number near 10,000 USD, Stripe
+ * leaves its field empty. It is not documented and may follow the exchange
+ * rate, so each value is one round step below what Stripe took when measured:
+ * 80,000 kr where it took 90,000. Forint and rupees stop below 1,000,000.
  */
-const CARD_MIN: Record<string, number> = {
-  eur: 100, usd: 100, gbp: 100, chf: 100, sgd: 100,
-  cad: 150, aud: 150, nzd: 150,
-  pln: 300, ils: 300, aed: 300, ron: 400, brl: 500, dkk: 500,
-  hkd: 700, sek: 800, nok: 900, mxn: 1500, czk: 1800, inr: 7000, huf: 25_000,
-  jpy: 120,
+const CARD_RANGE: Record<string, [number, number]> = {
+  eur: [100, 900_000], usd: [100, 900_000], gbp: [100, 900_000], chf: [100, 900_000], sgd: [100, 900_000],
+  cad: [150, 900_000], aud: [150, 900_000], nzd: [150, 900_000],
+  pln: [300, 3_000_000], ron: [400, 3_000_000], brl: [500, 3_000_000],
+  ils: [300, 2_000_000], aed: [300, 2_000_000],
+  dkk: [500, 5_000_000], hkd: [700, 6_000_000], sek: [800, 8_000_000], nok: [900, 8_000_000],
+  mxn: [1500, 10_000_000], czk: [1800, 10_000_000],
+  inr: [7000, 90_000_000], huf: [25_000, 90_000_000],
+  jpy: [120, 900_000],
 };
 
 /** Null: the card button works without an amount. Only a link known to take
  * the page's currency gets one, or 5 € would become 5 kr at Stripe. */
-function cardMin(profile: JarProfile, link: StripeLinkCurrency | undefined): number | null {
+function cardRange(profile: JarProfile, link: StripeLinkCurrency | undefined): [number, number] | null {
   const known = link !== undefined && link.url === profile.methods.stripeUrl && link.currency === profile.currency;
-  return known ? CARD_MIN[profile.currency] ?? null : null;
+  return known ? CARD_RANGE[profile.currency] ?? null : null;
 }
 
 /**
@@ -1070,10 +1138,11 @@ function formatMinor(minor: number, factor: number): string {
   return factor === 1 || Number.isInteger(v) ? String(v) : v.toFixed(2);
 }
 
-/** Minor units → a currency-marked string ("5 €", "£5", "500 ¥"). */
+/** Minor units → a currency-marked string ("5 €", "£5", "19 000 Ft"). */
 function moneyMinor(minor: number, p: Pricing): string {
-  const num = formatMinor(minor, p.factor);
-  return p.symLeads ? `${p.sym}${num}` : `${num} ${p.sym}`;
+  let num = formatMinor(minor, p.factor);
+  if (minor / p.factor >= 10_000) num = num.replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+  return p.symLeads ? `${p.sym}${num}` : `${num}\u00a0${p.sym}`;
 }
 
 /** Up to two initials for the header avatar — cosmetic, escaped like anything. */
@@ -1137,7 +1206,7 @@ function methodRow(attr: "data-method" | "data-reqmethod", row: MethodRow, hidde
 const CARD_LABEL = "Card · Apple Pay · Google Pay";
 
 /** One way to send a tip: its price rules, its row and its link. */
-type MethodOffer = Pricing & Omit<MethodRow, "key"> & { href: string; cardMin?: number | null };
+type MethodOffer = Pricing & Omit<MethodRow, "key"> & { href: string; cardRange?: [number, number] | null };
 
 /** The songs on sale and how they can be paid. */
 interface RequestsOffer {
@@ -1185,7 +1254,7 @@ export function tipOffer(
   if (profile.methods.stripeUrl) {
     methods["card"] = {
       ...initial,
-      cardMin: cardMin(profile, context.stripeLink),
+      cardRange: cardRange(profile, context.stripeLink),
       name: "Card",
       label: CARD_LABEL,
       sub: "Opens the secure Stripe payment page",

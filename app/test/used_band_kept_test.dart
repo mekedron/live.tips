@@ -58,16 +58,6 @@ const _relayJar = RelayJar(
   createdAtMs: 0,
 );
 
-/// The real one reads the band from the notifier that refreshes it, which
-/// Riverpod refuses in debug builds only.
-class _NoNotice extends RelayLinkNoticeNotifier {
-  @override
-  String? build() => null;
-
-  @override
-  void refresh() {}
-}
-
 class _World {
   _World(this.container, this.local, this.db);
 
@@ -121,7 +111,6 @@ Future<_World> _pump(
     secureStoreProvider.overrideWithValue(FakeSecureStore()),
     initialApiKeyProvider.overrideWithValue(null),
     relayClientProvider.overrideWithValue(fakeRelayClient(FakeCallables())),
-    relayLinkNoticeProvider.overrideWith(_NoNotice.new),
     if (signedIn) ...[
       firestoreProvider.overrideWithValue(db),
       authServiceProvider.overrideWithValue(FakeAuthService(user: _artist)),

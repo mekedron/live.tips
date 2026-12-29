@@ -4,6 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 
+import 'transact.dart';
+
 /// One device signed into a cloud account, as `users/{uid}/devices/{id}`.
 ///
 /// The app owns the descriptive fields (name, platform, model, timestamps);
@@ -330,13 +332,13 @@ class DeviceRegistry {
       if (await accountExists?.call(uid) == false) {
         return DeviceEntry.accountGone;
       }
-      await _db!.runTransaction<void>((tx) async {
-        if ((await tx.get(ref)).exists) {
+      await transact<void>(_db!, [ref], (tx, docs) {
+        if (docs.single.exists) {
           tx.update(ref, entry);
         } else {
           tx.set(ref, {...entry, 'createdAtMs': now, 'revoked': false});
         }
-      });
+      }, attempts: 5);
       return DeviceEntry.written;
     } catch (e) {
       // Offline, or a session revoked out from under us. The guard tries

@@ -95,7 +95,7 @@ class FirestoreRepository implements AccountDataRepository {
     // listen never delivers that, and the mirror would stay cold for ever.
     _bandsSub = _bandsCol
         .snapshots(includeMetadataChanges: true)
-        .listen(_onBandsSnapshot, onError: _ignore);
+        .listen(_onBandsSnapshot, onError: (_) => _bandsLost = true);
     // includeMetadataChanges, or a choice made after an offline start is stuck:
     // when the server only confirms what the cache already showed, the SDK
     // keeps that to itself, and [_lookSettled] would wait for it forever.
@@ -148,6 +148,7 @@ class FirestoreRepository implements AccountDataRepository {
 
   /// Whether the last settings snapshot came from the server.
   bool _settingsFromServer = false;
+  Completer<void>? _confirmation;
 
   /// The documents of the last snapshot, to tell a new one from a mere
   /// confirmation.
@@ -179,6 +180,9 @@ class FirestoreRepository implements AccountDataRepository {
   // A cache snapshot proves presence, never absence, so [accountHasData]
   // refuses to confirm "empty" before the relevant flags are set.
   bool _bandsSettled = false;
+
+  /// The bands listener ended with an error. Firestore never revives it.
+  bool _bandsLost = false;
   final Set<String> _sessionsSettled = {};
   final Set<String> _relayTipsSettled = {};
   final Set<String> _secretsSettled = {};
@@ -353,6 +357,10 @@ class FirestoreRepository implements AccountDataRepository {
           .catchError(_ignore));
     }
     if (changed) _notify();
+    if (accountSettingsConfirmed) {
+      _confirmation?.complete();
+      _confirmation = null;
+    }
   }
 
   // No band is active yet (a cold mirror has none to offer): every read is
@@ -774,6 +782,12 @@ class FirestoreRepository implements AccountDataRepository {
   bool get isWarm => _warm;
 
   @override
+  bool get serverAnswered => _bandsSettled;
+
+  @override
+  bool get stoppedListening => _bandsLost;
+
+  @override
   List<BandAccount> listBands() {
     final bands = [for (final m in _bands.values) m.account];
     // Creation order, like the registry. A doc written by a jar-save before
@@ -1043,15 +1057,22 @@ class FirestoreRepository implements AccountDataRepository {
   /// The band as the SERVER has it now, never the cache: a device that was
   /// offline must not repair a connection from what it remembers. Throws when
   /// the server cannot be reached. Null when there is no such band.
-  Future<StripeBand?> fetchStripeBand(String bandId) async {
+  ///
+  /// Firestore lays changes of this device that the server has not taken yet
+  /// over its answer. With [confirmed] this throws while there are any.
+  Future<StripeBand?> fetchStripeBand(String bandId,
+      {bool confirmed = false}) async {
     final Map<String, dynamic>? data;
     try {
       final get = serverDocOverride;
-      data = (get != null
-              ? await get(_bandDoc(bandId))
-              : await _bandDoc(bandId)
-                  .get(const GetOptions(source: Source.server)))
-          .data();
+      final doc = get != null
+          ? await get(_bandDoc(bandId))
+          : await _bandDoc(bandId)
+              .get(const GetOptions(source: Source.server));
+      if (confirmed && doc.metadata.hasPendingWrites) {
+        throw StateError('not confirmed');
+      }
+      data = doc.data();
     } catch (_) {
       throw const StripeNetworkException('Could not reach live.tips.');
     }
@@ -1390,6 +1411,12 @@ class FirestoreRepository implements AccountDataRepository {
   /// Whether [accountSettings] are the server's word, not an old copy.
   bool get accountSettingsConfirmed =>
       _settingsFromServer && accountSettings != null;
+
+  /// Ends when [accountSettingsConfirmed] becomes true. Nothing is redrawn for
+  /// that alone.
+  Future<void> get whenSettingsConfirmed => accountSettingsConfirmed
+      ? Future.value()
+      : (_confirmation ??= Completer<void>()).future;
 
   @override
   Future<void> saveSettings(AppSettings settings) {
