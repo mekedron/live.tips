@@ -303,7 +303,8 @@ void main() {
     testWidgets('with a key that is known not to work', (tester) async {
       final w = StripeWorld();
       final device = (await tester.runAsync(() => profile(w)))!;
-      device.container.read(appStateProvider.notifier).stripeKeyRefused(device.app.keyInUse);
+      device.container.read(appStateProvider.notifier)
+          .stripeKeyRefused(device.app.keyInUse);
       await disconnect(tester, device);
       expect(w.stripe.writes, isEmpty);
       expectDisconnected(device);
@@ -330,11 +331,12 @@ void main() {
       });
     }
 
-    /// The app is closed during a disconnect that switched nothing off.
+    /// The app is closed during a disconnect, and starts again with a network
+    /// or, when [offline], without one.
     Future<StripeDevice> closed(WidgetTester tester, StripeWorld w,
-        Future<void> Function(StripeDevice) at) async {
+        Future<void> Function(StripeDevice) at, {bool offline = true}) async {
       final device = (await tester.runAsync(() => profile(w)))!;
-      w.stripe.offline = true;
+      w.stripe.offline = offline;
       await tester.runAsync(() async {
         await device.container.read(stripeLeftoversProvider.notifier).begin(
             StripeLeaving.disconnect, [await device.stripe.cleanUpFor(band)]);
@@ -344,16 +346,116 @@ void main() {
       return device;
     }
 
-    testWidgets('closed while the key is still here: the band keeps its links, '
-        'and no list names them', (tester) async {
+    void expectFinished(StripeDevice device) {
+      expect(device.app.hasStripe, isFalse);
+      expect(device.app.tipJar, isNull);
+      expect(device.secure.values.values, isNot(contains(key)));
+      expect(device.app.band.songRequests.stripeLinkTargets, isEmpty);
+    }
+
+    for (final (what, tipOff) in [
+      ('before Stripe got the request', false),
+      ('between the tip link and the song link', true),
+    ]) {
+      Future<void> at(StripeWorld w) async {
+        if (tipOff) w.stripe.links.values.first['active'] = false;
+      }
+
+      testWidgets('closed $what: the next start switches everything off',
+          (tester) async {
+        final w = StripeWorld()..stripe.allow(key);
+        final device =
+            await closed(tester, w, (_) => at(w), offline: false);
+        final again = await restart(tester, w, device);
+        expectFinished(again);
+        expect(active(w), [false, false]);
+        expect(cleanUp, findsNothing);
+        expect(again.local.readStripeLeftovers(), isEmpty);
+      });
+
+      testWidgets('closed $what, and no internet at the next start: the list '
+          'is there', (tester) async {
+        final w = StripeWorld()..stripe.allow(key);
+        final device = await closed(tester, w, (_) => at(w));
+        final again = await restart(tester, w, device);
+        expectFinished(again);
+        expectListed();
+        await restart(tester, w, again);
+        expectListed();
+      });
+    }
+
+    testWidgets('closed, and Stripe does not answer at the next start: the '
+        'band is disconnected at once', (tester) async {
       final w = StripeWorld()..stripe.allow(key);
-      final device = await closed(tester, w, (_) async {});
+      final device = await closed(tester, w, (_) async {}, offline: false);
+      w.stripe.silent = true;
       final again = await restart(tester, w, device);
+      expectFinished(again);
+      expect(cleanUp, findsNothing);
+      expect(again.local.readStripeLeftovers(), hasLength(1),
+          reason: 'closed once more, the list is still known');
+      await tester.pump(const Duration(seconds: 31));
+      await settle(tester);
+      expectListed();
+    });
+
+    testWidgets('closed, and everything was off already: no list, also without '
+        'internet', (tester) async {
+      final w = StripeWorld()..stripe.allow(key);
+      final device = (await tester.runAsync(() => profile(w)))!;
+      await tester.runAsync(() async {
+        final leftovers =
+            device.container.read(stripeLeftoversProvider.notifier);
+        final all = await device.stripe.cleanUpFor(band);
+        final attempt = await leftovers.begin(StripeLeaving.disconnect, [all]);
+        await leftovers.narrow(attempt, await all.runAfterwards());
+      });
+      w.stripe.offline = true;
+      final again = await restart(tester, w, device);
+      expectFinished(again);
       expect(cleanUp, findsNothing);
       expect(again.local.readStripeLeftovers(), isEmpty);
-      expect(again.app.hasStripe, isTrue);
-      expect(again.app.tipJar, isNotNull);
     });
+
+    testWidgets('closed, and the artist has connected Stripe again: the new key '
+        'and the new tip link stay', (tester) async {
+      final w = StripeWorld()..stripe.allow(key);
+      final fresh = fakeKey('wxyz');
+      w.stripe.allow(fresh);
+      final device = await closed(tester, w, offline: false, (device) async {
+        await device.secure.writeApiKey(band, fresh);
+        await device.local.saveTipJar(band, w.jar(w.stripe.addLink()));
+      });
+      final link = device.local.readTipJar(band)!.paymentLinkId;
+      final again = await restart(tester, w, device);
+      expect(again.app.hasStripe, isTrue);
+      expect(again.app.tipJar!.paymentLinkId, link);
+      expect(await again.secure.readApiKey(band), fresh);
+      expect(w.stripe.links[link]!['active'], isTrue);
+      expect(cleanUp, findsOneWidget);
+      expect(find.text('Tips — Neon Foxes'), findsOneWidget);
+    });
+
+    for (final (what, share) in shared) {
+      for (final linkGone in [false, true]) {
+        testWidgets(
+            'closed ${linkGone ? 'after' : 'before'} the tip link went, and by '
+            'the next start $what: its key and its links stay', (tester) async {
+          final w = StripeWorld()..stripe.allow(key);
+          final device = await closed(tester, w, offline: false, (device) async {
+            if (linkGone) await device.local.clearTipJar(band);
+            await share(device.local);
+          });
+          final again = await restart(tester, w, device);
+          expect(await again.secure.readApiKey(band), key);
+          expect(again.app.tipJar, linkGone ? isNull : isNotNull);
+          expect(active(w), [true, true]);
+          expect(cleanUp, findsNothing);
+          expect(again.local.readStripeLeftovers(), isEmpty);
+        });
+      }
+    }
 
     for (final (what, at) in <(String, Future<void> Function(StripeDevice))>[
       ('the key', (device) => device.secure.deleteApiKey(band)),
@@ -371,8 +473,7 @@ void main() {
         final device = await closed(tester, w, at);
         final again = await restart(tester, w, device);
         expectListed();
-        expect(again.app.tipJar, isNull);
-        expect(again.app.band.songRequests.stripeLinkTargets, isEmpty);
+        expectFinished(again);
         await restart(tester, w, again);
         expectListed();
       });

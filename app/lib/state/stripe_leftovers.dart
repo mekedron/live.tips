@@ -50,34 +50,15 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
     await _forgetEnded();
   }
 
-  /// The app was closed while a band without an account was disconnected. As
-  /// long as its key and its tip link are here nothing has happened, and the
-  /// list goes. Otherwise the rest is done now, and the list is due.
+  /// The app was closed while a band without an account was disconnected. The
+  /// artist has confirmed that, so it is finished now, and the list is due.
   Future<void> _finishDisconnects() async {
     for (final kept in _local.readStripeLeftovers()) {
       if (!_isLocalDisconnect(kept) || !_held.add(kept.id)) continue;
-      final bandId = kept.unconfirmed!.bandId;
-      // Another account may be open.
-      final repo =
-          LocalStoreRepository(_local, () => ref.read(secureStoreProvider));
       try {
-        final link = repo.readTipJar(bandId)?.paymentLinkId;
-        if (link == kept.id && await repo.readApiKey(bandId) != null) {
-          await _local.dropStripeLeftovers({kept.id});
-        } else {
-          if (!ref.mounted) return;
-          // Not when the band has a new tip link by now.
-          if (link == null || link == kept.id) {
-            await ref
-                .read(appStateProvider.notifier)
-                .disconnectStripe(repo, bandId);
-            if (!ref.mounted) return;
-            await ref
-                .read(stripeKeyProvider.notifier)
-                .followTipLink(repo, bandId);
-          }
-          await settled(KeptLeftovers(kept.id, kept.left, uid: null));
-        }
+        final left = await _finishDisconnect(kept);
+        if (!ref.mounted) return;
+        await settled(KeptLeftovers(kept.id, left, uid: null));
       } catch (e) {
         // Locked keychain: the next look tries again.
         debugPrint('stripe disconnect: ${e.runtimeType}');
@@ -86,6 +67,52 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
       }
       _held.remove(kept.id);
       await show();
+    }
+  }
+
+  /// Returns what stays at Stripe. The band lets go before Stripe is asked: a
+  /// slow network must not leave a dead tip link on Home, and what the artist
+  /// connects meanwhile is not touched.
+  Future<StripeLeftovers> _finishDisconnect(KeptLeftovers kept) async {
+    const nothing = StripeLeftovers(bandName: '');
+    final bandId = kept.unconfirmed!.bandId;
+    final keys = ref.read(stripeKeyProvider.notifier);
+    // Another account may be open.
+    final repo =
+        LocalStoreRepository(_local, () => ref.read(secureStoreProvider));
+    // Throws when the keychain is locked, and then nothing may go.
+    await repo.readApiKey(bandId);
+    if (!ref.mounted) return nothing;
+    final cleanUp = await keys.cleanUpFor(bandId, data: repo);
+    // An account has the band by now, and may use the same key and links.
+    if (!ref.mounted || _local.accountHasToo(bandId)) {
+      cleanUp.requests?.close();
+      return nothing;
+    }
+    final link = repo.readTipJar(bandId)?.paymentLinkId;
+    if (link != kept.id) {
+      cleanUp.requests?.close();
+      // Without a tip link only the links of the songs are still to go. With
+      // another one the artist has connected Stripe again.
+      if (link == null) await keys.followTipLink(repo, bandId);
+      return kept.left;
+    }
+    await ref.read(appStateProvider.notifier).disconnectStripe(repo, bandId);
+    final (left, _) = await (
+      _runAgain(cleanUp, kept.left),
+      keys.followTipLink(repo, bandId),
+    ).wait;
+    return left;
+  }
+
+  /// [before] is what the first try left, as far as it got.
+  static Future<StripeLeftovers> _runAgain(
+      StripeCleanUp cleanUp, StripeLeftovers before) async {
+    if (!cleanUp.possible) return before;
+    try {
+      return await cleanUp.run();
+    } catch (_) {
+      return before;
     }
   }
 
