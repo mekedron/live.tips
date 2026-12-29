@@ -264,7 +264,7 @@ void main() {
     await tester.runAsync(() async {
       await w.addBand();
       phone = await w.device(also: [
-        linkCodeServiceProvider.overrideWithValue(_Unfinished()),
+        accountLinkCodesProvider.overrideWithValue((_) => _Unfinished()),
       ]);
       await w.db.doc('users/${StripeWorld.uid}/devices/old').set({
         'name': 'Old Pixel',

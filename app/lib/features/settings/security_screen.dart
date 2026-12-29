@@ -65,6 +65,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       return _confirmSignOutSelf();
     }
     final s = context.s;
+    final uid = ref.read(authControllerProvider).user?.uid;
     final name = deviceName(s, device);
     final lost = lostStripeKeys(ref, device);
     final confirmed = await showDialog<bool>(
@@ -96,7 +97,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     if (confirmed != true || !mounted) return;
     setState(() => _busy = true);
     try {
-      await ref.read(linkCodeServiceProvider).revokeDevice(device.id);
+      await ref.read(accountLinkCodesProvider)(uid).revokeDevice(device.id);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(s.t('settings.security.revoke_sent')),
@@ -162,6 +163,8 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
   /// which is also why a guest account may take this door.
   Future<void> _signOutOthers() async {
     final s = context.s;
+    final others = ref.read(signOutOthersProvider.notifier);
+    final uid = others.open;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -195,8 +198,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
             (name: deviceName(s, device), keys: keys),
     ];
     // The rest does not depend on this page: the artist may leave it.
-    final others = ref.read(signOutOthersProvider.notifier);
-    final result = await others.start();
+    final result = await others.start(uid);
     if (mounted) setState(() => _busy = false);
     if (result == null) return;
     if (!mounted) return others.keep(result);

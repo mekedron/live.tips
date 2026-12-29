@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart' show FirebaseFunctions;
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -122,23 +123,28 @@ final linkTokenMinterProvider = Provider<Future<String> Function()>((ref) {
   };
 });
 
-/// The account-level callables (deleteAccount today), signed by account [uid]
-/// and nobody else: the server erases whoever signs. The page and the list of
-/// accounts may still name an account whose session is ending, and the default
-/// app may hold another account, or the hidden sign-in for tip pages. When
-/// [uid] is signed in nowhere, the service refuses and sends nothing.
-final accountServiceProvider =
-    Provider<AccountService Function(String uid)>((ref) => (uid) {
+/// Where the requests of account [uid] go out, signed by that account and nobody
+/// else: the server acts for whoever signs. The page and the list of accounts
+/// may still name an account whose session is ending, and the default app may
+/// hold another account, or the hidden sign-in for tip pages. Null when [uid] is
+/// signed in nowhere: then nothing may be sent.
+final accountFunctionsProvider =
+    Provider<FirebaseFunctions? Function(String? uid)>((ref) => (uid) {
+          if (uid == null) return null;
           final sessions = ref.read(accountSessionsProvider);
-          final session = sessions.sessionFor(uid);
-          return AccountService(
-            functions: session?.auth.currentUser?.uid == uid
-                ? session!.functions(kFunctionsRegion)
-                : sessions.defaultAuth?.currentUser?.uid == uid
-                    ? sessions.defaultFunctions(kFunctionsRegion)
-                    : null,
-          );
+          if (sessions.isSignedIn(uid)) {
+            return sessions.sessionFor(uid)!.functions(kFunctionsRegion);
+          }
+          return sessions.defaultAuth?.currentUser?.uid == uid
+              ? sessions.defaultFunctions(kFunctionsRegion)
+              : null;
         });
+
+/// The account-level callables (deleteAccount today) of account [uid], see
+/// [accountFunctionsProvider].
+final accountServiceProvider = Provider<AccountService Function(String uid)>(
+    (ref) => (uid) =>
+        AccountService(functions: ref.read(accountFunctionsProvider)(uid)));
 
 /// [forgetCloudAccountOnDevice] for an account whose session has ended by
 /// itself, which is why nobody can name its bands any more.

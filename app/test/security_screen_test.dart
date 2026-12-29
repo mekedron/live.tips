@@ -146,7 +146,7 @@ Future<(RecordingLinkCodeService, WatchingAuthService)> _pump(
         secureStoreProvider.overrideWithValue(FakeSecureStore()),
         initialApiKeyProvider.overrideWithValue(null),
         authServiceProvider.overrideWithValue(auth),
-        linkCodeServiceProvider.overrideWithValue(service),
+        accountLinkCodesProvider.overrideWithValue((_) => service),
         devicesProvider.overrideWith((ref) => Stream.value(devices)),
         if (ownDeviceId != null)
           deviceRegistryProvider.overrideWithValue(
