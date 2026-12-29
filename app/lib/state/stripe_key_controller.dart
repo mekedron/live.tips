@@ -542,14 +542,14 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     }
     final page = repo.readRelayJar(bandId);
     if (page == null) return;
-    final secret = await _pageSecret(repo, bandId);
-    if (secret == null) return;
+    final access = await _pageAccess(repo, bandId);
+    if (access == null) throw StateError('no password for the tip page');
     final songs = repo.readBandSettings(bandId).songRequests;
     try {
       final client = ref.read(relayClientProvider);
       await client.updateJar(
         jar: page,
-        secret: secret,
+        secret: access.secret,
         artistName: nameOf(repo, bandId),
         message: page.message,
         stripeLink: jar,
@@ -557,7 +557,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       if (songs.enabled && songs.stripeLinkTargets.keys.any(leaving.contains)) {
         await client.setJarRequests(
             jar: page,
-            secret: secret,
+            secret: access.secret,
             config: requestsConfigWire(_withoutLinks(songs, leaving),
                 jarCurrency: page.currency));
       }
@@ -797,6 +797,19 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         (_isOpen(bandId) ? ref.read(appStateProvider).relaySecret : null);
   }
 
+  /// What a change of the tip page of band [bandId] of [data] is sent with. Its
+  /// secret is null when this device cannot read it, and the open account owns
+  /// the page: the server takes that, too. Null when the server would refuse:
+  /// that says nothing about the page.
+  Future<({String? secret})?> _pageAccess(
+      AccountDataRepository data, String bandId) async {
+    final secret = await _pageSecret(data, bandId);
+    return secret != null ||
+            data is FirestoreRepository && _repo?.uid == data.uid
+        ? (secret: secret)
+        : null;
+  }
+
   /// The card button of the fan page follows a tip link that band [bandId] of
   /// [data] got or lost outside of a turn, and so do the links of its songs: the
   /// ones in [gone] are off or about to be. Best effort, like
@@ -833,11 +846,11 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     final jar = repo.readRelayJar(bandId);
     if (jar == null) return true;
     try {
-      final secret = await _pageSecret(repo, bandId);
-      if (secret == null) return false;
+      final access = await _pageAccess(repo, bandId);
+      if (access == null) return false;
       await ref.read(relayClientProvider).updateJar(
             jar: jar,
-            secret: secret,
+            secret: access.secret,
             artistName: nameOf(repo, bandId),
             message: jar.message,
             stripeLink: link,
@@ -892,8 +905,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       ..removeAll(_linksOf(_stripeHere(data, bandId)));
     final page = data.readRelayJar(bandId);
     if (page == null) return replaced();
-    final secret = await _pageSecret(data, bandId);
-    if (secret == null) {
+    final access = await _pageAccess(data, bandId);
+    if (access == null) {
       // The page would go on selling them.
       if (none) throw const DetailsNotSaved();
       return null;
@@ -913,14 +926,15 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       // prices in it.
       await client.updateJar(
         jar: page,
-        secret: secret,
+        secret: access.secret,
         artistName: page.artistName,
         message: page.message,
         stripeLink: link,
       );
     }
     if (!(wanted?.call() ?? true)) return null;
-    await client.setJarRequests(jar: page, secret: secret, config: config);
+    await client.setJarRequests(
+        jar: page, secret: access.secret, config: config);
     if (none) return null;
     if (retires) {
       unawaited(_retireReplacedLinks(data, bandId, offPage: gone));

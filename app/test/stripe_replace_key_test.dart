@@ -737,7 +737,9 @@ void main() {
   group('signed in, a key of another Stripe account:', () {
     /// The band of an account, connected to account A with one song.
     Future<_Scene> account(
-        {AccountSessions? sessions, bool withPage = true}) async {
+        {AccountSessions? sessions,
+        bool withPage = true,
+        bool password = true}) async {
       final w = StripeWorld()
         ..stripe.allow(oldKey)
         ..stripe.allow(newKey, account: 'B');
@@ -747,7 +749,11 @@ void main() {
         relayClientProvider.overrideWithValue(
             RelayClient(auth: FakeRelayAuth(), invoke: fans.call)),
       ]);
-      await phone.secure.writeRelaySecret(band, 'secret');
+      if (password) await phone.secure.writeRelaySecret(band, 'secret');
+      fans
+        ..owner = StripeWorld.uid
+        ..caller =
+            () => phone.container.read(authControllerProvider).user?.uid;
       final repo = phone.container.read(accountDataRepositoryProvider);
       await repo.saveRelayJar(band, page);
       await phone.container.read(appStateProvider.notifier).switchAccount(band);
@@ -862,6 +868,53 @@ void main() {
         expect((open as FirestoreRepository).uid, 'uid_b');
         expect(s.fans.deadEnds, isEmpty);
         expect(s.linksOn, containsAll(s.fans.links.values));
+      });
+    });
+
+    group('the password of the fan page cannot be read:', () {
+      Future<_Scene> locked([AccountSessions? sessions]) async {
+        final s = await account(sessions: sessions, password: false);
+        expect(s.device.app.relaySecret, isNull);
+        return s;
+      }
+
+      test('the page is told first, and the song gets its new link', () async {
+        final s = await locked();
+        await moves(s);
+        await pumpEventQueue(times: 400);
+        expect(await s.device.key, newKey);
+        expect(s.fans.deadEnds, isEmpty);
+        expect(s.fans.links.keys, ['tips', 'sng_1']);
+        expect(s.fans.links.values.map(s.accountOf), ['B', 'B']);
+        expect(s.linksOn, s.fans.links.values.toSet());
+      });
+
+      test('a page of somebody else holds nothing up', () async {
+        final s = await locked();
+        s.fans.owner = 'uid_other';
+        await moves(s);
+        await pumpEventQueue(times: 300);
+        expect(await s.device.key, newKey);
+        expect(s.linksOn, isNot(contains(s.tip)));
+      });
+
+      test('another account opens: the change stops', () async {
+        final sessions = twoAccountSessions();
+        await sessions.restore();
+        final s = await locked(sessions);
+        var done = false;
+        s.w.liveTips.after = (name) async {
+          if (name != 'stripeHookActivate' || done) return;
+          done = true;
+          await s.device.container
+              .read(authControllerProvider.notifier)
+              .openSaved('uid_b');
+          await pumpEventQueue(times: 50);
+        };
+        await expectLater(moves(s), throwsA(anything));
+        await pumpEventQueue(times: 200);
+        expect(s.linksOn, containsAll([s.tip, s.song]));
+        expect(s.fans.links, {'tips': s.tip, 'sng_1': s.song});
       });
     });
 
@@ -1060,6 +1113,11 @@ class _FanPage {
   bool offline = false;
   String? refuses;
 
+  /// The account that owns the page. Without the secret the server takes a
+  /// change only from it (functions `jars.ts`).
+  String? owner;
+  String? Function()? caller;
+
   /// Only the call with the songs fails.
   bool songsFail = false;
   Future<void>? hangs;
@@ -1078,6 +1136,9 @@ class _FanPage {
       String name, Map<String, dynamic> args) async {
     if (offline) throw http.ClientException('offline');
     if (refuses case final code?) throw FakeFunctionsException(code);
+    if (args['secret'] == null && (owner == null || caller?.call() != owner)) {
+      throw FakeFunctionsException('permission-denied');
+    }
     await hangs;
     if (songsFail && args['config'] != null) {
       throw http.ClientException('offline');
