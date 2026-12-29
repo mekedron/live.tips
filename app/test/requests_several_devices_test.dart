@@ -120,4 +120,54 @@ void main() {
     expect(p.songs['jar_1'], _paid);
     expect(p.open['jar_1'], isFalse);
   });
+
+  group('"Stop" after the sign-in has ended', () {
+    for (final joined in [true, false]) {
+      accountTest(
+          joined
+              ? 'on a device that only joined leaves the page as it is'
+              : 'on the device that runs the set alone closes the page',
+          (w, p) async {
+        final a = await w.device('dev_a', ownSession: true);
+        await a.goLive();
+        final stops = joined ? await w.device('dev_b', ownSession: true) : a;
+        if (joined) await stops.join();
+        p.heard.clear();
+        stops.signInEnds();
+        await stops.stop();
+        await w.wait(const Duration(seconds: 40));
+        expect(p.open['jar_1'], joined);
+        if (!joined) return;
+        expect(p.heard.where((m) => m['open'] == false), isEmpty);
+        expect(a.stage?.session.requestsOpen, isTrue);
+        // Its own Stop still works.
+        await a.stop();
+        expect(p.open['jar_1'], isFalse);
+      });
+    }
+  });
+
+  group('the app itself notices that the artist signed this device out', () {
+    for (final joined in [true, false]) {
+      accountTest(
+          joined
+              ? 'where it only joined, the page stays as it is'
+              : 'where it runs the set, the page is closed', (w, p) async {
+        final a = await w.device('dev_a');
+        await a.goLive();
+        final out = joined ? await w.device('dev_b') : a;
+        if (joined) await out.join();
+        p.heard.clear();
+        // Its sign-in ends only after the set.
+        out.firestore.refuse = firestoreError('permission-denied');
+        await out.controller
+            .accountSignedOut(uid, open: true)
+            .catchError((Object _) {});
+        await w.wait(const Duration(seconds: 40));
+        expect(out.stage, isNull);
+        expect(p.open['jar_1'], joined);
+        if (joined) expect(p.heard.where((m) => m['open'] == false), isEmpty);
+      });
+    }
+  });
 }

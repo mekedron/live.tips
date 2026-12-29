@@ -87,10 +87,13 @@ class LiveState {
 
 /// The end of [session] by a stop on this device.
 class _Ending {
-  _Ending(this.session, this.coordinator);
+  _Ending(this.session, this.coordinator, {required this.signedOut});
 
   final LiveSession session;
   final SessionCoordinator? coordinator;
+
+  /// The set ends here because the artist signed this device out.
+  final bool signedOut;
   late final Future<void> stop;
 
   /// Ends when the set is safely in its account, or with the error.
@@ -790,12 +793,17 @@ class LiveSessionController extends Notifier<LiveState?> {
   ///
   /// A second stop of the same set waits for the first. A [durable] one then
   /// makes sure that the set is saved.
-  Future<LiveSession?> stop({bool durable = false}) async {
+  Future<LiveSession?> stop({bool durable = false}) =>
+      _end(durable: durable);
+
+  Future<LiveSession?> _end(
+      {required bool durable, bool signedOut = false}) async {
     final session = state?.session;
     if (session == null) return null;
     var ending = _ending;
     if (ending == null || !identical(ending.session, session)) {
-      ending = _ending = _Ending(session, _coordinator);
+      ending = _ending =
+          _Ending(session, _coordinator, signedOut: signedOut);
       final stop = ending.stop = _stop(ending, durable: durable);
       if (durable) ending.saved = stop;
     }
@@ -821,7 +829,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     final publisher = _publisher;
     _publisher = null;
     final stopped = Completer<void>();
-    unawaited(_closePage(publisher, session, stopped.future));
+    unawaited(_closePage(publisher, ending, stopped.future));
     _fxSub?.close();
     _fxSub = null;
     try {
@@ -851,9 +859,14 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// Tells the tip page that [session] is over. What does not get through is
   /// kept, and [SetSettler] tries again, but not before the account has heard of
   /// the end ([stopped]) or could not: until then it says that the set runs.
-  Future<void> _closePage(JarRequestsPublisher? publisher, LiveSession session,
+  ///
+  /// A device that does not lead the set and is signed out cannot end it: it
+  /// goes on elsewhere, with its requests. Then the page is left to [SetSettler]
+  /// at once, which asks the account after the next sign-in.
+  Future<void> _closePage(JarRequestsPublisher? publisher, _Ending ending,
       Future<void> stopped) async {
     if (publisher == null) return;
+    final session = ending.session;
     if (!publisher.hasPage) {
       await publisher.onStop(session);
       return;
@@ -868,9 +881,15 @@ class LiveSessionController extends Notifier<LiveState?> {
     // Kept first, because the app may be closed next. Not waited for: a slow
     // storage must not hold up the close.
     unawaited(settler.holdPage(page));
-    final closed = await publisher
-        .onStop(session)
-        .timeout(TipPageCloser.patience, onTimeout: () => false);
+    final uid = _accountUid;
+    final goesOn = uid != null &&
+        (ending.signedOut || !settler.signedIn(uid)) &&
+        ending.coordinator?.passesOnTips == false;
+    if (goesOn) publisher.dispose();
+    final closed = !goesOn &&
+        await publisher
+            .onStop(session)
+            .timeout(TipPageCloser.patience, onTimeout: () => false);
     if (closed) {
       await settler.closed(page);
     } else {
@@ -914,7 +933,7 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// the open one, and then a demo set ends as well.
   Future<void> accountSignedOut(String uid, {required bool open}) async {
     if (_accountUid == uid || open && _accountUid == null) {
-      await stop(durable: true);
+      await _end(durable: true, signedOut: true);
     }
   }
 
