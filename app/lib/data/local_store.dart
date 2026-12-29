@@ -165,6 +165,11 @@ class LocalStore {
 
   // --- Accounts registry ---
 
+  /// Whether the profile without an account has band [id]. While a band moves
+  /// into an account, both have it.
+  bool hasBand(String id) =>
+      readAccountsRegistry()?.accounts.any((band) => band.id == id) ?? false;
+
   /// Null means "never migrated/created" (a fresh install); a registry with
   /// NO accounts is a different answer — the artist removed the last local
   /// profile, and that removal must survive a reboot. Reading empty as null

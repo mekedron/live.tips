@@ -246,10 +246,6 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
     _claimers.clear();
   }
 
-  bool _isOnThisDevice(String bandId) =>
-      _local.readAccountsRegistry()?.accounts.any((b) => b.id == bandId) ??
-      false;
-
   Future<void> _connectPages() async {
     if (!mounted) return;
     // The repository, not the app state: it says whose bands these are, and
@@ -260,7 +256,7 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
       // A profile still on this device is being moved into the account, or the
       // move failed. The local profile cannot take a claimed page back, so the
       // page is connected once the move is through.
-      if (_isOnThisDevice(band.id)) continue;
+      if (_local.hasBand(band.id)) continue;
       final jar = repo.readRelayJar(band.id);
       if (jar == null) continue;
       final page = '${band.id}/${jar.jarId}';
@@ -308,7 +304,7 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
     await app.settleRelinkedPages(repo);
     if (!_isOpen(repo)) return;
     for (final band in repo.listBands()) {
-      if (repo is FirestoreRepository && _isOnThisDevice(band.id)) continue;
+      if (repo is FirestoreRepository && _local.hasBand(band.id)) continue;
       if (repo.readRelayJar(band.id) == null ||
           !_service.isDue(store: _local, accountId: band.id) ||
           !_tried.add(band.id)) {

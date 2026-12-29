@@ -494,7 +494,6 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// that the set has already counts once.
   Future<void> addLateTips(AccountDataRepository repo, String bandId,
       String sessionId, List<Tip> tips) async {
-    if (tips.isEmpty) return;
     final ending = _ending;
     if (ending?.session.id == sessionId) {
       try {
@@ -506,9 +505,11 @@ class LiveSessionController extends Notifier<LiveState?> {
     final running = state?.session;
     if (running?.id == sessionId) {
       _ingest(tips);
+      // Also without [tips]: the set can have heard them itself just now.
       await repo.saveActiveSession(bandId, running!, null);
       return;
     }
+    if (tips.isEmpty) return;
     // Read and written without a pause: the set can be resumed any moment.
     final stored = repo.readActiveSession(bandId);
     if (stored?.id == sessionId) {

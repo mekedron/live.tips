@@ -7,6 +7,7 @@ import '../data/local_store.dart';
 import '../data/relay/firestore_tip_channel.dart';
 import '../data/relay/relay_client.dart';
 import '../data/repository/account_data_repository.dart';
+import '../data/repository/firestore_repository.dart';
 import '../data/secure_store.dart';
 import 'auth_providers.dart';
 import 'live_session_controller.dart';
@@ -111,13 +112,17 @@ class OldTipPages {
   Future<bool> _empty(OldTipPage page) async {
     final repo = _ref.read(accountDataRepositoryProvider);
     final db = _ref.read(firestoreProvider);
-    if (db == null ||
-        // Its turn comes when its band can be seen again.
-        !_ref.read(appStateProvider.notifier).hasBand(repo, page.bandId) ||
-        // The new page is not there yet, or never came.
-        repo.readRelayJar(page.bandId)?.jarId == page.jarId) {
+    // The new page is not there yet, or never came.
+    if (db == null || repo.readRelayJar(page.bandId)?.jarId == page.jarId) {
       return true;
     }
+    // Its band can be in another account or on its way into one. While the move
+    // is not through, it can write the band's sets again without the tips.
+    bool isHere() =>
+        _isOpen(repo) &&
+        _ref.read(appStateProvider.notifier).hasBand(repo, page.bandId) &&
+        (repo is! FirestoreRepository || !_local.hasBand(page.bandId));
+    if (!isHere()) return false;
     final client = _ref.read(relayClientProvider);
     try {
       final secret = await _secure.readRelaySecret(page.jarId);
@@ -129,11 +134,11 @@ class OldTipPages {
           jarId: page.jarId,
           secret: secret,
         );
-        if (!_isOpen(repo)) return true;
+        if (!isHere()) return false;
         await _ref
             .read(liveSessionProvider.notifier)
             .addLateTips(repo, page.bandId, page.sessionId, tips);
-        if (!_isOpen(repo)) return true;
+        if (!isHere()) return false;
         await client.deleteJar(jarId: page.jarId, secret: secret);
       }
     } catch (e) {

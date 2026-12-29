@@ -356,6 +356,11 @@ class FirestoreTipChannel implements TipChannel {
 
 /// The tips that wait on page [jarId], oldest first, as the server has them.
 /// They stay there. Throws while the server does not answer.
+///
+/// The limit is there to ask another question than the one a set of this page
+/// listens to. `Source.server` alone is no question to the server while there is
+/// a listener for the same: Firestore answers with what that one heard last,
+/// also over a connection that is dead without anybody knowing.
 Future<List<Tip>> readPendingTips({
   required FirebaseFirestore db,
   required RelayAuth auth,
@@ -367,12 +372,16 @@ Future<List<Tip>> readPendingTips({
   await client.claimJar(jarId: jarId, secret: secret);
   final docs = await db
       .collection('jars/$jarId/pendingTips')
+      .limit(_kMoreThanWait)
       .get(const GetOptions(source: Source.server))
       .timeout(const Duration(seconds: 15));
   return [
     for (final doc in docs.docs) ?_tipFromDoc(doc.id, doc.data()),
   ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 }
+
+/// The server keeps 60 at most (`MAX_PENDING`).
+const int _kMoreThanWait = 1000;
 
 const int _kMinAmountMinor = 1;
 
