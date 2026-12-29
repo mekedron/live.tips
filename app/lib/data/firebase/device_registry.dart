@@ -404,19 +404,20 @@ class DeviceRegistry {
       final creating = _creating;
       if (creating == null) rethrow;
       await creating;
-      await mark();
+      // The sign-out does not wait for ever, and may have failed by now.
+      if (_leaving(uid)) await mark();
     }
   }
 
   /// Brings this device back into the list of an account that is still signed in
-  /// here although the entry says otherwise: the app was closed in the middle of
-  /// a sign-out.
+  /// here although the entry says otherwise: the sign-out failed, the artist
+  /// signed in again during it, or the app was closed in the middle of it.
   Future<void> undoLeave(String uid) async {
     try {
       final entry = await _devices(uid)?.doc(deviceId).get();
       if (entry?.data()?['signedOut'] == true) await register(uid);
     } catch (e) {
-      // Opening the account registers this device as well.
+      // [DeviceSessionGuard] tries again.
       debugPrint('device entry not read: $e');
     }
   }

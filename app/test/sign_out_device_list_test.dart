@@ -37,6 +37,9 @@ class _PhoneFirestore extends Fake implements FirebaseFirestore {
   final FakeFirebaseFirestore server;
   bool offline = false;
 
+  /// Nor can it read what it has not stored.
+  bool unread = false;
+
   @override
   DocumentReference<Map<String, dynamic>> doc(String path) =>
       _PhoneDoc(this, server.doc(path));
@@ -92,7 +95,10 @@ class _PhoneDoc extends Fake
 
   @override
   Future<DocumentSnapshot<Map<String, dynamic>>> get([GetOptions? options]) =>
-      inner.get(options);
+      phone.unread
+          ? Future.error(FirebaseException(
+              plugin: 'cloud_firestore', code: 'unavailable'))
+          : inner.get(options);
 
   @override
   Future<void> set(Map<String, dynamic> data, [SetOptions? options]) =>
@@ -119,6 +125,30 @@ class _BrokenStore extends LocalStore {
       Future.error(StateError('storage'));
 }
 
+/// It refuses to save which account is open.
+class _FullStore extends LocalStore {
+  _FullStore(super.prefs);
+
+  bool full = false;
+
+  @override
+  Future<void> saveAccountsDirectory(AccountsDirectory directory) => full
+      ? Future.error(StateError('storage'))
+      : super.saveAccountsDirectory(directory);
+}
+
+/// Takes its time to remove the keys of a band.
+class _SlowKeys extends FakeSecureStore {
+  bool wiping = false;
+
+  @override
+  Future<void> wipeAccount(String id) async {
+    wiping = true;
+    await Future<void>.delayed(const Duration(seconds: 2));
+    await super.wipeAccount(id);
+  }
+}
+
 void main() {
   late FakeFirebaseFirestore server;
   late LocalStore store;
@@ -140,13 +170,19 @@ void main() {
 
   /// The app starts on the phone.
   Future<(ProviderContainer, _PhoneFirestore)> start(WidgetTester tester,
-      {AuthUser? user = _casey, AccountSessions? sessions}) async {
+      {AuthUser? user = _casey,
+      AccountSessions? sessions,
+      FakeSecureStore? keys}) async {
     if (laptop.isEmpty) watchFromLaptop();
     if (user != null) {
       await store.saveAccountsDirectory(AccountsDirectory(
         accounts: [
           AppAccount.localProfile(),
           AppAccount(id: user.uid, name: 'Casey', kind: user.kind),
+          if (sessions != null)
+            for (final uid in sessions.liveUids)
+              if (uid != user.uid)
+                AppAccount(id: uid, name: 'Robin', kind: AccountKind.google),
         ],
         activeAccountId: user.uid,
       ));
@@ -154,17 +190,19 @@ void main() {
     final db = _PhoneFirestore(server);
     final container = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(store),
-      secureStoreProvider.overrideWithValue(FakeSecureStore()),
+      secureStoreProvider.overrideWithValue(keys ?? FakeSecureStore()),
       initialApiKeyProvider.overrideWithValue(null),
       if (sessions != null) accountSessionsProvider.overrideWithValue(sessions),
-      authServiceProvider.overrideWithValue(
-          FakeAuthService(user: user, nextUser: _casey)),
+      if (sessions == null || user == null)
+        authServiceProvider.overrideWithValue(
+            FakeAuthService(user: user, nextUser: _casey)),
       accountStandingProvider
           .overrideWithValue((_) async => AccountStanding.stands),
       deviceIdProvider.overrideWithValue(_phone),
       describeDeviceProvider.overrideWithValue(() async =>
           const DeviceDescription(name: 'Phone', platform: 'ios')),
-      firestoreProvider.overrideWithValue(db),
+      if (sessions == null || user == null)
+        firestoreProvider.overrideWithValue(db),
       // A stopped set never reaches the server, so the sign-out waits for all
       // of its 5 seconds.
       askFirestoreProvider
@@ -335,27 +373,133 @@ void main() {
     await close(tester, container);
   });
 
-  testWidgets('also when another account was open by then', (tester) async {
-    await server.doc(_path).set({
-      'name': 'Phone',
-      'platform': 'ios',
-      'revoked': false,
-      'signedOut': true,
-    });
+  /// Accounts that are signed in on the phone, each in its own app.
+  Future<AccountSessions> signedIn(List<String> uids,
+      {_PhoneFirestore? db}) async {
+    var slots = {for (final (i, uid) in uids.indexed) uid: 'acct_slot_$i'};
+    final before = {for (final MapEntry(:key, :value) in slots.entries) value: key};
     final sessions = AccountSessions(
-      readSlots: () => {_uid: 'acct_slot_0'},
-      saveSlots: (_) async {},
-      openApp: (_) async => SessionHandles(
-        auth: MockFirebaseAuth(mockUser: MockUser(uid: _uid), signedIn: true),
-        firestore: _PhoneFirestore(server),
+      readSlots: () => slots,
+      saveSlots: (next) async => slots = Map.of(next),
+      openApp: (name) async => SessionHandles(
+        // A new app is for Casey, who signs in again.
+        auth: MockFirebaseAuth(
+            mockUser: MockUser(uid: before[name] ?? _uid),
+            signedIn: before.containsKey(name)),
+        firestore: db ?? _PhoneFirestore(server),
       ),
       closeApp: (_) async {},
     );
     await sessions.restore();
-    expect(sessions.isAlive(_uid), isTrue);
-    final (container, _) = await start(tester, user: null, sessions: sessions);
+    expect(sessions.liveUids, uids);
+    return sessions;
+  }
+
+  /// The entry as a sign-out that was cut short leaves it.
+  Future<void> markedEntry() => server.doc(_path).set({
+        'name': 'Phone',
+        'platform': 'ios',
+        'revoked': false,
+        'signedOut': true,
+      });
+
+  testWidgets('also when another account was open by then', (tester) async {
+    await markedEntry();
+    final (container, _) = await start(tester,
+        user: null, sessions: await signedIn([_uid]));
     expect(container.read(authControllerProvider).user, isNull);
     expect(laptop.last, [_phone]);
+    await close(tester, container);
+  });
+
+  testWidgets('or as soon as the app is in front again with internet',
+      (tester) async {
+    await markedEntry();
+    final db = _PhoneFirestore(server)..unread = true;
+    final (container, _) = await start(tester,
+        user: null, sessions: await signedIn([_uid], db: db));
+    expect(laptop.last, isEmpty);
+
+    db.unread = false;
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(laptop.last, [_phone]);
+    await close(tester, container);
+  });
+
+  group('still signed in at the end of the sign-out, but not open:', () {
+    testWidgets('it failed while another account was open', (tester) async {
+      store = _BrokenStore(await SharedPreferences.getInstance());
+      final sessions = await signedIn([_uid, 'uid_2']);
+      final (container, _) = await start(tester, sessions: sessions);
+      await stopASet();
+      signOut(container);
+      await pass(tester, 1);
+      expect(laptop.last, isEmpty);
+      await container
+          .read(accountsDirectoryProvider.notifier)
+          .setActive('uid_2');
+      await pass(tester, 6);
+      expect(container.read(leavingAccountsProvider), isEmpty);
+      expect(container.read(authControllerProvider).user?.uid, 'uid_2');
+      expect(sessions.isAlive(_uid), isTrue);
+      expect(laptop.last, [_phone]);
+      await close(tester, container);
+    });
+
+    testWidgets('it failed while it switched away', (tester) async {
+      final full = store = _FullStore(await SharedPreferences.getInstance());
+      final sessions = await signedIn([_uid]);
+      final (container, _) = await start(tester, sessions: sessions);
+      full.full = true;
+      signOut(container);
+      await pass(tester, 1);
+      expect(container.read(leavingAccountsProvider), isEmpty);
+      expect(container.read(authControllerProvider).user, isNull);
+      expect(sessions.isAlive(_uid), isTrue);
+      expect(laptop, containsAllInOrder([isEmpty, [_phone]]));
+      expect(laptop.last, [_phone]);
+      await close(tester, container);
+    });
+
+    testWidgets('the artist signed in again during it', (tester) async {
+      await store.noteStripeKeyBand(_uid, 'band_1');
+      final keys = _SlowKeys();
+      final sessions = await signedIn([_uid]);
+      final (container, _) =
+          await start(tester, sessions: sessions, keys: keys);
+      final done = signOut(container);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(keys.wiping, isTrue);
+      expect(sessions.isAlive(_uid), isFalse);
+      expect(laptop.last, isEmpty);
+      await container
+          .read(authControllerProvider.notifier)
+          .signInWithCustomToken('token');
+      expect(done(), isFalse);
+      await pass(tester, 5);
+      expect(done(), isTrue);
+      expect(sessions.isAlive(_uid), isTrue);
+      expect(laptop.last, [_phone]);
+      await close(tester, container);
+    });
+  });
+
+  testWidgets('the registry of an account goes with its session',
+      (tester) async {
+    final sessions = await signedIn([_uid]);
+    final (container, _) = await start(tester, user: null, sessions: sessions);
+    final registry = container.read(accountRegistryProvider);
+    expect(await registry(_uid).register(_uid), DeviceEntry.written);
+    await sessions.remove(_uid);
+    expect(await registry(_uid).register(_uid), DeviceEntry.noDatabase);
+    await sessions.commit(await sessions.begin(), _uid);
+    expect(await registry(_uid).register(_uid), DeviceEntry.written);
     await close(tester, container);
   });
 }

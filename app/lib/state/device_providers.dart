@@ -55,28 +55,39 @@ final _accountDatabaseProvider = Provider<FirebaseFirestore?>((ref) {
 });
 
 final deviceRegistryProvider = Provider<DeviceRegistry>(
-    (ref) => _registry(ref, ref.watch(_accountDatabaseProvider)));
+    (ref) => _registries(ref)(ref.watch(_accountDatabaseProvider)));
 
-/// The registry of an account that is signed in here, open or not.
-final accountRegistryProvider = Provider.family<DeviceRegistry, String>(
-    (ref, uid) => _registry(
-        ref, ref.watch(accountSessionsProvider).sessionFor(uid)?.firestore));
+/// The registry of an account that is signed in here, open or not. Made for each
+/// call: a kept one could hold the closed connection of an earlier session.
+final accountRegistryProvider =
+    Provider<DeviceRegistry Function(String uid)>((ref) {
+  final sessions = ref.watch(accountSessionsProvider);
+  final registry = _registries(ref);
+  return (uid) => registry(sessions.sessionFor(uid)?.firestore);
+});
 
-DeviceRegistry _registry(Ref ref, FirebaseFirestore? db) => DeviceRegistry(
-      db: db,
-      deviceId: ref.watch(deviceIdProvider),
-      kind: ref.watch(deviceKindProvider)?.name,
-      canScan: ref.watch(scannerAvailableProvider),
-      // Through the provider, not the bare function: tests override it so
-      // registration doesn't hang on the device-info platform channel.
-      describe: ref.watch(describeDeviceProvider),
-      accountExists: (uid) async =>
-          switch (await ref.read(accountStandingProvider)(uid)) {
-        null => null,
-        final standing => standing != AccountStanding.gone,
-      },
-      leaving: ref.watch(leavingAccountsProvider).contains,
-    );
+DeviceRegistry Function(FirebaseFirestore? db) _registries(Ref ref) {
+  final deviceId = ref.watch(deviceIdProvider);
+  final kind = ref.watch(deviceKindProvider)?.name;
+  final canScan = ref.watch(scannerAvailableProvider);
+  // Through the provider, not the bare function: tests override it so
+  // registration doesn't hang on the device-info platform channel.
+  final describe = ref.watch(describeDeviceProvider);
+  final leaving = ref.watch(leavingAccountsProvider);
+  return (db) => DeviceRegistry(
+        db: db,
+        deviceId: deviceId,
+        kind: kind,
+        canScan: canScan,
+        describe: describe,
+        accountExists: (uid) async =>
+            switch (await ref.read(accountStandingProvider)(uid)) {
+          null => null,
+          final standing => standing != AccountStanding.gone,
+        },
+        leaving: leaving.contains,
+      );
+}
 
 /// How this device names itself when asking to be let into an account —
 /// a provider so tests don't hang on the device-info platform channel.

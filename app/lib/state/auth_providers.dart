@@ -900,8 +900,12 @@ final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       } finally {
         settler.left(uid);
         leaving.remove(uid);
-        // Signed in again already, or the sign-out failed.
-        if (ref.read(authControllerProvider).user?.uid == uid) {
+        // Signed in again already, or the sign-out failed: whichever account is
+        // open, this device can still see the tips of [uid].
+        if (ref.read(accountSessionsProvider).isAlive(uid)) {
+          unawaited(ref.read(accountRegistryProvider)(uid).undoLeave(uid));
+        } else if (ref.read(authControllerProvider).user?.uid == uid) {
+          // An open account without a slot of its own: the legacy session.
           unawaited(ref.read(deviceRegistryProvider).register(uid));
         }
       }

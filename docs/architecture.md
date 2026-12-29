@@ -534,8 +534,9 @@ delete a device row at all: delete-and-recreate would launder a revocation away.
 
 An ordinary sign-out leaves the row and marks it with `signedOut`
 (`DeviceRegistry.leave`), and the list hides it. Only a registration removes the
-mark: the next sign-in, or the next start of an app that was closed in the middle
-of the sign-out. "Last seen" does not, and nothing registers the device while the
+mark: the next sign-in, or `undoLeave` for an account that still has its session
+here. That runs at the end of every sign-out, at the start of the app and when it
+comes back to the front, because a sign-out can fail or be cut short. "Last seen" does not, and nothing registers the device while the
 sign-out is under way. The mark is the device's own word, so it protects nothing:
 `revoked` is separate, and "Sign out everywhere else" covers marked rows as well.
 A device that signs out without internet cannot leave the mark and stays in the
