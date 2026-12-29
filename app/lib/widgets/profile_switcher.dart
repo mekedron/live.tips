@@ -7,12 +7,14 @@ import '../data/repository/account_data_repository.dart';
 import '../domain/app_account.dart';
 import '../domain/band_account.dart';
 import '../domain/pending_redirect.dart';
+import '../domain/tip_method.dart';
 import '../features/onboarding/onboarding_flow.dart';
 import '../features/venue/venue_reapproval_screen.dart';
 import '../features/stripe/stripe_leaving.dart';
 import '../l10n/app_localizations.dart';
 import '../state/auth_providers.dart';
 import '../state/live_session_controller.dart';
+import '../state/new_flow.dart';
 import '../state/onboarding_draft.dart';
 import '../state/providers.dart';
 import '../state/venue_providers.dart';
@@ -64,15 +66,30 @@ String bandMethodsSummary(
       source ?? ref.read(accountDataRepositoryProvider);
   final tipJar = repo.readTipJar(accountId);
   final relayJar = repo.readRelayJar(accountId);
-  final methods = <String>[
-    if (tipJar != null) 'Stripe',
-    if (relayJar?.hasRevolut ?? false) 'Revolut',
-    if (relayJar?.hasMobilePay ?? false) 'MobilePay',
-    if (relayJar?.hasMonzo ?? false) 'Monzo',
-  ];
-  return methods.isEmpty
-      ? context.s.t('widgets.band_switcher.not_set_up')
-      : methods.join(' · ');
+  return methodNames(
+    context,
+    [
+      if (tipJar != null) TipMethod.stripe,
+      if (relayJar?.hasRevolut ?? false) TipMethod.revolut,
+      if (relayJar?.hasMobilePay ?? false) TipMethod.mobilepay,
+      if (relayJar?.hasMonzo ?? false) TipMethod.monzo,
+    ],
+    newFlow: ref.read(newFlowProvider),
+  );
+}
+
+/// The payment methods of a profile in one line. The new flow says "Cards", and
+/// names them last, as the first start does.
+String methodNames(BuildContext context, List<TipMethod> methods,
+    {bool newFlow = true}) {
+  if (methods.isEmpty) return context.s.t('widgets.band_switcher.not_set_up');
+  final cards = methods.contains(TipMethod.stripe);
+  return [
+    if (cards && !newFlow) 'Stripe',
+    for (final method in methods)
+      if (method != TipMethod.stripe) method.label,
+    if (cards && newFlow) context.s.t('start.here.cards'),
+  ].join(' · ');
 }
 
 /// The message behind a refused switch/add/sign-out/delete. Every refusal has

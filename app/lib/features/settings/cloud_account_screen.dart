@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../domain/app_account.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
@@ -199,7 +200,10 @@ class _CloudAccountScreenState extends ConsumerState<CloudAccountScreen> {
                         // sign-in offer is one-shot per profile, and a dialog
                         // that already ran must never be the only door to the
                         // migrator.
-                        if (!venueMode && canMoveLocalProfiles)
+                        // The new flow has a block for them in Settings.
+                        if (!venueMode &&
+                            canMoveLocalProfiles &&
+                            !ref.watch(newFlowProvider))
                           LtRow(
                             icon: Icons.cloud_upload_outlined,
                             title: s.t('settings.account.move_profiles_row'),

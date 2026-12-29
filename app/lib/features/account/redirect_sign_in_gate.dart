@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +10,7 @@ import '../../state/root_world.dart';
 import '../../state/venue_providers.dart';
 import '../onboarding/account_name_screen.dart';
 import '../onboarding/profile_pick_screen.dart';
+import '../save/save_profile.dart';
 import '../settings/settings_screen.dart';
 import '../shell/app_shell.dart';
 import '../../domain/device_kind.dart';
@@ -78,6 +81,13 @@ class _RedirectSignInGateState extends ConsumerState<RedirectSignInGate> {
     }
 
     final error = resume.error;
+    if (record.origin == RedirectOrigin.save) {
+      if (error == null && resume.user == null) return; // cancelled
+      unawaited(error == null
+          ? profileSignedIn(context, ref, guest: record.link)
+          : saveProfile(context, ref, again: true));
+      return;
+    }
     if (error != null) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(content: Text(error)),
@@ -119,6 +129,7 @@ class _RedirectSignInGateState extends ConsumerState<RedirectSignInGate> {
         } else {
           ref.read(shellTabRequestProvider.notifier).request(ShellTab.settings);
         }
+      case RedirectOrigin.save: // above
       case RedirectOrigin.app:
         break;
     }

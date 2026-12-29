@@ -10,6 +10,7 @@ import '../../widgets/profile_switcher.dart';
 import '../../widgets/lt_ui.dart';
 import '../first_start/no_way_screen.dart';
 import '../onboarding/onboarding_flow.dart';
+import '../save/save_cards.dart';
 import '../shell/app_shell.dart';
 import '../stripe/stripe_clean_up_list.dart';
 
@@ -52,6 +53,8 @@ class SetupHomeScreen extends ConsumerWidget {
                     weight: FontWeight.w700,
                   ),
                 ),
+              if (profileCard(context, ref) case final card?)
+                Padding(padding: const EdgeInsets.only(top: 6), child: card),
               const StripeCleanUpCard(padding: EdgeInsets.only(top: 6, bottom: 2)),
               const SizedBox(height: 12),
               LtCard(

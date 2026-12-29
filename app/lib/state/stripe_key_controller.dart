@@ -75,6 +75,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     return result;
   }
 
+  /// Completes when nothing is under way for the profiles on this phone, which
+  /// may still write to them after their page was closed.
+  Future<void> localWorkDone() => _last[''] ?? Future.value();
+
   /// Null for a profile without an account, which has no server to deal with.
   FirestoreRepository? get _repo {
     final repo = ref.read(accountDataRepositoryProvider);
@@ -2236,9 +2240,14 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// key that can do it when this device has one. The webhook of a band that
   /// has not moved is missing: only the server knows it ([askForWebhook]).
   /// Without an account: nothing, when an account has the band, too, and may
-  /// use the same links.
+  /// use the same links. While the band is on its way into an account that does
+  /// not count: whatever is done here is done there as well.
   Future<StripeCleanUp> cleanUpFor(String bandId) async {
     final repo = ref.read(accountDataRepositoryProvider);
+    final local = ref.read(localStoreProvider);
+    final sentTo = local.readSentProfile(bandId)?.uid;
+    final onItsWay = sentTo != null &&
+        ref.read(authControllerProvider.notifier).signedInAs(sentTo) != null;
     final name = repo
             .listBands()
             .where((band) => band.id == bandId)
@@ -2247,7 +2256,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         '';
     if (repo is! FirestoreRepository &&
         ((repo.readTipJar(bandId)?.isDemo ?? false) ||
-            ref.read(localStoreProvider).accountHasToo(bandId))) {
+            local.accountHasToo(bandId) && !onItsWay)) {
       return StripeCleanUp(
           requests: null, all: StripeLeftovers(bandName: name));
     }

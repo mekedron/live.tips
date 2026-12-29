@@ -263,6 +263,14 @@ class FirestoreRepository implements AccountDataRepository {
     );
   }
 
+  /// Whether this phone is still sending band [id] ("Add it"). In a copy it can
+  /// stand alone and says nothing about the rest: taken for the whole account,
+  /// it would open in place of the profile the artist left open.
+  bool _arriving(String id) {
+    final save = _local.readProfileSave();
+    return save?.uid == uid && save!.sent.contains(id);
+  }
+
   /// The bands listener's body, split from the [QuerySnapshot] so tests can
   /// feed it the one snapshot fake_cloud_firestore can never raise: the
   /// EMPTY from-cache snapshot an offline boot starts with.
@@ -299,7 +307,7 @@ class FirestoreRepository implements AccountDataRepository {
     if (!fromCache) {
       _warm = true;
       _bandsSettled = true;
-    } else if (next.isNotEmpty) {
+    } else if (next.keys.any((id) => !_arriving(id))) {
       _warm = true;
     }
     _notify();
@@ -1310,39 +1318,7 @@ class FirestoreRepository implements AccountDataRepository {
 
   @override
   Future<void> wipeAccountData(String accountId) async {
-    // Queried, not mirrored: the wipe must catch docs the lazy listeners
-    // never got around to (and the relay-tip query beyond the mirror's cap).
-    // And queried from the SERVER: offline, a plain get answers from the
-    // cache, which only knows what this device happened to sync — docs it
-    // never cached would survive the batch and strand an unreachable,
-    // undeletable history under the deleted band doc. A wipe that must be
-    // complete enumerates authoritatively or throws before deleting
-    // anything; the caller keeps the band and reports failure instead of
-    // half-deleting it.
-    final sessionDocs = (await _serverGet(_sessionsCol(accountId))).docs;
-    // A session's tips are a SUBCOLLECTION, and Firestore does not delete one
-    // with its document: without this, "delete this profile" leaves every fan
-    // name, message and amount of every set alive under a band that no longer
-    // exists — orphaned, reachable from no screen, deletable by nobody.
-    // (Account deletion escapes it only because the callable behind it uses
-    // recursiveDelete.) Server-sourced like the listing above, and for the
-    // same reason: a cache that "finds no tips" would report the orphaning as
-    // a clean wipe.
-    final tipRefs = <DocumentReference<Map<String, dynamic>>>[];
-    for (final doc in sessionDocs) {
-      tipRefs.addAll((await _serverGet(doc.reference.collection('tips')))
-          .docs
-          .map((d) => d.reference));
-    }
-    final refs = <DocumentReference<Map<String, dynamic>>>[
-      ...tipRefs,
-      ...sessionDocs.map((d) => d.reference),
-      ...(await _serverGet(_relayTipsCol(accountId)))
-          .docs
-          .map((d) => d.reference),
-      _secretsDoc(accountId),
-      _bandDoc(accountId),
-    ];
+    final refs = await _refsOfBand(_bandDoc(accountId), _serverGet);
     _bands.remove(accountId);
     _unconfirmed.remove(accountId);
     _secrets.remove(accountId);
@@ -1479,6 +1455,58 @@ class _SecretsMirror {
 
 /// Firestore caps a batch at 500 writes; stay under it with headroom.
 const _batchLimit = 400;
+
+/// Everything [band] consists of, asked with [get].
+Future<List<DocumentReference<Map<String, dynamic>>>> _refsOfBand(
+  DocumentReference<Map<String, dynamic>> band,
+  Future<QuerySnapshot<Map<String, dynamic>>> Function(
+          Query<Map<String, dynamic>> query)
+      get,
+) async {
+  // Queried, not mirrored: the wipe must catch docs the lazy listeners
+  // never got around to (and the relay-tip query beyond the mirror's cap).
+  // And queried from the SERVER: offline, a plain get answers from the
+  // cache, which only knows what this device happened to sync — docs it
+  // never cached would survive the batch and strand an unreachable,
+  // undeletable history under the deleted band doc. A wipe that must be
+  // complete enumerates authoritatively or throws before deleting
+  // anything; the caller keeps the band and reports failure instead of
+  // half-deleting it.
+  final sessionDocs = (await get(band.collection('sessions'))).docs;
+  // A session's tips are a SUBCOLLECTION, and Firestore does not delete one
+  // with its document: without this, "delete this profile" leaves every fan
+  // name, message and amount of every set alive under a band that no longer
+  // exists — orphaned, reachable from no screen, deletable by nobody.
+  // (Account deletion escapes it only because the callable behind it uses
+  // recursiveDelete.) Server-sourced like the listing above, and for the
+  // same reason: a cache that "finds no tips" would report the orphaning as
+  // a clean wipe.
+  final tipRefs = <DocumentReference<Map<String, dynamic>>>[];
+  for (final doc in sessionDocs) {
+    tipRefs.addAll((await get(doc.reference.collection('tips')))
+        .docs
+        .map((d) => d.reference));
+  }
+  return <DocumentReference<Map<String, dynamic>>>[
+    ...tipRefs,
+    ...sessionDocs.map((d) => d.reference),
+    ...(await get(band.collection('relayTips')))
+        .docs
+        .map((d) => d.reference),
+    band.collection('secrets').doc('v1'),
+    band,
+  ];
+}
+
+/// Deletes [band] of an account that may not be the open one. Throws, with
+/// nothing deleted, when the server cannot be reached.
+Future<void> deleteBandDocs(
+    FirebaseFirestore db, DocumentReference<Map<String, dynamic>> band) async {
+  final refs = await _refsOfBand(
+      band, (query) => query.get(const GetOptions(source: Source.server)));
+  await _commitChunked(
+      db, [for (final ref in refs) (batch) => batch.delete(ref)]);
+}
 
 Future<void> _commitChunked(
     FirebaseFirestore db, List<void Function(WriteBatch)> ops) async {

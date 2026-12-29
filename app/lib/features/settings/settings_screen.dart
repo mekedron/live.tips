@@ -16,6 +16,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/new_flow.dart';
 import '../../state/news.dart';
+import '../../state/profile_save.dart';
 import '../../state/providers.dart';
 import '../../state/venue_providers.dart';
 import '../../state/root_world.dart';
@@ -27,6 +28,9 @@ import '../first_start/choose_way_screen.dart';
 import '../first_start/start_flow.dart';
 import '../news/news_screen.dart';
 import '../news/news_widgets.dart';
+import '../save/home_screen_step.dart';
+import '../save/save_cards.dart';
+import '../save/save_profile.dart';
 import '../shell/app_shell.dart';
 import 'account_details_screen.dart';
 import 'cloud_account_screen.dart';
@@ -191,6 +195,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               )
             : activeProfile);
 
+    final saves = hasProfile && canSaveProfile(ref);
+    final saving = newFlow &&
+        cloudEntry == null &&
+        ((ref.watch(profileSaveProvider)?.underWay ?? false) ||
+            ref.read(localStoreProvider).readProfileSave() != null);
+    final onlyHere = ref.watch(onlyHereProvider);
+    // The version on the Home Screen may start empty. Only a saved profile can
+    // be opened there.
+    final saved = ref.watch(artistKindProvider) == ArtistKind.signedIn;
+    final homeScreen = newFlow &&
+        !venueMode &&
+        ref.watch(suggestsHomeScreenProvider) &&
+        (saved || saves);
+
     final unreadNews = ref.watch(unreadImportantNewsProvider);
 
     final sections = <Widget>[
@@ -205,8 +223,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         LtRowGroup(
           header: s.t('settings.account.header'),
           children: [
+            if (saves || saving)
+              LtRow(
+                icon: Icons.person_rounded,
+                title: s.t('start.save.title'),
+                subtitle: s.t('start.save.row_body'),
+                chevron: true,
+                // One that is under way is tried again at once.
+                onTap: () => unawaited(saves
+                    ? saveProfile(context, ref)
+                    : ref.read(profileSaveProvider.notifier).goOn()),
+              ),
             if (cloudEntry == null) ...[
-              if (!venueMode)
+              // Saving is the one way in, and it finds an older profile, too.
+              if (!venueMode && !saves && !saving)
                 LtRow(
                   icon: Icons.cloud_outlined,
                   title: s.t('settings.account.sign_in_row'),
@@ -251,6 +281,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
           ],
         ),
+      if (!venueMode && onlyHere.isNotEmpty) OnlyHereBlock(bands: onlyHere),
       // ------------------------------------------------ account details ---
       if (app.demo)
         LtRowGroup(
@@ -553,6 +584,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ],
       ),
+      if (homeScreen)
+        LtRowGroup(
+          children: [
+            LtRow(
+              icon: Icons.add_to_home_screen_rounded,
+              title: s.t('start.screen.title'),
+              subtitle: s.t(
+                  saved ? 'start.screen.row_body' : 'start.screen.save_first'),
+              chevron: true,
+              onTap: () => saved
+                  ? openHomeScreenStep(context)
+                  : unawaited(saveProfile(context, ref)),
+            ),
+          ],
+        ),
       // --------------------------------------------------------- news ---
       LtRowGroup(
         children: [

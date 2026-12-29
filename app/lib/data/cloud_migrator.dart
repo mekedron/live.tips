@@ -4,7 +4,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import '../domain/band_account.dart';
+import '../domain/profile_save.dart';
+import 'firebase/transact.dart';
 import 'local_store.dart';
+import 'repository/firestore_repository.dart' show deleteBandDocs;
 import 'secure_store.dart';
 
 /// A move that could not finish — with the reason KEPT, and with the one fact
@@ -248,9 +251,267 @@ class CloudMigrator {
     return migratedActiveId;
   }
 
+  /// "Save your profile": moves the profiles [record] names while the artist
+  /// goes on with them. What changes on the phone meanwhile is sent again, and
+  /// the copies on the phone go only when the account has everything.
+  ///
+  /// [ready] completes when nobody works with the profiles on this phone, and
+  /// answers false when the move was called off. [signedIn] says whether the
+  /// account can still be opened: without it the phone keeps its copies. [open]
+  /// is told which profile the account opens on. It runs after the last look at
+  /// the phone's copies and before they go, and switches to the account at once.
+  ///
+  /// Throws what went wrong. Everything can be repeated then.
+  ///
+  /// Returns the profiles that moved, or null when the move was called off. One
+  /// that was deleted in the account meanwhile stays on the phone.
+  Future<List<BandAccount>?> saveProfiles(
+    ProfileSaveRecord record, {
+    required Future<bool> Function() ready,
+    required bool Function() signedIn,
+    required Future<void> Function(String bandId) open,
+    void Function()? onProgress,
+  }) async {
+    final uid = record.uid;
+    ProfileSaveRecord current() => _local.readProfileSave() ?? record;
+    final gone = <String>{};
+    List<BandAccount> chosen() {
+      // "Add it" can name another one meanwhile.
+      final only = current().only;
+      return [
+        for (final band in _local.bandsWorthKeeping())
+          if ((only?.contains(band.id) ?? true) && !gone.contains(band.id))
+            band,
+      ];
+    }
+
+    bool calledOff() => _local.readProfileSave()?.uid != uid || !signedIn();
+
+    if (record.step != SaveStep.clear) {
+      final sent = <String, String>{};
+      while (true) {
+        final bands = chosen();
+        // Written down before anything leaves the phone.
+        await _local.saveProfileSave(current().copyWith(
+            sent: {...current().sent, for (final b in bands) b.id}.toList()));
+        for (final band in bands) {
+          final content = _local.bandContent(band.id);
+          if (sent[band.id] == content) continue;
+          if (!await _sendBand(uid, band)) gone.add(band.id);
+          sent[band.id] = content;
+          onProgress?.call();
+        }
+        await _awaitPendingWrites();
+        if (!await ready() || calledOff()) return null;
+        final now = chosen();
+        // The artist may have gone on in the profile, or made another one.
+        if (now.any((b) => sent[b.id] != _local.bandContent(b.id))) continue;
+        await _dropDeleted(uid, current().sent);
+        if (calledOff()) return null;
+        // Deleting took a while. Only what is unchanged now may go.
+        if (chosen().any((b) => sent[b.id] != _local.bandContent(b.id))) {
+          continue;
+        }
+        break;
+      }
+    }
+
+    final registry = _local.readAccountsRegistry() ??
+        const AccountsRegistry(accounts: [], activeId: '');
+    // After a restart the phone may have a profile that was never sent.
+    final sent = current().sent;
+    final moved = [for (final b in chosen()) if (sent.contains(b.id)) b];
+    final ids = {for (final b in moved) b.id};
+    // From here on the phone's copies are no word about the profiles any more.
+    // The step goes first: without the notes, a restart that still sends would
+    // take everything for the first contact.
+    await _local.saveProfileSave(current().copyWith(
+        step: SaveStep.clear,
+        sent: [for (final id in sent) if (!gone.contains(id)) id]));
+    for (final id in {...ids, ...gone}) {
+      await _local.clearSentProfile(id);
+    }
+    if (moved.isNotEmpty) {
+      await open(ids.contains(registry.activeId)
+          ? registry.activeId
+          : moved.first.id);
+    }
+    for (final id in ids) {
+      await _local.wipeAccount(id, moved: true);
+    }
+    final worth = {for (final b in _local.bandsWorthKeeping()) b.id};
+    final left = [
+      for (final band in registry.accounts)
+        if (!ids.contains(band.id) &&
+            // An empty one without a name does not outlive a move of all.
+            (record.only != null || worth.contains(band.id)))
+          band,
+    ];
+    await _local.saveAccountsRegistry(AccountsRegistry(
+      accounts: left,
+      activeId: left.any((b) => b.id == registry.activeId)
+          ? registry.activeId
+          : (left.isEmpty ? '' : left.first.id),
+    ));
+    await _local.clearProfileSave();
+    return moved;
+  }
+
+  /// A profile the artist deleted on the phone while it was on its way must not
+  /// come back out of the account.
+  Future<void> _dropDeleted(String uid, List<String> sent) async {
+    final here = _local.readAccountsRegistry()?.accounts ?? const [];
+    for (final id in sent) {
+      if (here.any((b) => b.id == id)) continue;
+      await deleteBandDocs(_db, _bandDoc(uid, id));
+    }
+  }
+
+  DocumentReference<Map<String, dynamic>> _bandDoc(String uid, String id) =>
+      _db.collection('users').doc(uid).collection('bands').doc(id);
+
+  /// What of [band] goes into its document.
+  Map<String, Object> _fieldsOf(BandAccount band) => {
+        'name': band.name,
+        'country': ?band.country,
+        'currency': ?band.currency,
+        'thankYouMessage': ?band.thankYouMessage,
+        'tipJar': ?_local.readTipJar(band.id)?.toJson(),
+        'relayJar': ?_local.readRelayJar(band.id)?.toJson(),
+        'bandSettings': ?_local.readBandSettingsOrNull(band.id)?.toJson(),
+        if (_local.readHadPaymentMethod(band.id)) 'hadPaymentMethod': true,
+      };
+
+  /// Brings the account's copy of [band] up to date, removals included, and
+  /// leaves alone what another phone changed later. False when the profile was
+  /// in the account and is not any more: it was deleted there.
+  ///
+  /// A transaction, because it has to see what the server has, and because a
+  /// plain write would wait on the phone without internet and could land on top
+  /// of something newer.
+  Future<bool> _sendBand(String uid, BandAccount band) async {
+    final bandDoc = _bandDoc(uid, band.id);
+    final secretsDoc = bandDoc.collection('secrets').doc('v1');
+    String? secret;
+    try {
+      secret = await _secure.readRelaySecret(band.id);
+    } catch (_) {
+      // Locked keychain: it stays there, which is the account's copy on this
+      // phone, too.
+    }
+    // Nothing waits from here until the note is written, so no change on the
+    // phone falls between the two.
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final fields = _fieldsOf(band);
+    final noted = _local.readSentProfile(band.id);
+    final before = noted?.uid == uid ? noted! : SentProfile(uid: uid);
+    final marks = {
+      for (final key in {...before.fields.keys, ...fields.keys})
+        key: SentProfile.mark(fields[key]),
+    };
+    // Before it leaves the phone: the answer may never come.
+    await _local.saveSentProfile(band.id, before.sending(marks));
+
+    void writeSecret(Transaction tx, Map<String, dynamic> data) => tx.set(
+        secretsDoc, {...data, 'updatedAtMs': now}, SetOptions(merge: true));
+
+    final there = await transact(_db, [bandDoc, secretsDoc], (tx, docs) {
+      final data = docs.first.data();
+      if (data == null) {
+        if (before.arrived) return false;
+        tx.set(bandDoc, {
+          ...fields,
+          'createdAtMs': band.createdAtMs,
+          'updatedAtMs': now,
+        });
+        if (secret != null) writeSecret(tx, {'relaySecret': secret});
+        return true;
+      }
+      final theirs = (data['updatedAtMs'] as num?)?.toInt() ?? 0;
+      bool send(String key) {
+        final server = SentProfile.mark(data[key]);
+        if (server == marks[key]) return false;
+        // Until the account has answered once, this is the first contact, and
+        // nobody knows who changed what: what the artist has in hand goes.
+        if (!before.arrived && fields[key] != null) return true;
+        // New on this phone, and the account has nothing like it.
+        if (server.isEmpty && !before.fields.containsKey(key)) return true;
+        return (before.fields[key]?.contains(server) ?? false) ||
+            (before.changedAt[key] ?? 0) > theirs;
+      }
+
+      final changes = {
+        for (final key in marks.keys)
+          if (send(key)) key: fields[key] ?? FieldValue.delete(),
+      };
+      // A whole field takes the place of the old one. A merge would keep what
+      // was removed inside of it.
+      if (changes.isNotEmpty) {
+        tx.update(bandDoc, {...changes, 'updatedAtMs': now});
+      }
+      final page = fields['relayJar'] as Map?;
+      final samePage =
+          page != null && (data['relayJar'] as Map?)?['jarId'] == page['jarId'];
+      if (changes.containsKey('relayJar') && page == null) {
+        writeSecret(tx, {
+          'relaySecret': FieldValue.delete(),
+          'relaySecretDeletedAtMs': now,
+        });
+      } else if (secret != null &&
+          (changes.containsKey('relayJar') && !samePage ||
+              samePage && docs.last.data()?['relaySecret'] == null)) {
+        writeSecret(tx, {
+          'relaySecret': secret,
+          'relaySecretDeletedAtMs': FieldValue.delete(),
+        });
+      }
+      return true;
+    }, patience: const Duration(seconds: 10));
+    if (!there) return false;
+    Future<void> note([Iterable<String> items = const []]) async {
+      // Read again: the artist may have changed something meanwhile.
+      final latest = _local.readSentProfile(band.id);
+      if (latest?.uid != uid) return;
+      await _local.saveSentProfile(band.id, latest!.confirmed(items));
+    }
+
+    await note();
+    final items = {
+      for (final session in _local.readSessionHistory(band.id))
+        '${session.id}.${SentProfile.mark(session.toJson())}': (
+          bandDoc.collection('sessions').doc(session.id),
+          session.toJson()
+        ),
+      for (final tip in _local.readRelayHistory(band.id))
+        tip.id: (bandDoc.collection('relayTips').doc(tip.id), tip.toJson()),
+    }..removeWhere((id, _) => before.items.contains(id));
+    await _commitChunked(_db, [
+      for (final (doc, data) in items.values)
+        (batch) => batch.set(doc, {...data, 'updatedAtMs': now}),
+    ]);
+    await note(items.keys);
+    await _noteStripeKey(uid, band.id);
+    return true;
+  }
+
+  /// The Stripe key is not uploaded: it never goes into Firestore readable. It
+  /// stays on this device under the same band id, where the cloud repository
+  /// finds it and gives it its new name ([FirestoreRepository]). It has that
+  /// name already when another account got the band before, by an upload that was
+  /// cut off.
+  Future<void> _noteStripeKey(String uid, String bandId) async {
+    try {
+      if (await _secure.readApiKey(bandId) != null ||
+          await _secure.readDeviceKey(bandId) != null) {
+        await _local.noteStripeKeyBand(uid, bandId);
+      }
+    } catch (_) {
+      // Locked keychain: nothing breaks on this device.
+    }
+  }
+
   Future<void> _uploadBand(String uid, BandAccount band) async {
-    final bandDoc =
-        _db.collection('users').doc(uid).collection('bands').doc(band.id);
+    final bandDoc = _bandDoc(uid, band.id);
     final now = DateTime.now().millisecondsSinceEpoch;
 
     // Every local blob is null-guarded, settings included: a resumed run can
@@ -262,19 +523,9 @@ class CloudMigrator {
     // should be either way. (Skipping the whole band instead was wrong: "no
     // local data" cannot tell a wiped band from a named-but-never-configured
     // one, whose name still has to move.)
-    final tipJar = _local.readTipJar(band.id);
-    final relayJar = _local.readRelayJar(band.id);
-    final bandSettings = _local.readBandSettingsOrNull(band.id);
     await bandDoc.set({
-      'name': band.name,
+      ..._fieldsOf(band),
       'createdAtMs': band.createdAtMs,
-      'country': ?band.country,
-      'currency': ?band.currency,
-      'thankYouMessage': ?band.thankYouMessage,
-      if (tipJar != null) 'tipJar': tipJar.toJson(),
-      if (relayJar != null) 'relayJar': relayJar.toJson(),
-      if (bandSettings != null) 'bandSettings': bandSettings.toJson(),
-      if (_local.readHadPaymentMethod(band.id)) 'hadPaymentMethod': true,
       'updatedAtMs': now,
     }, SetOptions(merge: true));
 
@@ -287,16 +538,8 @@ class CloudMigrator {
             {...tip.toJson(), 'updatedAtMs': now}),
     ]);
 
-    // The Stripe key is not uploaded: it never goes into Firestore readable.
-    // It stays on this device under the same band id, where the cloud
-    // repository finds it and gives it its new name ([FirestoreRepository]).
-    // It has that name already when another account got the band before, by an
-    // upload that was cut off.
+    await _noteStripeKey(uid, band.id);
     try {
-      if (await _secure.readApiKey(band.id) != null ||
-          await _secure.readDeviceKey(band.id) != null) {
-        await _local.noteStripeKeyBand(uid, band.id);
-      }
       final relaySecret = await _secure.readRelaySecret(band.id);
       if (relaySecret != null) {
         await bandDoc.collection('secrets').doc('v1').set({

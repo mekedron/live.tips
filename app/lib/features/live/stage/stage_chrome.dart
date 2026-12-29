@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../../core/fullscreen.dart';
@@ -8,9 +9,12 @@ import '../../../core/money.dart';
 import '../../../core/theme.dart';
 import '../../../domain/tip.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../state/new_flow.dart';
+import '../../../state/providers.dart';
 import '../../../widgets/install_steps.dart';
 import '../../../widgets/qr_card.dart';
 import '../../poster/poster_screen.dart';
+import '../../save/home_screen_step.dart';
 import 'stage_hud.dart' show kStageGlassSoft, kStageAmount, kStageAccent;
 
 /// Frosted-glass floating controls and the QR panel shared by the live stage
@@ -142,7 +146,23 @@ void showAddToHomeScreenSheet(BuildContext context) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (context) => Padding(
+    builder: (_) => const _HomeScreenSheet(),
+  );
+}
+
+class _HomeScreenSheet extends ConsumerWidget {
+  const _HomeScreenSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = context.s;
+    final newFlow = ref.watch(newFlowProvider);
+    // The version on the Home Screen may start empty. The sign-in brings a
+    // saved profile there.
+    final saved =
+        !newFlow || ref.watch(artistKindProvider) == ArtistKind.signedIn;
+    final old = installSteps(context, apple: true);
+    return Padding(
       padding: EdgeInsets.fromLTRB(
         24,
         20,
@@ -172,7 +192,11 @@ void showAddToHomeScreenSheet(BuildContext context) {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  context.s.t('stage.fullscreen_iphone_title'),
+                  s.t(
+                    newFlow
+                        ? 'start.screen.title'
+                        : 'stage.fullscreen_iphone_title',
+                  ),
                   style: outfitStyle(18, Colors.white, weight: FontWeight.w700),
                 ),
               ),
@@ -180,7 +204,13 @@ void showAddToHomeScreenSheet(BuildContext context) {
           ),
           const SizedBox(height: 12),
           Text(
-            context.s.t('stage.fullscreen_iphone_body'),
+            s.t(
+              !newFlow
+                  ? 'stage.fullscreen_iphone_body'
+                  : saved
+                  ? 'start.screen.body'
+                  : 'start.screen.save_first_stage',
+            ),
             style: TextStyle(
               fontFamily: kFontBody,
               fontSize: 14,
@@ -191,13 +221,22 @@ void showAddToHomeScreenSheet(BuildContext context) {
           const SizedBox(height: 18),
           // Shared with the onboarding install nudge — see widgets/install_steps.
           // The stage hint only ever fires on iPhone, so the Apple steps apply.
-          InstallStepList(
-            steps: installSteps(context, apple: true),
-            numberBg: Colors.white.withValues(alpha: 0.08),
-            numberFg: Colors.white,
-            iconColor: Colors.white.withValues(alpha: 0.7),
-            textColor: Colors.white.withValues(alpha: 0.85),
-          ),
+          if (saved)
+            InstallStepList(
+              steps: !newFlow
+                  ? old
+                  : [
+                      for (final (i, text) in homeScreenSteps(
+                        context,
+                        apple: true,
+                      ).indexed)
+                        InstallStep(old[i].icon, text.replaceAll('**', '')),
+                    ],
+              numberBg: Colors.white.withValues(alpha: 0.08),
+              numberFg: Colors.white,
+              iconColor: Colors.white.withValues(alpha: 0.7),
+              textColor: Colors.white.withValues(alpha: 0.85),
+            ),
           const SizedBox(height: 20),
           SizedBox(
             width: double.infinity,
@@ -220,8 +259,8 @@ void showAddToHomeScreenSheet(BuildContext context) {
           ),
         ],
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The white QR card carries a fixed inset on every side (see [QrBlock]), so

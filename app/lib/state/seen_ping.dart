@@ -8,6 +8,7 @@ import '../data/repository/firestore_repository.dart';
 import '../domain/relay_jar.dart';
 import '../domain/suggested_amounts.dart';
 import '../domain/tip_jar.dart';
+import 'auth_providers.dart';
 import 'providers.dart';
 
 /// Tells the relay the artist is still around — at most once per 24 h per
@@ -228,24 +229,31 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
     // band gets its own try/catch — one locked read must not starve the
     // rest, or their public pages quietly expire at 90 days.
     final client = ref.read(relayClientProvider);
-    for (final account in app.accounts) {
+    // With an account open, the profiles that are only on this phone have
+    // printed QR codes, too.
+    final onlyHere = {
+      if (!ref.read(accountsDirectoryProvider).active.isLocal)
+        for (final band in store.bandsWorthKeeping())
+          if (!app.accounts.any((a) => a.id == band.id)) band.id,
+    };
+    for (final id in {for (final a in app.accounts) a.id, ...onlyHere}) {
       try {
-        final jar = store.readRelayJar(account.id);
+        final jar = store.readRelayJar(id);
         if (jar == null) continue;
-        if (!_service.isDue(store: store, accountId: account.id)) continue;
-        final secret = account.id == app.accountId
+        if (!_service.isDue(store: store, accountId: id)) continue;
+        final secret = id == app.accountId
             ? app.relaySecret
-            : await ref.read(secureStoreProvider).readRelaySecret(account.id);
+            : await ref.read(secureStoreProvider).readRelaySecret(id);
         if (secret == null) continue;
         await _service.maybePing(
           store: store,
-          accountId: account.id,
+          accountId: id,
           jar: jar,
           secret: secret,
           client: client,
-          stripeLink: store.readTipJar(account.id),
+          stripeLink: store.readTipJar(id),
           suggestedAmounts:
-              store.readBandSettings(account.id).suggestedAmounts,
+              store.readBandSettings(id).suggestedAmounts,
           onRelinked: (newJar, newSecret, oldUrl) async {
             // The replacement jar was born without the band's song-request
             // config — the profile createJar re-sends carries no requests
@@ -257,7 +265,7 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
             // leaves a fan page without requests until the artist next
             // edits them — the publish_failed warning in the editor's own
             // seam covers that.
-            final requests = store.readBandSettings(account.id).songRequests;
+            final requests = store.readBandSettings(id).songRequests;
             if (requests.enabled || requests.songs.isNotEmpty) {
               try {
                 await client.setJarRequests(
@@ -270,9 +278,9 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
                 // Offline or refused — adopting the jar still matters more.
               }
             }
-            await ref
-                .read(appStateProvider.notifier)
-                .adoptRelinkedJar(account.id, newJar, newSecret, oldUrl);
+            await ref.read(appStateProvider.notifier).adoptRelinkedJar(
+                id, newJar, newSecret, oldUrl,
+                onlyHere: onlyHere.contains(id));
           },
         );
       } catch (_) {
