@@ -36,6 +36,11 @@ class ProfileMoveNotifier extends Notifier<int> {
     if (identical(_move, move)) _move = null;
   }
 
+  /// Nobody says that account [uid] is gone, because another one is open.
+  void endInto(String uid) {
+    if (_move?.uid == uid) _move = null;
+  }
+
   void tell() => state++;
 
   /// The text key of the sentence, once. Null when no move was cut off, or none
@@ -59,3 +64,19 @@ class ProfileMoveNotifier extends Notifier<int> {
 
 final profileMoveProvider =
     NotifierProvider<ProfileMoveNotifier, int>(ProfileMoveNotifier.new);
+
+/// The account that a move with its window on the screen goes into, or null.
+/// Its first profile may arrive during the move, and that alone must not close
+/// the pages under the window.
+class ProfileMoveWindowNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void open(String uid) => state = uid;
+
+  void close() => state = null;
+}
+
+final profileMoveWindowProvider =
+    NotifierProvider<ProfileMoveWindowNotifier, String?>(
+        ProfileMoveWindowNotifier.new);

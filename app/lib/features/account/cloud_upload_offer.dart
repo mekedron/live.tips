@@ -110,7 +110,8 @@ class _Offer {
 ///   left, the question goes with it, also from the screen: an answer given
 ///   later would be about an account nobody is in.
 ///
-/// A crashed upload resumes from main() without asking again; and this
+/// A crashed upload resumes at the start ([resumeCloudUpload]) without asking
+/// again; and this
 /// dialog is a convenience, not the only door — Settings carries a
 /// permanent "move profiles into this account" row (see [runCloudUpload]).
 class CloudUploadOfferGate extends ConsumerStatefulWidget {
@@ -134,6 +135,16 @@ class _CloudUploadOfferGateState extends ConsumerState<CloudUploadOfferGate> {
   /// publishes the user BEFORE the directory adopts it, so at that moment a
   /// fresh sign-in is the uid the directory doesn't have yet.
   String? _freshUid;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(resumeCloudUpload(
+          ProviderScope.containerOf(context, listen: false)));
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -293,6 +304,7 @@ Future<void> runCloudUpload(
   final upload = container.read(cloudUploadRunnerProvider);
   if (upload == null || container.read(_openAccountProvider) != uid) return;
   final s = context.s;
+  final messenger = ScaffoldMessenger.maybeOf(context);
   final local = container.read(localStoreProvider);
   final moves = container.read(profileMoveProvider.notifier);
   final move = moves.begin(
@@ -303,10 +315,7 @@ Future<void> runCloudUpload(
                 const <BandAccount>[])
               band.id,
           });
-  // Changes when somebody tells the artist that the account is gone.
-  (int, int) told() =>
-      (container.read(accountGoneProvider), container.read(signedOutHereProvider));
-  final toldBefore = told();
+  final toldBefore = _told(container);
 
   final left = Completer<void>();
   // On the container: the listeners of a covered screen pause.
@@ -339,6 +348,7 @@ Future<void> runCloudUpload(
   }
 
   final over = Future.any([run(), left.future]);
+  final window = container.read(profileMoveWindowProvider.notifier)..open(uid);
   unawaited(showDialog<void>(
     context: context,
     barrierDismissible: false,
@@ -346,27 +356,16 @@ Future<void> runCloudUpload(
   ));
   await over;
   account.close();
+  window.close();
   if (left.isCompleted || (failure?.accountLeft ?? false)) {
-    if (move.confirmed) return;
-    await local.endCloudUpload(uid);
-    await local.forgetCloudUploadOffered(uid, move.bandIds);
-    // Whoever tells that the account is gone says this, too.
-    if (container.read(stripeKeyProvider.notifier).isLeaving(uid) ||
-        told() != toldBefore) {
-      return;
-    }
-    // Another account is open: it asks about the profiles itself.
-    final open = container.read(_openAccountProvider);
-    open == null || open == uid ? moves.tell() : moves.end(move);
-    return;
+    return _cutOff(container, move, toldBefore);
   }
   moves.end(move);
-  if (!context.mounted) return;
   final landOn = migratedBandId;
   // Three different things happened; the artist is told which. Only a
   // transient failure keeps the pending flag, so only it may promise a resume
   // — a permanent one says what broke and leaves the profiles where they are.
-  ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+  messenger?.showSnackBar(SnackBar(
     duration: Duration(seconds: failure == null ? 4 : 10),
     content: Text(switch (failure) {
       null => s.t('account.profile_upload.done'),
@@ -375,8 +374,81 @@ Future<void> runCloudUpload(
     }),
   ));
   if (failure == null && landOn != null) {
-    await _activateMigrated(context, ref, uid, landOn);
+    await _activateMigrated(container, uid, landOn);
   }
+}
+
+/// Changes when somebody tells the artist that an account is gone.
+(int, int) _told(ProviderContainer container) => (
+      container.read(accountGoneProvider),
+      container.read(signedOutHereProvider),
+    );
+
+/// The account of [move] left before the server had everything: the artist
+/// reads that the profiles are still here, and the next sign-in asks again.
+Future<void> _cutOff(ProviderContainer container, ProfileMove move,
+    (int, int) toldBefore) async {
+  if (move.confirmed) return;
+  final uid = move.uid;
+  final local = container.read(localStoreProvider);
+  await local.endCloudUpload(uid);
+  await local.forgetCloudUploadOffered(uid, move.bandIds);
+  // Whoever tells that the account is gone says this, too.
+  if (container.read(stripeKeyProvider.notifier).isLeaving(uid) ||
+      _told(container) != toldBefore) {
+    return;
+  }
+  // Another account is open: it asks about the profiles itself.
+  final moves = container.read(profileMoveProvider.notifier);
+  final open = container.read(_openAccountProvider);
+  open == null || open == uid ? moves.tell() : moves.end(move);
+}
+
+/// Goes on with a move that the end of the app cut off. Nobody looks at it, so
+/// it says nothing about a failure: the migrator logs the reason.
+///
+/// Without a session it ends: a later sign-in is a new question. A session that
+/// only failed to open may be back at the next start, and so may Firebase.
+Future<void> resumeCloudUpload(ProviderContainer container) async {
+  final local = container.read(localStoreProvider);
+  final pending = local.readCloudUploadPending();
+  final sessions = container.read(accountSessionsProvider);
+  if (pending == null || !sessions.available) return;
+  final (:uid, :bandIds) = pending;
+  if (!sessions.hasSlot(uid)) {
+    await local.endCloudUpload(uid);
+    return local.forgetCloudUploadOffered(uid, bandIds.toSet());
+  }
+  final session = sessions.sessionFor(uid);
+  final db = session?.firestore;
+  if (db == null) return;
+  final moves = container.read(profileMoveProvider.notifier);
+  final move = moves.begin(uid, bandIds.toSet());
+  final toldBefore = _told(container);
+  bool here() => identical(sessions.sessionFor(uid), session);
+
+  final left = Completer<void>();
+  final changes = sessions.changes.listen((_) {
+    if (!here() && !left.isCompleted) left.complete();
+  });
+  Future<void> run() async {
+    try {
+      // Not [cloudUploadRunnerProvider]: another account may be open.
+      await CloudMigrator(
+        local: local,
+        secure: container.read(secureStoreProvider),
+        db: db,
+        accountHere: here,
+        onConfirmed: () => move.confirmed = true,
+      ).uploadLocalBands(uid);
+    } catch (_) {
+      // Logged by the migrator.
+    }
+  }
+
+  await Future.any([run(), left.future]);
+  unawaited(changes.cancel());
+  here() ? moves.end(move) : await _cutOff(container, move, toldBefore);
 }
 
 /// Says how far the move is, and closes itself, and nothing else, when [over]
@@ -439,18 +511,16 @@ class _ProgressDialogState extends State<_ProgressDialog> {
 /// it: reads as data loss. The uploaded band reaches the mirror through
 /// that listener, so give it a moment to be switchable-to.
 Future<void> _activateMigrated(
-  BuildContext context,
-  WidgetRef ref,
+  ProviderContainer container,
   String uid,
   String bandId,
 ) async {
   for (var i = 0; i < 40; i++) {
-    if (!context.mounted) return;
     // The signed-in account may have changed while we waited — the band
     // is not this profile's to switch to any more.
-    if (ref.read(authControllerProvider).user?.uid != uid) return;
-    if (ref.read(appStateProvider).accounts.any((a) => a.id == bandId)) {
-      await ref.read(appStateProvider.notifier).switchAccount(bandId);
+    if (container.read(_openAccountProvider) != uid) return;
+    if (container.read(appStateProvider).accounts.any((a) => a.id == bandId)) {
+      await container.read(appStateProvider.notifier).switchAccount(bandId);
       return;
     }
     await Future<void>.delayed(const Duration(milliseconds: 250));

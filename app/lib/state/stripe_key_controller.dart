@@ -27,6 +27,7 @@ import '../domain/tip_method.dart';
 import 'auth_providers.dart';
 import 'device_providers.dart';
 import 'live_session_controller.dart';
+import 'profile_move.dart';
 import 'providers.dart';
 import 'stripe_leftovers.dart';
 import 'venue_providers.dart';
@@ -2374,6 +2375,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       ref
           .read((deleted ? accountGoneProvider : signedOutHereProvider).notifier)
           .tell();
+    } else {
+      ref.read(profileMoveProvider.notifier).endInto(uid);
     }
   }
 

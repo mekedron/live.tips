@@ -24,6 +24,7 @@ import 'package:live_tips/features/stripe/stripe_leaving.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/deleted_accounts.dart';
 import 'package:live_tips/state/device_providers.dart';
+import 'package:live_tips/state/profile_move.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/root_world.dart';
 import 'package:live_tips/state/route_depth.dart';
@@ -259,7 +260,15 @@ class _Phone {
   /// What the server says about every account.
   AccountStanding standing = AccountStanding.stands;
 
-  Future<void> start() async {
+  /// The slots of the accounts signed in here.
+  var slots = <String, String>{};
+
+  /// Whether a session opens at the start.
+  bool opens = true;
+
+  /// With [unfinished] it is a restart: the app was closed during a move into
+  /// Ana's account.
+  Future<void> start({bool unfinished = false}) async {
     tester.view.physicalSize = const Size(1200, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -289,13 +298,15 @@ class _Phone {
     );
     await secure.writeRelaySecret(_first, 'jar_secret_1');
 
-    var slots = <String, String>{};
     final users = <FirebaseAuth, AuthUser>{};
     final sessions = AccountSessions(
       readSlots: () => slots,
       saveSlots: (all) async => slots = Map.of(all),
       openApp: (_) async {
-        final auth = MockFirebaseAuth(mockUser: MockUser(uid: next.uid));
+        if (!opens) throw StateError('did not open');
+        final auth = MockFirebaseAuth(
+            signedIn: unfinished && connections.isEmpty && slots.isNotEmpty,
+            mockUser: MockUser(uid: next.uid));
         users[auth] = next;
         final db = _Connection(server, answer)..holdAt = holdAt;
         connections.add(db);
@@ -303,6 +314,19 @@ class _Phone {
       },
       closeApp: (_) async {},
     );
+    if (unfinished) {
+      await local.saveCloudUploadPending(_ana.uid, [_first]);
+      await local.markCloudUploadOffered(_ana.uid, [_first]);
+      await sessions.restore();
+      await local.saveAccountsDirectory(AccountsDirectory(
+        accounts: [
+          AppAccount.localProfile(),
+          AppAccount(id: _ana.uid, name: 'Ana', kind: _ana.kind),
+        ],
+        activeAccountId:
+            sessions.isAlive(_ana.uid) ? _ana.uid : kLocalAccountId,
+      ));
+    }
     container = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(local),
       secureStoreProvider.overrideWithValue(secure),
@@ -428,10 +452,6 @@ void main() {
       await phone.tap('Move profiles');
     },
     'Settings': (phone) async {
-      // With the first profile of an account its pages close by themselves.
-      await phone.server
-          .doc('users/${_ana.uid}/bands/acc_cloud')
-          .set({'name': 'Cloud', 'createdAtMs': 1});
       await phone.signIn();
       await phone.tap('Not now');
       await phone.tap('settings');
@@ -460,6 +480,7 @@ void main() {
           expect(find.textContaining(_keptOneRevoked), findsOneWidget);
           expect(find.textContaining('move your profiles'), findsNothing);
           expect(p.local.readCloudUploadPending(), isNull);
+          expect(p.local.accountHasToo(_first), isTrue);
         });
       }
     }
@@ -476,8 +497,8 @@ void main() {
       expect(find.textContaining(_revoked), findsNothing);
       expect(p.local.readCloudUploadPending(), isNull);
       expect(p.local.accountHasToo(_first), isTrue,
-          reason: 'the account may have it, and a deletion here must not take '
-              'its tip page');
+          reason: 'the account may have it, and a deletion here must not '
+              'switch off a Stripe payment link that the account uses');
     });
 
     testWidgets('a normal move from $door', (tester) async {
@@ -490,6 +511,120 @@ void main() {
       p.expectFirstScreen();
     });
   }
+
+  testWidgets('a move from Settings into an account with a profile',
+      (tester) async {
+    final p = await phone(tester);
+    await p.server
+        .doc('users/${_ana.uid}/bands/acc_cloud')
+        .set({'name': 'Cloud', 'createdAtMs': 1});
+    await doors['Settings']!(p);
+    expect(find.text(_moved), findsOneWidget);
+    expect(p.container.read(appStateProvider).accountId, _first);
+    p.expectFirstScreen();
+  });
+
+  testWidgets(
+      'a move from Settings into an account without a profile keeps its window '
+      'when the first profile arrives, and opens the profile', (tester) async {
+    final p = await phone(tester, holdAt: _Step.history);
+    await doors['Settings']!(p);
+    expect(p.container.read(appStateProvider).accountId, _first,
+        reason: 'the account has its first profile already');
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(CloudAccountScreen), findsOneWidget);
+
+    p.connections.last.held!.complete();
+    p.connections.last.holdAt = null;
+    await p.settle();
+    expect(find.text(_moved), findsOneWidget);
+    expect(p.here, isEmpty);
+    expect(p.container.read(appStateProvider).accountId, _first);
+    p.expectFirstScreen();
+  });
+
+  group('the app was closed during a move', () {
+    Future<_Phone> restart(WidgetTester tester,
+        {bool slot = true, bool opens = true, _Step? holdAt}) async {
+      final p = _Phone(tester, _Answer.none)
+        ..holdAt = holdAt
+        ..slots = {if (slot) _ana.uid: 'acct_slot_0'}
+        ..opens = opens;
+      await p.start(unfinished: true);
+      return p;
+    }
+
+    testWidgets('it goes on', (tester) async {
+      final p = await restart(tester);
+      expect(p.here, isEmpty);
+      expect(await p.bandsOf(_ana), [_first]);
+      expect(p.local.readCloudUploadPending(), isNull);
+    });
+
+    testWidgets('without a session it ends, and the next sign-in asks again',
+        (tester) async {
+      final p = await restart(tester, slot: false);
+      expect(p.local.readCloudUploadPending(), isNull);
+      expect(p.local.accountHasToo(_first), isTrue);
+      p.expectWhole(_first);
+      expect(find.byType(SnackBar), findsNothing);
+
+      await p.signIn();
+      expect(find.text(_question), findsOneWidget);
+    });
+
+    testWidgets('a session that only failed to open: it waits',
+        (tester) async {
+      final p = await restart(tester, opens: false);
+      expect(p.local.readCloudUploadPending()?.uid, _ana.uid);
+      p.expectWhole(_first);
+    });
+
+    for (final step in _Step.values) {
+      testWidgets(
+          '"Revoke" cuts it off at the ${step.name}: the artist reads it, and '
+          'the next sign-in asks again', (tester) async {
+        final p = await restart(tester, holdAt: step);
+        expect(p.connections.single.held, isNotNull);
+        p.revoke();
+        await p.settle();
+        p.expectFirstScreen();
+        p.expectWhole(_first);
+        expect(find.textContaining(_revoked), findsOneWidget);
+        expect(find.textContaining(_keptOneRevoked), findsOneWidget);
+        expect(p.local.readCloudUploadPending(), isNull);
+        expect(p.local.accountHasToo(_first), isTrue);
+
+        p.holdAt = null;
+        await p.signIn();
+        expect(find.text(_question), findsOneWidget);
+      });
+    }
+
+    testWidgets('a sign-out cuts it off', (tester) async {
+      final p = await restart(tester, holdAt: _Step.history);
+      unawaited(p.container.read(signOutProvider)());
+      await p.settle();
+      p.expectFirstScreen();
+      p.expectWhole(_first);
+      expect(find.text(_keptOne), findsOneWidget);
+    });
+
+    testWidgets('"Revoke" with the device\'s own profiles open says nothing, '
+        'also not later', (tester) async {
+      final p = await restart(tester, holdAt: _Step.history);
+      await p.container
+          .read(accountsDirectoryProvider.notifier)
+          .setActive(kLocalAccountId);
+      await p.settle();
+      p.revoke();
+      await p.settle();
+      expect(find.byType(SnackBar), findsNothing);
+      p.expectWhole(_first);
+      expect(p.local.accountHasToo(_first), isTrue);
+      expect(p.container.read(profileMoveProvider.notifier).takeKept(), isNull);
+    });
+  });
 
   // The beats between the server's answer and the end of the move.
   for (var beats = 0; beats < 12; beats++) {
@@ -542,6 +677,8 @@ void main() {
     expect(find.textContaining('Your account and everything in it are gone'),
         findsOneWidget);
     expect(find.textContaining(_keptOne), findsOneWidget);
+    expect(p.local.accountHasToo(_first), isFalse,
+        reason: 'there is no account any more');
   });
 
   testWidgets('several profiles: the message says so', (tester) async {

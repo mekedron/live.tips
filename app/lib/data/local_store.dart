@@ -474,13 +474,6 @@ class LocalStore {
   static const _kCloudUploadPending = 'cloud_upload_pending_v1';
 
   ({String uid, List<String> bandIds})? readCloudUploadPending() {
-    final upload = _cloudUpload();
-    return upload == null || upload.over
-        ? null
-        : (uid: upload.uid, bandIds: upload.bandIds);
-  }
-
-  ({String uid, List<String> bandIds, bool over})? _cloudUpload() {
     final raw = _getString(_kCloudUploadPending);
     if (raw == null) return null;
     try {
@@ -491,21 +484,23 @@ class LocalStore {
           for (final id in json['bandIds'] as List? ?? const [])
             if (id is String) id,
         ],
-        over: json['over'] == true,
       );
     } catch (_) {
       return null;
     }
   }
 
-  /// Account [uid] leaves this device: its unfinished upload does not resume,
-  /// and the next one moves what the artist picks then. That the account may
-  /// have the bands stays known ([accountHasToo]).
+  /// The unfinished upload into account [uid] does not resume, and the next one
+  /// moves what the artist picks then. That the account may have the bands
+  /// stays known ([accountHasToo]).
   Future<void> endCloudUpload(String uid) async {
     final upload = readCloudUploadPending();
     if (upload?.uid != uid) return;
-    await _setString(_kCloudUploadPending,
-        jsonEncode({'uid': uid, 'bandIds': upload!.bandIds, 'over': true}));
+    final here = readAccountsRegistry();
+    for (final id in upload!.bandIds) {
+      if (here?.contains(id) ?? false) await noteInAccount(uid, id);
+    }
+    await clearCloudUploadPending();
   }
 
   Future<void> saveCloudUploadPending(String uid, List<String> bandIds) =>
@@ -744,7 +739,7 @@ class LocalStore {
   /// an upload that was cut off leaves it with both. The account may have only a
   /// part of it, or nothing yet ([accountKeeps]).
   bool accountHasToo(String bandId) =>
-      (_cloudUpload()?.bandIds.contains(bandId) ?? false) ||
+      (readCloudUploadPending()?.bandIds.contains(bandId) ?? false) ||
       _inAccounts(bandId).isNotEmpty ||
       readStripeKeyAccounts()
           .any((uid) => readStripeKeyBands(uid).contains(bandId));
@@ -869,6 +864,7 @@ class LocalStore {
         in readAccountsRegistry()?.accounts ?? const <BandAccount>[]) {
       await forgetInAccount(uid, band.id);
     }
+    if (readCloudUploadPending()?.uid == uid) await clearCloudUploadPending();
     await _saveStripeLeftovers([
       for (final kept in readStripeLeftovers())
         if (kept.uid != uid)
