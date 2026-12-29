@@ -148,6 +148,14 @@ void main() {
         StripeProblem.busy,
         null
       ),
+      (
+        'no internet, with an account and without cards',
+        false,
+        null,
+        StripeProblem.offline,
+        'offline'
+      ),
+      ('Stripe is out of order', true, null, StripeProblem.busy, null),
       ('only the page is down', true, RelayHealth.down, null, null),
       ('a dead code', false, RelayHealth.unauthorized, null, 'code_stopped'),
       ('too many devices', false, RelayHealth.deviceLimit, null, 'many_devices'),
