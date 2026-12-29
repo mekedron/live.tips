@@ -8,6 +8,7 @@ import '../data/local_store.dart';
 import '../data/repository/account_data_repository.dart';
 import '../data/stripe/stripe_clean_up.dart';
 import '../domain/stripe_leftovers.dart';
+import '../domain/tip_jar.dart';
 import 'auth_providers.dart';
 import 'providers.dart';
 import 'stripe_key_controller.dart';
@@ -56,8 +57,14 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
     for (final kept in _local.readStripeLeftovers()) {
       if (!_isLocalDisconnect(kept) || !_held.add(kept.id)) continue;
       try {
-        final left = await _finishDisconnect(kept);
+        final left = kept.unconfirmed!.newLink != null
+            ? await _finishChange(kept)
+            : await _finishDisconnect(kept);
         if (!ref.mounted) return;
+        if (left == null) {
+          _held.remove(kept.id);
+          continue;
+        }
         await settled(KeptLeftovers(kept.id, left, uid: null));
       } catch (e) {
         // Locked keychain: the next look tries again.
@@ -68,6 +75,27 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
       _held.remove(kept.id);
       await show();
     }
+  }
+
+  /// The band has a key of another Stripe account, and the old key is gone.
+  /// Returns what stays in the old account, or null while the fan page may still
+  /// send fans to it: an artist who follows the list then would leave them with
+  /// a card button that does nothing. After a day the list is due all the same,
+  /// because the tips go to an account the artist has left.
+  Future<StripeLeftovers?> _finishChange(KeptLeftovers kept) async {
+    final mark = kept.unconfirmed!;
+    // Another account may be open.
+    final repo =
+        LocalStoreRepository(_local, () => ref.read(secureStoreProvider));
+    final keys = ref.read(stripeKeyProvider.notifier);
+    if (!await keys.takesNewLink(repo, mark.bandId, mark.newLink!,
+        replaces: kept.id)) {
+      // Closed before the new key was saved: the band goes on as it was.
+      return const StripeLeftovers(bandName: '');
+    }
+    final shown = await keys.followTipLink(repo, mark.bandId,
+        gone: [for (final link in kept.left.linkList) link.id]);
+    return shown || mark.agedAt(DateTime.now()) ? kept.left : null;
   }
 
   /// Returns what stays at Stripe. The band lets go before Stripe is asked: a
@@ -100,7 +128,7 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
     await ref.read(appStateProvider.notifier).disconnectStripe(repo, bandId);
     final (left, _) = await (
       _runAgain(cleanUp, kept.left),
-      keys.followTipLink(repo, bandId),
+      keys.followTipLink(repo, bandId, gone: cleanUp.linkIds),
     ).wait;
     return left;
   }
@@ -226,9 +254,11 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
   /// saves everything there is, so that a lost answer or a closed app does not
   /// lose it. [confirm], [refused] or [unclear] follows. When the app
   /// [resumes] a disconnect, it stays known that the artist connects again.
+  /// With [newLink] a band without an account gets a key of another Stripe
+  /// account, and this tip link.
   Future<StripeLeavingAttempt> begin(
       StripeLeaving leaving, List<StripeCleanUp> cleanUps,
-      {bool resumes = false}) async {
+      {bool resumes = false, TipJar? newLink}) async {
     // Without an account a list belongs to whoever has the device.
     final local = leaving != StripeLeaving.account &&
         ref.read(accountDataRepositoryProvider) is LocalStoreRepository;
@@ -248,7 +278,8 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
             tipLinkOff: leaving == StripeLeaving.disconnect &&
                 off.contains(cleanUp.id),
             connectingAgain:
-                resumes && isConnectingAgain(uid!, cleanUp.bandId)),
+                resumes && isConnectingAgain(uid!, cleanUp.bandId),
+            newLink: newLink),
     ];
     final ids = {for (final kept in next) kept.id};
     final attempt = StripeLeavingAttempt._(uid, leaving, own, ids, [
@@ -262,7 +293,9 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
 
   static KeptLeftovers _unconfirmed(StripeCleanUp cleanUp, String? uid,
           StripeLeaving leaving, int? atMs,
-          {bool tipLinkOff = false, bool connectingAgain = false}) =>
+          {bool tipLinkOff = false,
+          bool connectingAgain = false,
+          TipJar? newLink}) =>
       KeptLeftovers(
         cleanUp.id,
         cleanUp.all,
@@ -276,6 +309,7 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
           atMs: atMs,
           tipLinkOff: tipLinkOff,
           connectingAgain: connectingAgain,
+          newLink: newLink,
         ),
       );
 
