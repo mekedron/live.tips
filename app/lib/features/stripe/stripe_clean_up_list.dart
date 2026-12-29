@@ -218,7 +218,11 @@ class _StripeCleanUpListState extends ConsumerState<_StripeCleanUpList> {
 
     final links = [
       for (final kept in left)
-        if (kept.left.links) kept,
+        if (kept.surelyOld case final old when old.left.links) old,
+    ];
+    final maybe = [
+      for (final kept in left)
+        if (kept.maybeInAccount case final maybe when maybe.left.links) maybe,
     ];
     final hooks = [
       for (final kept in left)
@@ -226,6 +230,9 @@ class _StripeCleanUpListState extends ConsumerState<_StripeCleanUpList> {
     ];
     final exact = hooks.where((kept) => kept.webhookIds.isNotEmpty);
     final byAddress = hooks.where((kept) => kept.webhookIds.isEmpty);
+    // Nothing else is in the list.
+    final onlyMaybe = maybe.isNotEmpty && links.isEmpty && hooks.isEmpty;
+    final linksOff = Text(s.t('stripe.warn.left_links_off'), style: detail);
     void close(StripeListAnswer answer) => Navigator.of(context).pop(answer);
     return PopScope(
       canPop: false,
@@ -237,9 +244,11 @@ class _StripeCleanUpListState extends ConsumerState<_StripeCleanUpList> {
         // The names of songs need the room on a phone.
         insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         scrollable: true,
-        title: Text(s.t(widget.deleted
-            ? 'stripe.warn.left_title_deleted'
-            : 'stripe.warn.left_title')),
+        title: Text(s.t(onlyMaybe
+            ? 'stripe.warn.left_maybe_title'
+            : widget.deleted
+                ? 'stripe.warn.left_title_deleted'
+                : 'stripe.warn.left_title')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -253,7 +262,27 @@ class _StripeCleanUpListState extends ConsumerState<_StripeCleanUpList> {
                 Text(s.t('stripe.warn.left_songs_mixed')),
                 const SizedBox(height: 8),
               ],
-              Text(s.t('stripe.warn.left_links_off'), style: detail),
+              if (maybe.isEmpty) ...[
+                linksOff,
+                const SizedBox(height: 8),
+                otherAccount,
+                if (hooks.isNotEmpty) const SizedBox(height: 20),
+              ],
+            ],
+            if (maybe.isNotEmpty) ...[
+              if (!onlyMaybe) how(s.t('stripe.warn.left_maybe_title')),
+              for (final name in {for (final kept in maybe) kept.left.bandName})
+                Text(s.t('stripe.warn.left_maybe_body',
+                    {'band': stripeBandName(s, name)})),
+              how(onlyMaybe
+                  ? s.t('stripe.warn.left_maybe_there',
+                      {'done': s.t('stripe.warn.left_done')})
+                  : s.t('stripe.warn.left_maybe_there_mixed')),
+              Text(s.t('stripe.warn.left_maybe_not',
+                  {'how': s.t('stripe.warn.left_links_how')})),
+              const SizedBox(height: 8),
+              for (final kept in maybe) group(kept, _linkRows(kept)),
+              linksOff,
               const SizedBox(height: 8),
               otherAccount,
               if (hooks.isNotEmpty) const SizedBox(height: 20),
@@ -269,7 +298,10 @@ class _StripeCleanUpListState extends ConsumerState<_StripeCleanUpList> {
               ],
             ],
             const SizedBox(height: 8),
-            if (links.isEmpty) ...[otherAccount, const SizedBox(height: 8)],
+            if (links.isEmpty && maybe.isEmpty) ...[
+              otherAccount, 
+              const SizedBox(height: 8),
+            ],
             Text(s.t('stripe.warn.left_keep'), style: detail),
           ],
         ),
@@ -307,14 +339,24 @@ class StripeCleanUpCard extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final s = context.s;
+    final old = left.any((kept) => kept.surelyOld.left.links);
+    // The links may be in use, and nothing else is in the list.
+    final maybe = !old && left.every((kept) => kept.left.webhook == null)
+        ? left.first
+        : null;
     return Padding(
       padding: padding,
       child: StripeNotice(
         icon: Icons.cleaning_services_rounded,
-        title: s.t('stripe.warn.left_title_deleted'),
-        body: s.t(left.any((kept) => kept.left.links)
-            ? 'stripe.warn.left_card_links'
-            : 'stripe.warn.left_card_hook'),
+        title: s.t(maybe == null
+            ? 'stripe.warn.left_title_deleted'
+            : 'stripe.warn.left_maybe_title'),
+        body: maybe != null
+            ? s.t('stripe.warn.left_maybe_body',
+                {'band': stripeBandName(s, maybe.left.bandName)})
+            : s.t(old
+                ? 'stripe.warn.left_card_links'
+                : 'stripe.warn.left_card_hook'),
         action: s.t('stripe.warn.left_card_open'),
         onAction: () => askStripeCleanUp(context, ref, left, deleted: true),
       ),
