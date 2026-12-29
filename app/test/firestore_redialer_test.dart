@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -24,15 +25,30 @@ class _SwitchFirestore extends Fake implements FirebaseFirestore {
   Future<void> enableNetwork() async => log.add('on');
 }
 
+/// Names a project, for the real question.
+class _NamedFirestore extends Fake implements FirebaseFirestore {
+  @override
+  FirebaseApp get app => _NamedApp();
+}
+
+class _NamedApp extends Fake implements FirebaseApp {
+  @override
+  FirebaseOptions get options => const FirebaseOptions(
+      apiKey: '', appId: '', messagingSenderId: '', projectId: 'demo');
+}
+
 const _second = Duration(seconds: 1);
 
 /// A connection on which nothing ever comes back.
 class _DeadClient extends http.BaseClient {
   bool closed = false;
+  Uri? asked;
 
   @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) =>
-      Completer<http.StreamedResponse>().future;
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    asked = request.url;
+    return Completer<http.StreamedResponse>().future;
+  }
 
   @override
   void close() => closed = true;
@@ -287,6 +303,22 @@ void main() {
       redialer.dispose();
     });
 
+    testWidgets('a question that ends after the set starts no new one',
+        (tester) async {
+      for (final answer in [const Duration(seconds: 2), null]) {
+        answersIn = answer;
+        final redialer = watching(tester);
+        await tester.pump(FirestoreRedialer.between);
+        expect(asked, hasLength(1));
+        redialer.dispose();
+        for (var i = 0; i < 120; i++) {
+          await tester.pump(_second);
+        }
+        expect(asked, hasLength(1));
+        expect(silences, isEmpty);
+      }
+    });
+
     testWidgets('an app that slept counts nothing it missed', (tester) async {
       answersIn = null;
       final redialer = watching(tester);
@@ -304,22 +336,31 @@ void main() {
     });
   });
 
-  testWidgets('with onSilent, a slow server also counts as back',
-      (tester) async {
-    final redialer = FirestoreRedialer(db: _SwitchFirestore());
-    expect(redialer.allowed, const Duration(seconds: 3));
-    redialer.onSilent = () {};
-    expect(redialer.allowed, FirestoreRedialer.patience);
-    expect(redialer.allowed, greaterThan(const Duration(seconds: 6)));
-    final client = _DeadClient();
-    unawaited(FirestoreRedialer.askServer(Uri.parse('https://example.com'),
-            client: client, patience: FirestoreRedialer.patience)
-        .catchError((Object _) {}));
-    await tester.pump(const Duration(seconds: 7));
-    expect(client.closed, isFalse);
-    await tester.pump(const Duration(seconds: 1));
-    expect(client.closed, isTrue);
-  });
+  // A connection that needs 6 s has to be heard before and during an outage. A
+  // set with an account keeps its 3 s.
+  for (final (name, watched, lost, seconds) in [
+    ('while the connection is up', true, false, 8),
+    ('during an outage', true, true, 8),
+    ('during an outage with an account', false, true, 3),
+  ]) {
+    testWidgets('the real question waits $seconds s $name', (tester) async {
+      final client = _DeadClient();
+      late FirestoreRedialer redialer;
+      http.runWithClient(() {
+        redialer = FirestoreRedialer(db: _NamedFirestore());
+        if (watched) redialer.onSilent = () {};
+        lost ? redialer.lost() : redialer.back();
+      }, () => client);
+      await tester
+          .pump(lost ? FirestoreRedialer.every : FirestoreRedialer.between);
+      expect(client.asked?.path, '/v1/projects/demo/databases');
+      await tester.pump(Duration(milliseconds: seconds * 1000 - 100));
+      expect(client.closed, isFalse);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(client.closed, isTrue);
+      redialer.dispose();
+    });
+  }
 
   group('the redial itself', () {
     Future<void> redial(WidgetTester tester, FirebaseFirestore db) async {
