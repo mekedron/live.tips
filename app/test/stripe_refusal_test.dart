@@ -697,12 +697,13 @@ void main() {
         final c = _Case(_Artist.guest);
         await tester.runAsync(() async {
           await c.start();
-          await c.device.container.read(appStateProvider.notifier).updateBand(
-              c.app.band.copyWith(
-                  songRequests: const SongRequestSettings(
+          await c.device.container.read(appStateProvider.notifier).saveSongRequests(
+              c.device.container.read(accountDataRepositoryProvider),
+              c.app.storageId,
+              const SongRequestSettings(
                       enabled: true,
                       methods: [],
-                      songs: [SongEntry(id: 'sng_a', title: 'Blackbird')])));
+                      songs: [SongEntry(id: 'sng_a', title: 'Blackbird')]));
         });
         what == _Trouble.expired
             ? c.make(what)
@@ -835,12 +836,13 @@ void main() {
         final c = _Case(artist);
         await tester.runAsync(() async {
           await c.start();
-          await c.device.container.read(appStateProvider.notifier).updateBand(
-              c.app.band.copyWith(
-                  songRequests: const SongRequestSettings(
+          await c.device.container.read(appStateProvider.notifier).saveSongRequests(
+              c.device.container.read(accountDataRepositoryProvider),
+              c.app.storageId,
+              const SongRequestSettings(
                       enabled: true,
                       methods: [],
-                      songs: [SongEntry(id: 'sng_a', title: 'Blackbird')])));
+                      songs: [SongEntry(id: 'sng_a', title: 'Blackbird')]));
         });
         await c.open(tester, const SongRequestsScreen());
         final waiting = c.holdOldKey();

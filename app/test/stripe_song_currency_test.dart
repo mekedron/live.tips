@@ -458,8 +458,36 @@ void main() {
     });
   }
 
-  test('a band from before: during a set the goal is saved with the old prices '
-      'while the account has the new currency', () async {
+  test('a goal saved during a set does not bring back the song prices from '
+      'before another device changed them', () async {
+    final s = await scene();
+    final before = (await s.w.bandData())['bandSettings'] as Map;
+    (s.phone.container.read(liveSessionProvider.notifier) as _Set).begin();
+    await s.w.bandDoc().update({
+      'bandSettings.songRequests': {
+        ...before['songRequests'] as Map,
+        'defaultPriceMinor': 900,
+      },
+    });
+    await pumpEventQueue();
+    expect(s.requests.defaultPriceMinor, 500,
+        reason: 'the set keeps what it had');
+
+    await s.phone.container
+        .read(appStateProvider.notifier)
+        .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
+    await pumpEventQueue();
+    await s.phone.stripe.publishSongs(s.repo, band);
+    await pumpEventQueue();
+    final saved = s.repo.readBandSettings(band);
+    expect(saved.lastGoalMinor, 20000);
+    expect(saved.songRequests.defaultPriceMinor, 900);
+    expect(s.page.config!['defaultPriceMinor'], 900);
+    expect(s.page.offers, isTrue);
+  });
+
+  test('a band from before: a goal saved during a set leaves the prices alone '
+      'that another device set in a new currency', () async {
     final s = await scene();
     await s.forgetPriceCurrency();
     final before = (await s.w.bandData())['bandSettings'] as Map;
@@ -484,7 +512,9 @@ void main() {
         .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
     await pumpEventQueue();
     final songs = s.repo.readBandSettings(band).songRequests;
-    expect((songs.defaultPriceMinor, songs.currency), (500, 'usd'));
+    expect((songs.defaultPriceMinor, songs.currency), (5000, 'nok'));
+    // What the open band shows is still of one piece.
+    expect((s.requests.defaultPriceMinor, s.requests.currency), (500, 'usd'));
   });
 
   /// The band has neither a tip link nor a page, and an app from before noted

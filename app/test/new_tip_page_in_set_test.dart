@@ -399,8 +399,10 @@ void main() {
     final set = a.read(liveSessionProvider.notifier);
     Future<void> takeRequests(bool on) async {
       final app = a.read(appStateProvider);
-      await a.read(appStateProvider.notifier).updateBand(app.band.copyWith(
-          songRequests: app.band.songRequests.copyWith(enabled: on)));
+      await a.read(appStateProvider.notifier).saveSongRequests(
+          a.read(accountDataRepositoryProvider),
+          app.storageId,
+          app.band.songRequests.copyWith(enabled: on));
       set.setRequestsOpen(on);
       await _settle();
     }

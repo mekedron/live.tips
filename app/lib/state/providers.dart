@@ -1308,17 +1308,22 @@ class AppStateNotifier extends Notifier<AppState> {
   /// under [AppState.storageId], so a demo's goal and stage look are the
   /// demo's, not the band the demo happens to be standing in front of (#52).
   /// The screen follows at once: without internet no save is confirmed.
+  ///
+  /// The song requests stay as they are stored, whatever [band] says of them:
+  /// during a set another device can have changed the prices, and the open band
+  /// still has the old ones. [saveSongRequests] changes them.
   Future<void> updateBand(BandSettings band) async {
-    if (!state.demo) {
-      band = _priced(
-          ref.read(accountDataRepositoryProvider), state.accountId, band);
+    final repo = ref.read(
+        state.demo ? _demoRepositoryProvider : accountDataRepositoryProvider);
+    final storageId = state.storageId;
+    BandSettings withSongs(SongRequestSettings songs) {
+      final next = band.copyWith(songRequests: songs);
+      return state.demo ? next : _priced(repo, storageId, next);
     }
-    final saved = ref
-        .read(state.demo
-            ? _demoRepositoryProvider
-            : accountDataRepositoryProvider)
-        .saveBandSettings(state.storageId, band);
-    state = state.copyWith(band: band);
+
+    final saved = repo.saveBandSettings(storageId,
+        withSongs(repo.readBandSettings(storageId).songRequests));
+    state = state.copyWith(band: withSongs(state.band.songRequests));
     await saved;
   }
 
@@ -1348,8 +1353,9 @@ class AppStateNotifier extends Notifier<AppState> {
   /// two have to be sent together: without a network they arrive late, and the
   /// band can have another currency by then.
   ///
-  /// During a set the open band keeps what it had, prices and currency, while
-  /// [repo] already has what another device changed. So its own come first.
+  /// During a set the open band keeps the currency it had, while [repo] can
+  /// already have another one. Prices without a note are older than that, so
+  /// the currency of the open band comes first.
   BandSettings _priced(
       AccountDataRepository repo, String accountId, BandSettings band) {
     final songs = band.songRequests;
