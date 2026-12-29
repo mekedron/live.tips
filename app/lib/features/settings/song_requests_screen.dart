@@ -8,6 +8,7 @@ import '../../data/stripe/stripe_problem.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../data/stripe/stripe_song_link_sync.dart';
 import '../../domain/song_request_settings.dart';
+import '../../domain/suggested_amounts.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
@@ -17,6 +18,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../widgets/goal_editor.dart';
 import '../../widgets/lt_ui.dart';
 import '../stripe/stripe_key_sheet.dart';
+import 'suggested_amounts_screen.dart';
 
 /// Edits the band's song-request setup (issue #64): the master toggle, the
 /// default price, which of the band's payment methods fans may request with,
@@ -238,7 +240,14 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
       currency: currency,
       title: context.s.t('settings.requests.default_price_sheet_title'),
     );
-    if (picked == null || picked <= 0) return;
+    if (picked == null) return;
+    final (:min, :max) = SuggestedAmounts.limits(currency);
+    if (picked < min || picked > max) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(amountRangeError(context, currency))));
+      return;
+    }
     await _apply((now) => now.copyWith(defaultPriceMinor: picked),
         shownIn: currency);
   }
@@ -584,6 +593,12 @@ class _SongEditorState extends State<_SongEditor> {
             () => _priceError = s.t('settings.requests.error_price_invalid'));
         return;
       }
+      // The tip page refuses such a price, and all songs with it.
+      if (SuggestedAmounts.parse(rawPrice, widget.currency) == null) {
+        setState(
+            () => _priceError = amountRangeError(context, widget.currency));
+        return;
+      }
     }
     final artist = widget.artistController.text.trim();
     Navigator.of(context).pop(SongEntry(
@@ -651,7 +666,7 @@ class _SongEditorState extends State<_SongEditor> {
               }),
               suffixText: widget.currency.toUpperCase(),
               errorText: _priceError,
-              errorMaxLines: 2,
+              errorMaxLines: 3,
             ),
             onChanged: (_) {
               if (_priceError != null) setState(() => _priceError = null);

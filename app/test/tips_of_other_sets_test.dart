@@ -156,6 +156,7 @@ void main() {
           onRemoteRequests: (_, _) {},
           onTipsUpdated: (_) {},
           onRemoteEnded: () {},
+          onRefused: () {},
           onLeadershipTaken: () {},
         ),
       );

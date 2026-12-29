@@ -161,6 +161,8 @@
   "live.connecting": "Yhdistetään…",
   "live.connection_trouble": "Yhteysongelma",
   "live.done": "Valmis",
+  "live.ended_elsewhere_body": "Se lopetettiin toisella laitteella.",
+  "live.ended_elsewhere_title": "Tämä setti on päättynyt",
   "live.goal_reached_title": "🎉 Tavoite saavutettu!",
   "live.keep_going": "Jatka",
   "live.keep_running": "Pidä käynnissä",

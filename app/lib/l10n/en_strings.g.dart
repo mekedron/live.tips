@@ -197,6 +197,8 @@ const Map<String, String> kEnStrings = {
   "live.connecting": "Connecting…",
   "live.connection_trouble": "Connection trouble",
   "live.done": "Done",
+  "live.ended_elsewhere_body": "It was ended on another device.",
+  "live.ended_elsewhere_title": "This set is over",
   "live.goal_reached_title": "🎉 Goal reached!",
   "live.keep_going": "Keep going",
   "live.keep_running": "Keep running",

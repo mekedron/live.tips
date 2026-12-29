@@ -1,17 +1,27 @@
+import 'dart:math';
+
 import '../core/money.dart';
+
+/// The largest amount, in minor units, that the app takes over from a tip page.
+/// It cuts a larger one, so no page may accept more.
+const int kMaxRelayTipMinor = 100000000;
 
 /// A usual small tip in [currency], in its smallest unit: about 5 euro.
 int smallTip(String currency) {
-  final major = switch (currency) {
+  final major = switch (currency.toLowerCase()) {
     'huf' => 2000,
     'jpy' || 'inr' => 500,
     'czk' || 'mxn' || 'thb' => 100,
     'sek' || 'nok' || 'dkk' || 'hkd' => 50,
     'pln' || 'ron' || 'brl' || 'myr' || 'aed' || 'ils' => 20,
-    _ => 5,
+    _ => minorUnitsPerMajor(currency) == 1 ? 500 : 5,
   };
   return major * minorUnitsPerMajor(currency);
 }
+
+/// What [euros] are in [currency], in its smallest unit, when a [smallTip] is
+/// the measure and not the exchange rate: 100 euros are 40,000 forint.
+int likeEuros(int euros, String currency) => euros * smallTip(currency) ~/ 5;
 
 /// The three amounts the artist chose for the buttons of the tip page.
 ///
@@ -25,7 +35,7 @@ class SuggestedAmounts {
 
   /// The buttons of a page whose artist chose nothing, around a [smallTip]: 2,
   /// 5 and 10 euro, but 800, 2000 and 4000 forint. The tip page has the same
-  /// ones (functions `tip-page.ts`, `usualAmounts`).
+  /// ones (functions `validate.ts`, `usualAmounts`).
   factory SuggestedAmounts.usual(String currency) {
     final tip = smallTip(currency);
     return SuggestedAmounts(
@@ -41,11 +51,13 @@ class SuggestedAmounts {
   /// Minor units, from small to large.
   final List<int> amounts;
 
-  /// What a tip in [currency] may be, in minor units.
-  static ({int min, int max}) limits(String currency) =>
-      minorUnitsPerMajor(currency) == 1
-          ? (min: 1, max: 10000)
-          : (min: 100, max: 1000000);
+  /// What a tip in [currency] may be, in minor units: at most 2000 of the usual
+  /// small tips, which is 10,000 euro. The server has the same limits (functions
+  /// `validate.ts`, `amountBounds`).
+  static ({int min, int max}) limits(String currency) => (
+        min: minorUnitsPerMajor(currency) == 1 ? 1 : 100,
+        max: min(smallTip(currency) * 2000, kMaxRelayTipMinor),
+      );
 
   /// What the artist typed, in minor units. Null when it is no amount in
   /// [currency] or outside of [limits]. "1,000" is refused, not read as 1.

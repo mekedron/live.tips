@@ -341,6 +341,151 @@ void main() {
     });
   });
 
+  group('a size that an older app may have given', () {
+    DocumentReference<Map<String, dynamic>> live() =>
+        db.doc('users/$_uid/live/current');
+
+    Future<void> currency(String code) => db
+        .doc('users/$_uid/bands/$_bandId')
+        .update({'currency': code});
+
+    /// The vessel as an older app saves it: settings and size on their own.
+    Future<void> olderVessel(JarVessel v) => db
+        .doc('users/$_uid/settings/app')
+        .set(AppSettings(stage: toVessel(start, v)).toJson());
+    Future<void> olderSize(int minor) => live().update({
+          'capacityMinor': minor,
+          'capacityUpdatedAtMs': DateTime.now().millisecondsSinceEpoch,
+        });
+
+    /// Somebody else in the set leads it now.
+    Future<void> anotherLeads() => live().update({
+          'leaderDeviceId': 'other',
+          'leaderLeaseUntilMs': DateTime.now()
+              .add(const Duration(minutes: 5))
+              .millisecondsSinceEpoch,
+        });
+
+    (int, int) counted(ProviderContainer c) {
+      final set = c.read(liveSessionProvider)!.session;
+      return (set.totalMinor, set.bankedJars);
+    }
+
+    for (final leads in [true, false]) {
+      final role = leads ? 'leads' : 'follows';
+
+      test('is no reason to keep it in euro, when the tablet $role', () async {
+        await currency('eur');
+        await olderVessel(JarVessel.mug);
+        final store = await storage();
+        final tablet = await device('tablet', store: store);
+        await goLive(tablet);
+        tablet.dispose();
+
+        final other = await device('other');
+        await join(other);
+        await pick(other, (s) => toVessel(s, JarVessel.tin));
+        other.dispose();
+        final phone = await device('phone');
+        await pick(phone, (s) => toVessel(s, JarVessel.mug));
+        expect(sizes, [10000, 5000], reason: 'nobody in the set to send it');
+
+        if (!leads) await anotherLeads();
+        final back = await device('tablet', store: store);
+        expect(store.readActiveSession(_bandId)!.capacityMinor, 10000,
+            reason: 'the copy on the tablet is older than the set');
+        expect(await back.read(liveSessionProvider.notifier).resumeStored(),
+            isTrue);
+        await settle();
+        expect((await live().get()).data()!['leaderDeviceId'],
+            leads ? 'tablet' : 'other');
+        expect(stage(back).vessel, JarVessel.mug);
+        expect(size(back), 10000);
+        expect(sizes, [10000, 5000, 10000]);
+      });
+
+      test(
+          'counts in forint only as it is in the account, when the tablet '
+          '$role', () async {
+        await currency('huf');
+        await olderVessel(JarVessel.mug);
+        final store = await storage();
+        final tablet = await device('tablet', store: store);
+        await goLive(tablet);
+        await olderSize(10000); // as if an older app had started the set
+        await settle();
+        tablet.dispose();
+        await store.saveActiveSession(_bandId,
+            store.readActiveSession(_bandId)!..capacityMinor = 10000, null);
+
+        await olderVessel(JarVessel.tin);
+        await olderSize(5000);
+        final phone = await device('phone');
+        await pick(phone, (s) => toVessel(s, JarVessel.mug));
+
+        if (!leads) await anotherLeads();
+        final back = await device('tablet', store: store);
+        expect(store.readActiveSession(_bandId)!.capacityMinor, 10000);
+        expect(await back.read(liveSessionProvider.notifier).resumeStored(),
+            isTrue);
+        await settle();
+        expect((await live().get()).data()!['leaderDeviceId'],
+            leads ? 'tablet' : 'other');
+        expect(size(back), 4000000);
+        expect(sizes, [4000000, 10000, 5000, 4000000]);
+      });
+    }
+
+    for (final vesselFirst in [true, false]) {
+      test(
+          'comes with another vessel, the ${vesselFirst ? 'vessel' : 'size'} '
+          'first: two devices agree', () async {
+        await currency('huf');
+        await olderVessel(JarVessel.mug);
+        final tablet = await device('tablet');
+        final second = await device('second');
+        await goLive(tablet);
+        await join(second);
+        final id = tablet.read(liveSessionProvider)!.session.id;
+        await db
+            .doc('users/$_uid/bands/$_bandId/sessions/$id/tips/relay_1')
+            .set(Tip(
+              id: 'relay_1',
+              amountMinor: 200000,
+              currency: 'huf',
+              createdAt: DateTime.now(),
+              livemode: false,
+            ).toJson());
+        await settle();
+        expect([counted(tablet), counted(second)], [(200000, 0), (200000, 0)]);
+
+        if (vesselFirst) await olderVessel(JarVessel.tin);
+        if (vesselFirst) await settle();
+        await olderSize(5000);
+        if (!vesselFirst) await settle();
+        if (!vesselFirst) await olderVessel(JarVessel.tin);
+        await settle();
+
+        // The new app answers the vessel once, and never a size.
+        final end = vesselFirst ? 5000 : 2000000;
+        expect(sizes, [
+          4000000,
+          if (vesselFirst) 2000000,
+          5000,
+          if (!vesselFirst) 2000000,
+        ]);
+        await settle();
+        expect(sizes.last, end);
+        expect(sizes, hasLength(3));
+        for (final c in [tablet, second]) {
+          expect(stage(c).vessel, JarVessel.tin);
+          expect(size(c), end);
+          expect(counted(c), (200000, 40));
+        }
+      });
+    }
+  });
+
   test('settings from the cache do not correct the size at the start',
       () async {
     final tablet = await device('tablet');

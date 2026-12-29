@@ -103,7 +103,7 @@ class _StagePreviewScreenState extends ConsumerState<StagePreviewScreen> {
       goalMinor: goal,
       capacityMinor: app.settings.stage.resolvedCapacityMinor(
         goalMinor: goal,
-        minorPerMajor: minorUnitsPerMajor(currency),
+        currency: currency,
       ),
     );
     for (final s in _seedTips) {
@@ -211,7 +211,7 @@ class _StagePreviewScreenState extends ConsumerState<StagePreviewScreen> {
     // does through editCapacity.
     final resolvedCapacity = stageConfig.resolvedCapacityMinor(
       goalMinor: _session.goalMinor,
-      minorPerMajor: minorUnitsPerMajor(_session.currency),
+      currency: _session.currency,
     );
     if (resolvedCapacity > 0 && _session.capacityMinor != resolvedCapacity) {
       _session.capacityMinor = resolvedCapacity;

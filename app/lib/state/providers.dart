@@ -1539,6 +1539,21 @@ class AppStateNotifier extends Notifier<AppState> {
 
     final repo = ref.read(accountDataRepositoryProvider);
 
+    // What was done to the key in a profile that goes says nothing about the
+    // account that has the band, too. The note must be gone before the band's
+    // entry is, or the next start takes this for a finished upload and may
+    // delete the account's key. First of all, because a locked keychain refuses
+    // the removal here, and then nothing may be gone.
+    if (repo is! FirestoreRepository &&
+        ref.read(localStoreProvider).accountHasToo(id)) {
+      try {
+        await _forgetKeyChange(id);
+      } catch (_) {
+        state = state.copyWith(switching: false);
+        return false;
+      }
+    }
+
     // Best effort: retire the band's connected-mode jar on the relay so the
     // public fan page dies with the local copy. Failures are ignored —
     // jar retirement must never block the removal.
@@ -1579,6 +1594,11 @@ class AppStateNotifier extends Notifier<AppState> {
     await repo.removeBandEntry(id);
     await _landAfterRemoval(id, registry);
     return true;
+  }
+
+  Future<void> _forgetKeyChange(String id) {
+    final secure = ref.read(secureStoreProvider);
+    return secure.inTurn(id, () => secure.deleteLastKeyChange(id));
   }
 
   /// The tail of a removal: land the app on a surviving band and drop [id]'s
@@ -1720,6 +1740,7 @@ class AppStateNotifier extends Notifier<AppState> {
     try {
       if (await repo.readApiKey(id) != null) return;
       if (await repo.readRelaySecret(id) != null) return;
+      if (repo is! FirestoreRepository) await _forgetKeyChange(id);
     } catch (_) {
       return;
     }
@@ -1929,6 +1950,7 @@ final relayChannelFactoryProvider = Provider<RelayChannelFactory>(
       jarId: jar.jarId,
       secret: secret,
       redialer: ref.read(firestoreRedialerFactoryProvider)(db),
+      listenersEnded: ref.read(accountSessionsProvider).defaultCleared,
     );
   },
 );
