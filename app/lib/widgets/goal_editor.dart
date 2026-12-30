@@ -84,7 +84,7 @@ Future<int?> showGoalEditorSheet(
               children: [
                 for (final bump in likeEachOf(bumps, currency))
                   _BumpChip(
-                    label: '+$bump',
+                    label: formatStep(bump),
                     onTap: () => change(
                         current() + bump * minorUnitsPerMajor(currency)),
                   ),

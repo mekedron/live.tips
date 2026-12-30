@@ -37,10 +37,10 @@ String formatSuggestedAmounts(SuggestedAmounts amounts) => [
 /// The smallest and the largest amount in [currency], as the texts name them.
 Map<String, String> _limits(String currency) {
   final (:min, :max) = SuggestedAmounts.limits(currency);
-  // "€10,000" reads like ten euros where a comma marks the cents.
-  String plain(int amount) =>
-      formatAmount(amount, currency).replaceAll(',', '');
-  return {'min': plain(min), 'max': plain(max)};
+  return {
+    'min': formatAmount(min, currency),
+    'max': formatAmount(max, currency),
+  };
 }
 
 /// An amount that is usual in [currency]: 2.50 euro, 1000 forint.

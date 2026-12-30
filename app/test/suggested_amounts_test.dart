@@ -267,7 +267,7 @@ void main() {
         (tester) async {
       final t = await _pump(tester, page: _page(), link: _link);
       expect([for (var i = 0; i < 3; i++) _field(tester, i)], ['2', '5', '10']);
-      expect(find.text('Each amount can be from €1 to €10000.'),
+      expect(find.text('Each amount can be from €1 to €10,000.'),
           findsOneWidget);
 
       await _type(tester, ['15', '2,50', '7']);
@@ -301,7 +301,7 @@ void main() {
       await _type(tester, ['0.50', '7', '7']);
       expect(
           find.text(
-              'Enter an amount from €1 to €10000, for example 2.50.'),
+              'Enter an amount from €1 to €10,000, for example 2.50.'),
           findsOneWidget);
       expect(find.text('Choose three different amounts.'), findsOneWidget);
       expect(t.backend.calls, isEmpty);
@@ -313,7 +313,7 @@ void main() {
       final t = await _pump(tester, page: _page(currency: 'jpy'));
       await _type(tester, ['300', '2.5', '900']);
       expect(
-          find.text('Enter a whole number from ¥1 to ¥1000000, without a comma '
+          find.text('Enter a whole number from ¥1 to ¥1,000,000, without a comma '
               'or a point.'),
           findsOneWidget);
       expect(t.backend.calls, isEmpty);

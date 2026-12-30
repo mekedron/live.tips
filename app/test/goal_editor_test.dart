@@ -67,8 +67,8 @@ void main() {
 
   for (final (currency, chips) in [
     ('eur', ['+50', '+100', '+200']),
-    ('huf', ['+20000', '+40000', '+80000']),
-    ('sek', ['+500', '+1000', '+2000']),
+    ('huf', ['+20,000', '+40,000', '+80,000']),
+    ('sek', ['+500', '+1,000', '+2,000']),
   ]) {
     testWidgets('the steps are usual amounts in $currency', (tester) async {
       await open(tester, currency: currency);
@@ -78,10 +78,36 @@ void main() {
       await tester.tap(find.text(chips.first));
       await tester.tap(find.text('Save goal'));
       await tester.pumpAndSettle();
-      expect(saved, 10000 + int.parse(chips.first) * 100);
+      expect(saved, 10000 + int.parse(chips.first.replaceAll(',', '')) * 100);
       await tester.pump(const Duration(seconds: 1));
     });
   }
+
+  testWidgets('the field stays without separators, where a comma marks the '
+      'cents', (tester) async {
+    await open(tester, currency: 'huf');
+    await tester.tap(find.text('+20,000'));
+    await tester.pumpAndSettle();
+    expect(find.text('20100'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('the limits in the message are written like the goal',
+      (tester) async {
+    for (final (currency, max) in [
+      ('huf', 'Ft1,000,000'),
+      ('eur', '€10,000'),
+      ('jpy', '¥1,000,000'),
+    ]) {
+      await open(tester,
+          currency: currency,
+          problemOf: (context, _) => amountRangeError(context, currency));
+      await tester.tap(find.text('Save goal'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(max), findsOneWidget);
+      await close(tester);
+    }
+  });
 
   testWidgets('a problem stays at the field until the amount changes',
       (tester) async {

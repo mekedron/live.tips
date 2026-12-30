@@ -297,7 +297,7 @@ void main() {
       await tester.tap(find.text('Vessel capacity'));
       await tester.pumpAndSettle();
       expect(find.text('40000'), findsOneWidget);
-      for (final step in ['+400', '+2000', '+4000']) {
+      for (final step in ['+400', '+2,000', '+4,000']) {
         await tester.tap(find.text(step));
       }
       await tester.pumpAndSettle();

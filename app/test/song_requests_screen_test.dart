@@ -265,15 +265,15 @@ void main() {
       'reads what is possible', (tester) async {
     for (final (currency, bad, error, good, saved) in [
       ('eur', ['0.50', '10001', 'ten', '-5'],
-          'Enter an amount from €1 to €10000, for example 2.50.', '7.50', 750),
+          'Enter an amount from €1 to €10,000, for example 2.50.', '7.50', 750),
       ('huf', ['0', '0.5', '1000001', 'ezer'],
-          'Enter an amount from Ft1 to Ft1000000, for example 1000.',
+          'Enter an amount from Ft1 to Ft1,000,000, for example 1000.',
           '19000', 1900000),
       ('thb', ['200001'],
-          'Enter an amount from ฿1 to ฿200000, for example 50.',
+          'Enter an amount from ฿1 to ฿200,000, for example 50.',
           '200000', 20000000),
       ('jpy', ['0.5', '1000001'],
-          'Enter a whole number from ¥1 to ¥1000000, without a comma or a point.',
+          'Enter a whole number from ¥1 to ¥1,000,000, without a comma or a point.',
           '1000000', 1000000),
     ]) {
       await tester.pumpWidget(const SizedBox());
@@ -325,7 +325,7 @@ void main() {
       expect(problem(), isNull, reason: 'gone while typing');
       await tester.tap(find.text('Save price'));
       await tester.pumpAndSettle();
-      expect(problem(), 'Enter an amount from €1 to €10000, for example 2.50.',
+      expect(problem(), 'Enter an amount from €1 to €10,000, for example 2.50.',
           reason: bad);
     }
     expect(

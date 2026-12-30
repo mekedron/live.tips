@@ -650,7 +650,7 @@ class _BumpChips extends StatelessWidget {
       runSpacing: 6,
       children: [
         for (final bump in likeEachOf(const [50, 100], currency))
-          chip('+$bump', () => goalMinor + bump * perMajor),
+          chip(formatStep(bump), () => goalMinor + bump * perMajor),
         chip('×2', () => goalMinor * 2),
       ],
     );
