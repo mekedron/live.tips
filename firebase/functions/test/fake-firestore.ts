@@ -8,6 +8,7 @@
 import { FieldPath, FieldValue } from "firebase-admin/firestore";
 
 type Data = Record<string, unknown>;
+type SetOptions = { merge?: boolean; mergeFields?: string[] };
 
 /** path → doc data. Reset per test with resetDocs(). */
 export const docs = new Map<string, Data>();
@@ -112,7 +113,18 @@ const ops = {
     if (docs.has(path)) throw Object.assign(new Error(`create on existing ${path}`), { code: 6 });
     docs.set(path, { ...data });
   },
-  set(path: string, data: Data, opts?: { merge?: boolean }) {
+  set(path: string, data: Data, opts?: SetOptions) {
+    if (opts?.mergeFields !== undefined) {
+      // Each named field is replaced as a whole, a map too, and no other is touched.
+      const next = { ...docs.get(path) };
+      for (const field of opts.mergeFields) {
+        if (!(field in data)) throw new Error(`mergeFields names ${field}, which has no value`);
+        if (isDelete(data[field])) delete next[field];
+        else next[field] = copy(data[field]);
+      }
+      docs.set(path, next);
+      return;
+    }
     docs.set(path, merged(opts?.merge ? docs.get(path) ?? {} : {}, data));
   },
   update(path: string, data: Data, precondition?: { lastUpdateTime?: unknown }) {
@@ -142,7 +154,7 @@ interface Ref {
   path: string;
   collection: (name: string) => { doc: (id: string) => Ref };
   get: () => Promise<ReturnType<typeof snap>>;
-  set: (data: Data, opts?: { merge?: boolean }) => Promise<void>;
+  set: (data: Data, opts?: SetOptions) => Promise<void>;
   create: (data: Data) => Promise<void>;
   update: (data: Data) => Promise<void>;
   delete: () => Promise<void>;
@@ -196,7 +208,7 @@ export const fakeDb = {
   batch: () => {
     const writes: (() => void)[] = [];
     return {
-      set: (r: Ref, d: Data, o?: { merge?: boolean }) => writes.push(() => ops.set(r.path, d, o)),
+      set: (r: Ref, d: Data, o?: SetOptions) => writes.push(() => ops.set(r.path, d, o)),
       update: (r: Ref, d: Data) => writes.push(() => ops.update(r.path, d)),
       delete: (r: Ref) => writes.push(() => ops.delete(r.path)),
       commit: async () => { for (const write of writes) write(); },
@@ -240,7 +252,7 @@ export const fakeDb = {
           },
           getAll: async (...refs: Ref[]) => readDocs(refs),
           create: (r: Ref, d: Data) => writes.push(() => ops.create(r.path, d)),
-          set: (r: Ref, d: Data, o?: { merge?: boolean }) => writes.push(() => ops.set(r.path, d, o)),
+          set: (r: Ref, d: Data, o?: SetOptions) => writes.push(() => ops.set(r.path, d, o)),
           update: (r: Ref, d: Data, p?: { lastUpdateTime?: unknown }) => writes.push(() => ops.update(r.path, d, p)),
           delete: (r: Ref) => writes.push(() => ops.delete(r.path)),
         });

@@ -6,6 +6,7 @@ import 'package:http/http.dart' show ClientException;
 import '../core/legal.dart';
 import '../data/firebase/account_sessions.dart' show AccountLimitException;
 import '../data/firebase/auth_service.dart' show AuthUnavailableException;
+import '../data/firebase/sign_in_methods.dart' show MethodRefusal;
 import '../domain/pending_redirect.dart';
 import '../l10n/app_localizations.dart';
 
@@ -24,6 +25,12 @@ enum SignInErrorKind {
   inUse,
   switchedOff,
 
+  /// The account does not take this Google or Apple sign-in any more.
+  removed,
+
+  /// Linked, but nobody knows whether the live.tips account takes it already.
+  notAdded,
+
   /// This sign-in is off on our side: trying again cannot help.
   notOffered,
 
@@ -39,6 +46,10 @@ class SignInError {
 
   /// [provider] is the [PendingRedirect.provider] of the attempt, if known.
   factory SignInError.of(Object error, {String? provider}) => switch (error) {
+        _ when MethodRefusal.of(error) == MethodRefusal.off =>
+          const SignInError(SignInErrorKind.removed),
+        _ when MethodRefusal.of(error) == MethodRefusal.inUse =>
+          const SignInError(SignInErrorKind.inUse),
         AccountLimitException(:final max) =>
           SignInError(SignInErrorKind.accountLimit, {'max': max}),
         AuthUnavailableException() =>
@@ -49,6 +60,10 @@ class SignInError {
           SignInError.ofCode(code, provider: provider),
         _ => const SignInError(SignInErrorKind.failed),
       };
+
+  /// [provider] as in [SignInError.of].
+  factory SignInError.notAdded(String provider) =>
+      SignInError(SignInErrorKind.notAdded, {'provider': _names[provider]});
 
   factory SignInError.ofCode(String code, {String? provider}) =>
       switch (_plain(code)) {
@@ -61,6 +76,7 @@ class SignInError {
         'credential-already-in-use' ||
         'email-already-in-use' =>
           const SignInError(SignInErrorKind.inUse),
+        'method-off' => const SignInError(SignInErrorKind.removed),
         'user-disabled' => SignInError(SignInErrorKind.switchedOff,
             {'email': Uri.parse(kSupportEmailUrl).path}),
         'operation-not-allowed' when _names.containsKey(provider) =>
@@ -98,6 +114,8 @@ class SignInError {
     SignInErrorKind.otherSignIn: 'sign_in.error.other_sign_in',
     SignInErrorKind.inUse: 'sign_in.error.in_use',
     SignInErrorKind.switchedOff: 'sign_in.error.switched_off',
+    SignInErrorKind.removed: 'sign_in.error.removed',
+    SignInErrorKind.notAdded: 'sign_in.error.not_added',
     SignInErrorKind.notOffered: 'sign_in.error.not_offered',
     SignInErrorKind.unavailable: 'sign_in.error.unavailable',
     SignInErrorKind.failed: 'sign_in.error.failed',
@@ -105,6 +123,10 @@ class SignInError {
 
   String text(AppLocalizations s) => s.t(_keys[kind]!, {
         ..._vars,
+        if (kind == SignInErrorKind.notAdded) ...{
+          'settings': s.t('settings.main.title'),
+          'methods': s.t('settings.sign_in_methods.row_title'),
+        },
         if (kind == SignInErrorKind.inUse) ...{
           'settings': s.t('settings.main.title'),
           'switch': s.t('settings.account.switch_title'),

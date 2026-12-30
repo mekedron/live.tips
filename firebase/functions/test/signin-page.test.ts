@@ -21,10 +21,12 @@ const settle = () => new Promise((done) => setTimeout(done, 5));
 function openTab(req: { provider: string; linkToken?: string }) {
   const storage = new Map<string, string>();
   const calls: string[] = [];
-  const tab = { calls, reloads: 0, left: undefined as string | undefined, load, restore, signedIn, mint: (token: string) => mint(token) };
+  const tab = { calls, reloads: 0, left: undefined as string | undefined, load, restore, signedIn,
+    mint: (token?: string) => answer.done({ data: { token } }), refuse: (e: object) => answer.failed(e),
+  };
   let window: JSDOM["window"];
   let result: object | null = null;
-  let mint = (_token: string) => {};
+  let answer: { done: (value: object) => void; failed: (e: object) => void };
   let hash = "#req=" + encodeURIComponent(JSON.stringify({ return: APP, state: "nonce", ...req }));
 
   async function load() {
@@ -59,9 +61,7 @@ function openTab(req: { provider: string; linkToken?: string }) {
       getRedirectResult: async () => { calls.push("result"); return result; },
       signOut: async () => {},
       getFunctions: () => ({}),
-      httpsCallable: () => () => new Promise((done) => {
-        mint = (token) => done({ data: { token } });
-      }),
+      httpsCallable: () => () => new Promise((done, failed) => { answer = { done, failed }; }),
     });
     await settle();
   }
@@ -74,8 +74,8 @@ function openTab(req: { provider: string; linkToken?: string }) {
   }
 
   /** The provider sends the browser here again, with a result to hand out. */
-  async function signedIn() {
-    result = { user: {} };
+  async function signedIn(user: object = {}) {
+    result = { user };
     await load();
   }
   return tab;
@@ -121,5 +121,64 @@ describe("one step back from the provider's page", () => {
     await settle();
     const answer = encodeURIComponent(JSON.stringify({ v: 1, state: "nonce", token: "session" }));
     expect(tab.left).toBe(`${APP}#signin=${answer}`);
+  });
+});
+
+describe("what the app gets back", () => {
+  const back = (tab: { left: string | undefined }) => {
+    const { v, state, ...rest } = JSON.parse(decodeURIComponent(tab.left!.split("#signin=")[1]!));
+    expect({ v, state }).toEqual({ v: 1, state: "nonce" });
+    return rest;
+  };
+  const user = (identities?: object, providerData: object[] = []) => ({
+    getIdTokenResult: async () => ({ claims: { firebase: { identities } } }), providerData,
+  });
+  const linking = { provider: "google", linkToken: "link-token" };
+  async function returned(req: { provider: string; linkToken?: string }, who: object) {
+    const tab = openTab(req);
+    await tab.load();
+    await tab.signedIn(who);
+    return tab;
+  }
+  const refusal = { code: "functions/unauthenticated", details: { reason: "method-off" } };
+
+  it("a link: the new token, and the id of the account that was linked", async () => {
+    const tab = await returned(linking, user({ "google.com": ["g-1"], "apple.com": ["a-1"] }));
+    tab.mint("session");
+    await settle();
+    expect(back(tab)).toEqual({ token: "session", linkedId: "g-1" });
+  });
+
+  it("a link whose token names no id: the one Firebase shows", async () => {
+    const tab = await returned({ ...linking, provider: "apple" },
+      user(undefined, [{ providerId: "google.com", uid: "g-1" }, { providerId: "apple.com", uid: "a-1" }]));
+    tab.mint("session");
+    await settle();
+    expect(back(tab)).toEqual({ token: "session", linkedId: "a-1" });
+  });
+
+  it.each<[string, (tab: Awaited<ReturnType<typeof returned>>) => void, string]>([
+    ["the account does not take it yet", (tab) => tab.refuse(refusal), "method-off"],
+    ["no connection", (tab) => tab.refuse({ code: "functions/internal" }), "functions/internal"],
+    ["no token in the answer", (tab) => tab.mint(), "auth/internal-error"],
+  ])("a link without a new token, %s: the token the app sent, and why", async (_name, answer, mintError) => {
+    const tab = await returned(linking, user({ "google.com": ["g-1"] }));
+    answer(tab);
+    await settle();
+    expect(back(tab)).toEqual({ token: "link-token", linkedId: "g-1", mintError });
+  });
+
+  it("a sign-in with an account that is switched off: the reason, and no token", async () => {
+    const tab = await returned({ provider: "google" }, user({ "google.com": ["g-1"] }));
+    tab.refuse(refusal);
+    await settle();
+    expect(back(tab)).toEqual({ error: "method-off" });
+  });
+
+  it("a sign-in names no id", async () => {
+    const tab = await returned({ provider: "google" }, user({ "google.com": ["g-1"] }));
+    tab.mint("session");
+    await settle();
+    expect(back(tab)).toEqual({ token: "session" });
   });
 });

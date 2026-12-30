@@ -1,16 +1,21 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException, GoogleAuthProvider;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_test/flutter_test.dart' show TestFailure, WidgetTester;
+import 'package:flutter_test/flutter_test.dart'
+    show TestFailure, WidgetTester, find;
 import 'package:live_tips/core/legal.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
+import 'package:live_tips/data/firebase/sign_in_methods.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/relay/relay_auth.dart';
 import 'package:live_tips/data/relay/relay_client.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/sign_in_method.dart';
 import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/news.dart';
 import 'package:live_tips/domain/news_entries.g.dart';
@@ -217,6 +222,15 @@ class FakeSecureStore extends SecureStore {
 /// [AuthService] over no Firebase that still REPORTS available — widget
 /// tests use it to surface the cloud-account UI without a Firebase app.
 /// Every sign-in "succeeds" instantly with [nextUser].
+/// The Google and the Apple account behind the sign-ins of these tests.
+const kGoogleMethod = SignInMethod(
+    kind: AccountKind.google, id: 'google-casey', email: 'casey@example.com');
+const kAppleMethod = SignInMethod(
+    kind: AccountKind.apple, id: 'apple-casey', email: 'casey@example.org');
+
+/// A token for the account that is open, as [linkTokenMinterProvider] makes it.
+const kOwnToken = 'token-for-the-open-account';
+
 class FakeAuthService extends AuthService {
   FakeAuthService({
     this.user,
@@ -225,6 +239,7 @@ class FakeAuthService extends AuthService {
       kind: AccountKind.google,
       displayName: 'Casey',
       email: 'casey@example.com',
+      methods: [kGoogleMethod],
     ),
   }) : super(null);
 
@@ -249,19 +264,79 @@ class FakeAuthService extends AuthService {
   /// would prove nothing: the uid does not change, the account keeps everything
   /// it had, and it simply gains a permanent method.
   Future<AuthUser?> _link(AccountKind kind) async {
-    final current = user;
-    if (current == null) return _signIn();
-    return user = AuthUser(
-      uid: current.uid,
-      kind: kind,
-      displayName: current.displayName,
-      email: current.email,
-      providers: [
-        for (final p in current.providers)
-          if (p != kind) p,
-        kind,
-      ],
-    );
+    if (user == null) return _signIn();
+    _refuseRemembered(kind);
+    _linkMethod(_picked(kind));
+    onLink?.call();
+    return user;
+  }
+
+  AuthUser _linkMethod(SignInMethod method) =>
+      user = withMethods([...user!.methods, method]);
+
+  /// The open account with other sign-ins linked, as the server left it.
+  AuthUser withMethods(List<SignInMethod> methods) => AuthUser(
+        uid: user!.uid,
+        kind: methods.isEmpty ? AccountKind.anonymous : methods.last.kind,
+        displayName: user!.displayName,
+        email: user!.email,
+        methods: methods,
+      );
+
+  /// Whom the artist picks on the page of Google or Apple. Null: they close it.
+  SignInMethod? picks;
+
+  SignInMethod _picked(AccountKind kind) =>
+      picks ??
+      (kind == AccountKind.apple ? kAppleMethod : kGoogleMethod);
+
+  /// What was asked of this account and its server, in this order.
+  final log = <String>[];
+
+  /// Thrown by the next link.
+  Object? linkError;
+
+  /// The kinds that Firebase's library on the phone still remembers although the
+  /// server has unlinked them. It refuses to link another one of these.
+  final remembered = <AccountKind>{};
+
+  void _refuseRemembered(AccountKind kind) {
+    if (remembered.contains(kind)) {
+      throw FirebaseAuthException(code: 'provider-already-linked');
+    }
+  }
+
+  /// Right after a link, before anybody looks.
+  void Function()? onLink;
+
+  @override
+  Future<PickedAccount?> pick(AccountKind kind) async {
+    log.add('pick');
+    final method = picks;
+    return method == null
+        ? null
+        : PickedAccount(
+            method: method,
+            credential: GoogleAuthProvider.credential(idToken: 'fake'));
+  }
+
+  @override
+  Future<AuthUser?> link(PickedAccount picked, {required String uid}) async {
+    log.add('link');
+    _refuseRemembered(picked.method.kind);
+    if (linkError case final error?) throw error;
+    _linkMethod(picked.method);
+    onLink?.call();
+    return user;
+  }
+
+  @override
+  Future<AuthUser?> refresh() async {
+    final wait = refreshing;
+    refreshing = null;
+    await wait?.future;
+    remembered.clear();
+    return user;
   }
 
   @override
@@ -275,22 +350,14 @@ class FakeAuthService extends AuthService {
   Future<AuthUser?> signInWithGoogle({bool link = false}) =>
       link ? _link(AccountKind.google) : _signIn();
 
-  @override
-  Future<AuthUser?> unlinkProvider(AccountKind kind) async {
-    final current = user;
-    if (current == null) return null;
-    final left = [
-      for (final p in current.providers)
-        if (p != kind) p,
-    ];
-    return user = AuthUser(
-      uid: current.uid,
-      kind: left.isEmpty ? AccountKind.anonymous : left.first,
-      displayName: current.displayName,
-      email: current.email,
-      providers: left,
-    );
-  }
+  /// The next sign-in with a token waits for this.
+  Completer<void>? redeeming;
+
+  /// The next look at the account waits for this.
+  Completer<void>? refreshing;
+
+  /// Right after the app got a token of its own.
+  void Function()? onToken;
 
   /// Every custom token redeemed on this service — the bridge return leg
   /// (see AuthController.consumePendingRedirect) signs in with exactly one.
@@ -299,6 +366,13 @@ class FakeAuthService extends AuthService {
   @override
   Future<AuthUser?> signInWithCustomToken(String token) {
     redeemedTokens.add(token);
+    final wait = redeeming;
+    redeeming = null;
+    if (wait != null) return wait.future.then((_) => _signIn());
+    if (token == kOwnToken) {
+      log.add('sign in again');
+      return Future.value(user);
+    }
     return _signIn();
   }
 
@@ -311,12 +385,76 @@ class FakeAuthService extends AuthService {
         kind: u.kind,
         displayName: name.trim(),
         email: u.email,
+        methods: u.methods,
       );
     }
   }
 
   @override
   Future<void> signOut() async => user = null;
+}
+
+/// The server's part about the sign-in methods, for the account of [auth].
+class FakeSignInMethodService extends SignInMethodService {
+  FakeSignInMethodService(this.auth, {this.list}) : super('fake');
+
+  final FakeAuthService auth;
+
+  /// The list. Null: the account has none.
+  KeptMethods? list;
+
+  /// Thrown by the next call of that name.
+  final errors = <String, Object>{};
+
+  /// [keep] never answers.
+  bool silent = false;
+
+  void _maybeThrow(String name) {
+    if (errors.remove(name) case final error?) throw error;
+  }
+
+  /// The phone is not told.
+  void _unlinked(AccountKind kind) {
+    if (auth.user?.methodOf(kind) != null) auth.remembered.add(kind);
+  }
+
+  @override
+  Future<KeptMethods?> kept() async {
+    _maybeThrow('kept');
+    return list;
+  }
+
+  @override
+  Stream<KeptMethods?> watch() => Stream.value(list);
+
+  @override
+  Future<bool> keep(SignInMethod method) async {
+    auth.log.add('keep ${method.id}');
+    if (silent) return Completer<bool>().future;
+    _maybeThrow('keep');
+    if (list == null) return false;
+    _unlinked(method.kind);
+    list = {...list!, method.kind: method.id};
+    auth.user = auth.withMethods([
+      for (final m in auth.user!.methods)
+        if (m.kind != method.kind || m == method) m,
+    ]);
+    return true;
+  }
+
+  @override
+  Future<void> remove(AccountKind kind,
+      {bool forReplacement = false, String? newId}) async {
+    auth.log.add('remove ${kind.name}'
+        '${forReplacement ? ' for ${newId ?? 'somebody'}' : ''}');
+    _maybeThrow('remove');
+    _unlinked(kind);
+    list = list == null ? null : ({...list!}..remove(kind));
+    auth.user = auth.withMethods([
+      for (final m in auth.user!.methods)
+        if (m.kind != kind) m,
+    ]);
+  }
 }
 
 /// The account id every seeded test store uses unless it asks for more.
@@ -783,3 +921,15 @@ void openApp(WidgetTester tester) => const [
       AppLifecycleState.inactive,
       AppLifecycleState.resumed,
     ].forEach(tester.binding.handleAppLifecycleStateChanged);
+
+/// From "Sign out everywhere else" to the question: past the page about the
+/// sign-in methods, which a guest does not see. [settle] waits for the app.
+Future<void> askToSignOutOthers(
+    WidgetTester tester, Future<void> Function() settle) async {
+  await tester.tap(find.text('Sign out everywhere else'));
+  await settle();
+  final next = find.text('Continue');
+  if (next.evaluate().isEmpty) return;
+  await tester.tap(next);
+  await settle();
+}

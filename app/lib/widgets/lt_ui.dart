@@ -407,13 +407,19 @@ class LtSegmented<T> extends StatelessWidget {
     required this.onChanged,
     required this.labelOf,
     this.iconOf,
+    this.tall = false,
   });
 
   final List<T> values;
-  final T selected;
+
+  /// Null while nothing is chosen.
+  final T? selected;
   final ValueChanged<T> onChanged;
   final String Function(T) labelOf;
   final IconData? Function(T)? iconOf;
+
+  /// Higher, for an answer that matters.
+  final bool tall;
 
   @override
   Widget build(BuildContext context) {
@@ -435,7 +441,8 @@ class LtSegmented<T> extends StatelessWidget {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
                     curve: Curves.easeOut,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: EdgeInsets.symmetric(
+                        horizontal: 4, vertical: tall ? 12 : 8),
                     decoration: BoxDecoration(
                       color: v == selected ? c.card : Colors.transparent,
                       borderRadius: BorderRadius.circular(9),
@@ -460,11 +467,14 @@ class LtSegmented<T> extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                         ],
-                        Text(
-                          labelOf(v),
-                          style: outfitStyle(
-                            13,
-                            v == selected ? c.text : c.textSecondary,
+                        Flexible(
+                          child: Text(
+                            labelOf(v),
+                            textAlign: TextAlign.center,
+                            style: outfitStyle(
+                              13,
+                              v == selected ? c.text : c.textSecondary,
+                            ),
                           ),
                         ),
                       ],
@@ -490,6 +500,7 @@ class LtRow extends StatelessWidget {
     required this.title,
     this.titleColor,
     this.subtitle,
+    this.note,
     this.value,
     this.trailing,
     this.chevron = false,
@@ -502,6 +513,9 @@ class LtRow extends StatelessWidget {
   final String title;
   final Color? titleColor;
   final String? subtitle;
+
+  /// What is wrong, under [subtitle].
+  final String? note;
 
   /// The current choice, on the right. On a narrow phone it wraps, so that the
   /// title never has to break inside a word.
@@ -582,6 +596,16 @@ class LtRow extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (note != null)
+                  Text(
+                    note!,
+                    style: TextStyle(
+                      fontFamily: kFontBody,
+                      fontSize: 12.5,
+                      color: c.danger,
+                      height: 1.4,
+                    ),
+                  ),
               ],
             ),
           ),

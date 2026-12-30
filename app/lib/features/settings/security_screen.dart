@@ -9,19 +9,20 @@ import '../../data/firebase/account_service.dart';
 import '../../data/firebase/device_registry.dart';
 import '../../data/firebase/link_codes.dart';
 import '../../domain/app_account.dart';
+import '../../domain/sign_in_method.dart';
 import '../../domain/stripe_leftovers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
-import '../../state/sign_out_others.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
 import '../account/delete_account.dart';
-import '../account/sign_out_others_result.dart';
+import '../account/sign_in_method_line.dart';
+import '../account/sign_out_others_screen.dart';
 import '../stripe/stripe_key_sheet.dart';
 import '../stripe/stripe_leaving.dart';
 import 'add_device_screen.dart';
@@ -162,64 +163,10 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
   /// artist could lock themselves out of the account they were protecting.
   /// Nothing to cancel now, nothing to redirect, and no provider at all —
   /// which is also why a guest account may take this door.
-  Future<void> _signOutOthers() async {
-    final s = context.s;
-    final others = ref.read(signOutOthersProvider.notifier);
-    final uid = others.open;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(s.t('settings.security.sign_out_others_title')),
-        content: Text(s.t('settings.security.sign_out_others_body')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(s.t('common.cancel')),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(s.t('settings.security.sign_out_others_confirm')),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
-    setState(() => _busy = true);
-    // Read before the revoke: a revoked device no longer counts as holding a
-    // key.
-    final withKey = [
-      for (final device in ref.read(devicesProvider).value ?? const <DeviceInfo>[])
-        if (!device.isCurrent)
-          if (lostStripeKeys(ref, device) case final keys when keys.isNotEmpty)
-            (name: deviceName(s, device), keys: keys),
-    ];
-    // The rest does not depend on this page: the artist may leave it.
-    final result = await others.start(uid);
-    if (mounted) setState(() => _busy = false);
-    if (result == null) return;
-    if (!mounted) return others.keep(result);
-    await showSignOutOthersResult(context, others, result, onPage: true);
-    if (!mounted ||
-        result.revoked == null ||
-        withKey.isEmpty ||
-        !others.isOpen(result)) {
-      return;
-    }
-    await offerToReplaceStripeKeys(
-      context,
-      ref,
-      devices: [for (final device in withKey) device.name],
-      lost: {
-        for (final device in withKey)
-          for (final key in device.keys) key,
-      }.toList(),
-    );
-  }
+  Future<void> _signOutOthers() =>
+      signOutEverywhereElse(context, ref, onBusy: (busy) {
+        if (mounted) setState(() => _busy = busy);
+      });
 
   /// The irreversible one. Type-to-confirm, and the dialog states what SURVIVES
   /// as well as what dies — a delete that quietly left the artist's Stripe
@@ -235,6 +182,25 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     if (!allowed()) return;
     String? openUid() => ref.read(authControllerProvider).user?.uid;
     final uid = openUid();
+    // They were told to delete another account, to free its sign-in for this one.
+    if (uid != null &&
+        (ref.read(localStoreProvider).readSignOutNote(uid)?.keepAccount ??
+            false)) {
+      return showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          constraints: const BoxConstraints(maxWidth: 440),
+          title: Text(s.t('sign_out_others.keep_account_title')),
+          content: Text(s.t('sign_out_others.keep_account_body')),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(s.t('common.ok')),
+            ),
+          ],
+        ),
+      );
+    }
     // Asked again after every wait: the page stays for a moment when another
     // account opens, and a set may start on another device.
     bool sameAccount() => openUid() == uid;
@@ -248,6 +214,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       context: context,
       builder: (context) => _DeleteAccountDialog(
           word: word,
+          account: _accountLines(context),
           onServer: onServer,
           keyHere: cleanUps.any((cleanUp) => cleanUp.possible),
           warning: deleteStripeWarning(context, cleanUps)),
@@ -315,6 +282,28 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       tell('settings.sign_in_methods.deleted_snack');
     }
     await leftovers.cleanUp(cleanUps);
+  }
+
+  /// Which account goes: its Google and Apple accounts, or whatever else names
+  /// it.
+  List<Widget> _accountLines(BuildContext context) {
+    final user = ref.read(authControllerProvider).user;
+    final methods = user?.methods ?? const <SignInMethod>[];
+    return [
+      for (final method in methods) SignInMethodLine(method),
+      if (methods.isEmpty)
+        Text(
+          user?.email ??
+              accountDisplayName(
+                  context, ref.read(accountsDirectoryProvider).active),
+          style: TextStyle(
+            fontFamily: kFontBody,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            color: context.lt.text,
+          ),
+        ),
+    ];
   }
 
   /// Why the server's word about the set of account [uid] forbids the deletion,
@@ -563,11 +552,15 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
 class _DeleteAccountDialog extends StatefulWidget {
   const _DeleteAccountDialog(
       {required this.word,
+      required this.account,
       required this.onServer,
       required this.keyHere,
       this.warning});
 
   final String word;
+
+  /// Says which account it is.
+  final List<Widget> account;
 
   /// Whether the server holds a Stripe key, which goes too.
   final bool onServer;
@@ -602,6 +595,8 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            for (final line in widget.account)
+              Padding(padding: const EdgeInsets.only(bottom: 14), child: line),
             Text(widget.onServer
                 ? s.t('settings.sign_in_methods.delete_dialog_body')
                 : s.t('settings.sign_in_methods.delete_dialog_body_moved', {

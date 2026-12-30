@@ -8,6 +8,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../domain/app_account.dart';
+import '../../domain/sign_in_method.dart';
 
 /// Thrown when a sign-in cannot proceed on this device (as opposed to a silent
 /// cancellation, which returns null). [message] is for the console.
@@ -44,7 +45,7 @@ class AuthUser {
     required this.kind,
     this.displayName,
     this.email,
-    this.providers = const [],
+    this.methods = const [],
   });
 
   final String uid;
@@ -56,47 +57,77 @@ class AuthUser {
   /// guest — and that emptiness is the whole of what "Link Apple or Google
   /// first" is about: nothing can sign the account back in, and unlinking the
   /// last one would put it back there (see AuthController.unlinkProvider).
-  /// [kind] is simply the first of these; it says which icon to draw, not how
-  /// many ways back in the account has.
-  final List<AccountKind> providers;
+  /// Always Apple before Google, so that nothing moves on a page. [kind] is the
+  /// one that Firebase names first; it says which icon to draw, not how many ways
+  /// back in the account has.
+  final List<SignInMethod> methods;
 
-  bool get isGuest => providers.isEmpty;
+  List<AccountKind> get providers => [for (final m in methods) m.kind];
+
+  SignInMethod? methodOf(AccountKind kind) =>
+      methods.where((m) => m.kind == kind).firstOrNull;
+
+  bool get isGuest => methods.isEmpty;
+}
+
+/// A Google or Apple account that the artist has just picked on this phone.
+/// Nothing has been done with it yet.
+class PickedAccount {
+  const PickedAccount({required this.method, required this.credential, this.name});
+
+  final SignInMethod method;
+  final AuthCredential credential;
+
+  /// Apple says it exactly once, on the first sign-in.
+  final String? name;
+}
+
+/// What the identity token [idToken] of Google or Apple says about the account.
+/// Firebase checks the token when it is used.
+@visibleForTesting
+SignInMethod? methodInToken(AccountKind kind, String? idToken) {
+  try {
+    final claims = jsonDecode(utf8.decode(base64Url.decode(
+        base64Url.normalize(idToken!.split('.')[1])))) as Map<String, dynamic>;
+    return SignInMethod(
+      kind: kind,
+      id: claims['sub'] as String,
+      email: claims['email'] as String?,
+    );
+  } catch (_) {
+    return null;
+  }
 }
 
 /// The permanent methods on [user], in Firebase's own order.
-List<AccountKind> _providersOf(User user) {
-  final kinds = <AccountKind>[];
+List<SignInMethod> _methodsOf(User user) {
+  final methods = <SignInMethod>[];
   for (final info in user.providerData) {
     final kind = switch (info.providerId) {
       'apple.com' => AccountKind.apple,
       'google.com' => AccountKind.google,
       _ => null,
     };
-    if (kind != null && !kinds.contains(kind)) kinds.add(kind);
+    if (kind != null && !methods.any((m) => m.kind == kind)) {
+      methods.add(
+          SignInMethod(kind: kind, id: info.uid ?? '', email: info.email));
+    }
   }
-  return kinds;
+  return methods;
 }
 
 AuthUser toAuthUser(User user) {
-  final providers = _providersOf(user);
+  final methods = _methodsOf(user);
   return AuthUser(
     uid: user.uid,
     // A linked account is no longer isAnonymous, and an account with no
     // provider left is a guest again — so the list IS the answer.
-    kind: providers.isEmpty ? AccountKind.anonymous : providers.first,
+    kind: methods.isEmpty ? AccountKind.anonymous : methods.first.kind,
     displayName: user.displayName,
     email: user.email,
-    providers: providers,
+    methods: [...methods]..sort((a, b) => a.kind.index - b.kind.index),
   );
 }
-
-/// The Firebase provider id for a linkable method, or null for a kind that is
-/// not one (local, anonymous — the absence of a method).
-String? providerIdOf(AccountKind kind) => switch (kind) {
-      AccountKind.apple => 'apple.com',
-      AccountKind.google => 'google.com',
-      _ => null,
-    };
 
 /// Everything Firebase Auth, behind one seam. Constructed with a null
 /// [FirebaseAuth] on platforms/builds without Firebase — then [userChanges]
@@ -163,40 +194,71 @@ class AuthService {
     return user;
   }
 
+  /// Whether [pick] can tell which account of this [kind] the artist chose
+  /// before anything happens with it. Not for Apple on Android: there the
+  /// browser signs in and links in one go.
+  bool canPick(AccountKind kind) =>
+      !kIsWeb &&
+      !(kind == AccountKind.apple &&
+          defaultTargetPlatform == TargetPlatform.android);
+
+  /// The artist picks an account of this [kind] on the phone. Null when they
+  /// closed the page. Signs nobody in and links nothing.
+  Future<PickedAccount?> pick(AccountKind kind) =>
+      kind == AccountKind.apple ? _pickApple() : _pickGoogle();
+
+  /// Links [picked] to account [uid], which has to be signed in here still.
+  Future<AuthUser?> link(PickedAccount picked, {required String uid}) =>
+      _use(picked, linkTo: uid);
+
+  Future<AuthUser?> _use(PickedAccount? picked, {String? linkTo}) async {
+    if (picked == null) return null;
+    final auth = _required;
+    final result = linkTo != null
+        ? await _toLink(auth, linkTo).linkWithCredential(picked.credential)
+        : await auth.signInWithCredential(picked.credential);
+    final user = result.user;
+    if (user == null) return null;
+    // Keep Apple's name on the Firebase profile or it's gone for good.
+    final name = picked.name;
+    if (name != null && (user.displayName ?? '').isEmpty) {
+      await user.updateDisplayName(name);
+    }
+    return toAuthUser(user);
+  }
+
   /// [link] upgrades the CURRENT (anonymous) user instead of switching users,
   /// and never signs anybody in anew.
   Future<AuthUser?> signInWithGoogle({bool link = false}) async {
     final auth = _required;
     if (kIsWeb) throw _noWebProviderFlow;
     final linked = link ? _toLink(auth).uid : null;
-    final credential = await _googleCredential();
-    if (credential == null) return null; // user closed the account picker
-    final result = linked != null
-        ? await _toLink(auth, linked).linkWithCredential(credential)
-        : await auth.signInWithCredential(credential);
-    final user = result.user;
-    return user == null ? null : toAuthUser(user);
+    return _use(await _pickGoogle(), linkTo: linked);
   }
 
   Future<AuthUser?> signInWithApple({bool link = false}) async {
     final auth = _required;
     if (kIsWeb) throw _noWebProviderFlow;
     final linked = link ? _toLink(auth).uid : null;
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      // No native Apple flow on Android — Firebase drives the web flow.
-      // 'name' matters as much as 'email': Apple returns it only on the first
-      // authorization, so a request that omits it loses the name for good.
-      final provider = AppleAuthProvider()
-        ..addScope('email')
-        ..addScope('name');
-      final result = linked != null
-          ? await _toLink(auth, linked).linkWithProvider(provider)
-          : await auth.signInWithProvider(provider);
-      final user = result.user;
-      return user == null ? null : toAuthUser(user);
+    if (canPick(AccountKind.apple)) {
+      return _use(await _pickApple(), linkTo: linked);
     }
-    // iOS/macOS: the native Sign in with Apple sheet, replay-protected by
-    // a nonce (Apple signs the hash; Firebase checks it against the raw).
+    // No native Apple flow on Android — Firebase drives the web flow.
+    // 'name' matters as much as 'email': Apple returns it only on the first
+    // authorization, so a request that omits it loses the name for good.
+    final provider = AppleAuthProvider()
+      ..addScope('email')
+      ..addScope('name');
+    final result = linked != null
+        ? await _toLink(auth, linked).linkWithProvider(provider)
+        : await auth.signInWithProvider(provider);
+    final user = result.user;
+    return user == null ? null : toAuthUser(user);
+  }
+
+  /// iOS/macOS: the native Sign in with Apple sheet, replay-protected by
+  /// a nonce (Apple signs the hash; Firebase checks it against the raw).
+  Future<PickedAccount?> _pickApple() async {
     final rawNonce = _randomNonce();
     final AuthorizationCredentialAppleID appleCredential;
     try {
@@ -211,40 +273,34 @@ class AuthService {
       if (e.code == AuthorizationErrorCode.canceled) return null;
       rethrow;
     }
-    final oauth = OAuthProvider('apple.com').credential(
-      idToken: appleCredential.identityToken,
-      rawNonce: rawNonce,
-    );
-    final result = linked != null
-        ? await _toLink(auth, linked).linkWithCredential(oauth)
-        : await auth.signInWithCredential(oauth);
-    final user = result.user;
-    // Apple hands the name over exactly once, on first authorization —
-    // keep it on the Firebase profile or it's gone for good.
     final givenName = appleCredential.givenName;
-    if (user != null &&
-        (user.displayName == null || user.displayName!.isEmpty) &&
-        givenName != null) {
-      final fullName = [givenName, appleCredential.familyName]
-          .whereType<String>()
-          .join(' ')
-          .trim();
-      if (fullName.isNotEmpty) await user.updateDisplayName(fullName);
-    }
-    return user == null ? null : toAuthUser(user);
+    final name = givenName == null
+        ? ''
+        : [givenName, appleCredential.familyName]
+            .whereType<String>()
+            .join(' ')
+            .trim();
+    return PickedAccount(
+      method: methodInToken(AccountKind.apple, appleCredential.identityToken) ??
+          SignInMethod(
+              kind: AccountKind.apple,
+              id: appleCredential.userIdentifier ?? ''),
+      credential: OAuthProvider('apple.com').credential(
+        idToken: appleCredential.identityToken,
+        rawNonce: rawNonce,
+      ),
+      name: name.isEmpty ? null : name,
+    );
   }
 
-  /// Detaches [kind] from the CURRENT user and returns what is left of it.
-  ///
-  /// Firebase will happily unlink the LAST method and hand back an account
-  /// nobody — the owner included — can ever sign into again. It does not
-  /// refuse; [AuthController.unlinkProvider] does, before this is ever called.
-  Future<AuthUser?> unlinkProvider(AccountKind kind) async {
+  /// The signed-in user as the server knows them now, with a new ID token: the
+  /// server compares the ids in the token with the linked accounts. Throws
+  /// without an answer.
+  Future<AuthUser?> refresh() async {
     final auth = _required;
-    final user = auth.currentUser;
-    final providerId = providerIdOf(kind);
-    if (user == null || providerId == null) return null;
-    return toAuthUser(await user.unlink(providerId));
+    await auth.currentUser?.reload();
+    await auth.currentUser?.getIdToken(true);
+    return currentUser;
   }
 
   Future<void> updateDisplayName(String name) async {
@@ -262,7 +318,7 @@ class AuthService {
     await _required.signOut();
   }
 
-  Future<OAuthCredential?> _googleCredential() async {
+  Future<PickedAccount?> _pickGoogle() async {
     final google = GoogleSignIn.instance;
     if (!_googleInitialized) {
       await google.initialize();
@@ -280,7 +336,12 @@ class AuthService {
       throw const AuthUnavailableException(
           'Google sign-in returned no identity token.');
     }
-    return GoogleAuthProvider.credential(idToken: idToken);
+    return PickedAccount(
+      method: methodInToken(AccountKind.google, idToken) ??
+          SignInMethod(
+              kind: AccountKind.google, id: account.id, email: account.email),
+      credential: GoogleAuthProvider.credential(idToken: idToken),
+    );
   }
 
   static String _randomNonce([int length = 32]) {

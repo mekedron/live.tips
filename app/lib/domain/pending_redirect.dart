@@ -109,6 +109,10 @@ enum RedirectOrigin {
   /// on the Settings tab.
   settings,
 
+  /// "Sign out everywhere else", where the artist chooses an account of their own
+  /// first: it goes on there ([SignOutNote]).
+  signOutOthers,
+
   /// Anywhere else: the app root is fine.
   app,
 }

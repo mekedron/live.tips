@@ -31,12 +31,16 @@ users/{uid}/devices/{deviceId}   app-written device registry (name, platform,
                                  model?, createdAtMs, lastSeenAtMs); the
                                  revoked/revokedAtMs fields are function-only
                                  (rules pin them; create must say revoked:false)
-users/{uid}/private/security     { sessionsValidAfterMs, seenRequiredAfterMs }
+users/{uid}/private/security     { sessionsValidAfterMs, seenRequiredAfterMs,
+                                 signInMethods?: {google?, apple?: {id,
+                                 sinceMs}} }
                                  — function-written revocation watermark;
                                  rules gate all of users/** on
                                  auth_time·1000 ≥ watermark. The second field
                                  is equal to the first: the tokens made since
-                                 then carry seenValidAfterMs, see Callables
+                                 then carry seenValidAfterMs, see Callables.
+                                 signInMethods: the kept Google and Apple
+                                 accounts, missing until the artist chose them
 linkCodes/{codeId}               QR add-device handshake (top-level: the
                                  redeeming device is unauthenticated); uid,
                                  status pending→claimed→confirmed→used |
@@ -115,7 +119,26 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
   devices cannot be listed or marked within three seconds each, the watermark is
   written alone and the flags get a second try. A step that fails or hangs never
   costs the caller its token: `unfinished` is true then, and calling again
-  finishes the job.
+  finishes the job. With `methods: {keep: [{kind, id}], remove: [{kind, id}]}` the same
+  write replaces the list `signInMethods` with what is kept. Everything else that is
+  linked at Firebase is unlinked, whatever its kind, and named in `removed`. Then the
+  account's email becomes one of a kept account, unless it is one already, the sessions are ended once more, and
+  a last look at Firebase decides about `unfinished`. Refused before anything is
+  written: a kept account that is not linked like that (`methods-changed`), and an
+  account that would be left without one (`no-method-left`). Only an account without a
+  list and without an email passes as a guest. Without `methods` the list and the
+  linked accounts stay as they are.
+- The list of sign-in methods (`src/sign-in-methods.ts`): an account with
+  `signInMethods` takes a session straight from Google or Apple only with the listed
+  id and an `auth_time` not before `sinceMs`. Our own tokens are judged by the
+  watermark alone, everything else is refused. The rules ask the same, and a callable
+  answers `unauthenticated` with `details.reason: "method-off"`.
+  `keepSignInMethod {kind, id}` → `{listed}` lists the account that the artist is
+  about to link or has just linked; without a list it does nothing.
+  `removeSignInMethod {kind, forReplacement?, newId?}` takes one off and unlinks it,
+  but not the last one that opens the account, unless it is being replaced. Both
+  refuse the kind the calling session signed in with (`own-session`) and an account
+  that opens another live.tips account (`in-use`).
 - `readmitDevice {deviceId}` (auth) → `{signedOut}`: may a device that is marked
   `revoked: true` stay? `false` clears the mark. It takes a sign-in with Google or
   Apple that is newer than the mark and than the last `revokeAllOtherDevices`. For

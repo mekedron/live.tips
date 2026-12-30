@@ -1,8 +1,8 @@
 ---
 title: Informativa sulla privacy
 description: live.tips non imposta cookie propri, non ha pubblicità e non traccia nessuno da un sito all'altro, ha solo statistiche di visita essenziali e senza cookie, e funziona senza alcun account. Se scegli di accedere, ecco esattamente cosa viene conservato, dove, da chi e per quanto tempo.
-updated: 2026-12-28
-updated_label: Ultimo aggiornamento 28 dicembre 2026
+updated: 2026-12-30
+updated_label: Ultimo aggiornamento 30 dicembre 2026
 ---
 
 live.tips è un barattolo delle mance open source per artisti. È gestito da **Nikita Rabykin**,
@@ -189,6 +189,7 @@ provando a indovinare gli URL. Al suo interno:
 | La **sessione dal vivo** in corso in questo momento | perché un secondo schermo possa unirsi al set di stasera |
 | I tuoi **dispositivi** — il nome che ciascuno si dà («iPhone di Nikita»), la sua piattaforma e il modello, la sua lingua dell'interfaccia, se è un dispositivo condiviso del locale, per quali band contiene una chiave Stripe e gli ultimi quattro caratteri di quella chiave, se può scansionare un codice, l'id dell'ultimo trasferimento di una chiave su di esso, quando è stato visto la prima e l'ultima volta e (se hai attivato le notifiche) un **token push** | perché Impostazioni → Sicurezza possa elencarli, perché l'app possa dirti dove si trova la tua chiave, perché possa trasferire la chiave su un altro dispositivo, perché una notifica raggiunga il dispositivo giusto nella lingua giusta e perché tu possa revocarne uno |
 | Un piccolo **documento di profilo** — il nome dell'account che hai scelto, il provider che hai usato, quale versione dei termini hai accettato, in quale lingua e quando, e quando l'app ti ha mostrato per la prima volta una loro modifica | perché il selettore degli account possa etichettarlo e perché noi possiamo sapere quali termini si applicano a te |
+| I **modi di accedere che hai tenuto** l'ultima volta che li hai scelti in "Sign out everywhere else" — l'id che Google o Apple ha dato al tuo account e da quando vale | perché solo questi possano aprire il tuo account |
 | Un **feed della campanella** — un elenco limitato di mance e richieste di brani recenti arrivate mentre non era in corso alcun set | perché tu possa recuperare ciò che ti sei perso |
 
 E ora la parte importante, detta chiaramente: **senza account e con il solo Stripe, il nome e

@@ -15,6 +15,7 @@ import {
 import { sha256Hex } from "./auth";
 import { replaceUnchanged, transactOnBusy } from "./busy";
 import type { LinkCodeStatus } from "./linkcodes";
+import type { KeptMethods } from "./sign-in-methods";
 import type { JarProfile, RequestsConfig, RequestsLive, StripeLinkCurrency, SuggestedAmounts, TipRequest } from "./types";
 
 export const DAY_MS = 86_400_000;
@@ -199,6 +200,12 @@ export interface SecurityDoc {
    * since then carry seenValidAfterMs (mintToken in devices.ts).
    */
   seenRequiredAfterMs?: number;
+  /**
+   * The Google and Apple accounts that open the account (sign-in-methods.ts).
+   * Missing until the artist has chosen them in "Sign out everywhere else":
+   * then every linked one does.
+   */
+  signInMethods?: KeptMethods;
 }
 
 /**

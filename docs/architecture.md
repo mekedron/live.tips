@@ -677,6 +677,18 @@ Revocation comes in two strengths, and it is worth being clear which is which:
   token still goes to the account that tapped. A result that the page cannot
   show appears above whatever page is open, as soon as that account is.
 
+  Before the switch the app shows the Google and Apple accounts that are linked, and
+  the artist says which are theirs. The server keeps those as a list next to the
+  watermark (`signInMethods`, see `firebase/functions/README.md`) and unlinks the
+  others. From then on a session straight from Google or Apple opens the account only
+  when its id is on the list.
+  An account without a list, because its artist never answered, is not asked.
+  Linking therefore tells the server the id (`keepSignInMethod`), from the artist's
+  own sign-in there.
+  An artist with no account of their own on the list chooses one first; a note on the
+  device (`SignOutNote`) brings them back to it after an interruption, and until then
+  no sign-out is sent.
+
   The flags of the other devices are set in the same write as the watermark.
   Those devices can no longer read them, so they ask the server instead: see
   "When this device was signed out from another one" below. The switch ends the

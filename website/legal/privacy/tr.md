@@ -1,8 +1,8 @@
 ---
 title: Gizlilik Politikası
 description: live.tips kendi çerezini yerleştirmez, reklam ve siteler arası takip içermez; yalnızca çerezsiz, temel ziyaret istatistikleri vardır ve uygulama hiç hesap açmadan çalışır. Yine de oturum açmayı seçerseniz, tam olarak neyin nerede, kim tarafından ve ne kadar süreyle saklandığı burada.
-updated: 2026-12-28
-updated_label: Son güncelleme 28 Aralık 2026
+updated: 2026-12-30
+updated_label: Son güncelleme 30 Aralık 2026
 ---
 
 live.tips, sahne sanatçıları için açık kaynaklı bir bahşiş kavanozudur. Bir şirket değil,
@@ -189,6 +189,7 @@ vermez** — URL tahmin etmek de dahil, başka hiçbir hesap orayı okuyamaz. İ
 | Şu anda süren **canlı oturum** | ikinci bir ekran bu geceki sete katılabilsin diye |
 | **Cihazlarınız** — her birinin kendine verdiği ad ("Nikita'nın iPhone'u"), platformu ve modeli, arayüz dili, mekânın ortak cihazı olup olmadığı, hangi gruplar için Stripe anahtarı tuttuğu ve o anahtarın son dört karakteri, bir kodu tarayıp tarayamadığı, ona yapılan son anahtar taşımanın kimliği, ilk ve son görüldüğü zaman ve (bildirimleri açtıysanız) bir **anlık bildirim jetonu** | Ayarlar → Güvenlik onları listeleyebilsin, uygulama anahtarınızın nerede olduğunu size söyleyebilsin, anahtarı başka bir cihaza taşıyabilsin, bir bildirim doğru cihaza doğru dilde ulaşabilsin ve siz birini iptal edebilesiniz diye |
 | Küçük bir **profil belgesi** — seçtiğiniz hesap adı, hangi sağlayıcıyı kullandığınız, koşulların hangi sürümünü hangi dilde ve ne zaman kabul ettiğiniz ve uygulamanın koşullardaki bir değişikliği size ilk kez ne zaman gösterdiği | hesap değiştirici onu etiketleyebilsin ve sizin için hangi koşulların geçerli olduğunu bilelim diye |
+| “Sign out everywhere else” içinde en son seçim yaptığınızda **tuttuğunuz giriş yöntemleri** — Google veya Apple’ın hesabınıza verdiği kimlik ve ne zamandan beri geçerli olduğu | hesabınızı yalnızca bunlar açabilsin diye |
 | Bir **zil akışı** — hiçbir set çalışmazken gelen son bahşişlerin ve şarkı isteklerinin sınırlı bir listesi | kaçırdıklarınızı sonradan görebilesiniz diye |
 
 Şimdi asıl önemli kısım, açıkça: **hesap yokken ve yalnızca Stripe kullanılırken bir hayranın

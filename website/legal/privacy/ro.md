@@ -1,8 +1,8 @@
 ---
 title: Politica de confidențialitate
 description: live.tips nu setează cookie-uri proprii, nu are reclame și nu te urmărește de la un site la altul, ci are doar statistici de vizitare de bază, fără cookie-uri, și funcționează fără niciun cont. Dacă alegi să te autentifici, iată exact ce se stochează, unde, de către cine și pentru cât timp.
-updated: 2026-12-28
-updated_label: Ultima actualizare 28 decembrie 2026
+updated: 2026-12-30
+updated_label: Ultima actualizare 30 decembrie 2026
 ---
 
 live.tips este un borcan de bacșiș open-source pentru artiști. Este administrat de **Nikita Rabykin**,
@@ -183,6 +183,7 @@ altcuiva** — niciun alt cont nu îl poate citi, nici măcar ghicind adrese URL
 | **Sesiunea live** care se desfășoară chiar acum | ca un al doilea ecran să se poată alătura concertului din seara asta |
 | **Dispozitivele** tale — numele pe care fiecare și-l dă („iPhone-ul lui Nikita”), platforma și modelul lui, limba interfeței lui, dacă este un dispozitiv partajat al localului, pentru ce trupe ține o cheie Stripe și ultimele patru caractere ale acelei chei, dacă poate scana un cod, id-ul ultimului transfer al unei chei pe el, când a fost văzut prima și ultima oară și (dacă ai activat notificările) un **token de push** | ca Setări → Securitate să le poată lista, ca aplicația să îți poată spune unde se află cheia ta, ca să poată transfera cheia pe alt dispozitiv, ca o notificare să ajungă la dispozitivul potrivit în limba potrivită și ca tu să poți revoca unul |
 | Un mic **document de profil** — numele de cont pe care l-ai ales, furnizorul pe care l-ai folosit, ce versiune a termenilor ai acceptat, în ce limbă și când, precum și când ți-a arătat aplicația prima dată o modificare a lor | ca selectorul de conturi să îl poată eticheta și ca noi să putem ști ce termeni ți se aplică |
+| **Modurile de conectare pe care le-ai păstrat** ultima dată când le-ai ales în „Sign out everywhere else” — id-ul pe care Google sau Apple l-a dat contului tău și de când este valabil | ca numai acestea să îți poată deschide contul |
 | Un **flux de clopoțel** — o listă plafonată cu bacșișurile și cererile de melodii recente care au sosit cât timp nu rula niciun concert | ca să poți recupera ce ai ratat |
 
 Iar acum partea importantă, pe șleau: **fără cont și doar cu Stripe, numele și mesajul unui fan

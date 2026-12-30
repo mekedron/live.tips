@@ -170,7 +170,7 @@ void main() {
           uid: 'uid_1',
           kind: AccountKind.google,
           displayName: 'Casey',
-          providers: [AccountKind.google],
+          methods: [kGoogleMethod],
         ),
       ),
     );

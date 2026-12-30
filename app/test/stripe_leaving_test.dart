@@ -22,6 +22,7 @@ import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
 import 'package:live_tips/data/stripe/stripe_connector.dart';
+import 'package:live_tips/domain/sign_in_method.dart';
 import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/relay_jar.dart';
@@ -274,14 +275,13 @@ void main() {
       });
     });
     await open(tester, phone, const SecurityScreen());
-    await tester.tap(find.text('Sign out everywhere else'));
-    await settle(tester);
+    await askToSignOutOthers(tester, () => settle(tester));
     await tester.tap(find.text('Sign out others'));
     await settle(tester);
     final offer = find.text('Is Old Pixel lost or stolen?');
-    expect(find.textContaining('Not every device was reached.'), findsOneWidget);
+    expect(find.text('Not finished yet'), findsOneWidget);
     expect(offer, findsNothing);
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Later'));
     await settle(tester);
     expect(offer, findsOneWidget);
     await tester.pumpWidget(const SizedBox());
@@ -2442,6 +2442,8 @@ class _Loaded extends LocalizationsDelegate<AppLocalizations> {
 
 class _Unfinished extends LinkCodeService {
   @override
-  Future<RevokedSessions> revokeAllOtherDevices(String currentDeviceId) async =>
+  Future<RevokedSessions> revokeAllOtherDevices(String currentDeviceId,
+          {List<SignInMethod> keep = const [],
+          List<SignInMethod> remove = const []}) async =>
       const RevokedSessions(revokedCount: 0, token: 'token', unfinished: true);
 }

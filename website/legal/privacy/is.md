@@ -1,8 +1,8 @@
 ---
 title: Persónuverndarstefna
 description: live.tips setur engar eigin vafrakökur, er án auglýsinga og án rakningar milli vefsvæða, með aðeins einfalda heimsóknatölfræði án vafrakaka, og virkar alveg án aðgangs. Ef þú kýst að skrá þig inn, þá er hér nákvæmlega hvað er geymt, hvar, af hverjum og hversu lengi.
-updated: 2026-12-28
-updated_label: Síðast uppfært 28. desember 2026
+updated: 2026-12-30
+updated_label: Síðast uppfært 30. desember 2026
 ---
 
 live.tips er þjórfékrukka fyrir listafólk, byggð á opnum hugbúnaði. Hún er rekin af
@@ -186,6 +186,7 @@ vefslóðir. Þar inni er:
 | **Lifandi lotan** sem er í gangi núna | svo annar skjár geti tengst settinu í kvöld |
 | **Tækin þín** — nafnið sem hvert þeirra gefur sér („iPhone Nikita“), stýrikerfi og gerð, tungumál viðmótsins, hvort það er sameiginlegt tæki staðarins, fyrir hvaða hljómsveitir það geymir Stripe-lykil og síðustu fjórir stafir þess lykils, hvort það getur skannað kóða, auðkenni síðasta flutnings lykils yfir á það, hvenær það sást fyrst og síðast, og (ef þú kveiktir á tilkynningum) **ýtitóki** | svo Stillingar → Öryggi geti talið þau upp, svo appið geti sagt þér hvar lykillinn þinn er, svo það geti flutt lykilinn yfir á annað tæki, svo tilkynning berist í rétt tæki á réttu tungumáli, og svo þú getir afturkallað eitt |
 | Lítið **prófílskjal** — aðgangsnafnið sem þú valdir, hvaða þjónustuveitanda þú notaðir, hvaða útgáfu skilmálanna þú samþykktir, á hvaða tungumáli og hvenær, og hvenær appið sýndi þér fyrst breytingu á þeim | svo aðgangsvalið geti merkt hann, og svo við vitum hvaða skilmálar gilda um þig |
+| **Innskráningarleiðirnar sem þú hélst** síðast þegar þú valdir þær í „Sign out everywhere else“ — auðkennið sem Google eða Apple gaf aðganginum þínum og frá hvaða tíma það gildir | svo aðeins þær geti opnað aðganginn þinn |
 | **Bjölluveita** — takmarkaður listi yfir nýleg þjórfé og lagabeiðnir sem bárust meðan ekkert sett var í gangi | svo þú getir náð í það sem þú misstir af |
 
 Og svo það mikilvæga, umbúðalaust: **án aðgangs og með Stripe eingöngu berast nafn og skilaboð

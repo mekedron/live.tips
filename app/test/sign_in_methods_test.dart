@@ -6,6 +6,7 @@ import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/sign_in_method.dart';
 import 'package:live_tips/features/settings/sign_in_methods_screen.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/providers.dart';
@@ -22,15 +23,18 @@ import 'helpers.dart';
 /// looks for it), and its tests moved to security_screen_test.dart with it.
 
 class _Harness {
-  _Harness(this.store, this.secure);
+  _Harness(this.store, this.secure, this.auth, this.methods);
 
   final LocalStore store;
   final FakeSecureStore secure;
+  final FakeAuthService auth;
+  final FakeSignInMethodService methods;
 }
 
 Future<_Harness> _pump(
   WidgetTester tester, {
   required AuthUser user,
+  KeptMethods? list,
 }) async {
   await tester.binding.setSurfaceSize(const Size(600, 1400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -47,6 +51,8 @@ Future<_Harness> _pump(
         ))
         .withActive(user.uid),
   );
+  final auth = FakeAuthService(user: user);
+  final methods = FakeSignInMethodService(auth, list: list);
   // The band's Stripe key: it must survive a LINK untouched.
   final secure = FakeSecureStore({
     '${SecureStore.kApiKeyBase}_$kTestAccountId': 'sk_test_seeded',
@@ -57,7 +63,9 @@ Future<_Harness> _pump(
         localStoreProvider.overrideWithValue(localStore),
         secureStoreProvider.overrideWithValue(secure),
         initialApiKeyProvider.overrideWithValue(null),
-        authServiceProvider.overrideWithValue(FakeAuthService(user: user)),
+        authServiceProvider.overrideWithValue(auth),
+        signInMethodServiceProvider.overrideWithValue((_) => methods),
+        linkTokenMinterProvider.overrideWithValue((_) async => kOwnToken),
       ],
       child: MaterialApp(
         localizationsDelegates: kTestL10nDelegates,
@@ -68,7 +76,7 @@ Future<_Harness> _pump(
     ),
   );
   await tester.pumpAndSettle();
-  return _Harness(localStore, secure);
+  return _Harness(localStore, secure, auth, methods);
 }
 
 const _guest = AuthUser(uid: 'uid_guest', kind: AccountKind.anonymous);
@@ -78,7 +86,7 @@ const _google = AuthUser(
   kind: AccountKind.google,
   displayName: 'Casey',
   email: 'casey@example.com',
-  providers: [AccountKind.google],
+  methods: [kGoogleMethod],
 );
 
 void main() {
@@ -108,7 +116,7 @@ void main() {
     expect(harness.store.readAccountsRegistry()!.accounts.single.name,
         'The Midnight Foxes');
     expect(await harness.secure.readApiKey(kTestAccountId), 'sk_test_seeded');
-    expect(find.text('Linked'), findsOneWidget);
+    expect(find.text('casey@example.com'), findsOneWidget);
     expect(find.textContaining('Same account, same profiles'), findsOneWidget);
   });
 
@@ -128,7 +136,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Still linked — Firebase would have done it; we would not.
-    expect(find.text('Linked'), findsOneWidget);
+    expect(find.text('casey@example.com'), findsOneWidget);
     expect(
       harness.store
           .readAccountsDirectory()!
@@ -141,16 +149,16 @@ void main() {
 
   testWidgets('with a second method attached, unlinking is allowed',
       (tester) async {
-    await _pump(
+    final _Harness(:auth) = await _pump(
       tester,
       user: const AuthUser(
         uid: 'uid_1',
         kind: AccountKind.apple,
-        providers: [AccountKind.apple, AccountKind.google],
+        methods: [kAppleMethod, kGoogleMethod],
       ),
     );
 
-    expect(find.text('Linked'), findsNWidgets(2));
+    expect(find.text('casey@example.org'), findsOneWidget);
     await tester.tap(find.widgetWithText(TextButton, 'Unlink').first);
     await tester.pumpAndSettle();
 
@@ -159,7 +167,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Apple unlinked.'), findsOneWidget);
-    expect(find.text('Linked'), findsOneWidget); // Google's, still there
+    expect(find.text('casey@example.com'), findsOneWidget); // still there
+    // The session that stays is made first: this one may end with the method.
+    expect(auth.log, ['sign in again', 'remove apple']);
   });
 
   testWidgets('the delete no longer lives here — Security is its home now',

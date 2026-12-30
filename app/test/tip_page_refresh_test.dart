@@ -28,9 +28,9 @@ import 'helpers.dart';
 /// stay lost.
 
 const _maya = AuthUser(
-    uid: 'uid_maya', kind: AccountKind.google, providers: [AccountKind.google]);
+    uid: 'uid_maya', kind: AccountKind.google, methods: [kGoogleMethod]);
 const _other = AuthUser(
-    uid: 'uid_other', kind: AccountKind.google, providers: [AccountKind.google]);
+    uid: 'uid_other', kind: AccountKind.google, methods: [kGoogleMethod]);
 
 final _amounts = SuggestedAmounts(currency: 'eur', amounts: [300, 700, 1500]);
 const _songs = SongRequestSettings(
