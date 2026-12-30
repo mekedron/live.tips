@@ -1839,11 +1839,13 @@ void main() {
 
       // The artist has switched them off in Stripe.
       await tester.runAsync(() async {
-        await phone.container
-            .read(stripeLeftoversProvider.notifier)
-            .read(phone.local.readStripeLeftovers());
-        await refresh();
+        w.stripe.offline = false;
+        w.stripe.links[own.tip]!['active'] = false;
+        w.stripe.links[own.song]!['active'] = false;
       });
+      await tester.tap(find.text('Everything is done'));
+      await settle(tester);
+      expect(phone.local.readStripeLeftovers(), isEmpty);
       expect(shown(), isNull);
       expect(fans.songs['sng_1'], isNull);
     });

@@ -254,6 +254,35 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
     _held.removeAll(keys);
     await _local.dropStripeLeftovers(keys);
     await show();
+    if (ref.mounted) _takeOffPages(seen);
+  }
+
+  /// A page that an account uses, too, showed the links of [seen] as long as a
+  /// list named them. They are off now, and leave it. Best effort: the daily
+  /// refresh of the page takes off what stays.
+  void _takeOffPages(Iterable<KeptLeftovers> seen) {
+    final off = {
+      for (final kept in seen)
+        for (final link in kept.left.linkList)
+          if (!link.inAccount) link.id,
+    };
+    if (off.isEmpty) return;
+    // Another account may be open.
+    final repo =
+        LocalStoreRepository(_local, () => ref.read(secureStoreProvider));
+    for (final band in repo.listBands()) {
+      final used = {
+        ?repo.readTipJar(band.id)?.paymentLinkId,
+        ...repo.readBandSettings(band.id).songRequests.stripeLinkTargets.keys,
+      };
+      final gone = off
+          .intersection(_local.readOwnPageLinks(band.id).values.toSet())
+          .difference(used);
+      if (gone.isEmpty) continue;
+      unawaited(ref
+          .read(stripeKeyProvider.notifier)
+          .followTipLink(repo, band.id, gone: gone));
+    }
   }
 
   /// Keeps [kept] for a dialog that is about to show them itself. [read] or
