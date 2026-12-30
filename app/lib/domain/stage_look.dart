@@ -21,6 +21,11 @@ class StageLook {
   static const _money = 'money';
   static const _standIn = 'StandIn';
 
+  /// The fields that name the scene, and those that name the vessel. Each of
+  /// the two is written as a whole.
+  static const sceneKeys = {_scene, '$_scene$_standIn'};
+  static const vesselKeys = {_vessel, '$_vessel$_standIn'};
+
   /// The stored fields as they are. Names and fields of a later version are
   /// kept, not only the ones this app can show.
   final Map<String, dynamic> json;

@@ -856,9 +856,15 @@ user-selectable styles (`AppSettings.stage`, settings → "Stage look"):
   `JarScene`; jar2d is a lightweight Canvas twin for weak tablets (coin jars
   only).
 
-The stage choices live in two documents. `users/{uid}/settings/app` is read and
-replaced as a whole by every app version, so it holds only names that all of
-them know. A newer scene or vessel is written there as its `standIn`, and its
+A save of the settings or of the band sends only the fields that the artist
+changed (`FirestoreRepository.saveSettings`, `BandSettings.changesFrom`). Without
+internet it arrives late, and the rest may have been changed on another device
+since. The first save sends what differs from the usual settings. A list, such as
+the songs, is one field.
+
+The stage choices live in two documents. `users/{uid}/settings/app` is read by
+every app version, and older ones replace it as a whole, so it holds only names
+that all of them know. A newer scene or vessel is written there as its `standIn`, and its
 real name goes into `settings/stageLook` (`StageLook`) together with that
 stand-in. The real name counts only while the stand-in is still in `app`: when
 an older app picks something else, that pick wins. A vessel and its stand-in
