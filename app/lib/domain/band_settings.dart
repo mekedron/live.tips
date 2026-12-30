@@ -13,6 +13,7 @@ class BandSettings {
   const BandSettings({
     this.qrMode = QrMode.connected,
     this.lastGoalMinor,
+    this.lastGoalCurrency,
     this.poster = const PosterSettings(),
     this.songRequests = const SongRequestSettings(),
     this.suggestedAmounts,
@@ -25,6 +26,10 @@ class BandSettings {
   /// chose one and no set was played: `AppState.goalMinor` has the usual one,
   /// which is never saved. Saved settings count as a band in use.
   final int? lastGoalMinor;
+
+  /// The currency [lastGoalMinor] was chosen in, in lower case. Null for a goal
+  /// that an older app saved.
+  final String? lastGoalCurrency;
 
   /// This band's print-poster theme, captions, and paper size.
   final PosterSettings poster;
@@ -40,9 +45,11 @@ class BandSettings {
 
   static const _unset = Object();
 
+  /// A new [lastGoalMinor] comes with its [lastGoalCurrency].
   BandSettings copyWith({
     QrMode? qrMode,
     int? lastGoalMinor,
+    String? lastGoalCurrency,
     PosterSettings? poster,
     SongRequestSettings? songRequests,
     Object? suggestedAmounts = _unset,
@@ -50,6 +57,9 @@ class BandSettings {
       BandSettings(
         qrMode: qrMode ?? this.qrMode,
         lastGoalMinor: lastGoalMinor ?? this.lastGoalMinor,
+        lastGoalCurrency: lastGoalMinor == null
+            ? this.lastGoalCurrency
+            : lastGoalCurrency?.toLowerCase(),
         poster: poster ?? this.poster,
         songRequests: songRequests ?? this.songRequests,
         suggestedAmounts: suggestedAmounts == _unset
@@ -62,9 +72,26 @@ class BandSettings {
         // This one and the amounts also when null: the account's database
         // merges, and a key left out would keep its old value there.
         'lastGoalMinor': lastGoalMinor,
+        'lastGoalIn': ?goalIn(lastGoalMinor, lastGoalCurrency),
         'poster': poster.toJson(),
         'songRequests': songRequests.toJson(),
         'suggestedAmounts': suggestedAmounts?.toJson(),
+      };
+
+  /// The currency of a goal as it is stored: with the number it belongs to. An
+  /// older app does not know it and saves another number next to it, which must
+  /// not get this currency.
+  static Map<String, dynamic>? goalIn(int? minor, String? currency) =>
+      minor == null || currency == null
+          ? null
+          : {'amount': minor, 'currency': currency};
+
+  static String? _goalCurrency(Map<String, dynamic> json) =>
+      switch (json['lastGoalIn']) {
+        {'amount': final num amount, 'currency': final String currency}
+            when amount == json['lastGoalMinor'] =>
+          currency,
+        _ => null,
       };
 
   /// The part of [toJson] that differs from [before], for a database that merges
@@ -72,6 +99,9 @@ class BandSettings {
   Map<String, dynamic> changesFrom(BandSettings? before) {
     if (before == null) return toJson();
     final changes = _changes(before.toJson(), toJson());
+    if (changes.containsKey('lastGoalIn')) {
+      changes['lastGoalMinor'] = lastGoalMinor;
+    }
     if (changes.containsKey('songRequests')) {
       final songs = _changes(
           before.songRequests.toJson(), songRequests.toJson());
@@ -102,6 +132,7 @@ class BandSettings {
   factory BandSettings.fromJson(Map<String, dynamic> json) => BandSettings(
         qrMode: QrMode.fromWire(json['qrMode'] as String?),
         lastGoalMinor: (json['lastGoalMinor'] as num?)?.toInt(),
+        lastGoalCurrency: _goalCurrency(json),
         poster: json['poster'] is Map
             ? PosterSettings.fromJson(
                 Map<String, dynamic>.from(json['poster'] as Map),

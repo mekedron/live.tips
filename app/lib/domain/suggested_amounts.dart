@@ -38,11 +38,22 @@ int usualGoal(String currency) => likeEuros(100, currency);
 /// A saved 100 or 50 counts as none where one [smallTip] reaches it, as in
 /// forint: older apps started a band with one of them, whatever the currency,
 /// and saved it without the artist choosing it.
-int nextGoal(int? saved, String currency) =>
-    saved == null ||
-            ((saved == 10000 || saved == 5000) && saved <= smallTip(currency))
-        ? usualGoal(currency)
-        : saved;
+///
+/// With [savedIn], the currency of [saved], it counts by [countsIn].
+int nextGoal(int? saved, String currency, {String? savedIn}) {
+  if (saved == null) return usualGoal(currency);
+  final counts = savedIn == null
+      ? (saved != 10000 && saved != 5000) || saved > smallTip(currency)
+      : countsIn(savedIn, currency);
+  return counts ? saved : usualGoal(currency);
+}
+
+/// Whether an amount chosen in [own] is as good in [currency]: €110 must not
+/// become 110 forint. It is in every currency with the same [smallTip], so that
+/// €110 are $110.
+bool countsIn(String own, String currency) =>
+    own.toLowerCase() == currency.toLowerCase() ||
+    smallTip(own) == smallTip(currency);
 
 /// The three amounts the artist chose for the buttons of the tip page.
 ///

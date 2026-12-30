@@ -185,6 +185,33 @@ void main() {
       expect((await w.liveData())['goalMinor'], 10000);
     });
 
+    offlineTest(
+        'keeps its goal when the band changes to euro, and a goal saved then is '
+        'still one in forint', follow: true, (w) async {
+      final doc = w.db.doc('users/$uid/bands/$band');
+      final a = await device(w, 'dev_a');
+      AppState app() => a.container.read(appStateProvider);
+      a.container.listen(appStateProvider, (_, _) {});
+      await a.goLive(goal: 6000000);
+
+      await doc.update({'currency': 'eur'});
+      await w.wait();
+      expect(a.stage!.session.goalMinor, 6000000);
+      a.controller.editGoal(8000000);
+      await w.wait();
+      expect(a.stage!.session.goalMinor, 8000000);
+      expect((await w.liveData())['goalMinor'], 8000000);
+      await a.controller.stop();
+      await w.wait(const Duration(seconds: 5));
+
+      await doc.update({'name': 'The Sondheims Trio'});
+      await w.wait();
+      expect((app().currency, app().goalMinor), ('eur', 10000));
+      await doc.update({'currency': 'huf'});
+      await w.wait();
+      expect((app().currency, app().goalMinor), ('huf', 8000000));
+    });
+
     Future<void> tip(OfflineWorld w, String set, String id, int forint) async {
       await w.setDoc(set).collection('tips').doc(id).set({
         ...fanTip(id, amount: forint * 100).toJson(),

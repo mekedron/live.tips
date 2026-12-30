@@ -455,9 +455,7 @@ class StageSettings {
           ? goalMinor
           : (_chosenFor(currency) ?? vessel.capacityIn(currency));
 
-  /// [capacityOverrideMinor] when it is an amount in [currency]: €110 must not
-  /// become 110 forint. It counts in every currency with the same [smallTip],
-  /// too, so that €110 are $110.
+  /// [capacityOverrideMinor] when it is an amount in [currency] ([countsIn]).
   ///
   /// Nobody knows the currency of an amount that an older app saved. It counts,
   /// unless one [smallTip] fills the vessel. Where that is the same number as in
@@ -468,7 +466,7 @@ class StageSettings {
     final tip = smallTip(currency);
     final counts = switch (capacityCurrency) {
       null => amount > tip || tip == smallTip('eur'),
-      final own => own == currency.toLowerCase() || smallTip(own) == tip,
+      final own => countsIn(own, currency),
     };
     return counts ? amount : null;
   }

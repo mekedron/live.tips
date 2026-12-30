@@ -178,7 +178,8 @@ class LiveSessionController extends Notifier<LiveState?> {
     );
     unawaited(ref
         .read(appStateProvider.notifier)
-        .updateBand(app.band.copyWith(lastGoalMinor: goalMinor)));
+        .updateBand(app.band.copyWith(
+            lastGoalMinor: goalMinor, lastGoalCurrency: session.currency)));
     await _begin(session, mode: SessionStartMode.fresh);
   }
 
@@ -613,7 +614,9 @@ class LiveSessionController extends Notifier<LiveState?> {
     }
     unawaited(ref
         .read(appStateProvider.notifier)
-        .updateBand(app.band.copyWith(lastGoalMinor: goalMinor)));
+        .updateBand(app.band.copyWith(
+            lastGoalMinor: goalMinor,
+            lastGoalCurrency: current.session.currency)));
   }
 
   /// The vessel capacity changed mid-set (a stage-look edit while live). The

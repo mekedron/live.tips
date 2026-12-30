@@ -404,7 +404,9 @@ class AppState {
       };
 
   /// The goal of the next set: the last one the band used, else the usual one.
-  int get goalMinor => nextGoal(band.lastGoalMinor, currency);
+  int get goalMinor => nextGoal(
+      band.lastGoalMinor, currency,
+      savedIn: band.lastGoalCurrency);
 
   /// What fans pay for the band's songs in: the tip page shows them.
   String get songCurrency => relayJar?.currency ?? currency;

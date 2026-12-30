@@ -236,6 +236,20 @@ void main() {
     expect(nextGoal(null, 'pln'), 40000);
   });
 
+  test('a goal counts only in the currency it was saved in, and in one with '
+      'the same amounts', () {
+    int next(int saved, String savedIn, String currency) =>
+        nextGoal(saved, currency, savedIn: savedIn);
+    expect(next(4000000, 'huf', 'huf'), 4000000);
+    expect(next(4000000, 'huf', 'HUF'), 4000000);
+    expect(next(4000000, 'huf', 'eur'), 10000);
+    expect(next(15000, 'eur', 'huf'), 4000000);
+    for (final currency in ['eur', 'usd', 'gbp']) {
+      expect(next(15000, 'eur', currency), 15000, reason: currency);
+    }
+    expect(next(10000, 'huf', 'huf'), 10000, reason: 'the artist chose it');
+  });
+
   test('what +50 and +100 are next to a goal', () {
     for (final currency in ['eur', 'usd', 'gbp']) {
       expect(likeEachOf(const [50, 100], currency), [50, 100],

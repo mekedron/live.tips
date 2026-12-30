@@ -87,7 +87,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final app = ref.read(appStateProvider);
     ref
         .read(appStateProvider.notifier)
-        .updateBand(app.band.copyWith(lastGoalMinor: minor));
+        .updateBand(app.band
+            .copyWith(lastGoalMinor: minor, lastGoalCurrency: app.currency));
   }
 
   Future<void> _editGoal(String currency) async {
