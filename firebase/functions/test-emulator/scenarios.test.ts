@@ -525,7 +525,7 @@ describe("the votes of a set on the fan page", () => {
     const spy = loseAnAnswer(0);
     await bumpJarRequestsForBand(db, uid, A, "s1", 500, Date.now(), "cs_lost");
     expect(spy).toHaveBeenCalledTimes(2);
-    expect(await live()).toMatchObject({ songs: { s1: { t: 500, c: 1, s: "q" } }, counted: ["cs_lost"] });
+    expect(await live()).toMatchObject({ songs: { s1: { t: 500, c: 1, s: "q" } }, bumped: ["cs_lost"] });
   });
 
   it("card tips, fans' tips and messages at the same moment: every request counts once", async () => {

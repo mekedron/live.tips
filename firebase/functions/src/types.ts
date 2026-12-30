@@ -92,7 +92,9 @@ export interface RequestsLive {
   /** The set that `songs` belong to: the last one that named itself
    * (setJarRequests). */
   resetBy?: string;
-  /** Card tips that `songs` have. They are not to be counted again
-   * (requestBumpFields). */
+  /** Card tips that `songs` have, and that are not to be counted again
+   * (requestBumpFields): `counted` came from the set's stored tips, `bumped` one
+   * by one. */
   counted?: string[];
+  bumped?: string[];
 }

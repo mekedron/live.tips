@@ -331,22 +331,45 @@ describe("a card tip whose answer from the database gets lost", () => {
     loseTheAnswer(() => names({ s2: queued(300, 1) }));
     await cardVote("cs_1");
     expect(votes()).toEqual({ s1: queued(300, 1), s2: queued(300, 1) });
-    expect(live()!["counted"]).toEqual(["cs_1", "cs_2"]);
+    expect(live()).toMatchObject({ counted: ["cs_2"], bumped: ["cs_1"] });
   });
 
   it("the list of counted tips starts again with the next set", async () => {
     await cardVote("cs_1");
-    expect(live()!["counted"]).toEqual(["cs_1"]);
+    expect(live()!["bumped"]).toEqual(["cs_1"]);
     docs.get(`users/${UID}/live/current`)!["sessionId"] = "ses_mkz9z9z9";
     await names({}, true, "ses_mkz9z9z9");
-    expect(live()!["counted"]).toEqual([]);
+    expect(live()).toMatchObject({ counted: [], bumped: [] });
   });
 
   it("and has an end where no set ever names itself", async () => {
-    live()!["counted"] = Array.from({ length: 500 }, (_, i) => `cs_old${i}`);
+    live()!["bumped"] = Array.from({ length: 500 }, (_, i) => `cs_old${i}`);
     await cardVote("cs_new");
-    const counted = live()!["counted"] as string[];
-    expect([counted.length, counted[0], counted.at(-1)]).toEqual([500, "cs_old1", "cs_new"]);
+    const bumped = live()!["bumped"] as string[];
+    expect([bumped.length, bumped[0], bumped.at(-1)]).toEqual([500, "cs_old1", "cs_new"]);
+  });
+
+  it("the end never drops a tip of the set's own list, whose own count may still come", async () => {
+    page(PAGE, lastNight());
+    const id = (i: number) => `cs_${String(i).padStart(3, "0")}`;
+    for (let i = 0; i <= 500; i++) docs.set(`${tipsPath}/${id(i)}`, { id: id(i), amountMinor: 300, songId: "s1" });
+    await names();
+    await cardVote("cs_new");
+    await cardVote(id(0));
+    expect(votes()["s1"]!.c).toBe(502);
+  });
+
+  it("one song: a tip that the page did not take from the set still gets its vote", async () => {
+    // Paid before the set, so it lies in the archive. The page has its vote.
+    await cardVote("cs_archive");
+    // Stored in the set, and not counted yet, when a fan's request comes over.
+    docs.set(`${tipsPath}/cs_set`, { id: "cs_set", amountMinor: 300, songId: "s1" });
+    await names({ s2: queued(300, 1) });
+    expect(votes()).toEqual({ s1: queued(300, 1) });
+    await cardVote("cs_set");
+    expect(votes()).toEqual({ s1: queued(600, 2) });
+    await cardVote("cs_set");
+    expect(votes()).toEqual({ s1: queued(600, 2) });
   });
 });
 
