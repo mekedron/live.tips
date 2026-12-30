@@ -733,8 +733,11 @@ class CloudSessionCoordinator implements SessionCoordinator {
   /// this device never heard of.
   bool _lostLead = false;
 
-  /// `live/current` as this device last heard it while it named this set.
-  Map<String, dynamic> _heardLive = const {};
+  /// Answered when the news comes: one that was away for longer than the lease
+  /// of the others would find them all gone in it.
+  @override
+  bool get othersThere => _othersThere;
+  bool _othersThere = false;
 
   /// The account names another device as the leader, by what was heard last.
   bool _ledElsewhere = false;
@@ -1287,7 +1290,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
     }
     _lastLeaseUntilMs = (data['leaderLeaseUntilMs'] as num?)?.toInt() ?? 0;
     _ledElsewhere = data['leaderDeviceId'] != _deviceId;
-    _heardLive = data;
+    _othersThere = othersIn(data, _deviceId).isNotEmpty;
 
     // Goal edits are last-write-wins through the doc; the controller
     // ignores echoes of its own value.
@@ -1540,9 +1543,6 @@ class CloudSessionCoordinator implements SessionCoordinator {
 
   @override
   Future<bool> get endReached => _endReached.future;
-
-  @override
-  bool get othersThere => othersIn(_heardLive, _deviceId).isNotEmpty;
 
   @override
   Future<void> stop(LiveSession session, {bool durable = false}) async {

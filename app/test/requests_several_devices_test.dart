@@ -738,6 +738,43 @@ void main() {
       expect(p.open['jar_1'], isFalse);
     });
 
+    accountTest('where it led the set and was away until another device took '
+        'over: the page stays open', (w, p) async {
+      final a = await w.device('dev_a', ownSession: true);
+      await a.goLive();
+      final b = await w.device('dev_b');
+      await b.join();
+      await w.wait(const Duration(seconds: 20));
+      // The last that it hears: the other one is there. That news has run out
+      // by the time of the sign-out. The clock of the sets is real.
+      await w.live.update({
+        'watchers.dev_b': DateTime.now().millisecondsSinceEpoch -
+            CloudSessionCoordinator.staleMs +
+            1500,
+      });
+      await w.wait();
+      a.firestore
+        ..offline()
+        ..deaf = true;
+      await w.tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 1600)));
+      await w.live.update({'leaderLeaseUntilMs': 1});
+      await w.wait(const Duration(seconds: 40));
+      expect((await w.liveData())['leaderDeviceId'], 'dev_b');
+      p.heard.clear();
+      // It is back, and all that it hears is that it was signed out.
+      a.signInEnds();
+      await a.controller
+          .accountSignedOut(uid, open: true)
+          .catchError((Object _) {});
+      await w.wait(const Duration(seconds: 40));
+      expect(a.stage, isNull);
+      expect(p.heard.where((m) => m['open'] == false), isEmpty);
+      expect(p.open['jar_1'], isTrue);
+      await b.stop();
+      expect(p.open['jar_1'], isFalse);
+    });
+
     accountTest('where it leads a set that another device has left long ago: the '
         'page is closed', (w, p) async {
       final a = await w.device('dev_a', ownSession: true);
