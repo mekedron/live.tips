@@ -882,7 +882,7 @@ class AppStateNotifier extends Notifier<AppState> {
     }
   }
 
-  /// During a set only the look of the stage follows the other devices.
+  /// During a set the look of the stage follows the other devices.
   void _followLook() {
     final live = ref.read(liveSessionProvider.notifier);
     final repo = ref.read(accountDataRepositoryProvider);
@@ -901,6 +901,20 @@ class AppStateNotifier extends Notifier<AppState> {
         stage.capacityOverrideMinor != before.capacityOverrideMinor) {
       live.followVessel();
     }
+  }
+
+  /// During a set the song requests follow, too: they decide about the
+  /// "Requests" tab, and the set takes requests on all its devices or on none.
+  /// They change nothing on the stage. The other settings of the band wait.
+  void _followRequests() {
+    final repo = ref.read(accountDataRepositoryProvider);
+    if (!ref.read(liveSessionProvider.notifier).runsOn(repo) ||
+        !hasBand(repo, state.accountId)) {
+      return;
+    }
+    final requests = repo.readBandSettings(state.accountId).songRequests;
+    if (requests == state.band.songRequests) return;
+    state = state.copyWith(band: state.band.copyWith(songRequests: requests));
   }
 
   /// During a set the tip page follows, too, when another device has replaced
@@ -935,6 +949,7 @@ class AppStateNotifier extends Notifier<AppState> {
     // Mid-set the session owns the stage; the archives refresh on their own.
     if (ref.read(liveSessionProvider) != null) {
       _followLook();
+      _followRequests();
       unawaited(_followPage());
       return;
     }
@@ -1767,10 +1782,10 @@ class AppStateNotifier extends Notifier<AppState> {
       }
     }
 
-    // Best effort: retire the band's connected-mode jar on the relay so the
-    // public fan page dies with the band. Not when the account's copy uses it,
-    // or may use it (OtherCopy). Failures are ignored —
-    // jar retirement must never block the removal.
+    // Retire the band's connected-mode jar on the relay so the public fan page
+    // dies with the band. Not when the account's copy uses it, or may use it
+    // (OtherCopy). It must never block the removal: a page that cannot be
+    // deleted now goes later.
     final jar = repo.readRelayJar(id);
     String? secret;
     if (id == state.accountId) {
@@ -1780,20 +1795,9 @@ class AppStateNotifier extends Notifier<AppState> {
         secret = await repo.readRelaySecret(id);
       } catch (_) {}
     }
-    final spared = jar != null &&
-        repo is! FirestoreRepository &&
-        ref.read(localStoreProvider).accountCopy(id).spares(jar.jarId);
-    if (jar != null && secret != null && !spared) {
-      try {
-        await ref
-            .read(relayClientProvider)
-            .deleteJar(jarId: jar.jarId, secret: secret);
-      } catch (_) {
-        // Offline, already gone, or a rotated secret — nothing more to do.
-      }
-    }
-
-    await ref.read(oldTipPagesProvider).dropBand(id);
+    final oldPages = ref.read(oldTipPagesProvider);
+    final pagesLeft =
+        await oldPages.dropBand(id, jarId: jar?.jarId, secret: secret);
 
     // Subtree first, band entry second: the cloud repository enumerates a
     // band's session/tip/secret docs by its collections, and deleting the
@@ -1811,6 +1815,7 @@ class AppStateNotifier extends Notifier<AppState> {
     }
     final registry = _registry.withoutAccount(id);
     await repo.removeBandEntry(id);
+    await oldPages.deleteLater(id, pagesLeft);
     await _landAfterRemoval(id, registry);
     return true;
   }

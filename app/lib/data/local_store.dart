@@ -26,8 +26,9 @@ import '../domain/tip_jar.dart';
 import 'local_cipher.dart';
 
 /// A tip page that band [bandId] had until it got a new link during set
-/// [sessionId]. The tips that still wait on it belong to that set.
-typedef OldTipPage = ({String bandId, String jarId, String sessionId});
+/// [sessionId]. The tips that still wait on it belong to that set. Without a set
+/// the band was deleted, and the page only has to go.
+typedef OldTipPage = ({String bandId, String jarId, String? sessionId});
 
 /// The tip page of band [bandId] still has to hear that set [sessionId] was
 /// stopped here at [endedAt]. [owner] is the account of the set, or
@@ -1397,7 +1398,7 @@ class LocalStore {
 
   static const _kOldTipPages = 'old_tip_pages_v1';
 
-  /// The pages that wait to be emptied, see [OldTipPage]. Not a band's own data:
+  /// The pages that wait to be emptied or deleted, see [OldTipPage]. Not a band's own data:
   /// a band that moves into an account takes its sets along, and the tips have
   /// to find them there.
   List<OldTipPage> readOldTipPages() {
@@ -1407,7 +1408,7 @@ class LocalStore {
           (
             bandId: page['bandId'] as String,
             jarId: page['jarId'] as String,
-            sessionId: page['sessionId'] as String,
+            sessionId: page['sessionId'] as String?,
           ),
       ];
     } catch (_) {
@@ -1427,7 +1428,7 @@ class LocalStore {
             {
               'bandId': page.bandId,
               'jarId': page.jarId,
-              'sessionId': page.sessionId,
+              'sessionId': ?page.sessionId,
             },
         ]));
   }
