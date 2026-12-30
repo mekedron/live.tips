@@ -15,7 +15,9 @@ import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../widgets/lt_ui.dart';
+import '../../widgets/page_task.dart';
 import '../../widgets/qr_card.dart';
+import '../account/signed_out_dialog.dart';
 import '../settings/songs_go_off_dialog.dart';
 import '../settings/stage_preview_screen.dart';
 import '../shell/app_shell.dart';
@@ -41,6 +43,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
   final _thanksController = TextEditingController();
   String _currency = 'eur';
   bool _busy = false;
+  final _task = PageTask();
   String? _error;
   TipJar? _created;
 
@@ -106,6 +109,8 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       setState(() => _error = context.s.t('setup.error_name_required'));
       return;
     }
+    // The account could not keep the new link.
+    if (!await ensureSignedIn(context, ref) || !mounted) return;
     final app = ref.read(appStateProvider);
     if (app.accountId != _bandId) return;
     if (app.songsGoOff(_currency) &&
@@ -131,6 +136,8 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       requests = await keys.requestsForTipLink(requests, _repo, _bandId,
           using: (now) => key = now);
       if (!mounted) return;
+      // It can have ended without this device knowing.
+      if (!await ensureSignedIn(context, ref, asks: true) || !mounted) return;
       if (requests == null) {
         if (_keyWorks) {
           // It could not be read just now.
@@ -160,6 +167,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       setState(() => _created = jar);
     } catch (e) {
       if (!mounted) return;
+      if (!await ensureSignedIn(context, ref) || !mounted) return;
       final text = await tellStripeError(context, ref, key, e);
       if (mounted) setState(() => _error = text);
     } finally {
@@ -181,6 +189,8 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
   Future<void> _finish({ShellTab? thenOpen}) async {
     final jar = _created;
     if (jar == null || _busy) return;
+    // Without it the new link would be switched off.
+    if (!await ensureSignedIn(context, ref) || !mounted) return;
     // Captured up front: setTipJar can swap RootGate's home away from this
     // screen (fresh onboarding), unmounting us before the pushes below.
     final navigator = Navigator.of(context);
@@ -204,6 +214,10 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
             requests, _repo, _bandId, jar,
             replaces: _previousJar, using: (now) => key = now);
       }
+      // It can have ended since the tap. The new link stays for the next one.
+      if (given == null && mounted && !await ensureSignedIn(context, ref)) {
+        return;
+      }
       final busy = mounted ? context.s.t('stripe.error.busy') : null;
       if (requests == null && mounted && _keyWorks) {
         // It could not be read just now.
@@ -225,11 +239,13 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
         if (notifier.bandDeleted(_repo, _bandId)) {
           await requests.retireOrphan(jar);
         }
+        if (mounted) await ensureSignedIn(context, ref);
         return;
       }
     } catch (e) {
       if (notifier.bandDeleted(_repo, _bandId)) await maker.retireOrphan(jar);
       if (!mounted) return;
+      if (!await ensureSignedIn(context, ref) || !mounted) return;
       final text = await tellStripeError(context, ref, key, e);
       if (mounted) setState(() => _error = text);
       return;
@@ -496,7 +512,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
         LtPrimaryButton(
           label: context.s.t('setup.create_button'),
           busy: _busy,
-          onPressed: _create,
+          onPressed: () => _task.run(context, _create),
         ),
       ],
     );
@@ -565,7 +581,8 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
               child: _SoftAction(
                 icon: Icons.print_rounded,
                 label: context.s.t('setup.poster'),
-                onTap: () => _finish(thenOpen: ShellTab.poster),
+                onTap: () => _task.run(
+                    context, () => _finish(thenOpen: ShellTab.poster)),
               ),
             ),
             const SizedBox(width: 10),
@@ -590,7 +607,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
           label: widget.recreate
               ? context.s.t('setup.done')
               : context.s.t('setup.go_home'),
-          onPressed: _finish,
+          onPressed: () => _task.run(context, _finish),
         ),
       ],
     );
