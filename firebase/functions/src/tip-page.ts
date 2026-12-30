@@ -956,8 +956,6 @@ main { width: 100%; max-width: 460px; }
 .hdr-info { min-width: 0; }
 h1 { font-size: 18px; font-weight: 800; margin: 0; overflow-wrap: anywhere; }
 .hdr-msg { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
-.live { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 1px; }
-.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); display: inline-block; }
 .tabs { display: flex; gap: 4px; background: var(--line); border-radius: 13px; padding: 4px; margin: 18px 0 0; }
 .tab { flex: 1; text-align: center; padding: 10px 0; border-radius: 10px; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; }
 .tab.active { background: var(--card); color: var(--fg); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
@@ -1551,7 +1549,7 @@ export function renderTipPage(
       <div class="avatar" aria-hidden="true">${initials(profile.artistName)}</div>
       <div class="hdr-info">
         <h1>${profile.artistName}</h1>
-        ${profile.message ? html`<div class="hdr-msg">${profile.message}</div>` : html`<div class="live"><span class="live-dot"></span>Live now</div>`}
+        ${profile.message ? html`<div class="hdr-msg">${profile.message}</div>` : ""}
       </div>
     </header>
     ${tabsBar}

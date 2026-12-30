@@ -54,6 +54,12 @@ describe("renderTipPage", () => {
     expect(html).not.toContain("Ada <script>");
   });
 
+  it("does not claim that a set is running when the artist has no message", () => {
+    const html = renderTipPage({ ...profile, message: "" }, "sitekey");
+    expect(html).not.toMatch(/live now/i);
+    expect(html).not.toContain('class="hdr-msg"');
+  });
+
   it("keeps the inline script a static constant (CSP hash invariant)", () => {
     const html = renderTipPage(profile, "sitekey");
     expect(html).toContain(`<script>${_inlineScriptForTests}</script>`);
