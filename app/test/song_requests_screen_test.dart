@@ -358,6 +358,20 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
 
+    testWidgets('has the limit of a tip, not the one of a goal',
+        (tester) async {
+      final (store: store, backend: _) = await _pump(tester, jar: jar);
+      final before = saved(store).defaultPriceMinor;
+      await tester.tap(find.text('Default price'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '2000000');
+      await tester.tap(find.text('Save price'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter an amount from Ft1 to Ft1,000,000, for example '
+          '1000.'), findsOneWidget);
+      expect(saved(store).defaultPriceMinor, before);
+    });
+
     testWidgets('of songs on offer stays until the artist changes it',
         (tester) async {
       final (store: store, backend: backend) = await _pump(tester,
@@ -398,7 +412,7 @@ void main() {
     for (final (currency, bad, error, good, saved) in [
       ('eur', ['0.50', '10001', 'ten', '-5'],
           'Enter an amount from €1 to €10,000, for example 2.50.', '7.50', 750),
-      ('huf', ['0', '0.5', '1000001', 'ezer'],
+      ('huf', ['0', '0.5', '1000001', '2000000', 'ezer'],
           'Enter an amount from Ft1 to Ft1,000,000, for example 1000.',
           '19000', 1900000),
       ('thb', ['200001'],

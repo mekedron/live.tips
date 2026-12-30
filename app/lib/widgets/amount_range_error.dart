@@ -5,11 +5,12 @@ import '../domain/suggested_amounts.dart';
 import '../l10n/app_localizations.dart';
 
 /// The smallest and the largest amount in [currency], as the texts name them.
-Map<String, String> amountLimits(String currency) {
+/// [most] replaces the largest one.
+Map<String, String> amountLimits(String currency, {int? most}) {
   final (:min, :max) = SuggestedAmounts.limits(currency);
   return {
     'min': formatAmount(min, currency),
-    'max': formatAmount(max, currency),
+    'max': formatAmount(most ?? max, currency),
   };
 }
 
@@ -20,10 +21,14 @@ String _example(AppLocalizations s, String currency) {
 }
 
 /// What an artist reads who typed an amount that [SuggestedAmounts.parse]
-/// refuses.
-String amountRangeError(BuildContext context, String currency) => context.s.t(
+/// refuses, with the same [most].
+String amountRangeError(BuildContext context, String currency, {int? most}) =>
+    context.s.t(
       minorUnitsPerMajor(currency) == 1
           ? 'settings.amounts.error_whole'
           : 'settings.amounts.error_range',
-      {...amountLimits(currency), 'example': _example(context.s, currency)},
+      {
+        ...amountLimits(currency, most: most),
+        'example': _example(context.s, currency),
+      },
     );

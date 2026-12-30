@@ -80,15 +80,19 @@ class SuggestedAmounts {
         max: min(smallTip(currency) * 2000, kMaxRelayTipMinor),
       );
 
+  /// The largest goal of a set, and the largest vessel: many tips fit in.
+  static int goalLimit(String currency) => limits(currency).max * 100;
+
   /// What the artist typed, in minor units. Null when it is no amount in
-  /// [currency] or outside of [limits]. "1,000" is refused, not read as 1.
-  static int? parse(String input, String currency) {
+  /// [currency] or outside of [limits], whose upper one [most] replaces.
+  /// "1,000" is refused, not read as 1.
+  static int? parse(String input, String currency, {int? most}) {
     final decimals = minorUnitsPerMajor(currency) == 1 ? '' : r'([.,]\d{1,2})?';
     final text = input.replaceAll(RegExp(r'\s'), '');
     if (!RegExp('^\\d+$decimals\$').hasMatch(text)) return null;
     final minor = parseMajorToMinor(text, currency);
     final (:min, :max) = limits(currency);
-    return minor == null || minor < min || minor > max ? null : minor;
+    return minor == null || minor < min || minor > (most ?? max) ? null : minor;
   }
 
   Map<String, dynamic> toJson() => {'currency': currency, 'amounts': amounts};

@@ -356,6 +356,7 @@ class _SongRequestsScreenState extends ConsumerState<_SongRequestsPage> {
       title: context.s.t('settings.requests.default_price_sheet_title'),
       saveLabel: context.s.t('settings.requests.save_price'),
       bumps: const [1, 5, 10],
+      most: SuggestedAmounts.limits(currency).max,
     );
     if (picked == null) return;
     await _apply(

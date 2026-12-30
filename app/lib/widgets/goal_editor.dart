@@ -11,6 +11,7 @@ import 'lt_ui.dart';
 /// the vessel capacity and the price of a song reuse it with their own [title],
 /// [saveLabel] and [bumps] (a +50 chip is absurd against an 8€ pint). The bumps
 /// are in euros and become what is usual in [currency] ([likeEuros]).
+/// [most] is the largest amount, [SuggestedAmounts.goalLimit] by default.
 ///
 /// An amount that [SuggestedAmounts.parse] refuses is named at the field, and the
 /// sheet stays open. Returns the new amount in minor units, or null when
@@ -22,7 +23,9 @@ Future<int?> showGoalEditorSheet(
   String? title,
   String? saveLabel,
   List<int> bumps = const [50, 100, 200],
+  int? most,
 }) {
+  final limit = most ?? SuggestedAmounts.goalLimit(currency);
   String? problem;
   final controller = TextEditingController(
     text: formatMajorPlain(initialMinor, currency),
@@ -34,9 +37,11 @@ Future<int?> showGoalEditorSheet(
       final c = context.lt;
       /// The amount in the field. Null when it is none, which the field says.
       int? typed() {
-        final minor = SuggestedAmounts.parse(controller.text, currency);
+        final minor =
+            SuggestedAmounts.parse(controller.text, currency, most: limit);
         if (minor == null) {
-          setState(() => problem = amountRangeError(context, currency));
+          setState(
+              () => problem = amountRangeError(context, currency, most: limit));
         }
         return minor;
       }

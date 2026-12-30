@@ -187,6 +187,18 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('a vessel can hold more than one tip may be', (tester) async {
+    final store = await _pump(tester,
+        currency: 'huf', stage: const StageSettings());
+    await tester.tap(find.text('Vessel capacity'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '2000000');
+    await tester.tap(find.byType(LtPrimaryButton));
+    await tester.pumpAndSettle();
+    expect(store.readSettings().stage.capacityOverrideMinor, 2000000 * 100);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   group('two devices in one set', () {
     late _Live live;
 

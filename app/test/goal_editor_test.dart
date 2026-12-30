@@ -90,9 +90,9 @@ void main() {
   testWidgets('the limits in the message are written like the goal',
       (tester) async {
     for (final (currency, max) in [
-      ('huf', 'Ft1,000,000'),
-      ('eur', '€10,000'),
-      ('jpy', '¥1,000,000'),
+      ('huf', 'Ft100,000,000'),
+      ('eur', '€1,000,000'),
+      ('jpy', '¥100,000,000'),
     ]) {
       await open(tester, currency: currency);
       await tester.enterText(find.byType(TextField), '');
@@ -150,6 +150,40 @@ void main() {
         expect(_error(tester), isNotNull);
         await close(tester);
       }
+      await tester.pump(const Duration(seconds: 1));
+    });
+  }
+
+  for (final (currency, typed, minor) in [
+    ('eur', '15000', 1500000),
+    ('huf', '2000000', 200000000),
+  ]) {
+    testWidgets('a goal of $typed in $currency can be saved, and doubled',
+        (tester) async {
+      for (final doubled in [false, true]) {
+        await open(tester, currency: currency);
+        await tester.enterText(find.byType(TextField), typed);
+        if (doubled) await tester.tap(find.text('×2'));
+        await tester.tap(find.text('Save goal'));
+        await tester.pumpAndSettle();
+        expect(saved, doubled ? minor * 2 : minor);
+        await tester.pump(const Duration(seconds: 1));
+      }
+    });
+  }
+
+  for (final (currency, most) in [('eur', 1000000), ('huf', 100000000)]) {
+    testWidgets('the largest goal in $currency is $most', (tester) async {
+      await open(tester, currency: currency);
+      await tester.enterText(find.byType(TextField), '${most + 1}');
+      await tester.tap(find.text('Save goal'));
+      await tester.pumpAndSettle();
+      expect(saved, isNull);
+      expect(_error(tester), isNotNull);
+      await tester.enterText(find.byType(TextField), '$most');
+      await tester.tap(find.text('Save goal'));
+      await tester.pumpAndSettle();
+      expect(saved, most * 100);
       await tester.pump(const Duration(seconds: 1));
     });
   }
