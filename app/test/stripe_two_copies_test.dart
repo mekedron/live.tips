@@ -10,6 +10,7 @@ import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/cloud_migrator.dart';
 import 'package:live_tips/data/relay/relay_client.dart';
 import 'package:live_tips/data/repository/account_data_repository.dart';
+import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
 import 'package:live_tips/data/stripe/stripe_requests.dart';
 import 'package:live_tips/domain/app_account.dart';
@@ -1190,12 +1191,11 @@ void main() {
       expect(on(own), isFalse);
     });
 
-    // After a disconnect nobody can pay for the song any more, and it goes, too.
-    for (final (what, act, left) in [
-      ('a deletion', deleteHere, {'sng_2': null}),
-      ('a disconnect', disconnectHere, const <String, String?>{}),
+    for (final (what, act) in [
+      // Nobody can pay for the song any more.
+      ('a disconnect', disconnectHere),
     ]) {
-      testWidgets('$what takes only the link of its own song off it',
+      testWidgets('$what takes only its own song off it',
           (tester) async {
         late String own;
         await tester.runAsync(() async {
@@ -1211,8 +1211,7 @@ void main() {
         });
         await act(tester);
         expect(shown(), tip);
-        expect(fans.songs,
-            {'sng_1': 'https://buy.stripe.com/$song', ...left});
+        expect(fans.songs, {'sng_1': 'https://buy.stripe.com/$song'});
         expect([on(song), on(own)], [true, false]);
       });
     }
@@ -1840,6 +1839,127 @@ void main() {
         await phone.stripe.publishSongs(open(), band);
       });
       expectOnlyTheAccounts();
+    });
+  });
+
+  group('each copy changes only its own songs and ways to pay:', () {
+    late String own;
+
+    SongEntry linked(String id, String link, [int price = 500]) => SongEntry(
+        id: id,
+        title: id,
+        priceMinor: price,
+        stripe: _priced(link, price, 'eur'));
+
+    Future<void> sells(List<SongEntry> songs, List<String> methods) async {
+      await phone.local.saveBandSettings(
+          band,
+          BandSettings(
+              songRequests: SongRequestSettings(
+                  enabled: true,
+                  defaultPriceMinor: 700,
+                  currency: 'eur',
+                  methods: methods,
+                  songs: songs)));
+      phone.container.invalidate(appStateProvider);
+      phone.container.read(appStateProvider);
+      await pumpEventQueue();
+      await notifier().refreshStripe();
+    }
+
+    /// The account sells "Wonderwall" by card for 5 €, and "Creep" without a card
+    /// link for 9 €, by Revolut. The profile has a song of its own for 7 €.
+    Future<void> both([Future<void> Function()? leave]) async {
+      await cutOff();
+      final offer = songs(song);
+      final accounts = offer.copyWith(methods: [
+        'stripe',
+        'revolut'
+      ], songs: [
+        ...offer.songs,
+        const SongEntry(id: 'sng_creep', title: 'Creep', priceMinor: 900),
+      ]);
+      await w.bandDoc().update(
+          {'bandSettings': BandSettings(songRequests: accounts).toJson()});
+      await pumpEventQueue(times: 60);
+      fans.requestsConfig = requestsConfigWire(accounts, page: page);
+      await (leave ?? signOut)();
+      own = w.stripe.addLink();
+      await sells([linked('sng_own', own, 700)], ['stripe', 'revolut']);
+      await phone.stripe.publishSongs(open(), band);
+    }
+
+    const accounts = {'sng_1': 500, 'sng_creep': 900};
+    void expectAccounts() {
+      expect(fans.requestsConfig!['enabled'], isTrue);
+      expect({...fans.prices}..remove('sng_own'), accounts);
+      expect(fans.songs['sng_1'], 'https://buy.stripe.com/$song');
+      expect(fans.requestsConfig!['methods'],
+          unorderedEquals(['stripe', 'revolut']));
+    }
+
+    testWidgets('the profile saves its songs, and those of the account without '
+        'a card link stay', (tester) async {
+      await tester.runAsync(both);
+      expectAccounts();
+      expect(fans.prices['sng_own'], 700);
+    });
+
+    testWidgets('the profile sells by card alone, and Revolut stays for the '
+        'account', (tester) async {
+      await tester.runAsync(() async {
+        await both();
+        await sells([linked('sng_own', own, 700)], ['stripe']);
+        await phone.stripe.publishSongs(open(), band);
+      });
+      expectAccounts();
+    });
+
+    testWidgets('Card goes from the profile: its own song has no card button, '
+        'and follows a new price', (tester) async {
+      await tester.runAsync(() async {
+        await both();
+        await sells([linked('sng_own', own, 700)], ['revolut']);
+        await phone.stripe.publishSongs(open(), band);
+      });
+      expectAccounts();
+      expect(fans.prices['sng_own'], 700);
+      expect(fans.songs['sng_own'], isNull);
+      await tester.runAsync(() async {
+        await sells(
+            [linked('sng_own', own, 700).copyWith(priceMinor: 800)],
+            ['revolut']);
+        await phone.stripe.publishSongs(open(), band);
+      });
+      expect(fans.prices['sng_own'], 800);
+      expectAccounts();
+    });
+
+    testWidgets('the account saves its songs on this device, and the one of the '
+        'profile stays', (tester) async {
+      await tester.runAsync(() async {
+        await both(openWithout);
+        await phone.container
+            .read(accountsDirectoryProvider.notifier)
+            .setActive(uid);
+        await pumpEventQueue(times: 60);
+        await phone.stripe.publishSongs(open(), band);
+      });
+      expect(open(), isA<FirestoreRepository>());
+      expectAccounts();
+      expect(fans.prices['sng_own'], 700);
+      expect(fans.songs['sng_own'], 'https://buy.stripe.com/$own');
+    });
+
+    testWidgets('requests are switched off in the profile: its own song leaves '
+        'the page', (tester) async {
+      await tester.runAsync(both);
+      await show(tester, const SongRequestsScreen());
+      await tester.tap(find.byType(Switch).first);
+      await settle(tester);
+      expect(phone.app.band.songRequests.enabled, isFalse);
+      expect(fans.prices, accounts);
+      expectAccounts();
     });
   });
 

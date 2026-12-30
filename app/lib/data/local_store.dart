@@ -136,6 +136,7 @@ class LocalStore {
   static const kSentDetailsBase = 'sent_details_v1';
   static const kAccountCopyBase = 'account_copy_v1';
   static const kOwnPageLinksBase = 'own_page_links_v1';
+  static const kOwnPageSongsBase = 'own_page_songs_v1';
 
   /// The namespace demo play owns. Demo is not a band, and it must not write
   /// into one: its "Go live" persists a crash snapshot, a goal, a QR mode, a
@@ -180,6 +181,7 @@ class LocalStore {
     kSentDetailsBase,
     kAccountCopyBase,
     kOwnPageLinksBase,
+    kOwnPageSongsBase,
   ];
 
   static String accountKey(String base, String accountId) =>
@@ -1240,6 +1242,7 @@ class LocalStore {
           .any((uid) => !copies.containsKey(uid) || saved.contains(uid)),
       tipJar: copies.values.map((copy) => copy.tipJar).nonNulls.firstOrNull,
       songLinks: {for (final copy in copies.values) ...copy.songLinks},
+      offer: copies.values.map((copy) => copy.offer).nonNulls.firstOrNull,
     );
   }
 
@@ -1271,6 +1274,33 @@ class LocalStore {
       String bandId, Map<String, String> links) async {
     if (!_owned(bandId) || mapEquals(links, readOwnPageLinks(bandId))) return;
     await _setString(accountKey(kOwnPageLinksBase, bandId), jsonEncode(links));
+  }
+
+  /// The songs that band [bandId] of the profile without an account has put on
+  /// such a page, each with its price there, and the ways to pay that came onto
+  /// the page with them.
+  ({Map<String, int> songs, Set<String> methods}) readOwnPageSongs(
+      String bandId) {
+    try {
+      final json = _readMap(accountKey(kOwnPageSongsBase, bandId));
+      return (
+        songs: (json?['songs'] as Map? ?? const {}).cast<String, int>(),
+        methods: {...(json?['methods'] as List? ?? const []).cast<String>()},
+      );
+    } catch (_) {
+      return (songs: const {}, methods: const {});
+    }
+  }
+
+  Future<void> saveOwnPageSongs(String bandId,
+      {required Map<String, int> songs, required Set<String> methods}) async {
+    final now = readOwnPageSongs(bandId);
+    if (!_owned(bandId) ||
+        mapEquals(songs, now.songs) && setEquals(methods, now.methods)) {
+      return;
+    }
+    await _setString(accountKey(kOwnPageSongsBase, bandId),
+        jsonEncode({'songs': songs, 'methods': methods.toList()}));
   }
 
   /// An older version sent bands to an account and did not note what
@@ -1305,7 +1335,9 @@ class LocalStore {
           songLinks: {
             ..._soldLinks(readBandSettings(bandId).songRequests),
             ...before.songLinks,
-          }),
+          },
+          offer: before.offer ??
+              SongOffer.of(readBandSettings(bandId).songRequests)),
     });
   }
 
@@ -1326,7 +1358,8 @@ class LocalStore {
             ...?songs?.stripeLinkTargets.keys,
           },
           tipJar: tipJar,
-          songLinks: _soldLinks(songs)),
+          songLinks: _soldLinks(songs),
+          offer: SongOffer.of(songs)),
     });
   }
 
@@ -1354,7 +1387,10 @@ class LocalStore {
     await _saveAccountCopies(bandId, {
       ...copies,
       uid: _AccountCopy(
-          uses: sent.uses, tipJar: sent.tipJar, songLinks: sent.songLinks),
+          uses: sent.uses,
+          tipJar: sent.tipJar,
+          songLinks: sent.songLinks,
+          offer: sent.offer),
     });
   }
 
@@ -1387,6 +1423,7 @@ class LocalStore {
           maybe: {...?before?.maybe, ...now.difference(before?.uses ?? {})},
           tipJar: before?.tipJar ?? tipJar,
           songLinks: {..._soldLinks(songs), ...?before?.songLinks},
+          offer: before?.offer ?? SongOffer.of(songs),
         ),
       });
     }
@@ -1403,7 +1440,10 @@ class LocalStore {
     await _saveAccountCopies(bandId, {
       ..._accountCopies(bandId),
       uid: _AccountCopy(
-          uses: now, tipJar: tipJar, songLinks: _soldLinks(songs)),
+          uses: now,
+          tipJar: tipJar,
+          songLinks: _soldLinks(songs),
+          offer: SongOffer.of(songs)),
     });
   }
 
@@ -2141,12 +2181,14 @@ class _AccountCopy {
       {this.uses = const {},
       this.maybe = const {},
       this.tipJar,
-      this.songLinks = const {}});
+      this.songLinks = const {},
+      this.offer});
 
   final Set<String> uses;
   final Set<String> maybe;
   final TipJar? tipJar;
   final Map<String, StripeSongLink> songLinks;
+  final SongOffer? offer;
 
   factory _AccountCopy.fromJson(Map<String, dynamic> json) => _AccountCopy(
         uses: {...(json['uses'] as List? ?? const []).cast<String>()},
@@ -2161,6 +2203,7 @@ class _AccountCopy {
                   .entries)
             key: ?StripeSongLink.fromJson(value),
         },
+        offer: SongOffer.fromJson(json['offer']),
       );
 
   Map<String, dynamic> toJson() => {
@@ -2172,5 +2215,6 @@ class _AccountCopy {
             for (final MapEntry(:key, :value) in songLinks.entries)
               key: value.toJson(),
           },
+        'offer': ?offer?.toJson(),
       };
 }
