@@ -32,9 +32,9 @@ MobilePay'i birlikte aç; aynı kod, kabul ettiğin her yöntemi listeleyen tek 
 bahşiş sayfasını açar. Hayran, zaten sahip olduğu yöntemi seçer. Kimse hiçbir şeyi
 iki kez taramaz.
 
-Yalnızca kartla ödeme istiyorsan, listeyi hiç görmezsin — birleşik sayfa ancak
-ikinci bir yöntemi etkinleştirdiğinde ortaya çıkar. Tek kod, tek sayfa; ve sayfa
-sağlayıcıya değil, sana uyum sağlar.
+Yalnızca kartla ödeme istiyorsan, kod Stripe'ın kendi sayfasını açar. Bir hesapla
+bunun yerine kendi bahşiş sayfanı açabilirsin; senin tutarların ve şarkılarınla. Tek
+kod, tek sayfa; ve sayfa sağlayıcıya değil, sana uyum sağlar.
 
 Daha sessiz bir fayda daha var. Kutunun üzerindeki kod artık kalıcı bir nesne. Bir
 kez basabilir, lamine edebilir, kapağa yapıştırabilirsin; gelecek bahar Revolut

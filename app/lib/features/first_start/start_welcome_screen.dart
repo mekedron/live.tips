@@ -44,10 +44,10 @@ class StartWelcomeScreen extends ConsumerWidget {
           child: Center(child: LanguagePill()),
         ),
       ],
-      top: [
-        const StripeCleanUpCard(padding: EdgeInsets.only(bottom: 16)),
-        const SizedBox(height: 12),
-        Center(
+      notice: const StripeCleanUpCard(padding: EdgeInsets.only(bottom: 16)),
+      logo: Padding(
+        padding: const EdgeInsets.only(top: 12, bottom: 14),
+        child: Center(
           child: Container(
             width: 72,
             height: 72,
@@ -59,7 +59,8 @@ class StartWelcomeScreen extends ConsumerWidget {
             child: Icon(Icons.volunteer_activism, size: 38, color: c.onAccent),
           ),
         ),
-        const SizedBox(height: 14),
+      ),
+      top: [
         Text(
           'live.tips',
           textAlign: TextAlign.center,

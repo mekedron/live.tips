@@ -32,9 +32,9 @@ and MobilePay together, and that same code opens one tip page listing every
 method you accept. The fan picks the one they already have. Nobody scans
 anything twice.
 
-If you only ever want card payments, you will never see the list — the combined
-page only appears once you enable a second method. One code, one page, and the
-page adapts to you rather than to the provider.
+If you only ever want card payments, the code opens Stripe's own page. With an
+account you can switch on a tip page of your own instead, with your amounts and
+songs. One code, one page, and the page adapts to you rather than to the provider.
 
 There is a quieter benefit too. The code on your case is now a permanent object.
 You can print it once, laminate it, sticker it onto the lid, and it keeps working

@@ -47,7 +47,7 @@ void main() {
   void accountTest(
           String name, Future<void> Function(OfflineWorld w, TipPages p) body) =>
       offlineTest(name, (w) async {
-        final pages = w.pages = TipPages();
+        final pages = w.pages = TipPages(w.db);
         w.keys['${SecureStore.kRelaySecretBase}_$band'] = 'sec_1';
         await w.db.doc('users/$uid/bands/$band').update({
           'relayJar': _page('jar_1').toJson(),

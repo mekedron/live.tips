@@ -31,8 +31,8 @@ live.tips gir deg én QR-kode, og den endrer seg aldri. Slå på Stripe, Revolut
 MobilePay samtidig, og den samme koden åpner én tipsside med alle metodene du tar
 imot. Fanet velger den de allerede har. Ingen skanner noe to ganger.
 
-Hvis du bare noensinne vil ha kortbetalinger, får du aldri se listen – den
-kombinerte siden dukker først opp når du aktiverer en andre metode. Én kode, én
+Hvis du bare noensinne vil ha kortbetalinger, åpner koden Stripes egen side. Med en
+konto kan du i stedet slå på din egen tipsside, med dine beløp og låter. Én kode, én
 side, og siden tilpasser seg deg i stedet for leverandøren.
 
 Det finnes en mer stillferdig fordel også. Koden på kassen din er nå en permanent

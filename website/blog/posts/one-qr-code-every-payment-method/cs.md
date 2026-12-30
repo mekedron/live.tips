@@ -32,9 +32,9 @@ MobilePay najednou a tentýž kód otevře jednu stránku se spropitným, na kte
 všechny metody, které přijímáš. Fanoušek si vybere tu, kterou už má. Nikdo nic
 neskenuje dvakrát.
 
-Pokud chceš vždycky jen platby kartou, ten seznam nikdy neuvidíš — kombinovaná
-stránka se objeví, teprve když zapneš druhou metodu. Jeden kód, jedna stránka, a
-stránka se přizpůsobuje tobě, ne poskytovateli.
+Pokud chceš vždycky jen platby kartou, kód otevře přímo stránku Stripe. S účtem si
+místo ní můžeš zapnout vlastní stránku se spropitným, s tvými částkami a písničkami.
+Jeden kód, jedna stránka, a stránka se přizpůsobuje tobě, ne poskytovateli.
 
 Je tu i tišší výhoda. Kód na tvém pouzdru je teď trvalý objekt. Můžeš ho jednou
 vytisknout, zalaminovat, nalepit na víko a on funguje dál, když příští jaro

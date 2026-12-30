@@ -33,9 +33,9 @@ Revolut și MobilePay împreună, iar același cod deschide o singură pagină d
 care listează toate metodele pe care le accepți. Fanul o alege pe cea pe care o
 are deja. Nimeni nu scanează nimic de două ori.
 
-Dacă vrei doar plăți cu cardul, nu vei vedea niciodată lista — pagina combinată
-apare abia după ce activezi o a doua metodă. Un cod, o pagină, iar pagina se
-adaptează la tine, nu la furnizor.
+Dacă vrei doar plăți cu cardul, codul deschide pagina Stripe. Cu un cont poți activa
+în locul ei propria ta pagină de bacșiș, cu sumele și melodiile tale. Un cod, o
+pagină, iar pagina se adaptează la tine, nu la furnizor.
 
 Mai există și un beneficiu mai discret. Codul de pe cutia ta este acum un obiect
 permanent. Îl poți tipări o dată, plastifia, lipi pe capac și continuă să

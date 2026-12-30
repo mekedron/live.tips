@@ -108,6 +108,9 @@ final pageBroughtBackProvider =
 /// Starts the app anew. A seam like the one above.
 final pageReloaderProvider = Provider<void Function()>((ref) => reloadPage);
 
+/// A seam like the ones above.
+final signInTabProvider = Provider<SignInTab>((ref) => const SignInTab());
+
 /// Mints the custom token a LINK carries to the bridge — the session of account
 /// [uid] itself ([accountFunctionsProvider]), riding along so
 /// `linkWithRedirect` upgrades that uid instead of signing somebody new in. A
@@ -618,6 +621,7 @@ class AuthController extends Notifier<AuthState> {
         startedAtMs: DateTime.now().millisecondsSinceEpoch,
         nonce: nonce,
         termsLanguage: termsLanguage,
+        tabNoted: ref.read(signInTabProvider).note(nonce),
       ));
       await ref.read(bridgeLauncherProvider)(bridgeSignInUri(
         bridgeUrl: authBridgeUrl,
@@ -672,6 +676,8 @@ class AuthController extends Notifier<AuthState> {
       await store.clearPendingRedirect();
       return null;
     }
+    // Another tab is on the sign-in page and needs the record when it is back.
+    if (_isOfOtherTab(record)) return null;
     state = state.copyWith(busy: true, clearError: true);
     _signingIn = true;
     final sessions = ref.read(accountSessionsProvider);
@@ -757,6 +763,7 @@ class AuthController extends Notifier<AuthState> {
         await _keepForSave(user, pending, termsLanguage);
         return RedirectResume(record: record, user: user);
       }
+      if (termsLanguage != null) _settleTerms(user.uid);
       if (pending != null) await sessions.commit(pending, user.uid);
       state = state.copyWith(user: user, busy: false);
       await _adopt(user);
@@ -775,6 +782,15 @@ class AuthController extends Notifier<AuthState> {
       _signingIn = false;
     }
   }
+
+  /// Whether another tab of this browser left with [record] and may still come
+  /// back. An answer in this tab counts wherever the sign-in began.
+  bool _isOfOtherTab(PendingRedirect record) =>
+      record.tabNoted &&
+      ref.read(bridgeResponseProvider) == null &&
+      ref.read(signInTabProvider).noted != record.nonce &&
+      DateTime.now().millisecondsSinceEpoch - record.startedAtMs <
+          const Duration(hours: 1).inMilliseconds;
 
   /// The sign-in of account [uid] on this device, and of nobody else: the
   /// default app may hold another account, or the hidden sign-in for tip pages.
@@ -1128,19 +1144,25 @@ class SigningOutNotifier extends Notifier<Set<String>> {
 /// Until the session ends, the account is still signed in, and the sign-out
 /// ends it all the same. After that the new sign-in wins: the rest stays as it
 /// is. Not on a venue's tablet, where the account always goes.
+///
+/// The other tabs of the browser keep out of it, and follow when it is through
+/// ([OtherTabsGuard]).
 final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       final uid = ref.read(authControllerProvider).user?.uid ??
           ref.read(accountsDirectoryProvider).activeAccountId;
       if (uid == kLocalAccountId) return;
       final signingOut = ref.read(signingOutProvider.notifier)..add(uid);
+      final alone = ref.read(otherTabsProvider).startLeaving();
       try {
-        await _signOut(ref, uid);
+        await _signOut(ref, uid, alone);
       } finally {
         signingOut.remove(uid);
+        (await alone)();
       }
     });
 
-Future<void> _signOut(Ref ref, String uid) async {
+/// Writes to the account's device list once [alone] is there.
+Future<void> _signOut(Ref ref, String uid, Future<void> alone) async {
   // Named while the account's repository is still standing: the sign-out
   // below swaps it for the local profile's, and the only list of the
   // profiles this device cached goes with it.
@@ -1163,6 +1185,7 @@ Future<void> _signOut(Ref ref, String uid) async {
   // must not hang on Firestore, and the server prunes dead tokens on the
   // first failed send anyway (functions/src/notifications.ts).
   final leaving = ref.read(leavingAccountsProvider)..add(uid);
+  await alone;
   try {
     await ref
         .read(deviceRegistryProvider)

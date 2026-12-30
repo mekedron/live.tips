@@ -572,6 +572,11 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         'failed-precondition',
       }.contains(e.code);
 
+  /// Whether [e] says that the tip page is gone, or refuses this device for
+  /// good. `unauthenticated` can pass by the next call.
+  static bool pageIsLost(RelayApiException e) =>
+      e.isNotFound || e.code == 'permission-denied';
+
   static SongRequestSettings _withoutLinks(
           SongRequestSettings requests, Iterable<String>? gone) =>
       requests.copyWith(songs: [
@@ -620,7 +625,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// With [followsLink] the page takes the currency of the tip link, and
   /// [change] is given the page as it is then. A change of the currency that
   /// broke off can have left them different. The song requests go off
-  /// ([_withoutSongs]).
+  /// ([_withoutSongs]). A page that is gone or refuses that is left to [change],
+  /// which hears the same from the server and knows what to do.
   Future<T> changeTipPage<T>(
     AccountDataRepository data,
     String bandId,
@@ -667,7 +673,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
                 links: now.links, saved: now.saved);
           }
           return done;
-        });
+        }, pageMayRefuse: true);
       } finally {
         unawaited((off ?? Future<void>.value())
             .whenComplete(() => requests?.close()));
@@ -689,7 +695,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     final notifier = ref.read(appStateProvider.notifier);
     final oldPages = ref.read(oldTipPagesProvider);
     return changeTipPage(data, bandId, (old, secret, link) async {
-      if (old == null || secret == null) return null;
+      if (old == null) return null;
+      if (secret == null) throw const DetailsNotSaved();
       final made = await client.createJar(
         artistName: old.artistName,
         message: old.message,
@@ -980,9 +987,11 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
 
   /// The links the band has replaced by then and the page shows no more. They
   /// can go off, and with [retires] they do ([_retireReplacedLinks]). Null when
-  /// the page may still show them.
+  /// the page may still show them. With [asOwner] the server is asked without a
+  /// secret, too: it takes a change from the account that owns the page.
   Future<Set<String>?> _publishSongs(AccountDataRepository data, String bandId,
       {bool none = false,
+      bool asOwner = false,
       bool retires = true,
       bool Function()? wanted}) async {
     // Not those that the band has now, although a new one is noted, too: they
@@ -991,7 +1000,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       ..removeAll(_linksOf(_stripeHere(data, bandId)));
     final page = data.readRelayJar(bandId);
     if (page == null) return replaced();
-    final access = await _pageAccess(data, bandId);
+    final access =
+        await _pageAccess(data, bandId) ?? (asOwner ? (secret: null) : null);
     if (access == null) {
       // The page would go on selling them.
       if (none) throw const DetailsNotSaved();
@@ -1077,9 +1087,14 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// With [turnsPage] the work gives this page the new currency. One that two
   /// copies use loses its songs just before that, and gets back those that fit
   /// ([SharedPageClient]).
+  ///
+  /// With [pageMayRefuse] the work goes on when the page is gone or refuses the
+  /// app for good: no song of it can be sold for a new number then.
   Future<T> _withoutSongs<T>(AccountDataRepository data, String bandId,
       String to, Future<T> Function(_SongsOff? songs) work,
-      {bool ownLink = false, bool turnsPage = false}) async {
+      {bool ownLink = false,
+      bool turnsPage = false,
+      bool pageMayRefuse = false}) async {
     final from = _songCurrency(data, bandId);
     final requests = data.readBandSettings(bandId).songRequests;
     if (from == to || !requests.enabled && requests.songs.isEmpty) {
@@ -1092,8 +1107,13 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           data.readRelayJar(bandId)?.currency != to &&
           pageClient(data, bandId) is SharedPageClient &&
           await _pageSecret(data, bandId) != null;
-      if (!turns && (ownLink || !await _pageKeepsCard(data, bandId))) {
-        await _publishSongs(data, bandId, none: true);
+      try {
+        if (!turns && (ownLink || !await _pageKeepsCard(data, bandId))) {
+          await _publishSongs(data, bandId,
+              none: true, asOwner: pageMayRefuse);
+        }
+      } on RelayApiException catch (e) {
+        if (!pageMayRefuse || !pageIsLost(e)) rethrow;
       }
       return await work(songs);
     } catch (_) {

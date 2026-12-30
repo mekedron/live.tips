@@ -110,3 +110,15 @@ Future<void> pageBroughtBack() => impl.pageBroughtBack();
 
 /// Loads the page again. Does nothing in the phone apps.
 void reloadPage() => impl.reloadPage();
+
+/// Which tab of the browser left for the sign-in page. All of them find the
+/// [PendingRedirect], and only that one gets the answer.
+class SignInTab {
+  const SignInTab();
+
+  /// This tab leaves with [nonce]. False when the browser cannot keep that.
+  bool note(String nonce) => impl.noteSignInTab(nonce);
+
+  /// The nonce this tab left with last.
+  String? get noted => impl.notedSignIn();
+}

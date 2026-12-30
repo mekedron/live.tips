@@ -38,6 +38,14 @@ class RelayJar {
 
   bool get hasMonzo => (monzoUsername?.trim() ?? '').isNotEmpty;
 
+  /// Whether fans can pay with anything but a card here. A page without these is
+  /// one of an artist who takes only cards.
+  bool get hasMethods => hasRevolut || hasMobilePay || hasMonzo;
+
+  /// Whether fans can pay here at all, with [cards] when the band has a card
+  /// link that works.
+  bool offersWays({required bool cards}) => hasMethods || cards;
+
   /// Whether fans can pay with [methodWire] here. Not about cards: their link is
   /// not part of this.
   bool takes(String methodWire) => switch (methodWire) {

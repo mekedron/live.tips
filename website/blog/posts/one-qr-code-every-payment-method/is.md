@@ -33,9 +33,9 @@ og MobilePay saman, og sami kóðinn opnar eina þjórfésíðu sem telur upp al
 sem þú tekur við. Aðdáandinn velur þá sem hann er þegar með. Enginn skannar neitt
 tvisvar.
 
-Ef þú vilt aðeins nokkurn tíma kortagreiðslur sérðu listann aldrei — sameinaða síðan
-birtist ekki fyrr en þú virkjar aðra leið. Einn kóði, ein síða, og síðan lagar sig að
-þér frekar en að veitandanum.
+Ef þú vilt aðeins kortagreiðslur opnar kóðinn síðu Stripe. Með aðgangi geturðu í
+staðinn kveikt á þinni eigin þjórfésíðu, með þínum upphæðum og lögum. Einn kóði, ein
+síða, og síðan lagar sig að þér frekar en að veitandanum.
 
 Það er líka hljóðlátari ávinningur. Kóðinn á kassanum þínum er nú varanlegur hlutur.
 Þú getur prentað hann einu sinni, plastað hann, límt hann á lokið, og hann heldur

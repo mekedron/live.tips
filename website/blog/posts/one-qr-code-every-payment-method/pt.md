@@ -33,9 +33,10 @@ MobilePay em conjunto, e esse mesmo código abre uma página de gorjetas que lis
 todos os métodos que aceitas. O fã escolhe o que já tem. Ninguém digitaliza nada
 duas vezes.
 
-Se só quiseres pagamentos por cartão, nunca verás a lista — a página combinada só
-aparece assim que ativas um segundo método. Um código, uma página, e a página
-adapta-se a ti em vez de se adaptar ao fornecedor.
+Se só quiseres pagamentos por cartão, o código abre a página da Stripe. Com uma
+conta podes ativar, em vez dela, a tua própria página de gorjetas, com os teus
+valores e músicas. Um código, uma página, e a página adapta-se a ti em vez de se
+adaptar ao fornecedor.
 
 Há também um benefício mais silencioso. O código no teu estojo é agora um objeto
 permanente. Podes imprimi-lo uma vez, plastificá-lo, colá-lo na tampa, e ele

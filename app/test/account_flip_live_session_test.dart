@@ -79,6 +79,7 @@ void main() {
         tipUrl: 'https://live.tips/t/jar_relay',
         artistName: 'Foxy Live',
         currency: 'eur',
+        revolutUsername: 'foxy',
         createdAtMs: 1,
       ).toJson()),
     });

@@ -32,9 +32,10 @@ live.tips geeft je één QR-code, en die verandert nooit. Zet Stripe, Revolut en
 MobilePay samen aan, en diezelfde code opent één fooienpagina met alle methoden die
 je accepteert. De fan kiest degene die hij al heeft. Niemand scant iets twee keer.
 
-Als je alleen ooit kaartbetalingen wilt, krijg je de lijst nooit te zien – de
-gecombineerde pagina verschijnt pas zodra je een tweede methode inschakelt. Eén
-code, één pagina, en de pagina past zich aan jou aan in plaats van aan de provider.
+Als je alleen ooit kaartbetalingen wilt, opent de code de pagina van Stripe. Met een
+account kun je in plaats daarvan je eigen fooienpagina aanzetten, met jouw bedragen
+en nummers. Eén code, één pagina, en de pagina past zich aan jou aan in plaats van
+aan de provider.
 
 Er is ook een stiller voordeel. De code op je koffer is nu een permanent object. Je
 kunt hem één keer printen, lamineren, als sticker op het deksel plakken, en hij

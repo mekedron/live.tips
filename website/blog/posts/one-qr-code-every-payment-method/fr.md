@@ -33,9 +33,10 @@ MobilePay ensemble, et ce même code ouvre une unique page de pourboires listant
 méthode que tu acceptes. Le fan choisit celle qu'il a déjà. Personne ne scanne quoi
 que ce soit deux fois.
 
-Si tu ne veux jamais que des paiements par carte, tu ne verras jamais la liste — la
-page combinée n'apparaît qu'une fois que tu actives une deuxième méthode. Un code, une
-page, et la page s'adapte à toi plutôt qu'au prestataire.
+Si tu ne veux jamais que des paiements par carte, le code ouvre la page de Stripe.
+Avec un compte, tu peux activer à la place ta propre page de pourboires, avec tes
+montants et tes chansons. Un code, une page, et la page s'adapte à toi plutôt qu'au
+prestataire.
 
 Il y a aussi un bénéfice plus discret. Le code sur ton étui est désormais un objet
 permanent. Tu peux l'imprimer une fois, le plastifier, le coller sur le couvercle, et

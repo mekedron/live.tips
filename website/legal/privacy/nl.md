@@ -1,8 +1,8 @@
 ---
 title: Privacybeleid
 description: live.tips plaatst zelf geen cookies, heeft geen advertenties en geen tracking over websites heen, alleen eenvoudige bezoekstatistieken zonder cookies, en werkt helemaal zonder account. Kies je er toch voor om in te loggen, dan staat hier precies wat er wordt bewaard, waar, door wie, en hoe lang.
-updated: 2026-12-29
-updated_label: Laatst bijgewerkt op 29 december 2026
+updated: 2026-12-30
+updated_label: Laatst bijgewerkt op 30 december 2026
 ---
 
 live.tips is een open-source fooienpot voor artiesten. Hij wordt beheerd door **Nikita Rabykin**, een
@@ -418,9 +418,14 @@ Hoe je fooien je bereiken, hangt af van de modus:
 - **Zolang we nog een eerdere sleutel bewaren**, leest de app fooien uit Stripe via onze
   server.
 
-## Het relay — alleen als Revolut, MobilePay of Monzo aanstaan
+## Het relay — alleen met een fooienpagina op live.tips
 
 Opzetten met alleen Stripe en zonder account raken dit nooit aan.
+
+Een fooienpagina op live.tips bestaat als Revolut, MobilePay of Monzo aanstaan. Ook een artiest
+met een account die alleen kaarten aanneemt, kan er een aanzetten. De pagina bewaart wat
+hieronder staat. Een fooi met de kaart gaat rechtstreeks van de fan naar Stripe, en de pagina
+komt niet te weten of de fan heeft betaald of hoeveel.
 
 Revolut, MobilePay en Monzo bieden een app geen enkele manier om te bevestigen dat een betaling heeft plaatsgevonden,
 dus die fooien lopen via een klein open-source relay dat we draaien op **Firebase** — Cloud

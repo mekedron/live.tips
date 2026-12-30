@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../domain/device_kind.dart';
 import 'transact.dart';
 
 /// One device signed into a cloud account, as `users/{uid}/devices/{id}`.
@@ -50,8 +51,9 @@ class DeviceInfo {
   final bool signedOut;
 
   /// Whether the artist wants pushes HERE for this account — intent, owned
-  /// by the settings toggle alone. Null on docs from before the field
-  /// existed: readers infer those from [fcmToken] presence, and the first
+  /// by the settings toggle. A sign-out sets it to false and remembers the
+  /// choice beside it ([DeviceRegistry.leave]). Null on docs from before the
+  /// field existed: readers infer those from [fcmToken] presence, and the first
   /// self-heal stamps the explicit value (see PushRegistration).
   final bool? pushEnabled;
 
@@ -260,7 +262,8 @@ enum DeviceEntry {
   /// The entry is on the server.
   written,
 
-  /// The server or the network refused, or the account is being signed out here.
+  /// The server or the network refused, or the account is being signed out here,
+  /// also in another tab of this browser.
   /// Worth another try.
   refused,
 
@@ -270,6 +273,33 @@ enum DeviceEntry {
   /// There is no database of this account yet, or none on this platform. A new
   /// registry comes with it.
   noDatabase,
+}
+
+/// The accounts whose notifications this copy of the app may switch on again
+/// after a sign-out ([DeviceRegistry.pushAfterSignIn]): it has just started or
+/// just signed in, or its own sign-out did not come through.
+///
+/// A browser can have the app open in several tabs. A tab that has been open for
+/// a while must not take back what a sign-out in another tab has written.
+class ReturningAccounts {
+  ReturningAccounts(this._sessionOf);
+
+  /// The account's session here. Each sign-in and each start makes a new one,
+  /// and opening another account in between does not.
+  final Object? Function(String uid) _sessionOf;
+
+  /// The sessions that had their turn.
+  final _settled = <String, Object?>{};
+
+  bool contains(String uid) =>
+      !_settled.containsKey(uid) ||
+      !identical(_settled[uid], _sessionOf(uid));
+
+  void settle(String uid) => _settled[uid] = _sessionOf(uid);
+
+  /// This copy of the app signs the account out. If that fails, it may bring
+  /// the notifications back.
+  void leaves(String uid) => _settled.remove(uid);
 }
 
 /// The account's device list, `users/{uid}/devices`. Constructed with a null
@@ -285,8 +315,18 @@ class DeviceRegistry {
     Future<DeviceDescription> Function()? describe,
     this.accountExists,
     this.leaving,
+    this.unlessLeftElsewhere,
+    this.onPushRestored,
+    ReturningAccounts? returning,
   })  : _db = db,
+        _returning = returning ?? ReturningAccounts((_) => null),
         _describe = describe ?? describeThisDevice;
+
+  /// The entry's field for the choice of a signed-out device: true when its
+  /// notifications were on. The server does not read it, so nothing is sent
+  /// because of it. Whatever sets `pushEnabled` removes it: an old "on" must not
+  /// win over a later "off".
+  static const pushAfterSignIn = 'pushAfterSignIn';
 
   final FirebaseFirestore? _db;
 
@@ -296,6 +336,8 @@ class DeviceRegistry {
   /// What this device is ([DeviceKind.name]), so that the artist's other
   /// devices can refuse to send a key to a venue's tablet.
   final String? kind;
+
+  bool get _venue => kind == DeviceKind.venue.name;
 
   /// Whether this device can scan a code, so that the artist's other devices
   /// know which of the two has to show it.
@@ -310,7 +352,18 @@ class DeviceRegistry {
   /// Whether the account is being signed out on this device right now.
   final bool Function(String uid)? leaving;
 
+  /// Runs the work, but not while another tab of this browser signs an account
+  /// out, nor once the account is signed out here by one. Null then.
+  final Future<DeviceEntry?> Function(
+      String uid, Future<DeviceEntry> Function() work)? unlessLeftElsewhere;
+
   bool _leaving(String uid) => leaving?.call(uid) ?? false;
+
+  final ReturningAccounts _returning;
+
+  /// Called when the notifications are on again after a sign-out, or may be: the
+  /// device needs a new push token.
+  final void Function(String uid)? onPushRestored;
 
   /// The creation of this device's entry that is under way.
   Future<void>? _creating;
@@ -329,12 +382,23 @@ class DeviceRegistry {
   /// a network to write at some later time.
   ///
   /// It brings a device that was signed out ([leave]) back into the list, so it
-  /// writes nothing while the account is being signed out here.
+  /// writes nothing while the account is being signed out here, in this tab of
+  /// the browser or in another one.
   Future<DeviceEntry> register(String uid) async {
     final devices = _devices(uid);
     if (devices == null) return DeviceEntry.noDatabase;
-    final ref = devices.doc(deviceId);
     final description = await _describe();
+    Future<DeviceEntry> write() => _write(uid, devices.doc(deviceId), description);
+    final guarded = unlessLeftElsewhere;
+    if (guarded == null) return write();
+    return await guarded(uid, write) ?? DeviceEntry.refused;
+  }
+
+  Future<DeviceEntry> _write(
+    String uid,
+    DocumentReference<Map<String, dynamic>> ref,
+    DeviceDescription description,
+  ) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     final entry = {
       'name': description.name,
@@ -344,21 +408,30 @@ class DeviceRegistry {
       'canScan': canScan,
       'lastSeenAtMs': now,
     };
+    final back = {
+      ...entry,
+      'signedOut': FieldValue.delete(),
+      // Whatever the entry says from before: never on a shared tablet.
+      if (_venue) ...{'pushEnabled': false, pushAfterSignIn: FieldValue.delete()},
+    };
     try {
       final existing = await ref.get();
       // Firestore sends the writes of a device in their order: one from before
       // the sign-out cannot undo the mark of [leave].
       if (_leaving(uid)) return DeviceEntry.refused;
       if (existing.exists) {
-        await ref.update({...entry, 'signedOut': FieldValue.delete()});
+        await ref.update(back);
+        await _restorePush(uid, ref, existing.data());
         return DeviceEntry.written;
       }
       if (await accountExists?.call(uid) == false) {
         return DeviceEntry.accountGone;
       }
+      Map<String, dynamic>? found;
       final creating = transact<void>(_db!, [ref], (tx, docs) {
+        found = docs.single.data();
         if (docs.single.exists) {
-          tx.update(ref, {...entry, 'signedOut': FieldValue.delete()});
+          tx.update(ref, back);
         } else {
           tx.set(ref, {...entry, 'createdAtMs': now, 'revoked': false});
         }
@@ -366,6 +439,7 @@ class DeviceRegistry {
       }, wanted: () => !_leaving(uid), attempts: 5);
       _creating = creating.then((_) {}, onError: (_) {});
       await creating;
+      await _restorePush(uid, ref, found);
       return DeviceEntry.written;
     } catch (e) {
       // Offline, or a session revoked out from under us. The guard tries
@@ -373,6 +447,38 @@ class DeviceRegistry {
       debugPrint('device registration failed: $e');
       return DeviceEntry.refused;
     }
+  }
+
+  /// Switches the notifications on again if they were on when this device signed
+  /// out ([leave]). [entry] is what [register] found. Only for
+  /// [ReturningAccounts], and not on a device that was signed out from another
+  /// one: that is looked at in the same step.
+  Future<void> _restorePush(
+    String uid,
+    DocumentReference<Map<String, dynamic>> ref,
+    Map<String, dynamic>? entry,
+  ) async {
+    if (_venue || !_returning.contains(uid)) return;
+    var restored = false;
+    if (entry?[pushAfterSignIn] == true) {
+      try {
+        await transact<void>(_db!, [ref], (tx, docs) {
+          final now = docs.single.data();
+          if (now?[pushAfterSignIn] != true || now?['revoked'] == true) return;
+          // For good: if the server's answer gets lost, the next attempt finds
+          // the choice restored, or there is none.
+          restored = true;
+          tx.update(ref, {
+            'pushEnabled': true,
+            pushAfterSignIn: FieldValue.delete(),
+          });
+        }, wanted: () => !_leaving(uid), attempts: 5);
+      } finally {
+        if (restored) onPushRestored?.call(uid);
+      }
+    }
+    // A sign-out that began meanwhile may fail and needs its turn then.
+    if (!_leaving(uid)) _returning.settle(uid);
   }
 
   /// [register], for callers that only need to know whether the entry is there.
@@ -383,20 +489,31 @@ class DeviceRegistry {
   /// the list on the artist's other devices. The next [register] brings it back.
   /// [leaving] has to hold by now. Throws when the server takes no update.
   ///
-  /// The notifications go, too: signing out IS leaving this device, and a stale
-  /// `pushEnabled: true` would switch them on again with the next sign-in. So do
-  /// the keys, which are removed with the sign-out: the other devices must not
-  /// be told that this one still has them.
+  /// The notifications go off, too. With the token alone gone, another tab of
+  /// this browser could write a new one. That they were on is remembered for the
+  /// next sign-in ([pushAfterSignIn]), except on a venue's tablet, which keeps
+  /// nothing of anybody. The keys are removed with the sign-out: the other
+  /// devices must not be told that this one still has them.
   Future<void> leave(String uid) async {
     final entry = _devices(uid)?.doc(deviceId);
     if (entry == null) return;
-    Future<void> mark() => entry.update({
-          'signedOut': true,
-          'pushEnabled': false,
-          'fcmToken': FieldValue.delete(),
-          'fcmTokenAtMs': FieldValue.delete(),
-          ...stripeKeyFields(const {}),
-        });
+    _returning.leaves(uid);
+    Future<void> mark() async {
+      final on = !_venue && await _pushIsOn(entry);
+      // The read may have taken longer than the sign-out.
+      if (!_leaving(uid)) return;
+      await entry.update({
+        'signedOut': true,
+        'pushEnabled': false,
+        // Off can also mean that the choice still waits to come back. It stays.
+        if (on) pushAfterSignIn: true,
+        if (_venue) pushAfterSignIn: FieldValue.delete(),
+        'fcmToken': FieldValue.delete(),
+        'fcmTokenAtMs': FieldValue.delete(),
+        ...stripeKeyFields(const {}),
+      });
+    }
+
     try {
       await mark();
     } on FirebaseException {
@@ -404,18 +521,44 @@ class DeviceRegistry {
       final creating = _creating;
       if (creating == null) rethrow;
       await creating;
-      // The sign-out does not wait for ever, and may have failed by now.
-      if (_leaving(uid)) await mark();
+      await mark();
     }
+  }
+
+  /// Whether the notifications are on in this device's entry. In one from before
+  /// `pushEnabled` the token is the only record of the choice. The cache answers
+  /// at once and knows what this device wrote. What it does not have, the server
+  /// is asked for.
+  Future<bool> _pushIsOn(
+      DocumentReference<Map<String, dynamic>> entry) async {
+    for (final source in [Source.cache, Source.server]) {
+      try {
+        final data = (await entry.get(GetOptions(source: source))).data();
+        if (data != null) {
+          return data['pushEnabled'] as bool? ?? data['fcmToken'] != null;
+        }
+      } on FirebaseException catch (e) {
+        debugPrint('device entry not read (${source.name}): $e');
+      }
+    }
+    return false;
   }
 
   /// Brings this device back into the list of an account that is still signed in
   /// here although the entry says otherwise: the sign-out failed, the artist
   /// signed in again during it, or the app was closed in the middle of it.
   Future<void> undoLeave(String uid) async {
+    if (_leaving(uid)) return;
     try {
-      final entry = await _devices(uid)?.doc(deviceId).get();
-      if (entry?.data()?['signedOut'] == true) await register(uid);
+      final entry = (await _devices(uid)?.doc(deviceId).get())?.data();
+      if (entry == null) return;
+      // Another tab may have removed the mark, and left the choice.
+      if (entry['signedOut'] == true ||
+          entry[pushAfterSignIn] == true && _returning.contains(uid)) {
+        await register(uid);
+      } else if (!_leaving(uid)) {
+        _returning.settle(uid);
+      }
     } catch (e) {
       // [DeviceSessionGuard] tries again.
       debugPrint('device entry not read: $e');

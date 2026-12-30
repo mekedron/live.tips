@@ -59,7 +59,7 @@ class RecordingPublisher extends JarRequestsPublisher {
   final events = <String>[];
 
   /// One entry per onOpenChanged, in step with its `open:` event — whether
-  /// the controller asked for the fresh-session wholesale reset (#71 P3).
+  /// it names the set to the page.
   final openResets = <bool>[];
 
   @override
@@ -405,7 +405,7 @@ void main() {
     });
 
     test(
-        'a FRESH start asks for the fan-page queue reset; a resume must not '
+        'a start and a resume both name the set to the fan page '
         '(#71 P3)', () async {
       await setUpContainer([[]]);
       await enableRequests();
@@ -417,11 +417,11 @@ void main() {
       expect(publisher.events, ['open:true']);
       expect(publisher.openResets, [true]);
 
-      // The crash-resume path re-arms the window but must NOT reset: the
-      // server's bumps ARE the running set's standings now.
+      // The crash-resume path re-arms the window and names the set, too: the
+      // server keeps what it has counted for it.
       expect(await controller.resumeStored(), isTrue);
       expect(publisher.events, ['open:true', 'open:true']);
-      expect(publisher.openResets, [true, false]);
+      expect(publisher.openResets, [true, true]);
     });
 
     test('toggleRequestsOpen flips the session and speaks immediately',

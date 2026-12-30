@@ -1,8 +1,8 @@
 ---
 title: Gizlilik Politikası
 description: live.tips kendi çerezini yerleştirmez, reklam ve siteler arası takip içermez; yalnızca çerezsiz, temel ziyaret istatistikleri vardır ve uygulama hiç hesap açmadan çalışır. Yine de oturum açmayı seçerseniz, tam olarak neyin nerede, kim tarafından ve ne kadar süreyle saklandığı burada.
-updated: 2026-12-29
-updated_label: Son güncelleme 29 Aralık 2026
+updated: 2026-12-30
+updated_label: Son güncelleme 30 Aralık 2026
 ---
 
 live.tips, sahne sanatçıları için açık kaynaklı bir bahşiş kavanozudur. Bir şirket değil,
@@ -422,9 +422,14 @@ Bahşişlerinizin size nasıl ulaştığı kipe bağlıdır:
 - **Daha önceki bir anahtar hâlâ bizde durduğu sürece**, uygulama bahşişleri Stripe'tan
   sunucumuz üzerinden okur.
 
-## Aktarıcı — yalnızca Revolut, MobilePay veya Monzo açıksa
+## Aktarıcı — yalnızca live.tips'te bir bahşiş sayfası varsa
 
 Yalnızca Stripe kullanan, hesapsız kurulumlar buna hiç temas etmez.
+
+Revolut, MobilePay veya Monzo açıkken live.tips'te bir bahşiş sayfası bulunur. Hesabı olan ve
+yalnızca kart kabul eden bir sanatçı da böyle bir sayfayı açabilir. Sayfa, aşağıda
+sıralananları saklar. Kartla verilen bahşiş hayrandan doğrudan Stripe'a gider; sayfa, hayranın
+ödeme yapıp yapmadığını ya da ne kadar ödediğini öğrenmez.
 
 Revolut, MobilePay ve Monzo, bir uygulamanın ödemenin gerçekleştiğini doğrulamasına imkân
 tanımaz. Bu nedenle o bahşişler, **Firebase** üzerinde işlettiğimiz küçük ve açık kaynaklı bir

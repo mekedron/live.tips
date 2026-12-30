@@ -260,7 +260,17 @@ class RelayClient {
         jar = await read(jarId);
       } on FirebaseException catch (e) {
         if (e.code != 'permission-denied') rethrow;
-        await claimJar(jarId: jarId, secret: secret);
+        try {
+          await claimJar(jarId: jarId, secret: secret);
+        } on RelayApiException catch (e) {
+          // A wrong secret is `permission-denied` elsewhere. Here only the
+          // message tells it from a refused sign-in, which can pass.
+          if (e.code != 'unauthenticated' || e.message != 'unauthorized') {
+            rethrow;
+          }
+          throw RelayApiException(
+              code: 'permission-denied', message: e.message);
+        }
         jar = await read(jarId);
       }
     } on RelayApiException {
@@ -344,8 +354,9 @@ class RelayClient {
   /// server refuses queue and statuses together: a wholesale set and a
   /// field-targeted write under it cannot share one update.
   ///
-  /// [resetBy] is the id of a fresh set whose [queue] replaces last night's.
-  /// The server does that once per set; a repeat brings only its verdicts.
+  /// [resetBy] is the id of the set that [queue] belongs to. The songs of
+  /// another set go from the page. For the page of an account the server counts
+  /// the requests from the set's stored tips and takes the verdicts from [queue].
   ///
   /// The server refuses a [config] that is on without a song. It is told that
   /// there is none.

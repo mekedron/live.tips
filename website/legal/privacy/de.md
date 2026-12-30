@@ -1,8 +1,8 @@
 ---
 title: Datenschutzerklärung
 description: live.tips setzt keine eigenen Cookies, hat keine Werbung und kein websiteübergreifendes Tracking, nur eine einfache Besuchsstatistik ohne Cookies, und funktioniert ganz ohne Konto. Wenn du dich anmeldest, steht hier genau, was gespeichert wird, wo, von wem und wie lange.
-updated: 2026-12-29
-updated_label: Zuletzt aktualisiert am 29. Dezember 2026
+updated: 2026-12-30
+updated_label: Zuletzt aktualisiert am 30. Dezember 2026
 ---
 
 live.tips ist ein quelloffenes Trinkgeldglas für Künstlerinnen und Künstler. Betrieben wird
@@ -447,9 +447,14 @@ Wie deine Trinkgelder dich erreichen, hängt vom Modus ab:
 - **Solange wir noch einen früheren Schlüssel verwahren**, liest die App Trinkgelder über
   unseren Server aus Stripe.
 
-## Das Relay — nur, wenn Revolut, MobilePay oder Monzo eingeschaltet sind
+## Das Relay — nur mit einer Trinkgeldseite auf live.tips
 
 Reine Stripe-Konfigurationen ohne Konto berühren das nie.
+
+Eine Trinkgeldseite auf live.tips gibt es, wenn Revolut, MobilePay oder Monzo eingeschaltet
+sind. Auch wer ein Konto hat und nur Karten annimmt, kann eine einschalten. Sie speichert, was
+unten steht. Ein Trinkgeld per Karte geht direkt vom Fan zu Stripe, und die Seite erfährt
+nicht, ob der Fan bezahlt hat oder wie viel.
 
 Revolut, MobilePay und Monzo bieten einer App keine Möglichkeit zu bestätigen, dass eine
 Zahlung stattgefunden hat. Deshalb laufen solche Trinkgelder über ein kleines quelloffenes

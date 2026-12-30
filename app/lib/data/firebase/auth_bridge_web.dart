@@ -14,3 +14,24 @@ Future<void> pageBroughtBack() => web.EventStreamProviders.pageShowEvent
     .firstWhere((event) => (event as web.PageTransitionEvent).persisted);
 
 void reloadPage() => web.window.location.reload();
+
+const _signInTab = 'livetips-sign-in';
+
+/// The session storage belongs to the tab and outlasts the way to the sign-in
+/// page and back.
+bool noteSignInTab(String nonce) {
+  try {
+    web.window.sessionStorage.setItem(_signInTab, nonce);
+    return notedSignIn() == nonce;
+  } catch (_) {
+    return false;
+  }
+}
+
+String? notedSignIn() {
+  try {
+    return web.window.sessionStorage.getItem(_signInTab);
+  } catch (_) {
+    return null;
+  }
+}

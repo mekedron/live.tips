@@ -20,6 +20,9 @@ import 'providers.dart';
 /// account's copy of the band uses is never deleted.
 ///
 /// An account needs none of this: the server writes its tips into the set.
+///
+/// The pages of a deleted band are here, too, when the server could not be asked
+/// to delete them. They show the artist's payment name until they are gone.
 class OldTipPages {
   OldTipPages(this._ref) {
     _ref.onDispose(() => _retry?.cancel());
@@ -66,22 +69,98 @@ class OldTipPages {
       _local.hasBand(page.bandId) &&
       _ref.read(accountCopyProvider)(page.bandId).spares(page.jarId);
 
-  /// Band [bandId] is being deleted, and its sets with it.
-  Future<void> dropBand(String bandId) async {
+  /// Band [bandId] is being deleted, and its sets with it. Its old pages go,
+  /// and the page [jarId] that it has now. Returned are those that could not be
+  /// deleted yet: they are for [deleteLater], once the band is gone.
+  Future<List<({String jarId, String secret})>> dropBand(String bandId,
+      {String? jarId, String? secret}) async {
+    final left = <({String jarId, String secret})>[];
+    // The profile without an account lets go of a page that an account deletes.
+    final spared = _ref.read(accountDataRepositoryProvider)
+            is! FirestoreRepository &&
+        jarId != null &&
+        _staysOnline((bandId: bandId, jarId: jarId, sessionId: null));
+    if (jarId != null &&
+        secret != null &&
+        !spared &&
+        !await _delete(jarId, secret)) {
+      left.add((jarId: jarId, secret: secret));
+    }
     for (final page in _local.readOldTipPages()) {
       if (page.bandId != bandId) continue;
+      String? old;
       try {
-        final secret = await _secure.readRelaySecret(page.jarId);
-        if (secret != null && !_staysOnline(page)) {
-          await _ref
-              .read(relayClientProvider)
-              .deleteJar(jarId: page.jarId, secret: secret);
-        }
+        old = await _secure.readRelaySecret(page.jarId);
       } catch (_) {
-        // Best effort, like the band's own page.
+        // Locked keychain.
       }
-      await forget(page.jarId);
+      if (old != null &&
+          !_staysOnline(page) &&
+          !await _delete(page.jarId, old)) {
+        left.add((jarId: page.jarId, secret: old));
+      } else {
+        await forget(page.jarId);
+      }
     }
+    return left;
+  }
+
+  /// Band [bandId] is deleted, and [pages] go as soon as the server can be
+  /// asked, also after a restart.
+  Future<void> deleteLater(
+      String bandId, List<({String jarId, String secret})> pages) async {
+    if (pages.isEmpty) return;
+    for (final (:jarId, :secret) in pages) {
+      try {
+        await keep((bandId: bandId, jarId: jarId, sessionId: null), secret);
+      } catch (e) {
+        // Locked keychain. The band goes all the same.
+        debugPrint('page of a deleted band: ${e.runtimeType}');
+      }
+    }
+    unawaited(empty());
+  }
+
+  /// False when the server could not be asked. A page that is gone or refuses
+  /// the secret is no matter of ours any more.
+  Future<bool> _delete(String jarId, String secret) async {
+    try {
+      await _ref
+          .read(relayClientProvider)
+          .deleteJar(jarId: jarId, secret: secret);
+      return true;
+    } on RelayApiException catch (e) {
+      return e.isNotFound || e.code == 'permission-denied';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Deletes [page] of a deleted band. False when it has to be tried again.
+  Future<bool> _deleteLeft(OldTipPage page) async {
+    // The app was closed before the band was gone: it still has the page.
+    if (_local.hasBand(page.bandId) &&
+        _local.readRelayJar(page.bandId)?.jarId == page.jarId) {
+      return true;
+    }
+    final repo = _ref.read(accountDataRepositoryProvider);
+    if (repo is FirestoreRepository && !repo.serverAnswered) return false;
+    // An account may have it that this device had not heard of.
+    final used =
+        _ref.read(accountCopyProvider)(page.bandId).spares(page.jarId) ||
+        repo.listBands().any(
+            (band) => repo.readRelayJar(band.id)?.jarId == page.jarId);
+    if (!used) {
+      final String? secret;
+      try {
+        secret = await _secure.readRelaySecret(page.jarId);
+      } catch (_) {
+        return false; // Locked keychain.
+      }
+      if (secret != null && !await _delete(page.jarId, secret)) return false;
+    }
+    if (_ref.mounted) await forget(page.jarId);
+    return true;
   }
 
   /// Empties and deletes what can be reached now. The rest is tried again
@@ -117,6 +196,8 @@ class OldTipPages {
 
   /// False when it has to be tried again.
   Future<bool> _empty(OldTipPage page) async {
+    final sessionId = page.sessionId;
+    if (sessionId == null) return _deleteLeft(page);
     final repo = _ref.read(accountDataRepositoryProvider);
     final db = _ref.read(firestoreProvider);
     // The new page is not there yet, or never came.
@@ -144,7 +225,7 @@ class OldTipPages {
         if (!isHere()) return false;
         await _ref
             .read(liveSessionProvider.notifier)
-            .addLateTips(repo, page.bandId, page.sessionId, tips);
+            .addLateTips(repo, page.bandId, sessionId, tips);
         if (!isHere()) return false;
         if (!_staysOnline(page)) {
           await client.deleteJar(jarId: page.jarId, secret: secret);

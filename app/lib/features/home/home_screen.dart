@@ -879,7 +879,7 @@ class _TipLinkRowCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (app.hasBothQrModes) ...[
+          if (app.choosesQrMode(newFlow: ref.watch(newFlowProvider))) ...[
             const QrModeToggle(),
             const SizedBox(height: 12),
           ],
@@ -988,7 +988,7 @@ class _DesktopTipLinkCard extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 18),
-          if (app.hasBothQrModes) ...[
+          if (app.choosesQrMode(newFlow: ref.watch(newFlowProvider))) ...[
             const QrModeToggle(),
             const SizedBox(height: 16),
           ],

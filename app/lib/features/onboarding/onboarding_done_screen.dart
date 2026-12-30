@@ -6,9 +6,11 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/theme.dart';
 import '../../data/relay/relay_client.dart';
+import '../../data/repository/account_data_repository.dart' show answeredSoon;
 import '../../domain/app_settings.dart';
 import '../../domain/relay_jar.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/new_flow.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
@@ -17,17 +19,19 @@ import '../../widgets/lt_ui.dart';
 import '../../widgets/qr_card.dart';
 import '../account/signed_out.dart';
 import '../poster/poster_screen.dart';
+import '../settings/relay_method_screen.dart';
 
-/// Whether this run holds a method for the band's tip page, and the band has no
-/// page yet.
+/// Whether this run holds a method for the band's tip page, and the page has none
+/// yet. It can be there for cards alone, and stays when Stripe is disconnected.
 bool onboardingNeedsTipPage(WidgetRef ref) {
   final draft = ref.read(onboardingDraftProvider);
-  return ref.read(appStateProvider).relayJar == null &&
+  return !(ref.read(appStateProvider).relayJar?.hasMethods ?? false) &&
       [draft?.revolutUsername, draft?.mobilepayBoxId, draft?.monzoUsername]
           .any((value) => value?.trim().isNotEmpty ?? false);
 }
 
-/// Creates the tip page out of this run, once [onboardingNeedsTipPage].
+/// Creates the tip page out of this run, once [onboardingNeedsTipPage]. One that
+/// is there gets the methods and keeps its address.
 Future<RelayJar> createOnboardingTipPage(WidgetRef ref) {
   // Taken now: another band can be open when the server has answered.
   final app = ref.read(appStateProvider);
@@ -40,10 +44,28 @@ Future<RelayJar> createOnboardingTipPage(WidgetRef ref) {
   final message = own?.thankYouMessage ?? draft.thankYouMessage;
   String? filled(String? value) =>
       (value?.trim().isNotEmpty ?? false) ? value : null;
-  return ref
-      .read(stripeKeyProvider.notifier)
-      .changeTipPage(repo, app.accountId, (page, _, link) async {
-    if (page != null) return page;
+  final keys = ref.read(stripeKeyProvider.notifier);
+  final secure = ref.read(secureStoreProvider);
+  final newFlow = ref.read(newFlowProvider);
+  Future<void> open() async {
+    if (!newFlow) return;
+    await answeredSoon(
+        notifier.saveQrMode(repo, app.accountId, QrMode.connected));
+  }
+
+  return keys.changeTipPage(repo, app.accountId, (page, secret, link) async {
+    if (page != null && page.hasMethods) return page;
+    if (page != null) {
+      final typed = page.copyWith(
+        revolutUsername: filled(draft.revolutUsername),
+        mobilepayBoxId: filled(draft.mobilepayBoxId),
+        monzoUsername: filled(draft.monzoUsername),
+      );
+      await putOnTipPage(keys, notifier, relay, secure, repo, app.accountId,
+          page: typed, secret: secret, link: link);
+      await open();
+      return repo.readRelayJar(app.accountId) ?? typed;
+    }
     final result = await relay.createJar(
       artistName: draft.name.isNotEmpty ? draft.name : app.displayName,
       message: message.isEmpty ? null : message,
@@ -56,12 +78,13 @@ Future<RelayJar> createOnboardingTipPage(WidgetRef ref) {
     );
     if (await notifier.setRelayJar(
         repo, app.accountId, result.jar, result.secret)) {
+      await open();
       return result.jar;
     }
     // A page without a band.
     await relay.deleteJar(jarId: result.jar.jarId, secret: result.secret);
     throw const BandGone();
-  });
+  }, followsLink: true);
 }
 
 /// The last onboarding step: register the connected-mode tip page from every
