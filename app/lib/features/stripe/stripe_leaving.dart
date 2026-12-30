@@ -287,8 +287,8 @@ Future<void> offerToReplaceStripeKeys(
 // --- Disconnecting ---
 
 /// "Disconnect Stripe", from the question to what is left to do. True when the
-/// band is disconnected. Throws the app's Stripe exceptions with nothing
-/// changed. [onBusy] says when it works, and when it asks the artist instead.
+/// band is disconnected. Throws the app's Stripe exceptions, or [SetRuns], with
+/// nothing changed. [onBusy] says when it works, and when it asks the artist instead.
 /// [confirmed] when the artist has answered the first question before.
 Future<bool> disconnectStripeWithQuestions(
   BuildContext context,
@@ -318,7 +318,7 @@ Future<bool> disconnectStripeWithQuestions(
     if (!context.mounted) return false;
     onBusy(true);
     try {
-      return await _disconnect(context, ref, app.accountId);
+      return await _disconnect(context, ref, app);
     } on StripeApiException catch (e) {
       // Stripe turned the key down, so it cannot clean up.
       if (e.statusCode != 401 || app.stripeOnServer) rethrow;
@@ -341,7 +341,7 @@ Future<bool> disconnectStripeWithQuestions(
   if (!nothingStays && !await _confirmWithoutKey(context, ref)) return false;
   if (!context.mounted) return false;
   onBusy(true);
-  return _disconnect(context, ref, app.accountId);
+  return _disconnect(context, ref, app);
 }
 
 /// On Home while a disconnect is not finished and the tip link is already off.
@@ -396,7 +396,7 @@ class _StripeDisconnectCardState extends ConsumerState<StripeDisconnectCard> {
 }
 
 Future<bool> _disconnect(
-    BuildContext context, WidgetRef ref, String bandId) async {
+    BuildContext context, WidgetRef ref, AppState app) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final data = ref.read(accountDataRepositoryProvider);
   final keys = ref.read(stripeKeyProvider.notifier);
@@ -407,7 +407,8 @@ Future<bool> _disconnect(
       container.read(accountDataRepositoryProvider) != data) {
     return false;
   }
-  final kept = await keys.disconnect(bandId);
+  if (app.tipJar != null) await keys.keepTipLink(data, app.accountId);
+  final kept = await keys.disconnect(app.accountId);
   if (kept == null) return true;
   final answered =
       context.mounted && await askStripeCleanUp(context, ref, [kept]);

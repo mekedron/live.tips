@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
+import '../../data/firebase/transact.dart' show isConnectionTrouble;
 import '../../data/relay/relay_client.dart';
 import '../../data/repository/account_data_repository.dart'
     show AccountDataRepository, LocalStoreRepository, answeredSoon;
@@ -74,7 +75,8 @@ class TipPageOutOfReach implements Exception {
 /// A method goes only when the server took it off the page: on every error the
 /// band keeps it, because fans can still see it. Throws [TipPageOutOfReach]
 /// when the server refuses that for good; with [leavesPage] the method then
-/// goes from the app alone.
+/// goes from the app alone. Throws [SetRuns] when the page would go while a set of
+/// the band runs on any device: the QR code on its stage opens it.
 ///
 /// [app] and [repo] are the ones the artist was looking at: another band can be
 /// open when the artist or the server has answered.
@@ -99,6 +101,15 @@ Future<String> changeRelayMethod(
   if (jar == null && ref.read(accountsDirectoryProvider).active.isLocal) {
     unawaited(ref.read(recordLocalTermsAcceptanceProvider)(language));
   }
+
+  /// The page that goes, once the band has [page]. Another method can have come
+  /// since the artist was asked.
+  RelayJar? leaving(RelayJar? page) => page == null
+      ? (value == null ? jar : null)
+      : retires && _noneSet(_valuesAfter(page, method, value))
+          ? page
+          : null;
+
   return keys.changeTipPage(repo, app.accountId, (page, secret, link) async {
     final values = _valuesAfter(page, method, value);
 
@@ -166,8 +177,7 @@ Future<String> changeRelayMethod(
       }
       return 'created_snack';
     }
-    // Only what the artist was asked about: another method can have come.
-    if (retires && _noneSet(values)) {
+    if (leaving(page) != null) {
       final done = await retired(page, secret);
       await notifier.clearRelayJar(repo, app.accountId);
       return done;
@@ -216,7 +226,9 @@ Future<String> changeRelayMethod(
         notifier.updateRelayJarLocal(repo, app.accountId, updated));
     if (!changed) return 'left_online_snack';
     return value == null ? 'method_removed_snack' : 'method_saved_snack';
-  }, followsLink: true);
+  }, followsLink: true, before: (page) async {
+    if (leaving(page) != null) await keys.waitForSet(repo, app.accountId);
+  });
 }
 
 /// Band [bandId] of [repo] gets a new page in place of [lost], which takes no
@@ -443,9 +455,12 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
       final signedIn = await ensureSignedIn(context, ref);
       if (!mounted) return;
       if (signedIn) {
-        setState(() => _error = s.t(e is RelayNetworkException
-            ? 'stripe.error.no_connection'
-            : 'settings.error_server'));
+        setState(() => _error = switch (e) {
+              SetRuns() => s.t('settings.relay_method.set_runs', named),
+              _ when e is RelayNetworkException || isConnectionTrouble(e) =>
+                s.t('stripe.error.no_connection'),
+              _ => s.t('settings.error_server'),
+            });
       }
       if (value == null) {
         _unfinished = app;

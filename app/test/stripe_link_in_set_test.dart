@@ -1,0 +1,315 @@
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:live_tips/core/theme.dart';
+import 'package:live_tips/data/stripe/stripe_client.dart';
+import 'package:live_tips/data/stripe/stripe_requests.dart';
+import 'package:live_tips/features/settings/account_details_screen.dart';
+import 'package:live_tips/features/settings/stripe_key_screen.dart';
+import 'package:live_tips/features/setup/jar_setup_screen.dart';
+import 'package:live_tips/features/stripe/stripe_key_guard.dart';
+import 'package:live_tips/state/live_session_controller.dart';
+import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/stripe_key_controller.dart';
+
+import 'helpers.dart';
+import 'stripe_world.dart';
+
+/// TIP-171: the stage of a running set shows the profile's Stripe link. Nothing
+/// that gives the profile another one switches that off before the set is over.
+void main() {
+  const band = StripeWorld.band;
+  final key = fakeKey('abcd');
+  final sameAccount = fakeKey('efgh');
+  final other = fakeKey('wxyz');
+  const refusal = 'This would switch off the QR code of your running set. Stop '
+      'the set first, then try again.';
+
+  late StripeWorld w;
+
+  setUp(() => w = StripeWorld()
+    ..stripe.allow(key)
+    ..stripe.allow(sameAccount)
+    ..stripe.allow(other, account: 'B'));
+
+  bool on(String link) => w.stripe.links[link]!['active'] == true;
+
+  /// The set of the stage: on another device, with the link the band has now.
+  Future<void> setRuns(bool runs, {bool gone = false}) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return w.db.doc('users/${StripeWorld.uid}/live/current').set({
+      'active': runs,
+      'bandId': band,
+      'sessionId': 'set_1',
+      'startedAtMs': now,
+      'goalMinor': 10000,
+      'currency': 'eur',
+      'leaderDeviceId': 'tablet',
+      'leaderLeaseUntilMs': gone ? now - 600000 : now + 45000,
+    });
+  }
+
+  Future<StripeDevice> connected({List<Override> also = const []}) async {
+    await w.addBand();
+    final phone = await w.device(also: also);
+    await phone.stripe.connect(key, draft: StripeDevice.draft);
+    await pumpEventQueue(times: 200);
+    return phone;
+  }
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)));
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+  }
+
+  Future<void> show(
+      WidgetTester tester, ProviderContainer on, Widget page) async {
+    tester.view
+      ..physicalSize = const Size(700, 3000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      key: UniqueKey(),
+      container: on,
+      child: MaterialApp(
+        localizationsDelegates: kTestL10nDelegates,
+        locale: const Locale('en'),
+        theme: buildLightTheme(),
+        home: const Scaffold(body: Text('below')),
+      ),
+    ));
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(MaterialPageRoute<void>(builder: (_) => page));
+    await settle(tester);
+  }
+
+  Future<void> tap(WidgetTester tester, Finder what) async {
+    await tester.ensureVisible(what);
+    await tester.tap(what);
+    await settle(tester);
+  }
+
+  Future<void> changeCurrency(WidgetTester tester) async {
+    await tap(tester, find.textContaining('EUR —'));
+    await tap(tester, find.textContaining('USD —'));
+    await tap(tester, find.text('Save changes'));
+    await tap(tester, find.text('Replace link'));
+  }
+
+  /// What the artist does on each page.
+  final ways = <String, (Widget, Future<void> Function(WidgetTester))>{
+    'another currency': (const AccountDetailsScreen(), changeCurrency),
+    '"Create new tip link"': (
+      const JarSetupScreen(recreate: true),
+      (tester) => tap(tester, find.text('Create my tip link')),
+    ),
+    'a key of another Stripe account': (
+      const StripeKeyScreen(),
+      (tester) async {
+        await tester.enterText(find.byType(TextField), other);
+        await tap(tester, find.text('Use this key'));
+        await tap(tester, find.text('Change account'));
+      }
+    ),
+  };
+
+  for (final MapEntry(key: what, value: (page, act)) in ways.entries) {
+    testWidgets('$what waits for the end of the set, and nothing is changed',
+        (tester) async {
+      final phone = (await tester.runAsync(connected))!;
+      final tip = phone.app.tipJar!.paymentLinkId;
+      await tester.runAsync(() => setRuns(true));
+      final before = await tester.runAsync(w.bandData);
+      final links = w.stripe.links.length;
+      await show(tester, phone.container, page);
+      await act(tester);
+      expect(find.text(refusal), findsOneWidget);
+      expect(on(tip), isTrue);
+      expect(w.stripe.links, hasLength(links));
+      expect(await tester.runAsync(w.bandData), before);
+      expect(await tester.runAsync(() => phone.key), key);
+    });
+
+    testWidgets('$what: nothing is changed without an answer about a set',
+        (tester) async {
+      final phone = (await tester.runAsync(() => connected(also: [
+            setOnServerProvider.overrideWithValue((_) async =>
+                throw FirebaseException(
+                    plugin: 'firestore', code: 'unavailable')),
+          ])))!;
+      final tip = phone.app.tipJar!.paymentLinkId;
+      final before = await tester.runAsync(w.bandData);
+      final links = w.stripe.links.length;
+      await show(tester, phone.container, page);
+      await act(tester);
+      expect(find.textContaining('Check the network'), findsOneWidget);
+      expect(on(tip), isTrue);
+      expect(w.stripe.links, hasLength(links));
+      expect(await tester.runAsync(w.bandData), before);
+    });
+  }
+
+  test('another currency works when the device of the set is gone', () async {
+    final phone = await connected();
+    final tip = phone.app.tipJar!.paymentLinkId;
+    await setRuns(true, gone: true);
+    await phone.stripe.saveDetails(
+        name: 'Neon Foxes', currency: 'nok', thankYouMessage: 'Thanks');
+    await pumpEventQueue(times: 200);
+    expect(phone.app.currency, 'nok');
+    expect(on(tip), isFalse);
+  });
+
+  test('the name can change, and a key of the same account can be connected',
+      () async {
+    final phone = await connected();
+    final tip = phone.app.tipJar!.paymentLinkId;
+    await setRuns(true);
+    await phone.stripe.saveDetails(
+        name: 'The Foxes', currency: 'eur', thankYouMessage: 'Thanks');
+    await phone.stripe.connect(sameAccount, draft: StripeDevice.draft);
+    await pumpEventQueue(times: 200);
+    expect(phone.app.tipJar!.displayName, 'The Foxes');
+    expect(phone.app.tipJar!.paymentLinkId, tip);
+    expect(await phone.key, sameAccount);
+    expect(on(tip), isTrue);
+  });
+
+  testWidgets('a link that waits to go off stays on until the set is over',
+      (tester) async {
+    final phone = (await tester.runAsync(connected))!;
+    final tip = phone.app.tipJar!.paymentLinkId;
+    // Stripe does not answer when the old link is to go off.
+    w.stripe.onRequest = (path) async {
+      if (path == 'payment_links/$tip' &&
+          w.stripe.requests.last.method == 'POST') {
+        throw http.ClientException('offline');
+      }
+    };
+    await tester.runAsync(() async {
+      await phone.stripe.saveDetails(
+          name: 'Neon Foxes', currency: 'nok', thankYouMessage: 'Thanks');
+      await pumpEventQueue(times: 200);
+    });
+    w.stripe.onRequest = null;
+    expect(phone.app.tipJar!.paymentLinkId, isNot(tip));
+    expect(on(tip), isTrue);
+
+    // The tablet has not heard of the new link, and starts with the old one.
+    await tester.runAsync(() => setRuns(true));
+    final again = (await tester.runAsync(() => w.device(restarts: phone)))!;
+    await show(
+        tester, again.container, const StripeKeyGuard(child: Text('app')));
+    await settle(tester);
+    expect(on(tip), isTrue);
+
+    await tester.runAsync(() => setRuns(false));
+    await settle(tester);
+    expect(on(tip), isFalse);
+    expect(on(again.app.tipJar!.paymentLinkId), isTrue);
+  });
+
+  test('a change of the Stripe account that was cut off goes on after the set',
+      () async {
+    final phone = await connected();
+    final tip = phone.app.tipJar!.paymentLinkId;
+    w.liveTips.before = (name) async {
+      if (name == 'stripeHookActivate') throw StateError('the app was closed');
+    };
+    await expectLater(
+        phone.stripe
+            .connect(other, draft: StripeDevice.draft, changeAccount: true),
+        throwsA(anything));
+    w.liveTips.before = null;
+
+    await setRuns(true);
+    final again = await w.device(restarts: phone);
+    await again.stripe.check();
+    await pumpEventQueue(times: 200);
+    expect(on(tip), isTrue);
+    expect(again.app.tipJar!.paymentLinkId, tip);
+
+    await setRuns(false);
+    await again.stripe.check();
+    await pumpEventQueue(times: 200);
+    expect(on(tip), isFalse);
+    expect(await again.key, other);
+  });
+
+  group('without an account', () {
+    late ProviderContainer container;
+
+    setUp(() async {
+      container = ProviderContainer(overrides: [
+        localStoreProvider.overrideWithValue(
+            await seededStore(accountId: band, bandName: 'Neon Foxes')),
+        secureStoreProvider.overrideWithValue(FakeSecureStore()),
+        initialApiKeyProvider.overrideWithValue(null),
+        initialRelaySecretProvider.overrideWithValue(null),
+        stripeHttpClientProvider.overrideWithValue(w.stripe.client),
+        relayChannelFactoryProvider.overrideWithValue(
+            ({required demo, required jar, required secret}) => null),
+      ]);
+      addTearDown(container.dispose);
+      container.listen(appStateProvider, (_, _) {});
+    });
+
+    Future<void> connect(String key) async {
+      final requests =
+          StripeRequests(StripeClient(key, httpClient: w.stripe.client()));
+      try {
+        await container.read(stripeKeyProvider.notifier).connectWithoutAccount(
+            requests, container.read(accountDataRepositoryProvider), band, key,
+            draft: StripeDevice.draft);
+      } finally {
+        requests.close();
+        await pumpEventQueue(times: 200);
+      }
+    }
+
+    String tip() => container.read(appStateProvider).tipJar!.paymentLinkId;
+
+    test('a key of another Stripe account waits for the end of the set',
+        () async {
+      await connect(key);
+      final old = tip();
+      final set = container.read(liveSessionProvider.notifier);
+      await set.start(goalMinor: 10000);
+      final links = w.stripe.links.length;
+      await expectLater(connect(other), throwsA(isA<SetRuns>()));
+      expect(tip(), old);
+      expect(on(old), isTrue);
+      expect(w.stripe.links, hasLength(links));
+
+      await set.stop();
+      await connect(other);
+      expect(tip(), isNot(old));
+      expect(on(old), isFalse);
+    });
+
+    testWidgets('a key of the same account is taken, and the old link goes off '
+        'after the set', (tester) async {
+      await tester.runAsync(() => connect(key));
+      final old = tip();
+      final set = container.read(liveSessionProvider.notifier);
+      await show(tester, container, const StripeKeyGuard(child: Text('app')));
+      await tester.runAsync(() => set.start(goalMinor: 10000));
+      await tester.runAsync(() => connect(sameAccount));
+      await settle(tester);
+      expect(tip(), isNot(old));
+      expect(on(old), isTrue);
+
+      await tester.runAsync(set.stop);
+      await settle(tester);
+      expect(on(old), isFalse);
+      expect(on(tip()), isTrue);
+    });
+  });
+}

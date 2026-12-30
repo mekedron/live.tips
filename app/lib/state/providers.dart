@@ -918,6 +918,25 @@ class AppStateNotifier extends Notifier<AppState> {
     state = state.copyWith(band: state.band.copyWith(songRequests: requests));
   }
 
+  /// During a set the app also hears that Stripe has reached us through the
+  /// connection it has. The key, the tip link and the currency are the set's.
+  void _followStripeReport() {
+    final repo = ref.read(accountDataRepositoryProvider);
+    final before = state.stripeConnection;
+    if (before == null ||
+        before.verified ||
+        !ref.read(liveSessionProvider.notifier).runsOn(repo)) {
+      return;
+    }
+    final now = repo.readStripeConnection(state.accountId);
+    if (now == null ||
+        !now.verified ||
+        now.connectionId != before.connectionId) {
+      return;
+    }
+    state = state.copyWith(stripeConnection: now);
+  }
+
   /// During a set the tip page follows, too, when another device has replaced
   /// it: the old one is gone, and with it the QR code on the stage.
   Future<void> _followPage() async {
@@ -951,6 +970,7 @@ class AppStateNotifier extends Notifier<AppState> {
     if (ref.read(liveSessionProvider) != null) {
       _followLook();
       _followRequests();
+      _followStripeReport();
       unawaited(_followPage());
       return;
     }

@@ -65,6 +65,12 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(context.s.t('settings.stripe_key.disconnected_snack'))));
       Navigator.of(context).pop();
+    } on SetRuns {
+      if (mounted) {
+        setState(
+            () => _error = context.s.t('settings.stripe_key.set_runs'));
+        _showError();
+      }
     } catch (e) {
       if (mounted) {
         setState(() {

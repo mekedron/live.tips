@@ -173,6 +173,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       _error = null;
     });
     try {
+      if (app.tipJar != null) await keys.keepTipLink(repo, app.accountId);
       // The links go off while there is still a key to do it with.
       final cleanUp = await keys.cleanUpFor(app.accountId);
       if (!cleanUp.all.isEmpty) {
@@ -201,6 +202,11 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       }
       // After the page has closed: this opens the list.
       if (attempt != null) await leftovers.unclear(attempt, ask: false);
+    } on SetRuns {
+      if (mounted) {
+        setState(
+            () => _error = context.s.t('settings.stripe_key.set_runs'));
+      }
     } catch (_) {
       if (attempt != null) await leftovers.unclear(attempt, ask: false);
       if (mounted) {
