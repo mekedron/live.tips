@@ -742,6 +742,39 @@ void main() {
         expect(find.text('Request — Wonderwall'), findsOneWidget);
       });
 
+      // The account opens, sees that the band is gone, and takes its links off
+      // the copy here. The other device may have had no key to switch them off.
+      testWidgets('$what after the account was open again switches them off',
+          (tester) async {
+        await tester.runAsync(() async {
+          await cutOff();
+          // As the sign-out leaves it: the move does not go on.
+          await phone.local.clearCloudUploadPending();
+          await w.bandDoc().delete();
+          await pumpEventQueue(times: 60);
+          await openWithout();
+        });
+        expect(phone.local.readTipJar(band), isNull);
+        await act(tester);
+        expect([on(tip), on(song)], [false, false]);
+        expect(cleanUp, findsNothing);
+      });
+
+      testWidgets('$what after the account was open again, without internet at '
+          'Stripe, puts them into the list', (tester) async {
+        await tester.runAsync(() async {
+          await cutOff();
+          await phone.local.clearCloudUploadPending();
+          w.stripe.offline = true;
+          await w.bandDoc().delete();
+          await pumpEventQueue(times: 60);
+          await openWithout();
+        });
+        await act(tester);
+        expect([on(tip), on(song)], [true, true]);
+        expect(cleanUp, findsOneWidget);
+      });
+
       testWidgets('$what when nobody can ask the account leaves the links on, '
           'and the list says why', (tester) async {
         await tester.runAsync(() async {

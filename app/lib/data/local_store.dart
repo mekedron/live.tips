@@ -1414,8 +1414,27 @@ class LocalStore {
           copy == null && !_inAccounts(band.id).containsKey(uid)) {
         continue;
       }
-      await letGoInAccount(uid, band.id);
+      await _letGoElsewhere(uid, band.id);
     }
+  }
+
+  /// Another device deleted band [bandId] in account [uid], and nobody here
+  /// knows whether it could switch the links off. The band here shows them no
+  /// more, but they stay noted as its own: they go off, or into the list.
+  Future<void> _letGoElsewhere(String uid, String bandId) async {
+    final uses = _accountCopies(bandId)[uid]?.uses ?? const <String>{};
+    final links = {
+      ?readTipJar(bandId)?.paymentLinkId,
+      ...readBandSettings(bandId).songRequests.stripeLinkTargets.keys,
+    }.intersection(uses);
+    if (links.isNotEmpty) {
+      final notes = readStripeDeviceState(bandId);
+      await saveStripeDeviceState(
+          bandId,
+          notes.copyWith(
+              replacedLinks: {...notes.replacedLinks, ...links}.toList()));
+    }
+    await letGoInAccount(uid, bandId);
   }
 
   /// Whether an upload may still bring band [bandId] into account [uid]. When
@@ -1443,11 +1462,12 @@ class LocalStore {
     await forgetInAccount(uid, bandId);
   }
 
-  /// [letGoInAccount] for every band here.
+  /// Account [uid] is deleted, maybe by another device: that goes for every
+  /// band here.
   Future<void> letGoOfAccount(String uid) async {
     for (final band
         in readAccountsRegistry()?.accounts ?? const <BandAccount>[]) {
-      await letGoInAccount(uid, band.id);
+      await _letGoElsewhere(uid, band.id);
     }
   }
 
