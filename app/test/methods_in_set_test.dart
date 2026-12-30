@@ -18,6 +18,7 @@ import 'package:live_tips/domain/stripe_connection.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/settings/relay_method_screen.dart';
+import 'package:live_tips/features/shell/app_shell.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
@@ -280,6 +281,47 @@ void main() {
       expect(phone.read(appStateProvider).relayJar?.monzoUsername, 'mayalive');
       expect(deleted, isEmpty);
       await stop(tester, tablet);
+    });
+  });
+
+  group('Home without a way to pay', () {
+    testWidgets('leads back into the running set', (tester) async {
+      await seed(link: _link);
+      final phone = await device(tester, 'phone');
+      await start(tester, phone);
+      await tester.runAsync(() => phone
+          .read(appStateProvider.notifier)
+          .disconnectStripe(phone.read(accountDataRepositoryProvider), _band));
+      expect(phone.read(appStateProvider).connected, isFalse);
+      await show(tester, phone, const AppShell());
+      expect(find.textContaining('Return to session'), findsOneWidget);
+      expect(find.text('Set it up'), findsNothing);
+
+      await stop(tester, phone);
+      expect(find.textContaining('Return to session'), findsNothing);
+      expect(find.text('Set it up'), findsOneWidget);
+    });
+
+    testWidgets('leads back into a set that the app was closed on',
+        (tester) async {
+      await store.saveTipJar(kTestAccountId, _link);
+      await store.saveRelayJar(kTestAccountId, _page);
+      final before = await device(tester, 'phone', account: false);
+      await start(tester, before);
+      await tester.runAsync(() async {
+        await store.clearTipJar(kTestAccountId);
+        await store.clearRelayJar(kTestAccountId);
+      });
+
+      final phone = await device(tester, 'phone', account: false);
+      expect(phone.read(appStateProvider).connected, isFalse);
+      await show(tester, phone, const AppShell());
+      expect(find.text('Resume session'), findsOneWidget);
+      await tester.runAsync(
+          () => phone.read(liveSessionProvider.notifier).discardStored());
+      await settle(tester);
+      expect(find.text('Set it up'), findsOneWidget);
+      await stop(tester, before);
     });
   });
 }
