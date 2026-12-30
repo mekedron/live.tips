@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -224,6 +226,29 @@ void main() {
       expect(p.open['jar_1'], isFalse);
     });
   }
+
+  accountTest(
+      'a device that only joined closes the page as soon as the set is over, '
+      'and not after the last tips', (w, p) async {
+    final a = await w.device('dev_a');
+    await a.goLive();
+    final b = await w.device('dev_b');
+    b.firestore.missesTips = true;
+    await b.join();
+    a.firestore.offline();
+    final tips = b.firestore.slow['tips'] = Gate();
+    p.heard.clear();
+    var stopped = false;
+    unawaited(b.controller.stop().whenComplete(() => stopped = true));
+    await w.wait(const Duration(seconds: 1));
+    expect(tips.asked, isTrue);
+    expect(stopped, isFalse);
+    expect((await w.liveData())['active'], isFalse);
+    expect(p.open['jar_1'], isFalse);
+    tips.open.complete();
+    await w.wait(const Duration(seconds: 5));
+    expect(stopped, isTrue);
+  });
 
   group('the app itself notices that the artist signed this device out', () {
     for (final joined in [true, false]) {

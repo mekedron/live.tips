@@ -372,6 +372,10 @@ class _Far extends Fake implements CollectionReference<Map<String, dynamic>> {
 
   @override
   Future<QuerySnapshot<Map<String, dynamic>>> get([GetOptions? options]) async {
+    if (db.slow['tips'] case final gate?) {
+      gate.asked = true;
+      await gate.open.future;
+    }
     // Over a connection that is dead without anybody knowing, the real one
     // answers with what a listener for the same question heard last, and says
     // that it comes from the server.

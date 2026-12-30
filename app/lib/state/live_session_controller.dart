@@ -861,9 +861,9 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// kept, and [SetSettler] tries again, but not before the account has heard of
   /// the end ([stopped]) or could not: until then it says that the set runs.
   ///
-  /// A device that does not lead the set waits for that first. When its end did
-  /// not reach the account, the set goes on elsewhere, with its requests. Then
-  /// the page is left to [SetSettler], which asks the account.
+  /// A device that does not lead the set first waits until the account has its
+  /// end. When that did not get there, the set goes on elsewhere, with its
+  /// requests. Then the page is left to [SetSettler], which asks the account.
   Future<void> _closePage(JarRequestsPublisher? publisher, _Ending ending,
       Future<void> stopped) async {
     if (publisher == null) return;
@@ -885,8 +885,10 @@ class LiveSessionController extends Notifier<LiveState?> {
     // Kept first, because the app may be closed next. Not waited for: a slow
     // storage must not hold up the close.
     unawaited(settler.holdPage(page));
-    if (!leads) await stopped;
-    final ended = leads || coordinator.endReached;
+    // Not for the whole stop, which goes on with the last tips.
+    final ended = leads ||
+        await Future.any(
+            [coordinator.endReached, stopped.then((_) => false)]);
     if (!ended) publisher.dispose();
     final closed = ended &&
         await publisher

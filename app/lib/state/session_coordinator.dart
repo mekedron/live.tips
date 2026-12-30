@@ -318,10 +318,11 @@ abstract interface class SessionCoordinator {
   /// second time, with [durable], once the first call has ended.
   Future<void> stop(LiveSession session, {bool durable = false});
 
-  /// Whether a [stop] has ended the set, for the account's other devices too.
-  /// False when the account could not be reached or refused: then the set may
-  /// go on elsewhere.
-  bool get endReached;
+  /// Completes during a [stop], as soon as it is known whether that has ended
+  /// the set, for the account's other devices too. False when the account could
+  /// not be reached or refused: then the set may go on elsewhere. Not at all
+  /// when the [stop] fails before that.
+  Future<bool> get endReached;
 
   /// Redials push feeds immediately (the app returned to the foreground).
   void reconnectNow();
@@ -504,7 +505,7 @@ class LocalSessionCoordinator implements SessionCoordinator {
   // [durable] is a no-op here: prefs are the store, the write is awaited, and
   // there is no queue between this device and it.
   @override
-  bool get endReached => _stopped;
+  Future<bool> get endReached => Future.value(_stopped);
 
   @override
   Future<void> stop(LiveSession session, {bool durable = false}) async {

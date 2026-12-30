@@ -72,7 +72,7 @@ class _AlreadyActiveCoordinator implements SessionCoordinator {
   bool get passesOnTips => false;
 
   @override
-  bool get endReached => true;
+  Future<bool> get endReached async => true;
 
   @override
   bool get serverComputesRequestTotals => false;
