@@ -7,7 +7,7 @@
     ],
     "text": {
       "en": {
-        "title": "A device you signed out takes a new sign-in again",
+        "title": "You can sign in again on a device you signed out",
         "body": [
           "Did you sign a device out from another one, for example with \"Sign out everywhere else\"? To use it again, just sign in on it with Apple or Google.",
           "Your Stripe key is no longer on that device. If you need it there, add it again."
@@ -28,7 +28,7 @@
         ]
       },
       "es": {
-        "title": "Ya puedes volver a entrar en un dispositivo que cerraste",
+        "title": "Puedes volver a entrar en un dispositivo donde cerraste la sesión",
         "body": [
           "¿Cerraste la sesión de un dispositivo desde otro, por ejemplo con «Sign out everywhere else»? Para volver a usarlo, solo tienes que iniciar sesión en él con Apple o Google.",
           "Tu clave de Stripe ya no está en ese dispositivo. Si la necesitas ahí, vuelve a añadirla."
