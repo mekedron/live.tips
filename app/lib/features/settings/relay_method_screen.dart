@@ -164,6 +164,7 @@ Future<String> changeRelayMethod(
       // its QR codes.
       if (repo is LocalStoreRepository &&
           ref.read(accountCopyProvider)(app.accountId).spares(page.jarId)) {
+        await _leavePage(keys, secure, repo, app.accountId, page, secret);
         return 'method_removed_snack';
       }
       return await takenOff(secret,
@@ -224,6 +225,26 @@ Future<String> changeRelayMethod(
         notifier.updateRelayJarLocal(repo, app.accountId, updated));
     return changed ? 'method_removed_snack' : 'left_online_snack';
   }, followsLink: true);
+}
+
+/// Band [bandId] of [repo] is about to give up [page], which its account goes on
+/// with: its songs come off it. Not when the page refuses this app for good.
+Future<void> _leavePage(
+  StripeKeyController keys,
+  SecureStore secure,
+  AccountDataRepository repo,
+  String bandId,
+  RelayJar page,
+  String? secret,
+) async {
+  try {
+    await keys.leaveOldPage(repo, bandId, page, secret);
+  } on RelayApiException catch (e) {
+    if (!StripeKeyController.pageIsLost(e) ||
+        await _secretMayCome(secure, bandId, secret)) {
+      rethrow;
+    }
+  }
 }
 
 /// Storage that could not be read may give the secret of a page the next time.
@@ -329,10 +350,10 @@ Future<bool> deleteTipPage(
     WidgetRef ref, AppState app, AccountDataRepository repo) {
   final notifier = ref.read(appStateProvider.notifier);
   final client = ref.read(relayClientProvider);
+  final keys = ref.read(stripeKeyProvider.notifier);
   final copyOf = ref.read(accountCopyProvider);
   final local = ref.read(localStoreProvider);
-  return ref.read(stripeKeyProvider.notifier).changeTipPage(
-      repo, app.accountId, (page, secret, link) async {
+  return keys.changeTipPage(repo, app.accountId, (page, secret, link) async {
     if (page == null) return true;
     // It was switched on, or was on and its cards came back.
     final cardsNow = link != null &&
@@ -343,8 +364,11 @@ Future<bool> deleteTipPage(
     if (page.hasMethods || opensNow) return false;
     if (await _setRuns(ref, repo, app.accountId)) throw const SetRuns();
     // The account's copy goes on with a page it uses, or may use.
-    if (repo is! LocalStoreRepository ||
-        !copyOf(app.accountId).spares(page.jarId)) {
+    if (repo is LocalStoreRepository &&
+        copyOf(app.accountId).spares(page.jarId)) {
+      await _leavePage(keys, ref.read(secureStoreProvider), repo,
+          app.accountId, page, secret);
+    } else {
       try {
         await client.deleteJar(jarId: page.jarId, secret: secret);
       } on RelayApiException catch (e) {
