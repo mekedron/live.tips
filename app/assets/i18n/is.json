@@ -111,6 +111,7 @@
   "home.discard.plays_on": "Þetta sett er enn í gangi í öðru tæki eða í öðrum flipa og heldur því áfram þar.",
   "home.discard.tips_stay": "Aðeins þjórféð úr því verður áfram í sögunni þinni, eitt og eitt.",
   "home.discard.title": "Henda þessu setti?",
+  "home.discard.waiting": "Síðasta settið þitt gæti enn verið í gangi á öðru tæki. Stöðvaðu það þar eða reyndu aftur eftir nokkrar mínútur.",
   "home.discard_it": "Henda því",
   "home.fans_pick_methods": "Aðdáendur velja Stripe, Revolut, MobilePay eða Monzo á þjórfjársíðunni þinni.",
   "home.go_live": "Fara í beina",

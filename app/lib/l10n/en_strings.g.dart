@@ -137,6 +137,7 @@ const Map<String, String> kEnStrings = {
   "home.discard.plays_on": "This set is still running on another device or in another tab, so it goes on there.",
   "home.discard.tips_stay": "Only its tips stay in your history, one by one.",
   "home.discard.title": "Discard this session?",
+  "home.discard.waiting": "Your last set may still be running on another device. Stop it there, or try again in a few minutes.",
   "home.discard_it": "Discard it",
   "home.fans_pick_methods": "Fans pick Stripe, Revolut, MobilePay or Monzo on your tip page.",
   "home.go_live": "Go live",

@@ -152,6 +152,15 @@ class SetSettler {
   Future<Discarded> answerTo(StoppedSet set) =>
       (_asked[_key(set.note)] ??= Completer()).future;
 
+  /// The devices that were in a discarded set when this one let go of it, and
+  /// until when each counted as being there. By set, as long as it is open
+  /// whether one of them still plays it.
+  final Map<String, Map<String, int>> _othersIn = {};
+  int _quickLooks = 0;
+
+  /// Whether a discarded set waits for a sign of life from another device.
+  bool get waitsForOthers => _othersIn.isNotEmpty;
+
   /// Whether the set [sessionId] was discarded here and the account has not
   /// heard of it yet.
   bool discards(String uid, String sessionId) =>
@@ -268,10 +277,11 @@ class SetSettler {
     }
     return _running = _runAll().whenComplete(() {
       _running = null;
-      for (final asked in _asked.values) {
-        asked.complete(Discarded.later);
+      for (final key in _asked.keys.toList()) {
+        if (!_othersIn.containsKey(key)) {
+          _asked.remove(key)!.complete(Discarded.later);
+        }
       }
-      _asked.clear();
       // On its own: a slow Stripe holds up neither the end of the next set nor
       // the next "Go live".
       unawaited(_readAll());
@@ -318,6 +328,9 @@ class SetSettler {
     }
   }
 
+  static const _quickly = Duration(seconds: 3);
+  static const _maxQuickLooks = 6;
+
   void _plan() {
     _retry?.cancel();
     _retry = null;
@@ -328,7 +341,10 @@ class SetSettler {
         _store
             .readPagesToClose()
             .any((page) => _reachable(_closer.ownerOf(page)))) {
-      _retry = Timer(retryEvery, run);
+      // Who plays a discarded set shows that with its next poll.
+      final soon = waitsForOthers && _quickLooks < _maxQuickLooks;
+      if (soon) _quickLooks++;
+      _retry = Timer(soon ? _quickly : retryEvery, run);
     }
   }
 
@@ -362,9 +378,12 @@ class SetSettler {
               if (_mine(db, note, set)) await add(set.kept);
               done = false;
             } else {
-              done = true;
+              done = how != Discarded.later;
             }
-            _asked.remove(_key(note))?.complete(how);
+            if (how != Discarded.later) {
+              _othersIn.remove(_key(note));
+              _asked.remove(_key(note))?.complete(how);
+            }
           } else {
             final ended = await _finish(db, note, set);
             done = ended != _Ended.later;
@@ -466,8 +485,11 @@ class SetSettler {
   static const _discardedMark = 'discarded';
 
   /// Ends a set in the account and takes it out of the history. Its tips go to
-  /// the general list. While somebody plays it, nothing happens, and one that
-  /// has an end was stopped properly and stays.
+  /// the general list. One that has an end was stopped properly and stays.
+  ///
+  /// When other devices were in the set, this one lets go of it and answers
+  /// [Discarded.later] until one of them shows that it is still there, or the
+  /// time of all has run out. A device that is there renews its time.
   Future<Discarded> _discard(
       FirebaseFirestore db, StoppedSetNote note, StoppedSet? set) async {
     final id = note.sessionId;
@@ -480,19 +502,28 @@ class SetSettler {
     final band = db.doc('users/${note.uid}/bands/${note.bandId}');
     final doc = band.collection('sessions').doc(id);
     final live = db.doc('users/${note.uid}/live/current');
+    final key = _key(note);
+    final before = _othersIn[key];
+    var others = const <String, int>{};
     final how = await transact<Discarded?>(db, [live, band, doc], (tx, docs) {
       final [liveSnap, bandSnap, setSnap] = docs;
+      others = const {};
       if (!bandSnap.exists) return null;
       final current = liveSnap.data();
       final running =
           current?['sessionId'] == id && current?['active'] == true;
-      if (running &&
-          CloudSessionCoordinator.playedElsewhere(current!, _deviceId())) {
-        if (CloudSessionCoordinator.handOver(current, _deviceId())
-            case final lead?) {
-          tx.update(live, lead);
+      if (running) {
+        others = CloudSessionCoordinator.othersIn(current!, _deviceId());
+        if (before != null &&
+            others.entries
+                .any((other) => other.value > (before[other.key] ?? 0))) {
+          return Discarded.playsOn;
         }
-        return Discarded.playsOn;
+        if (others.isNotEmpty) {
+          final changes = CloudSessionCoordinator.letGo(current, _deviceId());
+          if (changes.isNotEmpty) tx.update(live, changes);
+          return Discarded.later;
+        }
       }
       final there = setSnap.data();
       if (there?['endedAt'] != null) return Discarded.alreadyStopped;
@@ -507,10 +538,15 @@ class SetSettler {
         tx.update(live, {
           'active': false,
           'endedAtMs': note.endedAt.millisecondsSinceEpoch,
+          CloudSessionCoordinator.discardedField: true,
         });
       }
       return Discarded.ended;
     }, attempts: 3, wanted: () => _mine(db, note, set));
+    if (how == Discarded.later && before == null) {
+      _othersIn[key] = others;
+      _quickLooks = 0;
+    }
     if (how != Discarded.ended) return how ?? Discarded.ended;
 
     await _listOneByOne(db, note, set);
@@ -876,7 +912,8 @@ enum Discarded {
   /// Another device or tab plays it, and there it goes on.
   playsOn,
 
-  /// The account could not be reached. It is done later.
+  /// The account could not be reached, or another device was in the set and has
+  /// not shown yet whether it still is. It is done later.
   later,
 }
 

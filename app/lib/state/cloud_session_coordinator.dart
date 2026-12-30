@@ -123,34 +123,42 @@ class CloudSessionCoordinator implements SessionCoordinator {
     return leaderLeaseUntilMs > now - staleMs;
   }
 
-  /// Whether another device than [deviceId] is in the running set of [live],
-  /// the data of `live/current`: it leads the set, or it has joined it.
-  static bool playedElsewhere(Map<String, dynamic> live, String deviceId) =>
-      _isThere({
-        ...?live[_watchers] as Map?,
-        live['leaderDeviceId']: live['leaderLeaseUntilMs'],
-      }, except: deviceId);
+  /// Until when each device but [deviceId] counts as being in the running set of
+  /// [live], the data of `live/current`: the one that leads it, and those that
+  /// have joined it. A device whose time grows is still there.
+  static Map<String, int> othersIn(Map<String, dynamic> live, String deviceId) {
+    final others = <String, int>{};
+    void add(Object? device, Object? until) {
+      if (device is! String || device == deviceId || until is! num) return;
+      final ms = until.toInt();
+      if (leaseAlive(ms) && ms > (others[device] ?? 0)) others[device] = ms;
+    }
 
-  static bool _isThere(Map<Object?, Object?> until, {required String except}) =>
-      until.entries.any((device) =>
-          device.key != except &&
-          leaseAlive((device.value as num?)?.toInt() ?? 0));
-
-  /// What makes the device that was in [live] last its leader, when [deviceId]
-  /// leads the set and lets go of it. Otherwise nobody could end it before the
-  /// lease of [deviceId] is stale.
-  static Map<String, dynamic>? handOver(
-      Map<String, dynamic> live, String deviceId) {
-    if (live['leaderDeviceId'] != deviceId) return null;
-    final there = [
-      for (final MapEntry(:key, :value)
-          in (live[_watchers] as Map? ?? const {}).entries)
-        if (key != deviceId && value is num) (key, value.toInt()),
-    ]..sort((a, b) => a.$2.compareTo(b.$2));
-    if (there.isEmpty) return null;
-    final (device, until) = there.last;
-    return {'leaderDeviceId': device, 'leaderLeaseUntilMs': until};
+    (live[_watchers] as Map? ?? const {}).forEach(add);
+    add(live['leaderDeviceId'], live['leaderLeaseUntilMs']);
+    return others;
   }
+
+  /// What takes [deviceId] out of the running set of [live], which goes on. When
+  /// it leads the set, the device that was there last becomes the leader.
+  /// Otherwise nobody could end the set before the lease is stale.
+  static Map<String, dynamic> letGo(
+      Map<String, dynamic> live, String deviceId) {
+    final watchers = live[_watchers] as Map? ?? const {};
+    final others = othersIn(live, deviceId).entries.toList()
+      ..sort((a, b) => a.value.compareTo(b.value));
+    return {
+      if (watchers.containsKey(deviceId))
+        '$_watchers.$deviceId': FieldValue.delete(),
+      if (live['leaderDeviceId'] == deviceId && others.isNotEmpty) ...{
+        'leaderDeviceId': others.last.key,
+        'leaderLeaseUntilMs': others.last.value,
+      },
+    };
+  }
+
+  /// In `live/current`: the set was not stopped but discarded.
+  static const discardedField = 'discarded';
 
   /// Until when each device that only joined the set counts as being there. It
   /// is renewed like the lease of the leader, and nothing else depends on it.
@@ -422,6 +430,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
       final active = data?['active'] == true;
       final docSessionId = data?['sessionId'] as String?;
       final ours = docSessionId == session.id;
+      final discarded = data != null && data[discardedField] == true;
       final leaseUntil = (data?['leaderLeaseUntilMs'] as num?)?.toInt() ?? 0;
       final leaseFresh = leaseAlive(leaseUntil, nowMs: now);
       final startedAtMs = (data?['startedAtMs'] as num?)?.toInt() ?? 0;
@@ -449,7 +458,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
           !(data?['leaderDeviceId'] == _deviceId &&
               _settler.stoppedHere(_uid, docSessionId ?? '') &&
               !(_settler.discards(_uid, docSessionId ?? '') &&
-                  playedElsewhere(data!, _deviceId)))) {
+                  othersIn(data!, _deviceId).isNotEmpty))) {
         // Someone else's session, alive and led — the UI shows the Join
         // banner instead. One that was stopped on this device is not: only
         // the account has not heard of it. The device id cannot tell the two
@@ -467,7 +476,8 @@ class CloudSessionCoordinator implements SessionCoordinator {
         // stopped (and archived) elsewhere while this device was away.
         return _Superseded(
           endedAtMs: ours
-              ? (data?['endedAtMs'] as num?)?.toInt()
+              // Nothing is cut off: its tips are listed one by one.
+              ? (discarded ? null : (data?['endedAtMs'] as num?)?.toInt())
               : newer
                   ? startedAtMs
                   : null,
@@ -968,7 +978,10 @@ class CloudSessionCoordinator implements SessionCoordinator {
     if (early.isNotEmpty) {
       final Set<String> placed;
       try {
-        placed = await _tipsOfRecentSets();
+        placed = {
+          ...await _tipsOfRecentSets(),
+          ...await _listedAlone(early),
+        };
       } catch (e) {
         debugPrint('cloud session: other sets not read: ${e.runtimeType}');
         return;
@@ -1005,6 +1018,22 @@ class CloudSessionCoordinator implements SessionCoordinator {
       }
     }
     return ids;
+  }
+
+  /// Those of [tips] that are in the general list for good, like the tips of a
+  /// discarded set.
+  Future<Set<String>> _listedAlone(List<Tip> tips) async {
+    final found = await Future.wait([
+      for (final tip in tips)
+        _db
+            .doc('users/$_uid/bands/$_bandId/relayTips/${tip.id}')
+            .get(const GetOptions(source: Source.server))
+            .timeout(kTransactionPatience),
+    ]);
+    return {
+      for (final doc in found)
+        if (doc.exists && doc.data()?[_mark] == null) doc.id,
+    };
   }
 
   /// Tips the server has been offered, and when it may be offered them again.
@@ -1164,10 +1193,14 @@ class CloudSessionCoordinator implements SessionCoordinator {
       // archive; here only the snapshot goes.
       _teardown();
       final session = _session;
-      if (!isOurs && _isLeader && session != null) {
-        // Replaced, not stopped: nobody else ends it. Home looks for a set to
-        // resume when the stage closes, so the snapshot goes first.
-        unawaited(_giveUp(session, (data['startedAtMs'] as num?)?.toInt(),
+      final discarded = isOurs && data[discardedField] == true;
+      if ((!isOurs || discarded) && _isLeader && session != null) {
+        // Replaced, not stopped: nobody else ends it. Or discarded while this
+        // device was cut off: nobody else has the tips it read meanwhile. Home
+        // looks for a set to resume when the stage closes, so the snapshot goes
+        // first.
+        unawaited(_giveUp(session,
+                discarded ? null : (data['startedAtMs'] as num?)?.toInt(),
                 seen: true)
             .catchError(_ignore)
             .whenComplete(_events.onRemoteEnded));

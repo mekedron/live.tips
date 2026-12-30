@@ -13,6 +13,7 @@ import '../../domain/tip.dart';
 import '../../domain/live_session.dart';
 import '../onboarding/relay_setup_screen.dart'
     show confirmAndRegenerateRelayJar, renewingTipPagesProvider;
+import '../../data/repository/firestore_repository.dart';
 import '../../state/auth_providers.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
@@ -173,8 +174,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final band = bandName.isEmpty
         ? context.s.t('widgets.profile_switcher.unnamed')
         : bandName;
+    // While a discarded set waits, there is no banner to join it from.
+    final waits = ref.read(setSettlerProvider).waitsForOthers;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(context.s.t('home.already_live', {'band': band})),
+      content: Text(waits
+          ? context.s.t('home.discard.waiting')
+          : context.s.t('home.already_live', {'band': band})),
     ));
   }
 
@@ -543,10 +548,10 @@ class _GoalCard extends ConsumerWidget {
                 onStart();
                 return;
               }
+              final known = await _askForTips(ref, storedSession);
+              if (!context.mounted || _isCovered(context)) return;
               final choice = await _confirmStartOverStored(
-                context,
-                _asKnown(ref, storedSession),
-              );
+                  context, storedSession, known);
               if (choice == _StoredSessionChoice.resume) {
                 onResume();
               } else if (choice == _StoredSessionChoice.discardAndStart) {
@@ -560,7 +565,7 @@ class _GoalCard extends ConsumerWidget {
             Text(
               context.s.t('home.session.started', {
                 'when': _startedAgo(context, storedSession),
-                'summary': _tipsSummary(context, storedSession),
+                'summary': _watchTipsSummary(context, ref, storedSession),
               }),
               style: TextStyle(
                 fontFamily: kFontBody,
@@ -590,10 +595,10 @@ class _GoalCard extends ConsumerWidget {
                   tooltip: context.s.t('home.discard_it'),
                   icon: const Icon(Icons.delete_outline_rounded),
                   onPressed: () async {
+                    final known = await _askForTips(ref, storedSession);
+                    if (!context.mounted || _isCovered(context)) return;
                     final confirmed = await _confirmDiscardStored(
-                      context,
-                      _asKnown(ref, storedSession),
-                    );
+                        context, storedSession, known);
                     if (!confirmed || !context.mounted) return;
                     final messenger = ScaffoldMessenger.of(context);
                     final s = context.s;
@@ -835,41 +840,64 @@ String _tipsSummary(BuildContext context, LiveSession session) =>
         ),
       });
 
-/// The account's copy of [stored] when tips came in while the app was closed.
-LiveSession _asKnown(WidgetRef ref, LiveSession stored) => ref
-    .read(accountDataRepositoryProvider)
-    .readSessionHistory(ref.read(appStateProvider).storageId)
-    .firstWhere(
-      (set) => set.id == stored.id && set.count > stored.count,
-      orElse: () => stored,
-    );
+/// [_tipsSummary] of [stored] with the tips that the account names by now.
+/// Before it named any, there may be some.
+String _watchTipsSummary(
+    BuildContext context, WidgetRef ref, LiveSession stored) {
+  if (ref.watch(accountDataRepositoryProvider) is! FirestoreRepository) {
+    return _tipsSummary(context, stored);
+  }
+  final bandId = ref.watch(appStateProvider.select((s) => s.storageId));
+  final known = watchSavedSessions(ref, bandId).firstWhere(
+    (set) => set.id == stored.id && set.count > stored.count,
+    orElse: () => stored,
+  );
+  return known.count == 0 ? '' : _tipsSummary(context, known);
+}
 
-/// [question] for discarding [session], and what becomes of its tips.
-String _withTipsStay(
-        BuildContext context, LiveSession session, String question) =>
-    session.count == 0
-        ? question
-        : '$question ${context.s.t('home.discard.tips_stay')}';
+/// [stored] with the tips that came in while the app was closed. Null when the
+/// account does not name them soon.
+Future<LiveSession?> _askForTips(WidgetRef ref, LiveSession stored) async {
+  final repo = ref.read(accountDataRepositoryProvider);
+  if (repo is! FirestoreRepository) return stored;
+  final tips = await repo.askForTipsOf(
+      ref.read(appStateProvider).storageId, stored.id);
+  if (tips == null) return null;
+  final known = LiveSession.fromJson(stored.toJson())..fx = stored.fx;
+  tips.forEach(known.addTip);
+  return known;
+}
+
+/// Something was opened over the screen meanwhile, by a second tap for example.
+bool _isCovered(BuildContext context) =>
+    !(ModalRoute.of(context)?.isCurrent ?? true);
+
+/// The question [key] about discarding a set, and what becomes of its tips.
+/// Without [known] it names no number.
+String _discardQuestion(
+    BuildContext context, String key, LiveSession stored, LiveSession? known) {
+  final question = context.s.t(key, {
+    'when': _startedAgo(context, stored),
+    'summary': known == null ? '' : _tipsSummary(context, known),
+  });
+  return known != null && known.count == 0
+      ? question
+      : '$question ${context.s.t('home.discard.tips_stay')}';
+}
 
 /// Confirms before wiping a stored session for good — names what's about to
 /// be lost so a stray tap can't silently erase a tracked set.
 Future<bool> _confirmDiscardStored(
   BuildContext context,
-  LiveSession session,
+  LiveSession stored,
+  LiveSession? known,
 ) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(context.s.t('home.discard.title')),
       content: Text(
-        _withTipsStay(
-          context,
-          session,
-          context.s.t('home.discard.body', {
-            'when': _startedAgo(context, session),
-            'summary': _tipsSummary(context, session),
-          }),
-        ),
+        _discardQuestion(context, 'home.discard.body', stored, known),
       ),
       actions: [
         TextButton(
@@ -895,21 +923,15 @@ Future<bool> _confirmDiscardStored(
 /// out instead.
 Future<_StoredSessionChoice?> _confirmStartOverStored(
   BuildContext context,
-  LiveSession session,
+  LiveSession stored,
+  LiveSession? known,
 ) {
   return showDialog<_StoredSessionChoice>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(context.s.t('home.unfinished.title')),
       content: Text(
-        _withTipsStay(
-          context,
-          session,
-          context.s.t('home.unfinished.body', {
-            'when': _startedAgo(context, session),
-            'summary': _tipsSummary(context, session),
-          }),
-        ),
+        _discardQuestion(context, 'home.unfinished.body', stored, known),
       ),
       actions: [
         TextButton(

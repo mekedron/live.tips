@@ -111,6 +111,7 @@
   "home.discard.plays_on": "Ce set est toujours en cours sur un autre appareil ou dans un autre onglet, il continue donc là-bas.",
   "home.discard.tips_stay": "Seuls ses pourboires restent dans votre historique, un par un.",
   "home.discard.title": "Abandonner cette session ?",
+  "home.discard.waiting": "Votre dernier set est peut-être encore en cours sur un autre appareil. Arrêtez-le là-bas ou réessayez dans quelques minutes.",
   "home.discard_it": "Abandonner",
   "home.fans_pick_methods": "Les fans choisissent Stripe, Revolut, MobilePay ou Monzo sur votre page de pourboires.",
   "home.go_live": "Passer en direct",

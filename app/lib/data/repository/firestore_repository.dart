@@ -622,6 +622,23 @@ class FirestoreRepository implements AccountDataRepository {
     _notify();
   }
 
+  /// The tips of a set, from the server. Null when it does not answer soon.
+  Future<List<Tip>?> askForTipsOf(String bandId, String sessionId) async {
+    try {
+      final found = await _db
+          .doc('users/$uid/bands/$bandId/sessions/$sessionId')
+          .collection('tips')
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 2));
+      return [
+        for (final doc in found.docs) ?_decodeField(doc.data(), Tip.fromJson),
+      ];
+    } catch (e) {
+      debugPrint('tips of a set not read: ${e.runtimeType}');
+      return null;
+    }
+  }
+
   void _ensureSessionTipsListener(String bandId, String sessionId) {
     final key = '$bandId/$sessionId';
     if (_noBand(bandId) || sessionId.isEmpty) return;

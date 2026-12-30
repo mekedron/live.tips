@@ -473,11 +473,14 @@ A set starts, runs and stops without the server, and is put right when it is bac
   move to `relayTips`, and the page stops taking song requests. The set's document is replaced by a
   marker (`{id, discarded, updatedAtMs}`) that stays. It has no `startedAt`, so no list of sets finds
   it, and a device that comes back with a copy of the set does not bring the set back. A set that
-  has an end already stays in the history. One that another device or tab plays goes on there, and
-  only this device lets go of it. A device that only joined shows that it is there in
-  `live/current.watchers`, renewed like the lease. When the leader lets go, that device
-  becomes the leader at once. A set without an account is discarded on the
-  device in the same way, without a marker.
+  has an end already stays in the history. One that another tab plays goes on there.
+- **Discarding while other devices were in the set.** A device that only joined shows that it is there
+  in `live/current.watchers`, renewed like the lease. The discarding device takes itself out, and when
+  it led, the device that was there last becomes the leader. Then the record waits. When another
+  device renews its time, the set goes on there and the record goes. When the time of all has run
+  out, about three minutes after the last renewal, the set is discarded as above. A leader that was
+  cut off meanwhile hears of it by `live/current.discarded`, and its tips go to `relayTips`, too.
+  A set without an account is discarded on the device in the same way, without a marker.
 - **Card tips nobody saw.** Without a webhook only the app asks Stripe, and a set can be stopped
   before the internet is back. So once such a set is finished in the account, `SetSettler` reads
   Stripe once more for the time of the set, with the key of the set's own band and the links in the

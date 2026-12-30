@@ -111,6 +111,7 @@
   "home.discard.plays_on": "Questo set è ancora in corso su un altro dispositivo o in un'altra scheda, quindi continua lì.",
   "home.discard.tips_stay": "Solo le sue mance restano nella cronologia, una per una.",
   "home.discard.title": "Scartare questa sessione?",
+  "home.discard.waiting": "Il tuo ultimo set potrebbe essere ancora in corso su un altro dispositivo. Fermalo lì oppure riprova tra qualche minuto.",
   "home.discard_it": "Scartala",
   "home.fans_pick_methods": "I fan scelgono Stripe, Revolut, MobilePay o Monzo sulla tua pagina delle mance.",
   "home.go_live": "Vai live",
