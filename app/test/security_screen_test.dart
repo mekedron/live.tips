@@ -877,9 +877,15 @@ void main() {
 
     /// Confirms the deletion while this device last heard of a set long ago.
     Future<_DeleteHarness> deleteAfterOldNews(
-        WidgetTester tester, _ServerWithSet server) async {
+        WidgetTester tester, _ServerWithSet server,
+        {bool unclear = false}) async {
       final harness = await _pumpDelete(tester,
           running: running.stream, server: server);
+      if (unclear) {
+        await harness.store.keepStripeLeftovers(KeptLeftovers.accountTry(
+            'uid_1',
+            atMs: DateTime.now().millisecondsSinceEpoch));
+      }
       await hear(tester, _setElsewhere(leaseUntilMs: _longAgo));
       await tapDelete(tester);
       expect(question, findsOneWidget);
@@ -991,6 +997,50 @@ void main() {
       expect(harness.account.calls, 0);
       expect(find.textContaining('Sign in again, then delete it'),
           findsOneWidget);
+      await close(tester);
+    });
+
+    for (final (code, message) in [
+      (
+        'permission-denied',
+        'Your account was not deleted, because you signed in too long ago. '
+            'Sign in again, then delete it.'
+      ),
+      (
+        'unavailable',
+        'Your account was not deleted. Check your internet and try again.'
+      ),
+    ]) {
+      testWidgets('the server answers with $code', (tester) async {
+        final answer = Completer<Map<String, dynamic>?>();
+        final harness = await deleteAfterOldNews(
+            tester, _ServerWithSet(answer.future));
+        answer.completeError(
+            FirebaseException(plugin: 'cloud_firestore', code: code));
+        await tester.pumpAndSettle();
+        expect(find.text(message), findsOneWidget);
+        expect(harness.account.calls, 0);
+        expect(harness.store.readStripeLeftovers(), isEmpty);
+        await close(tester);
+      });
+    }
+
+    testWidgets(
+        'the server refuses after a try that ended unclear: that one may have '
+        'deleted the account', (tester) async {
+      final answer = Completer<Map<String, dynamic>?>();
+      final harness =
+          await deleteAfterOldNews(tester, _ServerWithSet(answer.future),
+              unclear: true);
+      answer.completeError(FirebaseException(
+          plugin: 'cloud_firestore', code: 'permission-denied'));
+      await tester.pumpAndSettle();
+      expect(
+          find.text('We could not check whether your account was deleted. '
+              'Connect to the internet and open live.tips again. If your '
+              'account is still there, delete it again.'),
+          findsOneWidget);
+      expect(harness.account.calls, 0);
       await close(tester);
     });
 

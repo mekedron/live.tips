@@ -59,13 +59,14 @@ class JarRequestsLine {
 ///  * local jars — the wholesale `queue` mirror, exactly as always: their
 ///    tips flow through pendingTips, which the server never aggregates;
 ///  * routed (cloud) jars — the server bumps each entry's totals inside the
-///    tip POST's own transaction, so this publisher speaks `statuses`
-///    (verdicts) only. A wholesale push here could clobber a bump that
-///    raced it — the ONE exception is the fresh-session reset
-///    ([onOpenChanged] with resetQueue), which replaces the previous night's
-///    standings with this set's in the same call that arms the window. It
-///    names its set, and the server clears the page once per set, so a
-///    repeated reset cannot erase what fans have paid for since.
+///    tip POST's own transaction and takes only the verdicts from here. The
+///    device that leads the set sends its queue with the name of the set
+///    ([onOpenChanged] with resetQueue). The page of another set then forgets
+///    that one's songs. And when the queue has more requests than the page, the
+///    server counts the set's stored tips again: a fan can have paid through a
+///    page that the band has no more. A server from before that takes the queue
+///    as it is, once per set. So a former leader, which may lack tips, sends
+///    `statuses` (verdicts) until this device has named the set.
 ///
 /// **Nothing is lost while the set runs here.** What the server has not
 /// confirmed is sent again, always as the state is by then:
@@ -109,8 +110,8 @@ class JarRequestsPublisher {
   /// account of the set, which can be signed out by then.
   final RelayClient Function() _clientNow;
 
-  /// See the class doc: false publishes the wholesale queue, true publishes
-  /// verdicts only (plus the one wholesale reset at a fresh session's start).
+  /// See the class doc: false publishes the wholesale queue, true publishes it
+  /// with the name of its set, or verdicts only.
   final bool _serverComputesTotals;
 
   /// Null jar/secret makes the whole publisher a silent no-op — demo
@@ -151,6 +152,9 @@ class JarRequestsPublisher {
   bool _openDue = false;
   bool _resetDue = false;
 
+  /// The page has heard from here which set it belongs to.
+  bool _named = false;
+
   /// What is due holds a change that was never sent. Otherwise it is a repeat.
   bool _fresh = false;
 
@@ -177,11 +181,9 @@ class JarRequestsPublisher {
   /// The open flag flipped (or a session just began/resumed) — immediate,
   /// and the queue state rides along so the page is whole in one poll.
   ///
-  /// [resetQueue] is the FRESH-session begin (never resume, join or a
-  /// leadership takeover — their sets already have standings the server
-  /// owns): on a routed jar it replaces the previous night's leftover map in
-  /// the same call that arms the window. Meaningless on a local jar, whose
-  /// every publish is wholesale anyway.
+  /// [resetQueue] names the set to a routed jar, whose page then drops the
+  /// songs of another one. For a device that leads the set. Meaningless on a
+  /// local jar, whose every publish is wholesale anyway.
   void onOpenChanged(LiveSession session, {bool resetQueue = false}) {
     if (_disposed) return;
     _latest = session;
@@ -191,9 +193,9 @@ class JarRequestsPublisher {
   }
 
   /// The band has another page now, and it knows nothing of the running set:
-  /// it gets everything at once. It takes the whole queue of a set only once.
-  /// So [whereIsSet] is asked first, as before a repeat: this device may have
-  /// lost the lead, and with it some tips, without having heard of it yet.
+  /// it gets everything at once. [whereIsSet] is asked first, as before a
+  /// repeat: this device may have lost the lead, and with it some tips, without
+  /// having heard of it yet.
   void onNewPage(LiveSession session) {
     if (_disposed) return;
     _latest = session;
@@ -281,6 +283,7 @@ class JarRequestsPublisher {
     try {
       await _send(session, open: open, reset: reset);
       _failures = 0;
+      _named = _named || reset;
     } catch (e) {
       _logged(e);
       // Pressed meanwhile: that is no repeat and does not wait.
@@ -346,14 +349,14 @@ class JarRequestsPublisher {
     final queue = RequestQueue.fromSession(session);
     // queue and statuses are mutually exclusive on the wire (a wholesale set
     // and a field-targeted write under it cannot share one update).
-    final wholesale = !_serverComputesTotals || reset;
+    final wholesale = !_serverComputesTotals || reset || _named;
     final older = _line._settled;
     final call = _client.setJarRequests(
       jar: _jar!,
       secret: _secret!,
       open: open ? session.requestsOpen : null,
       queue: wholesale ? queue.toWirePayload() : null,
-      resetBy: _serverComputesTotals && reset ? session.id : null,
+      resetBy: _serverComputesTotals && wholesale ? session.id : null,
       statuses: wholesale ? null : queue.toStatusesWirePayload(),
     );
     _line

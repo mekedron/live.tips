@@ -160,6 +160,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   bool _sawOwnSession = false;
   bool _disposed = false;
   bool _stopping = false;
+  final _endReached = Completer<bool>();
   bool _takingOver = false;
   bool _polling = false;
   int _skipTicks = 0;
@@ -1329,10 +1330,13 @@ class CloudSessionCoordinator implements SessionCoordinator {
 
   /// Cloud sessions run on a ROUTED jar (the claim installs the route on
   /// every attach, [JarClaimer]) — the server bumps the fan-page totals at
-  /// tip-accept time (#71 Phase 3), and this device's publisher must speak
-  /// verdicts only.
+  /// tip-accept time (#71 Phase 3), and takes only the verdicts from this
+  /// device's publisher.
   @override
   bool get serverComputesRequestTotals => true;
+
+  @override
+  Future<bool> get endReached => _endReached.future;
 
   @override
   Future<void> stop(LiveSession session, {bool durable = false}) async {
@@ -1363,7 +1367,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
           _bandId, session, _isLeader ? _source.cursor : null);
     }
 
-    var reached = false;
+    var ended = false;
     try {
       await transact<void>(_db, [_liveDoc], (tx, docs) {
         // Flip only OUR session's doc: a stale-lease successor may already
@@ -1378,11 +1382,12 @@ class CloudSessionCoordinator implements SessionCoordinator {
           // Nothing tries again after a durable stop, so it waits as long as a
           // sign-out waits for it.
           patience: durable ? const Duration(seconds: 20) : kTransactionPatience);
-      reached = true;
+      ended = true;
     } catch (e) {
       debugPrint('cloud session: stop transaction failed: ${e.runtimeType}');
     }
-    if (reached) await _collectLastTips(session);
+    _endReached.complete(ended);
+    if (ended) await _collectLastTips(session);
     if (!durable) {
       // The settler writes the final list, which IS the history entry — no
       // repository append, or the night doubles.

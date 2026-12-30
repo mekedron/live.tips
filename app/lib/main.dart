@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'core/other_tabs.dart';
 import 'core/platform_support.dart';
 import 'data/firebase/account_sessions.dart';
 import 'data/firebase/auth_bridge.dart';
@@ -50,6 +51,10 @@ Future<void> main() async {
   final bridgeResponse = bootUrl == null ? null : parseBridgeResponse(bootUrl);
 
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Another tab of this browser may be signing out or wiping the device. What
+  // is read in the middle of that is wrong a moment later.
+  await otherTabs.leavingOver();
 
   final localStore = await LocalStore.init();
   final secureStore = SecureStore();
@@ -136,6 +141,7 @@ Future<void> main() async {
           saveSlots: localStore.saveAccountSessionSlots,
           readUncleared: localStore.readUnclearedCopies,
           saveUncleared: localStore.saveUnclearedCopies,
+          readReserved: () => localStore.readPendingRedirect()?.appName,
         );
   sessions.disableFirestorePersistence = deviceKind == DeviceKind.venue;
   await sessions.restore();

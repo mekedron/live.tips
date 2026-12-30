@@ -305,6 +305,32 @@ void main() {
     expect(find.text("Don't miss a tip"), findsNothing);
   });
 
+  testWidgets(
+      'a choice that is on does not hide the offer, nor shows a switch, while '
+      'the phone has yet to allow notifications', (tester) async {
+    for (final home in const [
+      Scaffold(body: PushNudgeCard()),
+      NotificationSettingsScreen(),
+    ]) {
+      final db = FakeFirebaseFirestore();
+      await db.doc('users/$uid/devices/$deviceId').set({
+        'name': 'Test phone',
+        'platform': 'web',
+        'revoked': false,
+        'pushEnabled': true,
+      });
+      await pump(
+        tester,
+        db: db,
+        home: home,
+        extra: [pushServiceProvider.overrideWithValue(_FakePushService())],
+      );
+      expect(find.text('Enable notifications'), findsOneWidget);
+      expect(find.text('Notifications are active on this device'),
+          findsNothing);
+    }
+  });
+
   testWidgets('"Not now" hides the nudge and is remembered on this device',
       (tester) async {
     final db = FakeFirebaseFirestore();

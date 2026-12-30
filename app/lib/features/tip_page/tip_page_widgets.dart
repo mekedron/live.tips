@@ -9,6 +9,7 @@ import '../../state/ended_account.dart';
 import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../widgets/lt_ui.dart';
+import '../account/signed_out_dialog.dart';
 import '../onboarding/onboarding_flow.dart';
 import '../onboarding/relay_setup_screen.dart'
     show confirmAndRegenerateRelayJar, renewingTipPagesProvider;
@@ -70,6 +71,8 @@ class NewTipLinkButton extends ConsumerWidget {
         // codes stop working. The old link is only retired once the new one
         // is created. Connected mode confirms, then swaps the relay jar.
         onPressed: busy ? null : () async {
+          // The account could not keep the new link.
+          if (!await ensureSignedIn(context, ref) || !context.mounted) return;
           if (connected) return confirmAndRegenerateRelayJar(context, ref);
           if (!await ensureStripeKey(context, ref) || !context.mounted) return;
           await Navigator.of(context).push(

@@ -86,6 +86,14 @@ void main() {
     }
   });
 
+  test('every language says why the test notification is not seen', () {
+    const key = 'settings.notifications.test_received';
+    for (final locale in kAppLocales) {
+      expect(read(locale.code)[key], contains('live.tips'),
+          reason: locale.code);
+    }
+  });
+
   test('every text the code names is there', () {
     final named = RegExp(r"""\bs?\.?t\(\s*'([a-z_]+(?:\.[a-z0-9_]+)+)'""");
     final missing = <String>{
