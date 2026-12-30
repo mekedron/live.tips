@@ -77,6 +77,8 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
     clock: 10_000,
     /** Answers arrive, but the page trips over what is in them. */
     garble: false,
+    /** What a garbled refusal says. */
+    refused: undefined as object | undefined,
     /** What the page reported to the browser's console. */
     errors: [] as unknown[],
     /** Set: an answer is taken from the server now and arrives after this. */
@@ -122,7 +124,7 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
       return ask(url, init).then(async ({ status, body }) => {
         await hold;
         return { ok: status >= 200 && status < 300, status, json: async () =>
-          (world.garble ? { open: false, songs: [], offer: { methods: null } } : JSON.parse(body)) as unknown };
+          (world.garble ? { open: false, songs: [], offer: { methods: null }, ...world.refused } : JSON.parse(body)) as unknown };
       });
     },
   });
@@ -799,6 +801,125 @@ describe("the thank-you", () => {
       expect([thanks(p), p.step()]).toEqual([null, "s-tip"]);
       expect(p.text("tip-error")).toBe("Song requests just closed. You can still send a regular tip.");
     });
+});
+
+describe("a second form while the first one is on its way", () => {
+  type Page = Awaited<ReturnType<typeof openPage>>;
+  const openForm = async (p: Page, method: string) => {
+    p.click(p.id("tab-tip"));
+    p.click(p.method(method));
+    await p.pay("tip-cta");
+  };
+  const openSongForm = async (p: Page, song = "s1") => {
+    p.click(p.id("tab-requests"));
+    p.chooseSong(song);
+    p.click(p.reqMethod("revolut"));
+    await p.pay("req-continue");
+  };
+  const button = (p: Page) => [p.text("f-submit"), (p.id("f-submit") as HTMLButtonElement).disabled];
+
+  it("waits, says so, and is sent with a new verification after the answer", async () => {
+    const p = await openPage();
+    await openSongForm(p);
+    const answer = p.holdAnswers();
+    await p.submit();
+    await openForm(p, "monzo");
+    expect(button(p)).toEqual(["Your song request is still being sent…", true]);
+    await p.submit(); // the Enter key
+    expect(p.world.sent).toHaveLength(1);
+
+    await answer();
+    expect(p.went).toHaveLength(1);
+    expect(button(p)).toEqual(["Open Monzo →", false]);
+    await p.submit(); // the fan never left the page
+    expect([p.text("f-error"), p.text("f-fallback")]).toEqual([null, null]);
+    expect(p.world.sent.map((s) => [s["method"], s["turnstileToken"]])).toEqual([["revolut", "tok0"], ["monzo", "tok1"]]);
+    expect(p.went.at(-1)).toContain("monzo.me/ana");
+    await p.comeBack();
+    expect(p.text("success-app")).toBe("Monzo");
+  });
+
+  it("also when it is the same form, opened again", async () => {
+    const p = await openPage();
+    await openForm(p, "revolut");
+    const answer = p.holdAnswers();
+    await p.submit();
+    expect(button(p)).toEqual(["Open Revolut →", true]);
+    p.click(p.id("prog-back"));
+    await openForm(p, "revolut");
+    expect(button(p)).toEqual(["Your tip is still being sent…", true]);
+    await answer();
+    expect(button(p)).toEqual(["Open Revolut →", false]);
+  });
+
+  it("is told that the first one failed, without its error and links, and can be sent", async () => {
+    const p = await openPage();
+    await openForm(p, "revolut");
+    verifyTurnstile.mockResolvedValueOnce(false);
+    const answer = p.holdAnswers();
+    await p.submit();
+    await openForm(p, "monzo");
+    await answer();
+    expect([p.text("f-error"), p.text("f-fallback")]).toEqual(["Your tip with Revolut was not sent.", null]);
+    expect(button(p)).toEqual(["Open Monzo →", false]);
+    await p.submit();
+    expect(p.went).toEqual([expect.stringContaining("monzo.me/ana")]);
+  });
+
+  it("of a song does not get the direct links of a tip", async () => {
+    const p = await openPage();
+    await openForm(p, "revolut");
+    verifyTurnstile.mockResolvedValueOnce(false);
+    const answer = p.holdAnswers();
+    await p.submit();
+    await openSongForm(p);
+    await answer();
+    expect([p.text("f-error"), p.text("f-fallback")]).toEqual(["Your tip with Revolut was not sent.", null]);
+  });
+
+  it("the first one fails and the page trips over the answer: the fan reads both", async () => {
+    const p = await openPage();
+    await openSongForm(p);
+    reprice(700);
+    const answer = p.holdAnswers();
+    await p.submit();
+    p.world.garble = true;
+    p.world.refused = { error: "price_changed" };
+    p.click(p.id("tab-tip"));
+    await answer();
+    expect(p.text("tip-error")).toBe(
+      "This page could not load the latest prices. Please reload it. Your song request with Revolut was not sent.");
+  });
+
+  it("a refused price of the first one is not mistaken for one of the second", async () => {
+    const p = await openPage();
+    await openSongForm(p);
+    reprice(700);
+    const answer = p.holdAnswers();
+    await p.submit();
+    await openSongForm(p, "s2");
+    await answer();
+    expect(p.text("f-error")).toBe("Your song request with Revolut was not sent.");
+    expect(p.world.turnstileResets).toBe(0); // it was not looked at: still good
+    await p.submit();
+    expect(p.went).toHaveLength(1);
+    expect(p.world.sent.at(-1)).toMatchObject({ songId: "s2" });
+  });
+
+  it.each([
+    ["the amount", "tip-error", (p: Page) => p.click(p.id("prog-back"))],
+    ["the songs", "songs-error", (p: Page) => p.click(p.id("tab-requests"))],
+    ["the votes", "req-error", (p: Page) => { p.click(p.id("tab-requests")); p.chooseSong("s1"); }],
+  ])("a fan who went back to %s reads there that it failed", async (_, where, go) => {
+    const p = await openPage();
+    await openForm(p, "revolut");
+    verifyTurnstile.mockResolvedValueOnce(false);
+    const answer = p.holdAnswers();
+    await p.submit();
+    go(p);
+    await answer();
+    expect(p.text(where)).toBe("Your tip with Revolut was not sent.");
+  });
 });
 
 describe("a page opened with card alone", () => {

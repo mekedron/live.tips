@@ -87,6 +87,8 @@ const INLINE_SCRIPT = `(function () {
   var votes = 1;
   var sent = null;       // the tip or song the fan has not been thanked for yet
   var spent = false;     // the verification went out with it: it is good for one
+  var opened = 0;        // how many forms the fan has opened
+  var sending = null;    // the form that waits for its answer: { form, isReq }
   var paintSuccessQueue, applyRequests; // setUpRequests() sets them
   var told = false;      // the fan sees a message from tell()
   var toldAt = 0;
@@ -453,6 +455,18 @@ const INLINE_SCRIPT = `(function () {
     spent = false;
     if (window.turnstile && window.turnstile.reset) window.turnstile.reset();
   }
+  // One form at a time: the verification is good for one, and the next one is
+  // there only after the answer.
+  function paintSubmit() {
+    submitEl.disabled = !!sending;
+    submitEl.textContent = sending && sending.form !== opened
+      ? 'Your ' + (sending.isReq ? 'song request' : 'tip') + ' is still being sent…'
+      : 'Open ' + appLabel + ' →';
+  }
+  // Where the step that the fan is on shows its messages.
+  function errorHere() {
+    return { 's-tip': tipErrEl, 's-songs': id('songs-error'), 's-votes': id('req-error'), 's-details': errEl }[STEPS[flow][stepIdx]];
+  }
   function openDetails(title, label) {
     // The fan sent something, stayed on the page and goes on.
     if (spent) renewVerification();
@@ -460,8 +474,8 @@ const INLINE_SCRIPT = `(function () {
     hide(errEl);
     hide(fallbackEl);
     titleEl.textContent = title;
-    submitEl.textContent = 'Open ' + appLabel + ' →';
-    submitEl.disabled = false;
+    opened += 1;
+    paintSubmit();
     goStep('s-details');
   }
 
@@ -503,7 +517,7 @@ const INLINE_SCRIPT = `(function () {
     });
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
-      if (unread()) return;
+      if (unread() || sending) return;
       hide(errEl);
       var name = id('f-name').value.trim();
       if (name.indexOf(':') !== -1) {
@@ -528,10 +542,12 @@ const INLINE_SCRIPT = `(function () {
       var token = tokenEl ? tokenEl.value : '';
       if (!token) { errEl.textContent = 'Please complete the verification above.'; show(errEl); return; }
       body.turnstileToken = token;
-      submitEl.disabled = true;
       // The fan can open another form before the answer comes.
       var isReq = mode === 'request';
       var app = appLabel;
+      var mine = opened;
+      sending = { form: mine, isReq: isReq };
+      paintSubmit();
       var number = ++asked;
       fetch(location.pathname.replace(/\\/+$/, '') + '/tips', {
         method: 'POST',
@@ -546,18 +562,28 @@ const INLINE_SCRIPT = `(function () {
         });
       }).then(function (data) {
         sent = { isReq: isReq, app: app, songId: body.songId };
+        sending = null;
         spent = true; // renewed later: this page is about to be left
+        if (opened !== mine) { renewVerification(); paintSubmit(); } // the next form waits for it
         location.href = data.redirectUrl;
       }).catch(function (e) {
-        submitEl.disabled = false;
+        sending = null;
+        paintSubmit();
+        var stayed = opened === mine && visible(detailsEl);
         var refusal = (e && e.refusal) || {};
         told = false;
         if (refusal.error === 'requests_closed') closeRequests();
         // A refusal brings the current offer along.
-        else if (refusal.offer && !apply(refusal, number)) tell(errEl, BROKEN);
+        else if (refusal.offer && !apply(refusal, number)) tell(stayed ? errEl : errorHere(), BROKEN);
+        if (!stayed) {
+          var el = errorHere();
+          var before = el === tipErrEl ? changes.note : visible(el) && el.textContent;
+          tell(el, (before ? before + ' ' : '') +
+            'Your ' + (isReq ? 'song request' : 'tip') + ' with ' + app + ' was not sent.');
+        }
         // Refused before the verification was looked at: it is still good.
         if (refusal.error === 'price_changed') return;
-        if (!told) {
+        if (stayed && !told) {
           errEl.textContent = 'Something went wrong sending your message. You can still pay directly:';
           show(errEl);
           if (!isReq) show(fallbackEl);
