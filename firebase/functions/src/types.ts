@@ -89,6 +89,10 @@ export interface RequestsLive {
   currency: string;
   /** songId → totals: t = totalMinor, c = count, s = queued/playing/skipped. */
   songs: Record<string, { t: number; c: number; s: "q" | "p" | "k" }>;
-  /** The set whose fresh start last cleared `songs` (setJarRequests). */
+  /** The set that `songs` belong to: the last one that named itself
+   * (setJarRequests). */
   resetBy?: string;
+  /** Card tips that `songs` got from the set's stored tips. They are not to be
+   * counted again when their webhook comes to it (requestBumpFields). */
+  counted?: string[];
 }

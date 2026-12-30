@@ -374,8 +374,9 @@ class RelayClient {
   /// server refuses queue and statuses together: a wholesale set and a
   /// field-targeted write under it cannot share one update.
   ///
-  /// [resetBy] is the id of a fresh set whose [queue] replaces last night's.
-  /// The server does that once per set; a repeat brings only its verdicts.
+  /// [resetBy] is the id of the set that [queue] belongs to. The songs of
+  /// another set go from the page. For the page of an account the server counts
+  /// the requests from the set's stored tips and takes the verdicts from [queue].
   ///
   /// The server refuses a [config] that is on without a song. It is told that
   /// there is none.

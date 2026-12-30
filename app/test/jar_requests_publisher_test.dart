@@ -123,10 +123,9 @@ void main() {
 
   // ---------------------------------------------------------------------
   // Server-computed totals (#71 Phase 3): on a routed (cloud) jar the tip
-  // POST bumps requestsLive.songs itself, and this publisher must speak
-  // verdicts only — a wholesale queue push could clobber a bump that raced
-  // it. The one exception is the fresh-session reset, which wholesale-clears
-  // the previous night's map before the new set can have bumped anything.
+  // POST bumps requestsLive.songs itself. Until this device has named its set
+  // to the page, it speaks verdicts only — a queue without a name could clobber
+  // a bump that raced it. From then on every message has the queue and the name.
 
   JarRequestsPublisher serverTotalsPublisher(FakeCallables backend) =>
       JarRequestsPublisher(
@@ -189,6 +188,28 @@ void main() {
     expect(backend.calls.single.args.containsKey('statuses'), isFalse,
         reason: 'queue and statuses are mutually exclusive on the wire — '
             'and a fresh set has no verdicts to publish anyway');
+  });
+
+  test('server totals: once the set is named, a queue change carries the whole '
+      'queue and the name', () async {
+    final backend = FakeCallables();
+    final publisher = serverTotalsPublisher(backend);
+    addTearDown(publisher.dispose);
+
+    final s = session()..requestsOpen = true;
+    publisher.onOpenChanged(s, resetQueue: true);
+    await settle();
+    s.addTip(request('a', 500));
+    publisher.onQueueChanged(s);
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+
+    final args = backend.calls.last.args;
+    expect(args['queue'], {
+      'sng_1': {'t': 500, 'c': 1, 's': 'q'},
+    });
+    expect(args['resetBy'], s.id);
+    expect(args.containsKey('statuses'), isFalse);
+    expect(args.containsKey('open'), isFalse);
   });
 
   test('server totals: onStop still sends {open:false} alone', () async {

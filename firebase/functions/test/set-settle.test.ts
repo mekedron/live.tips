@@ -266,6 +266,48 @@ describe("case 2: the internet was off for minutes during a set", () => {
   });
 });
 
+describe("Stop while a fan's tip is on its way", () => {
+  type Tx = Record<string, (...args: unknown[]) => unknown>;
+
+  it.each([
+    ["before the tip is stored", 0],
+    ["and storing the tip has to start again", 1],
+  ])("%s: it is stored once, in the archive, and still joins the set", async (_, lost) => {
+    claim("tonight", 0);
+    at(MIN);
+    const real = fakeDb.runTransaction;
+    const attempts: string[] = [];
+    const stopped = () => {
+      finish("tonight", 2 * MIN);
+      docs.set(livePath, { ...live()!, active: false });
+    };
+    const store = vi.spyOn(fakeDb, "runTransaction");
+    // An attempt that Firestore throws away, because somebody else wrote.
+    for (let i = 0; i < lost; i++) {
+      store.mockImplementationOnce(async (body) => {
+        await real((tx) => body(new Proxy(tx as Tx, {
+          get: (target, key) => ["create", "set", "update"].includes(String(key))
+            ? (ref: { path: string }) => { attempts.push(ref.path); }
+            : target[key as string],
+        })));
+        stopped();
+        throw Object.assign(new Error("ABORTED: Transaction lock timeout."), { code: 10 });
+      });
+    }
+    if (lost === 0) store.mockImplementationOnce((body) => { stopped(); return real(body); });
+    const id = await revolutTip("Fan");
+    // The lost attempt was for the set, with the same id.
+    expect(attempts.filter((path) => path.includes("/tips/")).map((path) => path.split("/").at(-1)))
+      .toEqual(Array(lost).fill(id));
+    expect(homesOf(id)).toEqual(["archive"]);
+    expect([...docs.keys()].filter((path) => path.includes("/relay_") && !path.includes("/notifications/"))).toHaveLength(1);
+
+    await settle("tonight");
+    expect(homesOf(id)).toEqual(["tonight"]);
+    expect(listed("tonight")).toEqual([id]);
+  });
+});
+
 describe("case 3: Stop without internet", () => {
   it("a set that ends while its tips are adopted takes none from after its end", async () => {
     claim("tonight", 0);
