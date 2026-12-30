@@ -395,6 +395,7 @@
   "settings.main.stop_session_remove": "Para a sessão ao vivo antes de removeres uma conta.",
   "settings.main.stripe_add_subtitle": "Gorjetas por cartão verificadas",
   "settings.main.stripe_connected_subtitle": "{key} — gorjetas por cartão verificadas",
+  "settings.main.stripe_no_key_here": "As gorjetas por cartão chegam. A chave não está neste dispositivo.",
   "settings.main.switch_account": "Mudar de conta",
   "settings.main.switch_account_subtitle": "Trabalhar com outra conta neste dispositivo",
   "settings.main.theme_auto": "Auto",

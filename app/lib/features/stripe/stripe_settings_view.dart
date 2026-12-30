@@ -147,10 +147,7 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
     final idle = app.stripeKeyIdle;
     // The band has moved, or was connected before there was a server for it.
     final moved = app.hasStripe && !app.stripeOnServer;
-    final late = !venue &&
-        !guest &&
-        app.stripeMoved &&
-        !app.stripeConnection!.verified;
+    final late = stripeIsLate(app, venue: venue);
     final moving = StripeMoveCard.shows(ref) && !venue;
 
     return [

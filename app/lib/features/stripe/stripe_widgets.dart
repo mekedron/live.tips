@@ -33,6 +33,15 @@ String? stripeKeyProblem(AppLocalizations s, AppState app) =>
             null => null,
           };
 
+/// Stripe's first report about the band is still missing, so card tips may not
+/// arrive here. A guest gets no reports at all, and on a venue device nobody
+/// can do anything about it.
+bool stripeIsLate(AppState app, {required bool venue}) =>
+    !venue &&
+    app.artist != ArtistKind.guest &&
+    app.stripeMoved &&
+    !app.stripeReports;
+
 /// "A", "A and B", "A, B and C" in the app's language.
 String joinNames(AppLocalizations s, List<String> names) => names.length < 2
     ? names.join()

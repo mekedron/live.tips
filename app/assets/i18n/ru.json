@@ -395,6 +395,7 @@
   "settings.main.stop_session_remove": "Остановите живую сессию, прежде чем удалять аккаунт.",
   "settings.main.stripe_add_subtitle": "Подтверждённые чаевые картой",
   "settings.main.stripe_connected_subtitle": "{key} — подтверждённые чаевые картой",
+  "settings.main.stripe_no_key_here": "Чаевые картой приходят. Ключ не на этом устройстве.",
   "settings.main.switch_account": "Сменить аккаунт",
   "settings.main.switch_account_subtitle": "Работать с другим аккаунтом на этом устройстве",
   "settings.main.theme_auto": "Авто",

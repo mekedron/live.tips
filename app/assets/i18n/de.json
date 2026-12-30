@@ -395,6 +395,7 @@
   "settings.main.stop_session_remove": "Stoppe die Live-Session, bevor du ein Konto entfernst.",
   "settings.main.stripe_add_subtitle": "Verifizierte Kartentrinkgelder",
   "settings.main.stripe_connected_subtitle": "{key} — verifizierte Kartentrinkgelder",
+  "settings.main.stripe_no_key_here": "Kartentrinkgelder kommen an. Der Schlüssel ist nicht auf diesem Gerät.",
   "settings.main.switch_account": "Konto wechseln",
   "settings.main.switch_account_subtitle": "Mit einem anderen Konto auf diesem Gerät arbeiten",
   "settings.main.theme_auto": "Auto",

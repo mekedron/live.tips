@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,14 +52,28 @@ void main() {
     return w;
   }
 
+  /// Stripe's first report about the band.
+  Future<void> report(StripeWorld w) =>
+      w.bandDoc().update({'stripeConnection.verifiedAtMs': 1});
+
   Future<void> close(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
   }
 
-  for (final (name, id, status) in [
-    ('not on this device', 'tablet', 'Not on this device'),
-    ('refused by Stripe', 'phone', 'Stripe no longer accepts it'),
+  for (final (name, id, status, row) in [
+    (
+      'not on this device',
+      'tablet',
+      'Not on this device',
+      'Card tips arrive. The key is not on this device.',
+    ),
+    (
+      'refused by Stripe',
+      'phone',
+      'Stripe no longer accepts it',
+      '…\u2060abcd — Stripe no longer accepts it',
+    ),
   ]) {
     testWidgets('a key that is $name', (tester) async {
       final w = await connected(tester);
@@ -71,19 +86,48 @@ void main() {
               .read(appStateProvider.notifier)
               .stripeKeyRefused(device.app.keyInUse);
         }
+        await report(w);
         await pumpEventQueue();
       });
       expect(device.app.hasStripe, isTrue);
       await show(tester, device);
       expect(find.text('Stripe'), findsOneWidget);
       expect(verified, findsNothing);
-      expect(find.text('…\u2060abcd — $status'), findsOneWidget);
+      expect(find.text(row), findsOneWidget);
 
       await tester.tap(find.text('Stripe'));
       await settle(tester);
       expect(find.byType(StripeKeyScreen), findsOneWidget);
       expect(find.text('…\u2060abcd'), findsOneWidget);
       expect(find.text(status), findsOneWidget);
+      await close(tester);
+    });
+  }
+
+  for (final id in ['phone', 'tablet']) {
+    testWidgets('Stripe has not reached live.tips yet: $id', (tester) async {
+      final w = StripeWorld()..stripe.allow(key);
+      late StripeDevice device;
+      await tester.runAsync(() async {
+        await w.addBand();
+        device = await w.device();
+        await device.stripe.connect(key, draft: StripeDevice.draft);
+        await w
+            .bandDoc()
+            .update({'stripeConnection.verifiedAtMs': FieldValue.delete()});
+        if (id == 'tablet') device = await w.device(id: id);
+        await pumpEventQueue();
+      });
+      expect(device.app.stripeMoved, isTrue);
+      await show(tester, device);
+      final late_ = find.text('Stripe has not reached us yet');
+      expect(late_, findsOneWidget);
+      expect(verified, findsNothing);
+      expect(find.textContaining('Card tips arrive'), findsNothing);
+      await tester.tap(find.text('Stripe'));
+      await settle(tester);
+      expect(find.byType(StripeKeyScreen), findsOneWidget);
+      expect(late_, findsOneWidget);
       await close(tester);
     });
   }
@@ -95,6 +139,7 @@ void main() {
       await w.addBand();
       phone = await w.device();
       await phone.stripe.connect(key, draft: StripeDevice.draft);
+      await report(w);
       await pumpEventQueue();
     });
     await show(tester, phone);

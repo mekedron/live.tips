@@ -395,6 +395,7 @@
   "settings.main.stop_session_remove": "Зупиніть живу сесію, перш ніж видаляти акаунт.",
   "settings.main.stripe_add_subtitle": "Підтверджені чайові карткою",
   "settings.main.stripe_connected_subtitle": "{key} — підтверджені чайові карткою",
+  "settings.main.stripe_no_key_here": "Чайові карткою надходять. Ключ не на цьому пристрої.",
   "settings.main.switch_account": "Змінити акаунт",
   "settings.main.switch_account_subtitle": "Працювати з іншим акаунтом на цьому пристрої",
   "settings.main.theme_auto": "Авто",

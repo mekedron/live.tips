@@ -195,6 +195,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             : activeProfile);
 
     final unreadNews = ref.watch(unreadImportantNewsProvider);
+    final stripeLate = stripeIsLate(app, venue: venueMode);
 
     final sections = <Widget>[
       for (final entry in unreadNews) UnreadNewsCard(entry: entry),
@@ -320,10 +321,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 leading: _MethodStatusDot(
                   icon: Icons.credit_card_rounded,
                   connected: app.hasStripe,
+                  late: stripeLate,
                 ),
                 title: app.hasStripe ? 'Stripe' : s.t('settings.main.add_stripe'),
                 subtitle: app.hasStripe
-                    ? _stripeSubtitle(s, app)
+                    ? _stripeSubtitle(s, app, late: stripeLate)
                     : s.t('settings.main.stripe_add_subtitle'),
                 trailing: app.hasStripe
                     ? StatusPill(
@@ -686,12 +688,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 }
 
-/// A payment-method row's leading cluster: a small status dot (green when the
-/// method is connected/configured, a hollow ring when not) followed by the
-/// method's icon — the at-a-glance "is this hooked up?" indicator.
-/// The dot says that the band takes card tips. That needs no key on this device,
-/// so what the page behind the row says about the key stands in words.
-String _stripeSubtitle(AppLocalizations s, AppState app) {
+/// The green dot says that the band takes card tips, which needs no key on this
+/// device. What the page behind the row says stands here in words.
+String _stripeSubtitle(AppLocalizations s, AppState app, {required bool late}) {
+  if (late) return s.t('stripe.late.title');
+  if (app.apiKey == null && app.stripeReports) {
+    return s.t('settings.main.stripe_no_key_here');
+  }
   final problem = app.stripeOnServer ? null : stripeKeyProblem(s, app);
   if (problem == null) {
     return s.t('settings.main.stripe_connected_subtitle',
@@ -702,11 +705,18 @@ String _stripeSubtitle(AppLocalizations s, AppState app) {
   return tail.isEmpty ? problem : '${stripeHint(tail)} — $problem';
 }
 
+/// A payment-method row's leading cluster: a small status dot (green when the
+/// method is connected/configured, a hollow ring when not) followed by the
+/// method's icon — the at-a-glance "is this hooked up?" indicator.
 class _MethodStatusDot extends StatelessWidget {
-  const _MethodStatusDot({required this.icon, required this.connected});
+  const _MethodStatusDot(
+      {required this.icon, required this.connected, this.late = false});
 
   final IconData icon;
   final bool connected;
+
+  /// Connected, but tips may not arrive yet.
+  final bool late;
 
   @override
   Widget build(BuildContext context) {
@@ -718,7 +728,11 @@ class _MethodStatusDot extends StatelessWidget {
           width: 9,
           height: 9,
           decoration: BoxDecoration(
-            color: connected ? c.success : Colors.transparent,
+            color: !connected
+                ? Colors.transparent
+                : late
+                    ? c.warning
+                    : c.success,
             shape: BoxShape.circle,
             border: connected
                 ? null

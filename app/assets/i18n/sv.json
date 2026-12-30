@@ -395,6 +395,7 @@
   "settings.main.stop_session_remove": "Stoppa livesessionen innan du tar bort ett konto.",
   "settings.main.stripe_add_subtitle": "Verifierad kortdricks",
   "settings.main.stripe_connected_subtitle": "{key} — verifierad kortdricks",
+  "settings.main.stripe_no_key_here": "Kortdricks kommer in. Nyckeln är inte på den här enheten.",
   "settings.main.switch_account": "Byt konto",
   "settings.main.switch_account_subtitle": "Arbeta med ett annat konto på den här enheten",
   "settings.main.theme_auto": "Auto",

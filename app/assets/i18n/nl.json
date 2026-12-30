@@ -395,6 +395,7 @@
   "settings.main.stop_session_remove": "Stop de live-sessie voordat je een account verwijdert.",
   "settings.main.stripe_add_subtitle": "Geverifieerde kaartfooien",
   "settings.main.stripe_connected_subtitle": "{key} — geverifieerde kaartfooien",
+  "settings.main.stripe_no_key_here": "Kaartfooien komen binnen. De sleutel staat niet op dit apparaat.",
   "settings.main.switch_account": "Account wisselen",
   "settings.main.switch_account_subtitle": "Werk met een ander account op dit apparaat",
   "settings.main.theme_auto": "Automatisch",

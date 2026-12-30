@@ -381,6 +381,7 @@
   "settings.main.stop_session_remove": "Oprește sesiunea live înainte de a elimina un cont.",
   "settings.main.stripe_add_subtitle": "Bacșișuri verificate cu cardul",
   "settings.main.stripe_connected_subtitle": "{key} — bacșișuri verificate cu cardul",
+  "settings.main.stripe_no_key_here": "Bacșișurile cu cardul ajung. Cheia nu este pe acest dispozitiv.",
   "settings.main.switch_account": "Schimbă contul",
   "settings.main.switch_account_subtitle": "Lucrează cu un alt cont pe acest dispozitiv",
   "settings.main.theme_auto": "Automat",

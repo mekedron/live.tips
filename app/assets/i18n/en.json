@@ -562,6 +562,7 @@
   "settings.main.stop_session_remove_profile": "Stop the live session before removing a profile.",
   "settings.main.stripe_add_subtitle": "Verified card tips",
   "settings.main.stripe_connected_subtitle": "{key} — verified card tips",
+  "settings.main.stripe_no_key_here": "Card tips arrive. The key is not on this device.",
   "settings.main.switch_profile": "Switch profile",
   "settings.main.switch_profile_subtitle": "Change the profile you're performing as",
   "settings.main.theme_auto": "Auto",
