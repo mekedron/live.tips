@@ -61,8 +61,7 @@ class LtSectionLabel extends StatelessWidget {
 }
 
 /// [text] as a [Text] in this place lays it out.
-TextPainter _measureText(BuildContext context, String text, TextStyle style,
-        [double width = double.infinity]) =>
+TextPainter _measureText(BuildContext context, String text, TextStyle style) =>
     TextPainter(
       text: TextSpan(
           text: text,
@@ -72,7 +71,7 @@ TextPainter _measureText(BuildContext context, String text, TextStyle style,
                   : null)),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
-    )..layout(maxWidth: width);
+    )..layout();
 
 /// Status of the connected account: green Live, soft-accent Test, neutral
 /// Demo, amber-dotted Relay (a live.tips jar with no Stripe key).
@@ -538,7 +537,8 @@ class LtRow extends StatelessWidget {
 
   /// The current choice, on the right. On a narrow phone it wraps, so that the
   /// title never has to break inside a word. Where that would take more than
-  /// two lines or break the value inside a word, it stands under the title.
+  /// two lines or break the value inside a word, it stands under the title. A
+  /// word too long even for that gets smaller until it fits.
   final String? value;
 
   /// What kind of key the row is about, on the right. Where the title or the
@@ -583,11 +583,34 @@ class LtRow extends StatelessWidget {
   /// Whether [value] reads well in [width]: on two lines at most, no word
   /// broken.
   bool _valueFits(BuildContext context, double width) {
-    final value = _measureText(context, this.value!, _valueStyle, width);
-    final fits = value.minIntrinsicWidth <= width &&
-        value.computeLineMetrics().length <= 2;
+    final value = _measureText(context, this.value!, _valueStyle);
+    // Asked before the text has a limit: a word that had to break counts only
+    // its longest piece.
+    final word = value.minIntrinsicWidth;
+    value.layout(maxWidth: width);
+    final fits = word <= width && value.computeLineMetrics().length <= 2;
     value.dispose();
     return fits;
+  }
+
+  /// The text size at which the longest word of [value] fits in [width], the
+  /// room under the title. Never smaller than normal text.
+  TextScaler _valueScaler(BuildContext context, double width) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final size = _valueStyle.fontSize!;
+    final scale = scaler.scale(size) / size;
+    final value = _measureText(context, this.value!, _valueStyle);
+    final word = value.minIntrinsicWidth;
+    value
+      ..textScaler = TextScaler.noScaling
+      ..layout();
+    final normal = value.minIntrinsicWidth;
+    value.dispose();
+    if (word <= width || scale <= 1) return scaler;
+    // The space between the letters keeps its size, so the word does not
+    // shrink as fast as its letters. Half a pixel is left for rounding.
+    final part = (width - 0.5 - normal) / (word - normal);
+    return TextScaler.linear(1 + (scale - 1) * math.max(0, part));
   }
 
   static const _dotSize = 9.0;
@@ -615,10 +638,15 @@ class LtRow extends StatelessWidget {
             if (pill != null && subtitle != null) (subtitle!, _subtitleStyle),
           ]);
     final below = value != null && !_valueFits(context, side);
+    final belowScaler = below
+        ? _valueScaler(
+            context, _sideWidth(context, width, const []) + _valueGap)
+        : null;
     final pillBelow = pill != null && pill.widthIn(context) > side;
     Widget valueText(TextAlign align) => Text(
           value!,
           textAlign: align,
+          textScaler: belowScaler,
           style: _valueStyle.copyWith(color: c.textSecondary),
         );
     return Row(

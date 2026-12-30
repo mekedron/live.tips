@@ -272,6 +272,53 @@ void main() {
       expect(broken, isEmpty);
     });
 
+    testWidgets('a value of one word never breaks, text $scale',
+        (tester) async {
+      const values = ['€100', '€1,000', '@midnightfoxes'];
+      final broken = <String>[];
+      for (final locale in kAppLocales) {
+        final texts = (await tester
+            .runAsync(() => AppLocalizations.load(locale.locale)))!;
+        // The rows of a phone of 320 and of 390 px.
+        for (final width in [248.0, 318.0]) {
+          await tester.pumpWidget(MaterialApp(
+            theme: buildLightTheme(),
+            home: Scaffold(
+              body: MediaQuery(
+                data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                child: SingleChildScrollView(
+                  child: Center(
+                    child: SizedBox(
+                      width: width,
+                      child: Column(children: [
+                        for (final value in values)
+                          LtRow(
+                            // Like "Revolut": the row with the least room.
+                            connected: true,
+                            icon: Icons.sell_rounded,
+                            title: texts.t('settings.stage.capacity_title'),
+                            value: value,
+                            chevron: true,
+                          ),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ));
+          for (final value in values) {
+            final text = tester.renderObject<RenderParagraph>(find.descendant(
+                of: find.text(value), matching: find.byType(RichText)));
+            if (!whole(text, value) || text.textScaler.scale(1) < 1) {
+              broken.add('${locale.code} $width $value');
+            }
+          }
+        }
+      }
+      expect(broken, isEmpty);
+    });
+
     testWidgets('the test badge leaves room for its row at 320 px, text $scale',
         (tester) async {
       narrow(tester);
@@ -310,4 +357,22 @@ void main() {
       expect(faults, isEmpty);
     });
   }
+
+  testWidgets('a value and a badge that fit stay beside their titles',
+      (tester) async {
+    tester.view
+      ..physicalSize = const Size(390, 3000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await show(tester, const TipPageScreen(),
+        language: 'en', scale: 1, release: NewFlow.everyone);
+    for (final (title, side) in [
+      ('Song requests', find.text('On')),
+      ('Stripe', find.byType(StatusPill)),
+    ]) {
+      final words = tester.getRect(find.text(title));
+      expect(tester.getRect(side).left, greaterThan(words.right));
+      expect(tester.getCenter(side).dy, closeTo(words.center.dy, 1));
+    }
+  });
 }
