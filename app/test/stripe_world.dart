@@ -784,6 +784,13 @@ class StripeWorld {
       jsonEncode([for (final c in liveTips.calls) c.args]) + db.dump();
 }
 
+/// The two ways in which the app leaves an account by itself, both done by [work].
+List<Override> leavingBy(Future<bool> Function(Ref ref, String uid) work) => [
+      leaveAccountProvider.overrideWith((ref) => (uid) => work(ref, uid)),
+      leaveSignedOutProvider
+          .overrideWith((ref) => (uid, _, _) => work(ref, uid)),
+    ];
+
 class StripeDevice {
   StripeDevice(this.container, this.local, this.secure);
 
@@ -794,6 +801,12 @@ class StripeDevice {
   AppState get app => container.read(appStateProvider);
   StripeKeyController get stripe => container.read(stripeKeyProvider.notifier);
   Future<String?> get key => secure.readDeviceKey(StripeWorld.band);
+
+  /// The app leaves the account: it was [deleted], or the artist signed this
+  /// device out of it from another one, and the server has not let it stay.
+  Future<void> leave({required bool deleted}) => deleted
+      ? stripe.leaveAccount(StripeWorld.uid)
+      : stripe.leaveSignedOut(StripeWorld.uid, const {}, const {});
 
   static const draft = (
     currency: 'eur',

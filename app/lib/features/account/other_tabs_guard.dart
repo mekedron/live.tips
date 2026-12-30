@@ -22,7 +22,9 @@ import '../../state/venue_providers.dart';
 ///  - after a sign-out of another one, when no set runs here, no page is open
 ///    on top and the first page is not the setup of the tip link: a form, or
 ///    the summary of a set, would be lost;
-///  - after a sign-in, when this tab rests like that without an account.
+///  - after a sign-in to the account that is open here, at once: this tab has
+///    its old session, or none;
+///  - after any other sign-in, when this tab rests like that without an account.
 class OtherTabsGuard extends ConsumerStatefulWidget {
   const OtherTabsGuard({super.key, required this.child});
 
@@ -61,7 +63,9 @@ class _OtherTabsGuardState extends ConsumerState<OtherTabsGuard> {
     if (ref.read(authControllerProvider).busy) return false;
     final sessions = ref.read(accountSessionsProvider);
     final open = ref.read(accountsDirectoryProvider).activeAccountId;
-    if (sessions.endedElsewhere(open)) return true;
+    if (sessions.endedElsewhere(open) || sessions.begunElsewhere(open)) {
+      return true;
+    }
     if (ref.read(liveSessionProvider) != null ||
         ref.read(routeDepthProvider) != 0 ||
         ref.read(appStateProvider).opensStripeSetup) {
@@ -82,8 +86,10 @@ class _OtherTabsGuardState extends ConsumerState<OtherTabsGuard> {
     if (!over) return unawaited(_look());
     if (!mounted || !_outdated) return;
     final open = ref.read(accountsDirectoryProvider).activeAccountId;
+    final sessions = ref.read(accountSessionsProvider);
     if (open != kLocalAccountId &&
-        !ref.read(accountSessionsProvider).endedElsewhere(open)) {
+        !sessions.endedElsewhere(open) &&
+        !sessions.begunElsewhere(open)) {
       await ref.read(localStoreProvider).reopenAccount(open);
     }
     ref.read(pageReloaderProvider)();

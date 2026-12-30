@@ -48,8 +48,7 @@ class ProfileMoveNotifier extends Notifier<int> {
 
   /// The text key of the sentence, once. Null when no move was cut off, or none
   /// of its profiles is on this device. After another device signed this one
-  /// out ([revoked]), a sign-in alone ends at once: "Add device" comes first,
-  /// and the message it stands in says so.
+  /// out ([revoked]), the message it stands in already says to sign in again.
   String? takeKept({bool revoked = false}) {
     final move = _move;
     _move = null;

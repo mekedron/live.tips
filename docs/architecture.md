@@ -584,7 +584,7 @@ removed a dead token, because the phone may hand out the same one again. That wa
 for the next start or return to the front, and so does a token that could not be
 stored after three more tries. A tab that was open all the time does not put
 the choice back (`ReturningAccounts`). Neither does a device that was signed out from
-another one (`revoked`). The switch in Settings removes the field, too. An entry from
+another one (`revoked`), until the server lets it in again. The switch in Settings removes the field, too. An entry from
 before `pushEnabled` counts as on when it has a token. A venue device remembers no
 choice, brings none back and never gets a token. A wipe (`DeviceKindNotifier.wipeDevice`)
 gives the device a new id at once, so the next sign-in makes a new row and the old one,
@@ -598,7 +598,8 @@ still brings the device back. Afterwards the other tabs load the page again (`Ot
 that slept as soon as it wakes up. A tab that has another account open, or none, waits until no set
 runs, no page is open on top and the first page is not the setup of the tip link: a form or the
 summary of a set would be lost. Until then it writes no entry for the account that is signed out. A
-tab without an account follows a sign-in in the same way. In a browser without such locks, a tab
+tab without an account follows a sign-in in the same way. A tab that has the account open follows a
+new sign-in to it at once, because its own session is the old one. In a browser without such locks, a tab
 that starts during a sign-out still switches the notifications on again. The phone apps have no
 tabs.
 
@@ -606,7 +607,8 @@ Revocation comes in two strengths, and it is worth being clear which is which:
 
 - **Revoke a device** is *cooperative*. It sets the flag; the device watches its
   own doc, and when the server shows it the flag, it removes the account's Stripe
-  keys and signs itself out. A device that never comes back online never finds
+  keys and signs itself out, unless the artist has signed in on it again since. A
+  device that never comes back online never finds
   out, and keeps the key.
 - **Sign out everywhere else** is the real kill switch. `revokeAllOtherDevices`
   stamps a watermark at `users/{uid}/private/security.sessionsValidAfterMs` and
@@ -659,14 +661,32 @@ entry and the watermark prove nothing: the device that signs out the others also
 has a dead session for a moment. They are a reason to ask, at once and three
 more times within the next minute, then with every heartbeat.
 
-The keys go first. The running set gets 20 seconds to be saved, because the
-server may refuse that or never answer. Then the session ends, the account
-leaves the switcher, and the pages above the first one close. The message about
-it appears only when the account was the open one. When the key storage is
-locked, the removal is finished at the next start. Until then the app does not
-use the key, and only a new key that was saved cancels the removal.
+The keys go first, and nothing else of the account. Then the app asks the server
+with the session it has: may this device stay? `readmitDevice` says yes when the
+artist has signed in on it with Google or Apple since, and lifts the flag. Then
+only the keys are gone: the session, a running set and the profiles stay, the
+artist sees no message, and the notifications come back if they were on. So one
+new sign-in is enough, and it does not matter whether the app hears of the flag
+before or after it. No session, a key that could not be removed, a no, an error
+or 10 seconds without an answer all mean that the device leaves.
 
-A code from "Add device" lifts the flag, so a device with a key asks before it
+It leaves in this order. The running set gets 20 seconds to be saved, because the
+server may refuse that or never answer. Then the session ends, the data of the
+account goes, the account leaves the switcher, and the pages above the first one
+close. The message about it appears only when the account was the open one. When
+the key storage is locked, the removal is finished at the next start. Until then
+the app does not use the key, and only a new key that was saved cancels the
+removal.
+
+A sign-out is about one session. When the artist signs in again while it is under
+way, also in another tab of the browser, the new session and what it has saved
+stay, and the app asks the server again, for that session. A second word of the
+server during a sign-out is handled after it. On a venue's tablet the account goes
+in every case. A sign-in keeps an old session that the server still accepts, so
+after "Revoke" on a device that has not heard of it yet, a sign-in there ends with
+that session, and the next one works.
+
+A code from "Add device" lifts the flag, too, so a device with a key asks before it
 uses one. It waits for a question or a sign-out that is under way, whose end
 must not meet the new session. Without an answer it does not use the code. The
 page that takes the code (`CodeEntryRoute`) stays open while the pages beneath
