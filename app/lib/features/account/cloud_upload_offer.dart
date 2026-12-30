@@ -61,6 +61,7 @@ final cloudUploadRunnerProvider = Provider<CloudUploadRunner?>((ref) {
           container.read(_openAccountProvider) == uid &&
           identical(sessions.sessionFor(uid), session),
       onConfirmed: () => move?.confirmed = true,
+      linkOn: container.read(stripeKeyProvider.notifier).linkOn,
     ).uploadLocalBands(uid,
         selectedBandIds: selectedBandIds, onProgress: onProgress);
   };
@@ -506,8 +507,7 @@ Future<({Set<String> bandIds, bool closed})?> resumeCloudUpload(ProviderContaine
   if (pending == null || !sessions.available) return null;
   final (:uid, :bandIds) = pending;
   if (!sessions.hasSlot(uid)) {
-    await local.endCloudUpload(uid);
-    await local.forgetCloudUploadOffered(uid, bandIds.toSet());
+    await local.dropCloudUpload(uid);
     return null;
   }
   final session = sessions.sessionFor(uid);
@@ -532,6 +532,7 @@ Future<({Set<String> bandIds, bool closed})?> resumeCloudUpload(ProviderContaine
         db: db,
         accountHere: here,
         onConfirmed: () => move.confirmed = true,
+        linkOn: container.read(stripeKeyProvider.notifier).linkOn,
       ).uploadLocalBands(uid);
       through = (
         bandIds: move.bandIds,

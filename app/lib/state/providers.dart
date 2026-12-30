@@ -1048,6 +1048,24 @@ class AppStateNotifier extends Notifier<AppState> {
     unawaited(_refreshSecrets(accountId));
   }
 
+  /// An account was deleted, and the open band of the profile without an account
+  /// let go of the link or the page that was the account's. Home shows that now,
+  /// or once the set is over.
+  void onLetGoOfAccount() {
+    if (!ref.mounted || state.demo) return;
+    final repo = ref.read(accountDataRepositoryProvider);
+    final id = state.accountId;
+    if (repo is FirestoreRepository ||
+        !repo.listBands().any((band) => band.id == id) ||
+        repo.readTipJar(id)?.paymentLinkId == state.tipJar?.paymentLinkId &&
+            repo.readRelayJar(id)?.jarId == state.relayJar?.jarId) {
+      return;
+    }
+    ref.read(liveSessionProvider) == null
+        ? _onRemoteChange()
+        : _reloadHeld = true;
+  }
+
   /// A move took profiles off this device, maybe while they are listed here. The
   /// open one closes then: what is done to it would be lost. Returns whether it
   /// was the open one.
@@ -2832,6 +2850,11 @@ class RelayLinkNoticeNotifier extends Notifier<String?> {
 /// they still work: there may be no key to switch the link off, or no answer.
 final oldQrNoticeProvider = Provider<bool>((ref) {
   ref.watch(_relayLinkWritesProvider);
+  // The open account can have the band already when a move of it comes through.
+  final bands = ref.watch(localStoreProvider).accountsRegistryChanges;
+  void moved() => ref.invalidateSelf();
+  bands.addListener(moved);
+  ref.onDispose(() => bands.removeListener(moved));
   final (accountId, url) = ref
       .watch(appStateProvider.select((s) => (s.accountId, s.activeQrUrl)));
   final old = ref.watch(localStoreProvider).readOldQr(accountId,

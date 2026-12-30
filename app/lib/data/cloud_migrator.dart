@@ -115,11 +115,13 @@ class CloudMigrator {
     required FirebaseFirestore db,
     bool Function()? accountHere,
     void Function()? onConfirmed,
+    Future<bool?> Function(String bandId, String link)? linkOn,
   })  : _local = local,
         _secure = secure,
         _db = db,
         _accountHere = accountHere ?? (() => true),
-        _onConfirmed = onConfirmed;
+        _onConfirmed = onConfirmed,
+        _linkOn = linkOn ?? ((_, _) async => null);
 
   final LocalStore _local;
   final SecureStore _secure;
@@ -131,6 +133,43 @@ class CloudMigrator {
 
   /// Called once the server has everything, right before the local copies go.
   final void Function()? _onConfirmed;
+
+  /// Whether a link of a band is on at Stripe. Null when nobody can say.
+  final Future<bool?> Function(String bandId, String link) _linkOn;
+
+  /// Those of [links] that Stripe says are off. An earlier move may have brought
+  /// them into the account, where they were switched off since: they must not
+  /// come back there.
+  Future<Set<String>> _offOf(String bandId, Iterable<String> links) async {
+    final off = <String>{};
+    try {
+      for (final link in links) {
+        if (await _linkOn(bandId, link) == false) off.add(link);
+      }
+    } catch (e) {
+      // Stripe is out of reach, and no working link may be lost for that.
+      debugPrint('stripe link: ${e.runtimeType}');
+    }
+    return off;
+  }
+
+  /// [settings] without the song links in [off].
+  static BandSettings? _without(BandSettings? settings, Set<String> off) =>
+      settings == null || off.isEmpty
+          ? settings
+          : settings.copyWith(
+              songRequests: settings.songRequests.copyWith(songs: [
+              for (final song in settings.songRequests.songs)
+                off.contains(song.stripe?.paymentLinkId)
+                    ? song.copyWith(stripe: null)
+                    : song,
+            ]));
+
+  /// The links that band [bandId] uses on this device.
+  Set<String> _linksHere(String bandId) => {
+        ?_local.readTipJar(bandId)?.paymentLinkId,
+        ..._local.readBandSettings(bandId).songRequests.stripeLinkTargets.keys,
+      };
 
   void _checkAccount() {
     if (!_accountHere()) throw const _AccountLeft();
@@ -212,7 +251,7 @@ class CloudMigrator {
       if (registry != null &&
           !registry.contains(id) &&
           !_local.hasActiveSession(id)) {
-        await _local.wipeAccount(id);
+        await _local.wipeAccount(id, moved: true);
       }
     }
     if (registry == null || registry.accounts.isEmpty) {
@@ -461,12 +500,15 @@ class CloudMigrator {
       // Locked keychain: it stays there, which is the account's copy on this
       // phone, too.
     }
+    final off = await _offOf(band.id,
+        _linksHere(band.id).intersection(_local.accountCopy(band.id).maybe));
     // Nothing waits from here until the note is written, so no change on the
     // phone falls between the two.
     final now = DateTime.now().millisecondsSinceEpoch;
+    final tipJar = _local.readTipJar(band.id);
     final fields = _fieldsOf(band,
-        tipJar: _local.readTipJar(band.id),
-        bandSettings: _local.readBandSettingsOrNull(band.id));
+        tipJar: off.contains(tipJar?.paymentLinkId) ? null : tipJar,
+        bandSettings: _without(_local.readBandSettingsOrNull(band.id), off));
     final noted = _local.readSentProfile(band.id);
     final before = noted?.uid == uid ? noted! : SentProfile(uid: uid);
     final marks = {
@@ -586,6 +628,20 @@ class CloudMigrator {
         ? null
         : await _onServer(bandDoc);
     _checkAccount();
+    final accountsTip = _read(there?['tipJar'], TipJar.fromJson);
+    final accountsSongs =
+        _read(there?['bandSettings'], BandSettings.fromJson)?.songRequests;
+    // Only what may have been there and is not any more.
+    final off = there == null
+        ? const <String>{}
+        : await _offOf(
+            bandId,
+            _linksHere(bandId).where((link) =>
+                _local.accountCopy(bandId).inDoubt(link) &&
+                link != accountsTip?.paymentLinkId &&
+                !(accountsSongs?.stripeLinkTargets.containsKey(link) ??
+                    false)));
+    _checkAccount();
 
     final now = DateTime.now().millisecondsSinceEpoch;
 
@@ -611,21 +667,18 @@ class CloudMigrator {
     // behind when the account has another in its place, or it would be lost.
     var tipJar = _local.readTipJar(bandId);
     var bandSettings = _local.readBandSettingsOrNull(bandId);
-    TipJar? accountsTip;
-    SongRequestSettings? accountsSongs;
     if (there != null) {
       final copy = _local.accountCopy(bandId);
-      accountsTip = _read(there['tipJar'], TipJar.fromJson);
-      accountsSongs =
-          _read(there['bandSettings'], BandSettings.fromJson)?.songRequests;
       final tip = tipJar?.paymentLinkId;
       if (copy.uses.contains(tip) ||
+          off.contains(tip) ||
           tip != null && copy.inDoubt(tip) && accountsTip != null) {
         tipJar = null;
       }
       if (bandSettings != null && accountsSongs != null) {
         bandSettings = _withAccountsLinks(bandSettings, accountsSongs, copy);
       }
+      bandSettings = _without(bandSettings, off);
     }
     // What is absent here is left out, and the merge leaves it in the account:
     // it was never set up, or the artist removed it here only.
