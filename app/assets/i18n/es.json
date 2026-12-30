@@ -656,6 +656,7 @@
   "stripe.error.no_connection": "Sin conexión. Comprueba la red e inténtalo de nuevo.",
   "stripe.error.offline": "Sin conexión con Stripe. La clave aún no se ha guardado. Comprueba la red e inténtalo de nuevo.",
   "stripe.error.permissions": "Esta clave no permite todo lo que la app necesita. Crea una nueva y no cambies nada en la página de Stripe.",
+  "stripe.error.set_runs": "Esto desactivaría el código QR de tu set en marcha. Detén primero el set y vuelve a intentarlo.",
   "stripe.error.server": "live.tips no ha respondido. La clave aún no se ha guardado. Inténtalo de nuevo en un momento.",
   "stripe.error.terms": "Nuestras condiciones han cambiado. Lee la línea que hay encima del botón y vuelve a tocar el botón.",
   "stripe.get.camera_needed": "Este dispositivo necesita su cámara para escanear el código de {device}. Toca «Intentar de nuevo» y permite la cámara. Si no aparece la pregunta, cierra live.tips, ábrelo de nuevo y vuelve aquí.",

@@ -149,6 +149,8 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       }
       // The link that the new one replaces.
       _previousJar = _repo.readTipJar(_bandId);
+      if (_previousJar != null) await keys.keepTipLink(_repo, _bandId);
+      if (!mounted) return;
       final jar = await requests.createTipJar(
         currency: _currency,
         displayName: name,

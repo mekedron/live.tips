@@ -1076,6 +1076,7 @@ const Map<String, String> kEnStrings = {
   "stripe.error.offline": "No connection to Stripe. The key is not saved yet. Check the network, then try again.",
   "stripe.error.permissions": "This key does not allow everything the app needs. Create a new one, and change nothing on Stripe's page.",
   "stripe.error.server": "live.tips did not answer. The key is not saved yet. Try again in a moment.",
+  "stripe.error.set_runs": "This would switch off the QR code of your running set. Stop the set first, then try again.",
   "stripe.error.terms": "Our terms have changed. Read the line above the button, then tap the button again.",
   "stripe.get.camera_needed": "This device needs its camera to scan the code on {device}. Tap \"Try again\" and allow the camera. If you are not asked, close live.tips, open it again and come back here.",
   "stripe.get.done_body": "You can now change song prices, the payment page and the currency for {band} here.",

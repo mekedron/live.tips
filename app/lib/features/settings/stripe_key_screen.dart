@@ -14,7 +14,6 @@ import '../../widgets/page_task.dart';
 import '../account/signed_out_dialog.dart';
 import '../stripe/stripe_settings_view.dart';
 import '../stripe/stripe_widgets.dart';
-import 'relay_method_screen.dart' show SetRuns, keepTipLinkOfSet;
 
 /// Connects or replaces the Stripe restricted key for the active band, from
 /// Settings. It's deliberately minimal: the name, currency and thank-you
@@ -174,8 +173,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       _error = null;
     });
     try {
-      await keepTipLinkOfSet(
-          ProviderScope.containerOf(context, listen: false), repo, app);
+      if (app.tipJar != null) await keys.keepTipLink(repo, app.accountId);
       // The links go off while there is still a key to do it with.
       final cleanUp = await keys.cleanUpFor(app.accountId);
       if (!cleanUp.all.isEmpty) {

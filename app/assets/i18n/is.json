@@ -656,6 +656,7 @@
   "stripe.error.no_connection": "Engin tenging. Athugaðu netið og reyndu aftur.",
   "stripe.error.offline": "Engin tenging við Stripe. Lykillinn er ekki vistaður enn. Athugaðu netið og reyndu svo aftur.",
   "stripe.error.permissions": "Þessi lykill leyfir ekki allt sem appið þarf. Búðu til nýjan og breyttu engu á síðu Stripe.",
+  "stripe.error.set_runs": "Þetta myndi slökkva á QR-kóða settsins sem er í gangi. Stöðvaðu settið fyrst og reyndu svo aftur.",
   "stripe.error.server": "live.tips svaraði ekki. Lykillinn er ekki vistaður enn. Reyndu aftur eftir smástund.",
   "stripe.error.terms": "Skilmálarnir okkar hafa breyst. Lestu línuna fyrir ofan hnappinn og ýttu svo aftur á hnappinn.",
   "stripe.get.camera_needed": "Þetta tæki þarf myndavélina sína til að skanna kóðann í tækinu {device}. Ýttu á „Reyna aftur“ og leyfðu myndavélina. Ef þú færð enga spurningu skaltu loka live.tips, opna það aftur og koma hingað aftur.",

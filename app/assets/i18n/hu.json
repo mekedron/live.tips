@@ -618,6 +618,7 @@
   "stripe.error.no_connection": "Nincs kapcsolat. Ellenőrizd a hálózatot, és próbáld újra.",
   "stripe.error.offline": "Nincs kapcsolat a Stripe-pal. A kulcs még nincs elmentve. Ellenőrizd a hálózatot, majd próbáld újra.",
   "stripe.error.permissions": "Ez a kulcs nem enged meg mindent, amire az alkalmazásnak szüksége van. Hozz létre egy újat, és semmit se módosíts a Stripe oldalán.",
+  "stripe.error.set_runs": "Ettől nem működne tovább a zajló fellépésed QR-kódja. Előbb állítsd le a fellépést, aztán próbáld újra.",
   "stripe.error.server": "A live.tips nem válaszolt. A kulcs még nincs elmentve. Próbáld újra kicsit később.",
   "stripe.error.terms": "A feltételeink megváltoztak. Olvasd el a gomb feletti sort, majd koppints újra a gombra.",
   "stripe.late.body": "A kulcsod el van mentve, és a rajongók a szokásos módon fizethetnek. Az ezen a készüléken futó fellépés közben a kártyás borravalók így is megjelennek. Megpróbálhatod újra most, vagy később a Beállításokban, a Stripe alatt.",

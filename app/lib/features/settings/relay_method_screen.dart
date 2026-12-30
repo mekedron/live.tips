@@ -5,19 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
-import '../../data/firebase/transact.dart'
-    show isConnectionTrouble, kTransactionPatience;
+import '../../data/firebase/transact.dart' show isConnectionTrouble;
 import '../../data/relay/relay_client.dart';
 import '../../data/repository/account_data_repository.dart'
     show AccountDataRepository, LocalStoreRepository, answeredSoon;
-import '../../data/repository/firestore_repository.dart';
 import '../../domain/relay_jar.dart';
 import '../../domain/tip_jar.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
 import '../../state/auth_providers.dart';
-import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/legal_notice.dart';
@@ -99,8 +96,6 @@ Future<String> changeRelayMethod(
   final keys = ref.read(stripeKeyProvider.notifier);
   final secure = ref.read(secureStoreProvider);
   final local = ref.read(localStoreProvider);
-  // The artist can leave the page meanwhile, and [ref] goes with it.
-  final container = ProviderScope.containerOf(ref.context, listen: false);
   final message = app.activeAccount?.thankYouMessage ??
       ref.context.s.t('settings.account_details.default_thanks');
   if (jar == null && ref.read(accountsDirectoryProvider).active.isLocal) {
@@ -232,39 +227,8 @@ Future<String> changeRelayMethod(
     if (!changed) return 'left_online_snack';
     return value == null ? 'method_removed_snack' : 'method_saved_snack';
   }, followsLink: true, before: (page) async {
-    if (leaving(page) != null &&
-        await _setRuns(container, repo, app.accountId)) {
-      throw const SetRuns();
-    }
+    if (leaving(page) != null) await keys.waitForSet(repo, app.accountId);
   });
-}
-
-/// What the QR code of a set opens cannot go while the set runs.
-class SetRuns implements Exception {
-  const SetRuns();
-}
-
-/// Whether a set of band [bandId] of [repo] runs on any device, by the server's
-/// word: this device may not have heard of it. Throws without an answer.
-Future<bool> _setRuns(ProviderContainer container, AccountDataRepository repo,
-    String bandId) async {
-  // No other band can be open while a set runs here.
-  if (container.read(liveSessionProvider) != null) return true;
-  if (repo is! FirestoreRepository) return false;
-  final set = await container
-      .read(setOnServerProvider)(repo.uid)
-      .timeout(kTransactionPatience);
-  return liveBandId(set) == bandId;
-}
-
-/// Stripe is about to be disconnected from the band of [app] in [repo], and its
-/// tip link goes off. Throws [SetRuns] when a set of the band runs on any device:
-/// its stage can show that link, whatever the QR code of this device opens.
-/// Throws, too, when nobody can say.
-Future<void> keepTipLinkOfSet(ProviderContainer container,
-    AccountDataRepository repo, AppState app) async {
-  if (app.tipJar == null || app.tipLinkOff) return;
-  if (await _setRuns(container, repo, app.accountId)) throw const SetRuns();
 }
 
 /// Band [bandId] of [repo] gets a new page in place of [lost], which takes no

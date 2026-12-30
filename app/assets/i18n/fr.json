@@ -618,6 +618,7 @@
   "stripe.error.no_connection": "Pas de connexion. Vérifiez le réseau, puis réessayez.",
   "stripe.error.offline": "Pas de connexion à Stripe. La clé n'est pas encore enregistrée. Vérifiez le réseau, puis réessayez.",
   "stripe.error.permissions": "Cette clé ne permet pas tout ce dont l'app a besoin. Créez-en une nouvelle et ne changez rien sur la page de Stripe.",
+  "stripe.error.set_runs": "Cela désactiverait le QR code de votre set en cours. Arrêtez d'abord le set, puis réessayez.",
   "stripe.error.server": "live.tips n'a pas répondu. La clé n'est pas encore enregistrée. Réessayez dans un instant.",
   "stripe.error.terms": "Nos conditions ont changé. Lisez la ligne au-dessus du bouton, puis touchez à nouveau le bouton.",
   "stripe.late.body": "Votre clé est enregistrée et les fans peuvent payer comme d'habitude. Pendant un set sur cet appareil, les pourboires par carte s'affichent quand même. Vous pouvez réessayer maintenant, ou plus tard dans les Réglages, sous Stripe.",

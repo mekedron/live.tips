@@ -618,6 +618,7 @@
   "stripe.error.no_connection": "Nessuna connessione. Controlla la rete e riprova.",
   "stripe.error.offline": "Nessuna connessione a Stripe. La chiave non è ancora salvata. Controlla la rete, poi riprova.",
   "stripe.error.permissions": "Questa chiave non permette tutto ciò che serve all'app. Creane una nuova e non cambiare nulla sulla pagina di Stripe.",
+  "stripe.error.set_runs": "Così il codice QR del tuo set in corso smetterebbe di funzionare. Prima ferma il set, poi riprova.",
   "stripe.error.server": "live.tips non ha risposto. La chiave non è ancora salvata. Riprova tra un momento.",
   "stripe.error.terms": "I nostri termini sono cambiati. Leggi la riga sopra il pulsante, poi tocca di nuovo il pulsante.",
   "stripe.late.body": "La tua chiave è salvata e i fan possono pagare come sempre. Durante un set su questo dispositivo le mance con carta si vedono comunque. Puoi riprovare ora, o più tardi nelle Impostazioni, sotto Stripe.",

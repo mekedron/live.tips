@@ -124,6 +124,7 @@ class StripeConnector {
     required this.guest,
     required this.termsAccepted,
     required this.stillHere,
+    required this.beforeNewLink,
     required this.beforeLeaving,
     required this.afterConnect,
     this.repairDelay = Duration.zero,
@@ -146,6 +147,10 @@ class StripeConnector {
   /// Whether the account is still signed in on this device. A key must not
   /// arrive in the keychain after the sign-out has cleared it.
   final bool Function() stillHere;
+
+  /// Runs before the band gets another tip link in place of the one it has. An
+  /// error stops the connect with nothing changed.
+  final Future<void> Function(String bandId) beforeNewLink;
 
   /// Runs before the links of the Stripe account the band leaves go off: its fan
   /// page has to show the new one by then. An error stops the connect there. The
@@ -187,6 +192,7 @@ class StripeConnector {
     var band = await _fetch(bandId);
     final unfinished = await repo.readPendingKey(bandId);
     if (unfinished != null && _accepted(bandId, band)) {
+      if (_notes(bandId).leavingLinks.isNotEmpty) await beforeNewLink(bandId);
       final done = await _finish(bandId, unfinished);
       if (unfinished == key) return done;
       band = await _fetch(bandId);
@@ -217,6 +223,7 @@ class StripeConnector {
       if (misfit != null && !changeAccount) throw StripeConnectException(misfit);
 
       final fits = oldJar != null && misfit == null;
+      if (misfit != null) await beforeNewLink(bandId);
       await _leaveAttempt(bandId, unfinished, key, requests, band,
           draft: fits ? null : draft);
       final oldKey = band.connection == null
@@ -1154,6 +1161,8 @@ class StripeConnector {
   Future<void> _resume(String bandId) async {
     final key = await repo.readPendingKey(bandId);
     if (key == null) return;
+    // The links of the account the band leaves go off in there.
+    if (_notes(bandId).leavingLinks.isNotEmpty) await beforeNewLink(bandId);
     final band = await _fetch(bandId);
     final requests = StripeRequests(clientFor(key));
     try {

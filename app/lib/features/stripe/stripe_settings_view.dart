@@ -11,7 +11,6 @@ import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/page_task.dart';
-import '../settings/relay_method_screen.dart' show SetRuns;
 import 'stripe_connected_view.dart';
 import 'stripe_get_key_screen.dart';
 import 'stripe_key_form.dart';

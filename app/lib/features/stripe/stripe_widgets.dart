@@ -74,12 +74,14 @@ String stripeKeyNote(AppLocalizations s, WidgetRef ref) =>
 /// Why something that needs Stripe did not work, for a screen that has no
 /// better words. Never what the error itself says.
 String stripeErrorText(AppLocalizations s, Object error) =>
-    s.t(switch (stripeProblemOf(error)) {
-      StripeProblem.dead => 'stripe.error.invalid',
-      StripeProblem.noPermission => 'stripe.no_permission.body',
-      StripeProblem.offline => 'stripe.error.no_connection',
-      StripeProblem.busy => 'stripe.error.busy',
-    });
+    s.t(error is SetRuns
+        ? 'stripe.error.set_runs'
+        : switch (stripeProblemOf(error)) {
+            StripeProblem.dead => 'stripe.error.invalid',
+            StripeProblem.noPermission => 'stripe.no_permission.body',
+            StripeProblem.offline => 'stripe.error.no_connection',
+            StripeProblem.busy => 'stripe.error.busy',
+          });
 
 /// Why a pasted key was not taken.
 String stripeConnectError(AppLocalizations s, Object error) => switch (error) {
@@ -88,6 +90,7 @@ String stripeConnectError(AppLocalizations s, Object error) => switch (error) {
             '${needsLive ? '${s.t('widgets.lt_ui.status_live')}: rk_live_…' : '${s.t('widgets.lt_ui.status_test')}: rk_test_…'}',
       StripeConnectException(:final failure) =>
         s.t('stripe.error.${failure.name}'),
+      SetRuns() => s.t('stripe.error.set_runs'),
       _ => s.t(switch (stripeProblemOf(error)) {
           StripeProblem.dead => 'stripe.error.invalid',
           StripeProblem.noPermission => 'stripe.error.permissions',

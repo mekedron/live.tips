@@ -656,6 +656,7 @@
   "stripe.error.no_connection": "Geen verbinding. Controleer het netwerk en probeer het opnieuw.",
   "stripe.error.offline": "Geen verbinding met Stripe. De sleutel is nog niet opgeslagen. Controleer het netwerk en probeer het opnieuw.",
   "stripe.error.permissions": "Deze sleutel staat niet alles toe wat de app nodig heeft. Maak een nieuwe aan en verander niets op de pagina van Stripe.",
+  "stripe.error.set_runs": "Hiermee zou de QR-code van je lopende set stoppen met werken. Stop eerst de set en probeer het dan opnieuw.",
   "stripe.error.server": "live.tips antwoordde niet. De sleutel is nog niet opgeslagen. Probeer het zo meteen opnieuw.",
   "stripe.error.terms": "Onze voorwaarden zijn gewijzigd. Lees de regel boven de knop en tik dan nog eens op de knop.",
   "stripe.get.camera_needed": "Dit apparaat heeft zijn camera nodig om de code op {device} te scannen. Tik op “Opnieuw proberen” en sta de camera toe. Krijg je geen vraag, sluit live.tips dan, open het opnieuw en kom hier terug.",

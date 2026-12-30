@@ -656,6 +656,7 @@
   "stripe.error.no_connection": "Ingen tilkobling. Sjekk nettverket, og prøv igjen.",
   "stripe.error.offline": "Ingen forbindelse med Stripe. Nøkkelen er ikke lagret ennå. Sjekk nettverket, og prøv igjen.",
   "stripe.error.permissions": "Denne nøkkelen tillater ikke alt appen trenger. Lag en ny, og ikke endre noe på siden til Stripe.",
+  "stripe.error.set_runs": "Dette ville slått av QR-koden for settet som pågår. Stopp settet først, og prøv så igjen.",
   "stripe.error.server": "live.tips svarte ikke. Nøkkelen er ikke lagret ennå. Prøv igjen om litt.",
   "stripe.error.terms": "Vilkårene våre er endret. Les linjen over knappen, og trykk så på knappen igjen.",
   "stripe.get.camera_needed": "Denne enheten trenger kameraet for å skanne koden på {device}. Trykk på «Prøv igjen» og tillat kameraet. Hvis du ikke blir spurt, lukker du live.tips, åpner det igjen og kommer tilbake hit.",

@@ -656,6 +656,7 @@
   "stripe.error.no_connection": "Bağlantı yok. Ağı kontrol et ve tekrar dene.",
   "stripe.error.offline": "Stripe'a bağlanılamıyor. Anahtar henüz kaydedilmedi. Ağı kontrol et, sonra tekrar dene.",
   "stripe.error.permissions": "Bu anahtar, uygulamanın ihtiyaç duyduğu her şeye izin vermiyor. Yeni bir tane oluştur ve Stripe'ın sayfasında hiçbir şeyi değiştirme.",
+  "stripe.error.set_runs": "Bu, süren setinin QR kodunu devre dışı bırakır. Önce seti durdur, sonra tekrar dene.",
   "stripe.error.server": "live.tips yanıt vermedi. Anahtar henüz kaydedilmedi. Birazdan tekrar dene.",
   "stripe.error.terms": "Koşullarımız değişti. Düğmenin üstündeki satırı oku, sonra düğmeye tekrar dokun.",
   "stripe.get.camera_needed": "Bu cihazın, {device} cihazındaki kodu taramak için kamerasına ihtiyacı var. “Tekrar dene” düğmesine dokun ve kameraya izin ver. Soru çıkmazsa live.tips'i kapat, yeniden aç ve buraya dön.",

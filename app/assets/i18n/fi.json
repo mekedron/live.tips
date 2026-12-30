@@ -618,6 +618,7 @@
   "stripe.error.no_connection": "Ei yhteyttä. Tarkista verkko ja yritä uudelleen.",
   "stripe.error.offline": "Ei yhteyttä Stripeen. Avainta ei ole vielä tallennettu. Tarkista verkko ja yritä uudelleen.",
   "stripe.error.permissions": "Tämä avain ei salli kaikkea, mitä sovellus tarvitsee. Luo uusi, äläkä muuta mitään Stripen sivulla.",
+  "stripe.error.set_runs": "Tämä sammuttaisi käynnissä olevan settisi QR-koodin. Lopeta setti ensin ja yritä sitten uudelleen.",
   "stripe.error.server": "live.tips ei vastannut. Avainta ei ole vielä tallennettu. Yritä hetken kuluttua uudelleen.",
   "stripe.error.terms": "Ehtomme ovat muuttuneet. Lue painikkeen yläpuolella oleva rivi ja napauta sitten painiketta uudelleen.",
   "stripe.late.body": "Avaimesi on tallennettu, ja fanit voivat maksaa normaalisti. Korttitipit näkyvät silti setin aikana tällä laitteella. Voit yrittää uudelleen nyt tai myöhemmin Asetusten kohdassa Stripe.",

@@ -618,6 +618,7 @@
   "stripe.error.no_connection": "Fără conexiune. Verifică rețeaua și încearcă din nou.",
   "stripe.error.offline": "Nu există conexiune cu Stripe. Cheia nu este salvată încă. Verifică rețeaua, apoi încearcă din nou.",
   "stripe.error.permissions": "Această cheie nu permite tot ce îi trebuie aplicației. Creează una nouă și nu schimba nimic pe pagina Stripe.",
+  "stripe.error.set_runs": "Asta ar opri codul QR al setului în desfășurare. Oprește mai întâi setul, apoi încearcă din nou.",
   "stripe.error.server": "live.tips nu a răspuns. Cheia nu este salvată încă. Încearcă din nou peste câteva clipe.",
   "stripe.error.terms": "Termenii noștri s-au schimbat. Citește textul de deasupra butonului, apoi atinge din nou butonul.",
   "stripe.late.body": "Cheia ta este salvată, iar fanii pot plăti ca de obicei. În timpul unui set pe acest dispozitiv, bacșișurile cu cardul apar în continuare. Poți încerca din nou acum sau mai târziu, din Setări, la Stripe.",

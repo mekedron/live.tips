@@ -21,7 +21,6 @@ import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/page_task.dart';
 import '../account/signed_out_dialog.dart';
-import '../settings/relay_method_screen.dart' show keepTipLinkOfSet;
 import 'stripe_clean_up_list.dart';
 import 'stripe_get_key_screen.dart';
 import 'stripe_key_sheet.dart';
@@ -408,7 +407,7 @@ Future<bool> _disconnect(
       container.read(accountDataRepositoryProvider) != data) {
     return false;
   }
-  await keepTipLinkOfSet(container, data, app);
+  if (app.tipJar != null) await keys.keepTipLink(data, app.accountId);
   final kept = await keys.disconnect(app.accountId);
   if (kept == null) return true;
   final answered =

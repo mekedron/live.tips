@@ -656,6 +656,7 @@
   "stripe.error.no_connection": "Brak połączenia. Sprawdź sieć i spróbuj ponownie.",
   "stripe.error.offline": "Brak połączenia ze Stripe. Klucz nie jest jeszcze zapisany. Sprawdź sieć, a potem spróbuj ponownie.",
   "stripe.error.permissions": "Ten klucz nie pozwala na wszystko, czego potrzebuje aplikacja. Utwórz nowy i nie zmieniaj niczego na stronie Stripe.",
+  "stripe.error.set_runs": "To wyłączyłoby kod QR trwającej sesji. Najpierw zatrzymaj sesję, potem spróbuj ponownie.",
   "stripe.error.server": "live.tips nie odpowiedział. Klucz nie jest jeszcze zapisany. Spróbuj ponownie za chwilę.",
   "stripe.error.terms": "Nasze warunki się zmieniły. Przeczytaj tekst nad przyciskiem, a potem dotknij przycisku ponownie.",
   "stripe.get.camera_needed": "To urządzenie potrzebuje aparatu, żeby zeskanować kod na urządzeniu {device}. Dotknij „Spróbuj ponownie” i zezwól na aparat. Jeśli pytanie się nie pojawi, zamknij live.tips, otwórz ponownie i wróć tutaj.",
