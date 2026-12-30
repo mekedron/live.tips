@@ -64,6 +64,7 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
       _error = null;
       _denied = false;
       _tooLate = false;
+      _confirming = false;
       _code = null;
       _codeStream = null;
     });
@@ -117,11 +118,13 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
       _code != null && (_tooLate || _remaining == Duration.zero);
 
   Future<void> _confirm(String code) async {
+    // The answer may come when the artist has asked for a new code already.
+    bool shown() => mounted && _code?.code == code;
     setState(() => _confirming = true);
     try {
       await ref.read(accountLinkCodesProvider)(_uid).confirmLinkCode(code);
     } on LinkCodeError catch (e) {
-      if (!mounted) return;
+      if (!shown()) return;
       setState(() {
         if (e.kind == LinkCodeErrorKind.failedPrecondition) {
           _tooLate = true;
@@ -130,7 +133,7 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
         }
       });
     } finally {
-      if (mounted) setState(() => _confirming = false);
+      if (shown()) setState(() => _confirming = false);
     }
   }
 
