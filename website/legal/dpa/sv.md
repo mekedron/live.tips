@@ -1,8 +1,8 @@
 ---
 title: Personuppgiftsbiträdesavtal
 description: När ett fan lämnar ett namn eller en hälsning till en artist bestämmer artisten varför, och live.tips hanterar det åt artisten. Det här avtalet anger vad vi får och inte får göra med de uppgifterna, så som artikel 28 i GDPR kräver.
-updated: 2026-12-27
-updated_label: Senast uppdaterad 27 december 2026
+updated: 2026-12-30
+updated_label: Senast uppdaterad 30 december 2026
 ---
 
 Det här avtalet är en del av [Användarvillkoren](/sv/terms/). Det gäller mellan **dig,
@@ -22,7 +22,7 @@ då finns det inget för avtalet att omfatta.
 | **Vems uppgifter** | Dina fans, och de andra personer som betalar genom ditt Stripe-konto |
 | **Vilka uppgifter** | Namn eller smeknamn, hälsning, belopp, valuta, tid, betalsätt, Stripes referens för betalningen, önskad låt |
 | **Betalningar som inte är dricks** | Om du loggar in med Apple eller Google och kopplar Stripe i den nuvarande appen rapporterar Stripe varje slutfört köp i kassan och varje lyckad betalning på ditt konto till oss, med det Stripe vet om betalaren. Medan vi fortfarande har en Stripe-nyckel från en tidigare version av appen stöter vår server också på dessa betalningar när den läser dina dricksar, och om den nyckeln tillät en webhook rapporterar Stripe dem också till oss. Vi läser dem bara för att hitta dina dricksar och lagrar ingenting av de andra. Varje kortläsarbetalning räknas som dricks |
-| **Hur länge** | Så länge du använder tjänsten. Namn och hälsningar tas bort efter 24 månader. På en drickssida utan konto rensas ej levererad dricks bort inom ungefär 70 minuter |
+| **Hur länge** | Så länge du använder tjänsten. Namn och hälsningar tas bort efter 24 månader. På en drickssida utan konto rensas ej levererad dricks bort inom ungefär 70 minuter, om sidan inte först flyttas in i ett konto |
 
 Vi ber inte fans om känsliga uppgifter. Ett fan kan ändå skriva något känsligt i en hälsning, så uppmuntra
 dem inte till det.

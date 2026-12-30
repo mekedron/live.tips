@@ -1,8 +1,8 @@
 ---
 title: Acuerdo de tratamiento de datos
 description: Cuando un fan deja un nombre o un mensaje para un artista, el artista decide por qué, y live.tips lo trata por él. Este acuerdo establece qué podemos y qué no podemos hacer con esos datos, como exige el artículo 28 del RGPD.
-updated: 2026-12-27
-updated_label: Última actualización 27 de diciembre de 2026
+updated: 2026-12-30
+updated_label: Última actualización 30 de diciembre de 2026
 ---
 
 Este acuerdo forma parte de las [Condiciones de uso](/es/terms/). Se aplica entre **tú, el
@@ -22,7 +22,7 @@ no tiene nada que cubrir.
 | **De quién son los datos** | De tus fans y de las demás personas que pagan a través de tu cuenta de Stripe |
 | **Qué datos** | Nombre o apodo, mensaje, importe, moneda, hora, método de pago, referencia del pago de Stripe, canción pedida |
 | **Pagos que no son propinas** | Si inicias sesión con Apple o Google y conectas Stripe en la app actual, Stripe nos comunica cada proceso de pago completado y cada pago realizado con éxito en tu cuenta, con lo que sabe del pagador. Mientras todavía conservemos una clave de Stripe de una versión anterior de la app, nuestro servidor también se encuentra con estos pagos cuando lee tus propinas, y si esa clave permitía un webhook, Stripe también nos los comunica. Los leemos solo para encontrar tus propinas y no guardamos nada de los demás. Cada pago con lector de tarjetas cuenta como propina |
-| **Durante cuánto tiempo** | Mientras uses el servicio. Los nombres y los mensajes se eliminan a los 24 meses. En una página de propinas sin cuenta, las propinas no entregadas se eliminan en unos 70 minutos |
+| **Durante cuánto tiempo** | Mientras uses el servicio. Los nombres y los mensajes se eliminan a los 24 meses. En una página de propinas sin cuenta, las propinas no entregadas se eliminan en unos 70 minutos, salvo que antes la página pase a una cuenta |
 
 No pedimos datos sensibles a los fans. Aun así, un fan puede escribir algo sensible en un mensaje, así
 que no los invites a hacerlo.

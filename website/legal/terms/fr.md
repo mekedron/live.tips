@@ -1,8 +1,8 @@
 ---
 title: Conditions d’utilisation
 description: live.tips est un logiciel libre et open source. Nous ne sommes pas un prestataire de paiement, nous ne détenons jamais votre argent, et nous ne promettons rien sur des pourboires que nous ne pouvons pas voir. Les détails, en mots simples.
-updated: 2026-12-28
-updated_label: Dernière mise à jour le 28 décembre 2026
+updated: 2026-12-30
+updated_label: Dernière mise à jour le 30 décembre 2026
 ---
 
 Ces conditions couvrent l’app live.tips, ce site, le **compte** live.tips facultatif et le
@@ -201,7 +201,11 @@ d’un pourboire dépend de si l’artiste est connecté : pour une **page de po
 compte derrière elle**, le relais ne conserve délibérément rien qui permettrait à
 quiconque de récupérer un pourboire ensuite — un pourboire livré est supprimé à l’instant
 où l’écran de l’artiste l’affiche, et un pourboire non livré est effacé dans un délai
-d’environ 70 minutes. Pour un **compte connecté**, le pourboire est écrit dans
+d’environ 70 minutes.
+Il y a une exception : si l’artiste transfère la page vers un compte pendant ce délai, les
+pourboires en attente passent dans l’historique de ce compte. Les noms et les messages y
+sont supprimés après 24 mois.
+Pour un **compte connecté**, le pourboire est écrit dans
 l’historique propre à cet artiste et conservé aussi longtemps que le groupe, sauf les noms
 et les messages, qui sont supprimés après 24 mois. La politique de confidentialité expose
 les deux cas en entier.

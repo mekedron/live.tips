@@ -476,7 +476,11 @@ az előadó:
   a pillanatban átmegy, amint a képernyő újra csatlakozik. Ha senki nem csatlakozik újra,
   **megtekintés nélkül törlődik**, ütemezetten kisöpörve. Egy fiók nélküli előadónál **ez a sor
   az egyetlen hely, ahol rajongó által írt szöveget tárolunk a szerverünkön, és körülbelül 70 percen
-  belül kiürül.** A dupla koppintások felismeréséhez egy borravaló egyirányú ujjlenyomatát is
+  belül kiürül.**
+  Egy kivétel van: ha az előadó ez idő alatt fiókba helyezi át az oldalt, a várakozó
+  borravalók átkerülnek annak a fióknak az előzményeibe. Ott a neveket és az üzeneteket 24
+  hónap után eltávolítjuk.
+  A dupla koppintások felismeréséhez egy borravaló egyirányú ujjlenyomatát is
   megőrizzük, amíg a következő borravaló meg nem érkezik, vagy az oldalt nem törlik.
 - **Ha a borravalóoldal egy bejelentkezett fiókhoz tartozik**, nincs sor. A szerverünk a
   borravalót **egyenesen az adott előadó saját előzményeibe** írja az uid-je alatt — a ma esti
@@ -630,7 +634,8 @@ Panasszal is élhetsz a lakóhelyed szerinti adatvédelmi hatóságnál. Finnors
 
 A gyakorlatban ennek nagy része már most is a te kezedben van: az előadó bármikor törölhet egy
 borravalóoldalt vagy egy zenekart az alkalmazásból, a fiók nélküli oldalak kézbesítetlen rajongói
-borravalóit körülbelül egy órán belül töröljük, és ha csak a Stripe-ot használod, és soha nem
+borravalóit körülbelül egy órán belül töröljük,
+kivéve, ha az oldal előbb fiókba kerül, és ha csak a Stripe-ot használod, és soha nem
 jelentkezel be, a borravalóid soha nem is voltak nálunk.
 
 ## Gyermekek

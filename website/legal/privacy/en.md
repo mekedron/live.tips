@@ -446,7 +446,11 @@ signed in:
   queue for about one hour**, so it is not simply lost, and goes over the moment the screen
   reconnects. If nobody reconnects, it is **deleted unseen**, swept on a schedule. For a
   no-account artist, **that queue is the only place fan-written text is stored on our server,
-  and it is cleared within about 70 minutes.** To spot double taps we also keep a one-way
+  and it is cleared within about 70 minutes.**
+  There is one exception: if the artist moves the tip page into an account in that time, the
+  waiting tips move into that account's history. There, names and messages are removed after
+  24 months.
+  To spot double taps we also keep a one-way
   fingerprint of a tip until the next tip arrives or the page is deleted.
 - **If the tip page belongs to a signed-in account**, there is no queue. Our server writes
   the tip **straight into that artist's own history** under their uid — into tonight's
@@ -587,7 +591,8 @@ P.O. Box 800, 00531 Helsinki, tietosuoja@om.fi.
 
 In practice, most of it is already in your hands: an artist can delete a tip page or a
 band from the app at any time, undelivered fan tips on a no-account page are cleared within
-about an hour, and if you use only Stripe and never sign in, we never had your tips at all.
+about an hour,
+unless the page is moved into an account first, and if you use only Stripe and never sign in, we never had your tips at all.
 
 ## Children
 

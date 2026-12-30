@@ -1,8 +1,8 @@
 ---
 title: Smlouva o zpracování osobních údajů
 description: Když fanoušek zanechá umělci jméno nebo vzkaz, o tom, proč, rozhoduje umělec a live.tips tyto údaje zpracovává pro něj. Tato smlouva stanoví, co s nimi smíme a nesmíme dělat, jak to vyžaduje článek 28 GDPR.
-updated: 2026-12-27
-updated_label: Naposledy aktualizováno 27. prosince 2026
+updated: 2026-12-30
+updated_label: Naposledy aktualizováno 30. prosince 2026
 ---
 
 Tato smlouva je součástí [Podmínek použití](/cs/terms/). Platí mezi **vámi, umělcem**
@@ -21,7 +21,7 @@ neprochází a tato smlouva nemá co upravovat.
 | **Čí údaje** | Vašich fanoušků a ostatních lidí, kteří platí přes váš účet Stripe |
 | **Které údaje** | Jméno nebo přezdívka, vzkaz, částka, měna, čas, platební metoda, reference platby ze Stripe, požadovaná písnička |
 | **Platby, které nejsou spropitné** | Pokud se přihlásíte přes Apple nebo Google a připojíte Stripe v aktuální verzi aplikace, Stripe nám hlásí každý dokončený checkout a každou úspěšnou platbu na vašem účtu spolu s tím, co ví o plátci. Dokud stále uchováváme klíč ke Stripe z dřívější verze aplikace, naráží na tyto platby i náš server, když čte vaše spropitné, a pokud ten klíč umožňoval webhook, hlásí nám je také Stripe. Čteme je jen proto, abychom našli vaše spropitné, a z ostatních neukládáme nic. Každá platba z platebního terminálu se počítá jako spropitné |
-| **Jak dlouho** | Dokud službu používáte. Jména a vzkazy se odstraňují po 24 měsících. Na stránce pro spropitné bez účtu se nedoručené spropitné vymaže přibližně do 70 minut |
+| **Jak dlouho** | Dokud službu používáte. Jména a vzkazy se odstraňují po 24 měsících. Na stránce pro spropitné bez účtu se nedoručené spropitné vymaže přibližně do 70 minut, pokud se stránka předtím nepřesune do účtu |
 
 Fanoušků se na citlivé údaje neptáme. Fanoušek přesto může do vzkazu něco citlivého napsat,
 takže ho k tomu nevybízejte.

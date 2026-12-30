@@ -1,8 +1,8 @@
 ---
 title: Condiciones de uso
 description: live.tips es software libre y de código abierto. No somos un proveedor de pagos, nunca retenemos tu dinero y no hacemos promesas sobre propinas que no podemos ver. Los detalles, en lenguaje claro.
-updated: 2026-12-28
-updated_label: Última actualización 28 de diciembre de 2026
+updated: 2026-12-30
+updated_label: Última actualización 30 de diciembre de 2026
 ---
 
 Estas condiciones cubren la app de live.tips, este sitio web, la **cuenta** opcional de
@@ -177,7 +177,11 @@ las propinas pueden retrasarse o perderse. Cuánto tiempo se conserva una propin
 el artista ha iniciado sesión: para una **página de propinas sin ninguna cuenta detrás**, el
 relé deliberadamente no guarda nada que permita a nadie recuperar una propina después — una
 entregada se borra en el instante en que la pantalla del artista la muestra, y una no entregada
-se elimina en unos 70 minutos. Para una **cuenta con sesión iniciada**, la propina se escribe en
+se elimina en unos 70 minutos.
+Hay una excepción: si en ese tiempo el artista pasa la página a una cuenta, las propinas en
+espera pasan al historial de esa cuenta. Allí, los nombres y los mensajes se eliminan a los
+24 meses.
+Para una **cuenta con sesión iniciada**, la propina se escribe en
 el propio historial de ese artista y se conserva mientras exista la banda, salvo los nombres y
 los mensajes, que se eliminan a los 24 meses. La Política de privacidad expone ambos casos por
 completo.

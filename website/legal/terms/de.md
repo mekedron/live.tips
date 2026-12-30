@@ -1,8 +1,8 @@
 ---
 title: Nutzungsbedingungen
 description: live.tips ist kostenlose Open-Source-Software. Wir sind kein Zahlungsdienstleister, wir halten dein Geld nie, und wir versprechen nichts über Trinkgelder, die wir nicht sehen können. Die Einzelheiten, in klaren Worten.
-updated: 2026-12-28
-updated_label: Zuletzt aktualisiert am 28. Dezember 2026
+updated: 2026-12-30
+updated_label: Zuletzt aktualisiert am 30. Dezember 2026
 ---
 
 Diese Bedingungen gelten für die live.tips-App, diese Website, das optionale
@@ -193,7 +193,11 @@ aufbewahrt wird, hängt davon ab, ob der Künstler angemeldet ist: Bei einer **T
 ohne Konto dahinter** behält das Relay bewusst nichts, womit sich ein Trinkgeld nachträglich
 wiederherstellen ließe — ein zugestelltes wird in dem Moment gelöscht, in dem der Bildschirm
 des Künstlers es anzeigt, und ein nicht zugestelltes wird innerhalb von etwa 70 Minuten
-gelöscht. Bei einem **angemeldeten Konto** wird das Trinkgeld in die eigene Historie dieses
+gelöscht.
+Es gibt eine Ausnahme: Zieht der Künstler die Seite in dieser Zeit in ein Konto um, kommen
+die wartenden Trinkgelder in den Verlauf dieses Kontos. Dort werden Namen und Nachrichten
+nach 24 Monaten entfernt.
+Bei einem **angemeldeten Konto** wird das Trinkgeld in die eigene Historie dieses
 Künstlers geschrieben und so lange aufbewahrt wie die Band, nur Namen und Nachrichten werden
 nach 24 Monaten entfernt. Die Datenschutzerklärung führt beide Fälle in voller Länge aus.
 
