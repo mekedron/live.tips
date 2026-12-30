@@ -168,6 +168,12 @@ final accountStandingProvider =
             uid,
             ref.read(deviceIdProvider)));
 
+/// Whether this device may stay in account [uid], from which the artist signed it
+/// out: [fetchMayStay], signed by the session of [uid] here. No without one.
+final mayStayProvider = Provider<Future<bool> Function(String uid)>((ref) =>
+    (uid) => fetchMayStay(
+        ref.read(accountFunctionsProvider)(uid), ref.read(deviceIdProvider)));
+
 /// Every profile this device knows (the local one plus signed-in Firebase
 /// accounts) and which is active. Persisted device-wide in prefs.
 class AccountsDirectoryNotifier extends Notifier<AccountsDirectory> {
@@ -674,7 +680,14 @@ class AuthController extends Notifier<AuthState> {
       }
       final termsLanguage = record.termsLanguage;
       if (termsLanguage != null) _settleTerms(user.uid);
-      if (pending != null) await sessions.commit(pending, user.uid);
+      if (pending != null) {
+        await sessions.commit(pending, user.uid);
+        // As in [_run]: a sign-out has ended the session that was kept.
+        if (!sessions.isAlive(user.uid)) {
+          state = state.copyWith(busy: false);
+          return RedirectResume(record: record, user: null);
+        }
+      }
       state = state.copyWith(user: user, busy: false);
       await _adopt(user);
       if (termsLanguage != null) {
@@ -974,6 +987,15 @@ Map<String, TipJar?> _settledTipLinks(
         id: link?.paymentLinkId == before[id]?.paymentLinkId ? link : null,
     };
 
+/// What the bands of account [uid], with the tip links they had [before], keep
+/// in it after a sign-out: for [forgetAccountBands]. The account may have changed
+/// since, or another one is open.
+Map<String, TipJar?> _keptLinks(
+        Ref ref, String uid, Map<String, TipJar?> before) =>
+    ref.read(authControllerProvider).user?.uid == uid
+        ? _settledTipLinks(before, cloudTipLinks(ref, uid))
+        : {for (final id in before.keys) id: null};
+
 /// The accounts that are being signed out on this device right now. Shared by
 /// every [DeviceRegistry]: a new one can come during the sign-out.
 final leavingAccountsProvider = Provider<Set<String>>((ref) => {});
@@ -1062,10 +1084,7 @@ Future<void> _signOut(Ref ref, Future<void> alone) async {
     // The artist may have opened another account during the wait. From here
     // on everything names [uid], and the open account stays as it is.
     final open = ref.read(accountsDirectoryProvider).activeAccountId == uid;
-    // The account may have changed during the wait, too.
-    final keeps = ref.read(authControllerProvider).user?.uid == uid
-        ? _settledTipLinks(linksBefore, cloudTipLinks(ref, uid))
-        : {for (final id in linksBefore.keys) id: null};
+    final keeps = _keptLinks(ref, uid, linksBefore);
     if (open) {
       // The artist tapped "Sign out" — they are LEAVING this account, not
       // choosing where to land. The local mode must not have its lone profile
@@ -1101,8 +1120,8 @@ Future<void> _signOut(Ref ref, Future<void> alone) async {
   }
 }
 
-/// Account [uid] was deleted on the server, or the artist signed this device
-/// out of it from another one: it goes from this device, and its session ends.
+/// Account [uid] was deleted on the server: it goes from this device, and its
+/// session ends.
 /// The artist may have opened another account meanwhile, which stays as it is.
 /// Returns whether [uid] was still the open one.
 ///
@@ -1137,6 +1156,74 @@ final leaveAccountProvider =
           if (!open) await ref.read(appStateProvider.notifier).refreshStripe();
           return open;
         });
+
+/// The artist signed this device out of account [uid] from another one: its
+/// session here ends, and only then the account goes from this device. [bandIds]
+/// are its bands and [linksBefore] their tip links, as [forgetAccountKeys] found
+/// them: nobody can name them later.
+///
+/// Whoever calls this knows which session it is about, and nothing may be waited
+/// for in between. After it has ended, a new sign-in wins, in another tab of the
+/// browser as well: the rest stays, and this returns null. Otherwise it returns
+/// whether [uid] was still the open account. A venue's tablet keeps nothing in any
+/// case.
+final leaveSignedOutProvider = Provider<
+        Future<bool?> Function(String uid, Set<String> bandIds,
+            Map<String, TipJar?> linksBefore)>(
+    (ref) => (uid, bandIds, linksBefore) async {
+          final local = ref.read(localStoreProvider);
+          final sessions = ref.read(accountSessionsProvider);
+          final directory = ref.read(accountsDirectoryProvider.notifier);
+          final venue = local.readDeviceKind() == DeviceKind.venue;
+          bool back() => !venue && sessions.isBack(uid);
+          final bands = {...bandIds, ...cloudBandIds(ref, uid)}.toList();
+          final keeps = _keptLinks(ref, uid, linksBefore);
+          await ref
+              .read(authControllerProvider.notifier)
+              .endSession(uid, unlessBack: !venue);
+          await forgetAccountBands(ref, uid, bands,
+              keeps: keeps, unlessBack: !venue);
+          if (back()) return null;
+          await local.endCloudUpload(uid);
+          if (back()) return null;
+          // Land on the chooser, as after a sign-out: see [leaveAccountProvider].
+          final open =
+              ref.read(accountsDirectoryProvider).activeAccountId == uid;
+          if (open) {
+            ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
+          }
+          await directory.remove(uid);
+          if (venue && sessions.isAlive(uid)) {
+            await forgetCloudAccountOnDevice(ref, uid, bands);
+          }
+          // The open profile may be one that just got its key back.
+          if (!open) await ref.read(appStateProvider.notifier).refreshStripe();
+          return open;
+        });
+
+/// Removes the Stripe keys of [bandIds], bands of account [uid], from this
+/// device, and nothing else of them. A band that something else here has, too,
+/// keeps its key there ([returnKey]), with its link in [tipLinks]. Returns whether
+/// all of them are gone. One that is not stays noted.
+Future<bool> forgetAccountKeys(Ref ref, String uid, Set<String> bandIds,
+    Map<String, TipJar?> tipLinks) async {
+  final local = ref.read(localStoreProvider);
+  final shared = local.readDeviceKind() == DeviceKind.venue
+      ? const <String>{}
+      : local.bandsBesides(uid);
+  var gone = true;
+  for (final id in bandIds) {
+    try {
+      shared.contains(id)
+          ? await returnKey(ref, id, from: uid, tipLink: tipLinks[id])
+          : await ref.read(secureStoreProvider).removeAccountKey(id);
+      await local.forgetStripeKeyBand(uid, id);
+    } catch (_) {
+      gone = false; // Locked keychain.
+    }
+  }
+  return gone;
+}
 
 /// Drops the sets of account [uid] that this device holds, the running one of
 /// each of [bandIds] included. For [leaveNotes] see [forgetAccountBands].
@@ -1180,7 +1267,7 @@ Future<void> forgetAccountBands(
   bool unlessBack = false,
 }) async {
   final local = ref.read(localStoreProvider);
-  bool back() => unlessBack && ref.read(accountSessionsProvider).isAlive(uid);
+  bool back() => unlessBack && ref.read(accountSessionsProvider).isBack(uid);
   if (back()) return;
   await forgetSetsOf(ref, uid, bandIds, leaveNotes: leaveNotes);
   // A venue tablet keeps nothing of anybody.

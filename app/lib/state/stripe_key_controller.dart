@@ -2796,27 +2796,50 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   bool isLeaving(String uid) => _leaving.contains(uid);
 
   /// The server did delete account [uid]: the app leaves it like after a normal
-  /// deletion. Not [deleted]: the artist signed this device out of it.
-  Future<void> leaveAccount(String uid, {bool deleted = true}) async {
+  /// deletion.
+  Future<void> leaveAccount(String uid) async {
+    ref.read(goneAccountsProvider).add(uid);
+    await _leaveAccount(uid, () => ref.read(leaveAccountProvider)(uid),
+        deleted: true);
+  }
+
+  /// The artist signed this device out of account [uid]: see
+  /// [leaveSignedOutProvider]. False when they are signed in again.
+  Future<bool> leaveSignedOut(String uid, Set<String> bandIds,
+          Map<String, TipJar?> linksBefore) =>
+      _leaveAccount(
+          uid,
+          () => ref.read(leaveSignedOutProvider)(uid, bandIds, linksBefore),
+          deleted: false);
+
+  Future<bool> _leaveAccount(String uid, Future<bool?> Function() leave,
+      {required bool deleted}) async {
     _leaving.add(uid);
-    if (deleted) ref.read(goneAccountsProvider).add(uid);
     try {
-      await _leaveAccount(uid, deleted);
+      return await _leaveAndTell(uid, leave, deleted);
     } finally {
       _leaving.remove(uid);
     }
   }
 
-  Future<void> _leaveAccount(String uid, bool deleted) async {
+  Future<bool> _leaveAndTell(
+      String uid, Future<bool?> Function() leave, bool deleted) async {
     final local = ref.read(localStoreProvider);
     if (ref.read(accountsDirectoryProvider).activeAccountId == uid) {
       ref.read(accountClosingProvider.notifier).tell();
     }
     // First: the open profile may have to be read again after it.
     if (deleted) await local.letGoOfAccount(uid);
-    final wasOpen = await ref.read(leaveAccountProvider)(uid);
+    final wasOpen = await leave();
+    if (wasOpen == null) return false;
     if (deleted) await local.disownStripeLeftovers(uid);
-    if (!ref.mounted) return;
+    if (!ref.mounted) return true;
+    // Signed in again right after it: there is nothing to tell.
+    if (!deleted &&
+        local.readDeviceKind() != DeviceKind.venue &&
+        ref.read(accountSessionsProvider).isBack(uid)) {
+      return false;
+    }
     // With another account or profile open it would read as if that one were
     // gone. After a restart the account may not have been opened again.
     if (wasOpen ||
@@ -2828,6 +2851,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     } else {
       ref.read(profileMoveProvider.notifier).endInto(uid);
     }
+    return true;
   }
 
   bool _forgetting = false;

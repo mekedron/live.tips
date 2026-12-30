@@ -26,8 +26,8 @@ import 'sign_out_others_result.dart';
 ///  - a sign-in (or a cold start already signed in) registers this device;
 ///  - every resume bumps its `lastSeenAtMs`, so "last seen" means it;
 ///  - when the artist signs THIS device out from another one, or deletes the
-///    account there, the app removes the account's keys and leaves it
-///    ([DeletedAccounts]);
+///    account there, the app removes the account's keys and leaves it, unless
+///    the artist has signed in here again since ([DeletedAccounts]);
 ///  - when "Sign out everywhere else" ends after its page was closed, the
 ///    artist learns the result here.
 ///

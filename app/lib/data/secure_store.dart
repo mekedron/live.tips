@@ -118,6 +118,15 @@ class SecureStore {
         }
       });
 
+  /// Removes the Stripe key of band [bandId] in an account, also one that is only
+  /// half connected.
+  Future<void> removeAccountKey(String bandId) =>
+      changeAccountKey(bandId, () async {
+        await deleteDeviceKey(bandId);
+        await deletePendingKey(bandId);
+        await deleteApiKey(bandId);
+      });
+
   static String _lastKeyChange(String bandId) =>
       '${kLastKeyChangeBase}_$bandId';
 

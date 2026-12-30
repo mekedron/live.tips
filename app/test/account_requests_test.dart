@@ -188,7 +188,8 @@ class _Device {
   /// the database stops: the session is gone, and the page and the list of
   /// accounts say uid_A all the same.
   Future<void> beginSignOut() async {
-    unawaited(container.read(leaveAccountProvider)('uid_A'));
+    unawaited(
+        container.read(leaveSignedOutProvider)('uid_A', const {}, const {}));
     await tester.pump();
     await tester.pump();
     expect(sessions.isAlive('uid_A'), isFalse);
@@ -307,6 +308,20 @@ void main() {
       }
     });
   }
+
+  testWidgets('whether this device may stay in an account: that one signs it, '
+      'also when another one is open', (tester) async {
+    final device = await _Device.open(tester, inDefaultApp: _signedIn('uid_B'));
+    final ask = device.container.read(mayStayProvider);
+    await device.container
+        .read(accountsDirectoryProvider.notifier)
+        .setActive('uid_B');
+    expect(await ask('uid_A'), isFalse);
+    expect(device.requests, [_slot]);
+    expect(await ask('uid_nobody'), isFalse);
+    expect(device.requests, [_slot]);
+    await device.close();
+  });
 
   testWidgets(
       'a deletion that nobody can sign leaves the list of an earlier try as it '

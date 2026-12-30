@@ -1409,7 +1409,7 @@ void main() {
         'links go', () async {
       final signOut = Completer<bool>();
       final (:w, :d, :db) = await two(also: [
-        leaveAccountProvider.overrideWithValue((_) => signOut.future),
+        ...leavingBy((_, _) => signOut.future),
       ]);
       final tipLink = d.app.tipJar!.paymentLinkId;
       final data = d.container.read(accountDataRepositoryProvider);
@@ -1440,7 +1440,7 @@ void main() {
           (tester) async {
         final signOut = Completer<bool>();
         final (:w, :d, :db) = (await tester.runAsync(() => two(also: [
-              leaveAccountProvider.overrideWithValue((_) => signOut.future),
+              ...leavingBy((_, _) => signOut.future),
             ])))!;
         final old = d.app.tipJar!.paymentLinkId;
         await openPage(tester, d, const JarSetupScreen(recreate: true));
@@ -1449,7 +1449,7 @@ void main() {
         db.silent = true;
         await tester.tap(find.byType(LtPrimaryButton).last);
         await turns(tester);
-        unawaited(d.stripe.leaveAccount(StripeWorld.uid, deleted: deleted));
+        unawaited(d.leave(deleted: deleted));
         await turns(tester);
         db.answer();
         await turns(tester);
@@ -1463,7 +1463,7 @@ void main() {
       test('a song price is changed while $what: $then', () async {
         final signOut = Completer<bool>();
         final (:w, :d, db: _) = await two(also: [
-          leaveAccountProvider.overrideWithValue((_) => signOut.future),
+          ...leavingBy((_, _) => signOut.future),
         ]);
         final tipLink = d.app.tipJar!.paymentLinkId;
         final data = d.container.read(accountDataRepositoryProvider);
@@ -1484,7 +1484,7 @@ void main() {
         final saving = save(songs()
             .copyWith(songs: [songs().songs.single.copyWith(priceMinor: 900)]));
         await here.future;
-        unawaited(d.stripe.leaveAccount(StripeWorld.uid, deleted: deleted));
+        unawaited(d.leave(deleted: deleted));
         await pumpEventQueue();
         go.complete();
         await saving;
@@ -1500,7 +1500,7 @@ void main() {
     testWidgets('confirms the link of "Done" after a sign-out is over: the band '
         'can use its link, whichever it is', (tester) async {
       final (:w, :d, :db) =
-          (await tester.runAsync(() => two(also: [_leavesAtOnce])))!;
+          (await tester.runAsync(() => two(also: _leavesAtOnce)))!;
       final old = d.app.tipJar!.paymentLinkId;
       await openPage(tester, d, const JarSetupScreen(recreate: true));
       await tester.tap(find.byType(LtPrimaryButton));
@@ -1508,7 +1508,7 @@ void main() {
       db.silent = true;
       await tester.tap(find.byType(LtPrimaryButton).last);
       await turns(tester);
-      unawaited(d.stripe.leaveAccount(StripeWorld.uid, deleted: false));
+      unawaited(d.leave(deleted: false));
       await turns(tester);
       db.answer();
       await turns(tester);
@@ -1519,7 +1519,7 @@ void main() {
 
     test('confirms a song price after a sign-out is over: both links stay on',
         () async {
-      final (:w, :d, :db) = await two(also: [_leavesAtOnce]);
+      final (:w, :d, :db) = await two(also: _leavesAtOnce);
       final data = d.container.read(accountDataRepositoryProvider);
       const songs = SongRequestSettings(enabled: true, methods: [
         'stripe'
@@ -1536,7 +1536,7 @@ void main() {
           data: data,
           bandId: a);
       await pumpEventQueue();
-      unawaited(d.stripe.leaveAccount(StripeWorld.uid, deleted: false));
+      unawaited(d.leave(deleted: false));
       await pumpEventQueue();
       db.answer();
       await saving;
@@ -1568,7 +1568,7 @@ void main() {
         String? onPage;
         final (:w, :d, :db) = (await tester.runAsync(() async {
           final t = await two(also: [
-            _leavesAtOnce,
+            ..._leavesAtOnce,
             relayClientProvider.overrideWithValue(RelayClient(
                 auth: FakeRelayAuth(),
                 invoke: (name, args) async {
@@ -1607,7 +1607,7 @@ void main() {
           ..silent = false
           ..refuse();
         await turns(tester);
-        unawaited(d.stripe.leaveAccount(StripeWorld.uid, deleted: deleted));
+        unawaited(d.leave(deleted: deleted));
         await turns(tester);
         go.complete();
         await turns(tester);
@@ -2612,7 +2612,7 @@ void main() {
         (tester) async {
       final signOut = Completer<bool>();
       final s = await scene(tester, also: [
-        leaveAccountProvider.overrideWithValue((_) => signOut.future),
+        ...leavingBy((_, _) => signOut.future),
       ]);
       await save(tester, s, currency: true, stopAt: 5, leave: false,
           meanwhile: () async {
@@ -2788,7 +2788,7 @@ void main() {
           ];
       final stops = <String?>[];
       for (var n = 1;; n++) {
-        final s = await scene(tester, also: [_leavesAtOnce]);
+        final s = await scene(tester, also: _leavesAtOnce);
         final before = [
           s.oldLink,
           s.w.stripe.addLink(),
@@ -2823,7 +2823,7 @@ void main() {
           break;
         }
         unawaited(
-            s.phone.stripe.leaveAccount(StripeWorld.uid, deleted: deleted));
+            s.phone.leave(deleted: deleted));
         await turns(tester);
         // The session has ended: the server takes none of its calls.
         final wait = s.w.liveTips.before!;
@@ -3262,7 +3262,7 @@ Future<void> _endOfSetup(_Scene s) async {
 }
 
 /// The app leaves an account without a wait: it is off this device at once.
-final _leavesAtOnce = leaveAccountProvider.overrideWith((ref) => (uid) async {
+final _leavesAtOnce = leavingBy((ref, uid) async {
       await ref.read(accountsDirectoryProvider.notifier).remove(uid);
       return true;
     });
