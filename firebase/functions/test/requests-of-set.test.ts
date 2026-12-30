@@ -276,6 +276,103 @@ describe("many at the same moment: nobody waits for the others, and nobody's num
   });
 });
 
+describe("a card tip whose answer from the database gets lost", () => {
+  const cardVote = (id: string) => bumpJarRequestsForBand(fakeDb as never, UID, BAND, "s1", 300, Date.now(), id);
+  /** The page stores the vote, we do not hear of it, and [meanwhile] comes
+   * before the repeat. */
+  function loseTheAnswer(meanwhile: () => unknown = () => {}) {
+    const { runTransaction } = fakeDb;
+    vi.spyOn(fakeDb, "runTransaction").mockImplementationOnce(async (body) => {
+      await runTransaction(body);
+      await meanwhile();
+      throw Object.assign(new Error("14 UNAVAILABLE"), { code: 14 });
+    });
+  }
+  beforeEach(() => { page(PAGE, { ...lastNight(), resetBy: SET, songs: {} }); });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it.each([
+    ["the library repeats it", async (body: () => Promise<unknown>) => { await body(); return body(); }],
+    ["we repeat it", async (body: () => Promise<unknown>) => {
+      await body();
+      throw new Error("3 INVALID_ARGUMENT: Transaction is invalid or closed.");
+    }],
+  ])("already when the tip is stored (%s): tip, vote and notification are there once", async (_, lose) => {
+    const count = (part: string) => [...docs.keys()].filter((path) => path.includes(part)).length;
+    const once = () => {
+      expect(votes()).toEqual({ s1: queued(300, 1) });
+      expect([count(`${tipsPath}/cs_`), count("/notifications/")]).toEqual([1, 1]);
+    };
+    const { runTransaction } = fakeDb;
+    vi.spyOn(fakeDb, "runTransaction").mockImplementationOnce((body) => lose(() => runTransaction(body)) as never);
+    await cardPaid("cs_1");
+    once();
+    // Stripe sends the message again: in the same set, and in the next one.
+    await cardPaid("cs_1");
+    once();
+    docs.get(`users/${UID}/live/current`)!["sessionId"] = "ses_mkz9z9z9";
+    await names({}, true, "ses_mkz9z9z9");
+    await cardPaid("cs_1");
+    expect(votes()).toEqual({});
+  });
+
+  it("counts once, and so does the next one", async () => {
+    loseTheAnswer();
+    await cardVote("cs_1");
+    expect(votes()).toEqual({ s1: queued(300, 1) });
+    loseTheAnswer();
+    await cardVote("cs_2");
+    expect(votes()).toEqual({ s1: queued(600, 2) });
+  });
+
+  it("also when the page is counted again from the set's tips, which lack this one", async () => {
+    // It was paid before the set, so it lies in the archive.
+    docs.set(`${tipsPath}/cs_2`, { id: "cs_2", amountMinor: 300, songId: "s2" });
+    loseTheAnswer(() => names({ s2: queued(300, 1) }));
+    await cardVote("cs_1");
+    expect(votes()).toEqual({ s1: queued(300, 1), s2: queued(300, 1) });
+    expect(live()).toMatchObject({ counted: ["cs_2"], bumped: ["cs_1"] });
+  });
+
+  it("the list of counted tips starts again with the next set", async () => {
+    await cardVote("cs_1");
+    expect(live()!["bumped"]).toEqual(["cs_1"]);
+    docs.get(`users/${UID}/live/current`)!["sessionId"] = "ses_mkz9z9z9";
+    await names({}, true, "ses_mkz9z9z9");
+    expect(live()).toMatchObject({ counted: [], bumped: [] });
+  });
+
+  it("and has an end where no set ever names itself", async () => {
+    live()!["bumped"] = Array.from({ length: 500 }, (_, i) => `cs_old${i}`);
+    await cardVote("cs_new");
+    const bumped = live()!["bumped"] as string[];
+    expect([bumped.length, bumped[0], bumped.at(-1)]).toEqual([500, "cs_old1", "cs_new"]);
+  });
+
+  it("the end never drops a tip of the set's own list, whose own count may still come", async () => {
+    page(PAGE, lastNight());
+    const id = (i: number) => `cs_${String(i).padStart(3, "0")}`;
+    for (let i = 0; i <= 500; i++) docs.set(`${tipsPath}/${id(i)}`, { id: id(i), amountMinor: 300, songId: "s1" });
+    await names();
+    await cardVote("cs_new");
+    await cardVote(id(0));
+    expect(votes()["s1"]!.c).toBe(502);
+  });
+
+  it("one song: a tip that the page did not take from the set still gets its vote", async () => {
+    // Paid before the set, so it lies in the archive. The page has its vote.
+    await cardVote("cs_archive");
+    // Stored in the set, and not counted yet, when a fan's request comes over.
+    docs.set(`${tipsPath}/cs_set`, { id: "cs_set", amountMinor: 300, songId: "s1" });
+    await names({ s2: queued(300, 1) });
+    expect(votes()).toEqual({ s1: queued(300, 1) });
+    await cardVote("cs_set");
+    expect(votes()).toEqual({ s1: queued(600, 2) });
+    await cardVote("cs_set");
+    expect(votes()).toEqual({ s1: queued(600, 2) });
+  });
+});
+
 describe("what stays as it was", () => {
   it("a tip that no set has yet keeps its vote", async () => {
     page(PAGE, { ...lastNight(), resetBy: SET, songs: {} });

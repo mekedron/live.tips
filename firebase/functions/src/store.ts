@@ -145,7 +145,9 @@ export interface RateDoc {
   minuteCount: number;
   hour: number;
   hourCount: number;
-  recentSigs: { sig: string; tsMs: number }[];
+  /** `id` is the request that wrote the entry, `sig` its tip: empty for a
+   * duplicate. */
+  recentSigs: { sig: string; tsMs: number; id?: string }[];
 }
 
 export interface PendingTipDoc {
