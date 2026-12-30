@@ -221,6 +221,29 @@ void main() {
     expect(_noMethod, findsOneWidget);
   });
 
+  testWidgets('the only ticked method left the tip page: the page offers no '
+      'songs, and the artist reads what to do', (tester) async {
+    const songs = SongRequestSettings(
+        enabled: true, methods: ['monzo'], songs: [_song]);
+    expect(requestsConfigWire(songs, page: _relayJar)['songs'], isEmpty);
+    await _pump(tester, songs: songs);
+    expect(_noMethod, findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester,
+        songs: songs,
+        jar: const RelayJar(
+          jarId: 'jar_1',
+          tipUrl: 'https://live.tips/t/jar_1',
+          artistName: 'The Midnight Foxes',
+          currency: 'eur',
+          createdAtMs: 1,
+        ));
+    expect(_noMethod, findsNothing);
+    expect(find.textContaining('Add a way to get tipped first.'),
+        findsOneWidget);
+  });
+
   testWidgets('a page that really cannot be told: the artist reads it, also '
       'without a song', (tester) async {
     for (final songs in [
