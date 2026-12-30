@@ -1233,7 +1233,7 @@ final leaveAccountProvider =
           await forgetAccountBands(ref, uid, cloudBandIds(ref, uid));
           // For a deleted account [LocalStore.disownStripeLeftovers] forgets
           // this, too.
-          await local.endCloudUpload(uid);
+          await local.dropCloudUpload(uid);
           // The account is gone; the device falls back to another it did not
           // choose. Land on the chooser, not auto-opened into the fallback's
           // lone profile — the same rule sign-out obeys
@@ -1431,7 +1431,7 @@ Future<void> forgetCloudAccountOnDevice(
   await forgetAccountBands(ref, uid, bandIds,
       keeps: keeps, leaveNotes: leaveNotes, unlessBack: unlessBack);
   if (back()) return;
-  await ref.read(localStoreProvider).endCloudUpload(uid);
+  await ref.read(localStoreProvider).dropCloudUpload(uid);
   // The switcher must not keep listing an account the artist deliberately
   // left. This also moves the active flag off [uid] when it was still there
   // (see AccountsDirectory.withoutAccount) — the device lands on the local

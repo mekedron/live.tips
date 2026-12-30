@@ -507,8 +507,7 @@ Future<({Set<String> bandIds, bool closed})?> resumeCloudUpload(ProviderContaine
   if (pending == null || !sessions.available) return null;
   final (:uid, :bandIds) = pending;
   if (!sessions.hasSlot(uid)) {
-    await local.endCloudUpload(uid);
-    await local.forgetCloudUploadOffered(uid, bandIds.toSet());
+    await local.dropCloudUpload(uid);
     return null;
   }
   final session = sessions.sessionFor(uid);

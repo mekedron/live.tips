@@ -617,6 +617,15 @@ class LocalStore {
     await clearCloudUploadPending();
   }
 
+  /// Account [uid] is not on this device any more: its unfinished upload ends,
+  /// and a later sign-in asks about those profiles again.
+  Future<void> dropCloudUpload(String uid) async {
+    final upload = readCloudUploadPending();
+    if (upload?.uid != uid) return;
+    await endCloudUpload(uid);
+    await forgetCloudUploadOffered(uid, upload!.bandIds.toSet());
+  }
+
   Future<void> saveCloudUploadPending(String uid, List<String> bandIds) =>
       _setString(_kCloudUploadPending,
           jsonEncode({'uid': uid, 'bandIds': bandIds, 'notesCopies': true}));

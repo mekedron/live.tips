@@ -75,11 +75,19 @@ class _Connection extends Fake implements FirebaseFirestore {
   /// Completes when the internet comes back. Null: it is there.
   Completer<void>? offline;
 
+  /// Every write fails at once, as after a cut-off connection. How many did.
+  bool noServer = false;
+  int failed = 0;
+
   Future<void> _reach(_Step step) async {
     if (stopped) {
       // It started again, empty and with nobody signed in.
       if (step == _Step.confirmation) return;
       throw _refused;
+    }
+    if (noServer) {
+      failed++;
+      throw FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
     }
     await offline?.future;
     if (holdAt != step) return;
@@ -307,6 +315,9 @@ class _Phone {
   AuthUser next = _ana;
   _Step? holdAt;
 
+  /// The next start of the app finds no internet at all.
+  bool noServer = false;
+
   /// What the server says about every account.
   AccountStanding standing = AccountStanding.stands;
 
@@ -363,7 +374,8 @@ class _Phone {
         users[auth] = next;
         final db = _Connection(server, answer)
           ..holdAt = holdAt
-          ..offline = offline;
+          ..offline = offline
+          ..noServer = noServer;
         connections.add(db);
         return SessionHandles(auth: auth, firestore: db, storedCopy: _Copy(db));
       },
@@ -617,11 +629,13 @@ void main() {
     Future<_Phone> restart(WidgetTester tester,
         {bool slot = true,
         bool opens = true,
+        bool noServer = false,
         _Step? holdAt,
         Completer<void>? offline,
         List<String> bands = const [_first]}) async {
       final p = _Phone(tester, _Answer.none)
         ..offline = offline
+        ..noServer = noServer
         ..holdAt = holdAt
         ..slots = {if (slot) _ana.uid: 'acct_slot_0'}
         ..opens = opens;
@@ -653,6 +667,21 @@ void main() {
           .collection('users/${_ana.uid}/bands/$_first/sessions')
           .get();
       expect(sets.docs, hasLength(1));
+    });
+
+    testWidgets('it failed, too, and then the account leaves: the next sign-in '
+        'asks again', (tester) async {
+      final p = await restart(tester, noServer: true);
+      expect(p.connections.single.failed, 1);
+      expect(p.local.readCloudUploadPending(), isNotNull);
+      p.revoke();
+      await p.settle();
+      expect(p.local.readCloudUploadPending(), isNull);
+      p.expectWhole(_first);
+      p.noServer = false;
+      await p.signIn();
+      expect(find.text(_question), findsOneWidget);
+      p.expectWhole(_first);
     });
 
     testWidgets('the account leaves while it waits for the internet',
