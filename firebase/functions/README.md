@@ -31,9 +31,12 @@ users/{uid}/devices/{deviceId}   app-written device registry (name, platform,
                                  model?, createdAtMs, lastSeenAtMs); the
                                  revoked/revokedAtMs fields are function-only
                                  (rules pin them; create must say revoked:false)
-users/{uid}/private/security     { sessionsValidAfterMs } — function-written
-                                 revocation watermark; rules gate all of
-                                 users/** on auth_time·1000 ≥ watermark
+users/{uid}/private/security     { sessionsValidAfterMs, seenRequiredAfterMs }
+                                 — function-written revocation watermark;
+                                 rules gate all of users/** on
+                                 auth_time·1000 ≥ watermark. The second field
+                                 is equal to the first: the tokens made since
+                                 then carry seenValidAfterMs, see Callables
 linkCodes/{codeId}               QR add-device handshake (top-level: the
                                  redeeming device is unauthenticated); uid,
                                  status pending→claimed→confirmed→used |
@@ -118,6 +121,10 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
   token (`signedInWith`, `signedInAtS`). Guests and devices that came in by "Add
   device" have no such sign-in and get `true`. A device without a mark gets `false`,
   as long as its session was not ended.
+- Custom tokens come from `mintSessionToken`, `collectLinkToken` and
+  `revokeAllOtherDevices`, all through `mintToken` (`src/devices.ts`). Each carries
+  `seenValidAfterMs`: the account's `sessionsValidAfterMs` that the server saw when it
+  made the token, 0 when there was none.
 - `accountExists {uid, deviceId}` (no auth, IP-limited) → `{exists, signedOut}`.
   `signedOut` is true only when the account's entry of that device says
   `revoked: true`: a device whose session was ended cannot read it itself, and

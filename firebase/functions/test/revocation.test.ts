@@ -160,7 +160,7 @@ vi.mock("../src/params", () => ({
   IP_HASH_SALT: { value: () => "test-salt" },
 }));
 
-const createCustomToken = vi.fn<(uid: string) => Promise<string>>();
+const createCustomToken = vi.fn<(uid: string, claims?: object) => Promise<string>>();
 const revokeRefreshTokens = vi.fn<(uid: string) => Promise<void>>();
 vi.mock("firebase-admin/auth", () => ({
   getAuth: () => ({ createCustomToken, revokeRefreshTokens }),
@@ -267,7 +267,7 @@ describe("confirm, THEN revoke, THEN collect — the link-code kill switch", () 
     expect(docs.get(`linkCodes/${CODE}`)!["status"]).toBe("expired");
     // The only token minted so far is the caller's own way back in (#34); the
     // question below is whether the ATTACKER gets one.
-    expect(createCustomToken).toHaveBeenCalledWith(VICTIM);
+    expect(createCustomToken).toHaveBeenCalledWith(VICTIM, expect.anything());
     createCustomToken.mockClear();
 
     // 3. Device B collects — inside the 2-minute window — and must get nothing.
@@ -321,6 +321,16 @@ describe("the other devices are marked together with the end of their sessions",
     };
     expect((await revoke()).revokedCount).toBe(2);
     expect(marked("late")).toBe(true);
+  });
+
+  it.each([0, 1])("the time is written together with the time that tokens must have seen, with %i failed commits", async (failed) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    seedDevices();
+    failingCommits = failed;
+    await revoke();
+    expect(ended()).toBeTypeOf("number");
+    expect(docs.get(`users/${VICTIM}/private/security`))
+      .toEqual({ sessionsValidAfterMs: ended(), seenRequiredAfterMs: ended() });
   });
 
   it.each(["list", "commit"])("the sessions end although the %s fails, and the devices get another try", async (what) => {
@@ -381,7 +391,9 @@ describe("the caller keeps its session", () => {
     expect(order).toEqual(["revoke", `mint:${VICTIM}`]);
     // Its own uid, nobody else's — the caller can only ever come back as
     // itself, which is what makes handing it a token safe.
-    expect(createCustomToken).toHaveBeenCalledExactlyOnceWith(VICTIM);
+    expect(createCustomToken).toHaveBeenCalledExactlyOnceWith(VICTIM, {
+      seenValidAfterMs: docs.get(`users/${VICTIM}/private/security`)!["sessionsValidAfterMs"],
+    });
   });
 
   it("still refuses a session older than the watermark — and mints it nothing",

@@ -64,6 +64,7 @@ import {
   linkCodeRef,
   securityRef,
   type LinkCodeDoc,
+  type SecurityDoc,
 } from "./store";
 import { isValidDeviceId } from "./validate";
 
@@ -73,6 +74,19 @@ import type {
   Firestore,
   Transaction,
 } from "firebase-admin/firestore";
+
+// ---------------------------------------------------------------------------
+// Tokens
+
+/**
+ * Every custom token of the server is made here. `seenValidAfterMs` in it is the
+ * account's sessionsValidAfterMs as the caller read it, 0 when there is none, so
+ * a token tells which "Sign out everywhere else" it came after. The field stays
+ * in the session when Firebase refreshes it.
+ */
+export function mintToken(uid: string, seenValidAfterMs: number, extra: object = {}): Promise<string> {
+  return getAuth().createCustomToken(uid, { ...extra, seenValidAfterMs });
+}
 
 // ---------------------------------------------------------------------------
 // Shared guards
@@ -102,19 +116,22 @@ export function requireNonAnonymousUid(request: CallableRequest): string {
  * own link code and mint a fresh custom token, outliving the revocation.
  * Exported: the cloud-Stripe callables enforce the same watermark (a revoked
  * session must not read tip history or re-point a webhook).
+ *
+ * Returns the watermark it read, 0 when there is none, for mintToken.
  */
 export async function requireFreshSession(
   firestore: Firestore,
   uid: string,
   request: CallableRequest,
-): Promise<void> {
+): Promise<number> {
   const snap = await securityRef(firestore, uid).get();
   const watermark = snap.get("sessionsValidAfterMs") as number | undefined;
-  if (watermark === undefined) return; // never revoked — no penalty
+  if (watermark === undefined) return 0; // never revoked — no penalty
   const authTime = request.auth?.token.auth_time; // seconds
   if (typeof authTime !== "number" || authTime * 1000 < watermark) {
     throw new HttpsError("unauthenticated", "session revoked — sign in again");
   }
+  return watermark;
 }
 
 function requireLinkCode(data: Record<string, unknown>): string {
@@ -393,7 +410,7 @@ export async function collectLinkTokenHandler(
         }
       }
       if (consume) tx.update(ref, { status: "used" satisfies LinkCodeStatus });
-      return { failed: false as const, uid };
+      return { failed: false as const, uid, validAfterMs: watermark ?? 0 };
     });
 
   // Phase 1: validate without consuming — wrong nonces still burn attempts.
@@ -403,7 +420,7 @@ export async function collectLinkTokenHandler(
   if ("pending" in outcome) return { pending: true };
 
   // Phase 2: mint. A throw here leaves the code 'confirmed' and retryable.
-  const token = await getAuth().createCustomToken(outcome.uid);
+  const token = await mintToken(outcome.uid, outcome.validAfterMs);
 
   // Phase 3: burn, re-validated — only the winner returns its token, and
   // 'used' on the doc now MEANS a token was actually handed over.
@@ -623,7 +640,8 @@ export async function revokeAllOtherDevicesHandler(
   // One time for both writes: a commit that took too long may still land after
   // the second one, and must not set the watermark back.
   const now = Date.now();
-  const watermark = { sessionsValidAfterMs: now };
+  // seenRequiredAfterMs says that the tokens made from here on carry this time.
+  const watermark: SecurityDoc = { sessionsValidAfterMs: now, seenRequiredAfterMs: now };
   let revokedCount = 0;
   let unfinished = false;
   /** Runs [work], which may fail: the caller's way back in must still come. */
@@ -707,7 +725,7 @@ export async function revokeAllOtherDevicesHandler(
   // Move 5, and only now that every credential this account had is dead: the
   // caller's way back in. Redeeming it is a plain API call on the client's own
   // origin — no provider page, no redirect, nothing to cancel.
-  const mint = () => inTime(getAuth().createCustomToken(uid));
+  const mint = () => inTime(mintToken(uid, now));
   const token = await mint().catch((e) => {
     logUnfinished("first token", e);
     return mint();
