@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,8 +16,10 @@ import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/history/history_screen.dart';
 import 'package:live_tips/features/home/home_screen.dart';
+import 'package:live_tips/features/tip_page/tip_page_screen.dart';
 import 'package:live_tips/l10n/app_locale.dart';
 import 'package:live_tips/l10n/app_localizations.dart';
+import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/providers.dart';
 
 import 'helpers.dart';
@@ -85,6 +88,7 @@ void main() {
     required double scale,
     int goalMinor = 10000,
     List<String> tabs = const [],
+    NewFlow release = kNewFlow,
   }) async {
     final errors = <String>[];
     late ProviderContainer container;
@@ -133,6 +137,7 @@ void main() {
         secureStoreProvider.overrideWithValue(FakeSecureStore()),
         initialApiKeyProvider.overrideWithValue(key),
         stripeHttpClientProvider.overrideWithValue(w.stripe.client),
+        newFlowReleaseProvider.overrideWithValue(release),
       ]);
     });
     final old = FlutterError.onError;
@@ -223,5 +228,45 @@ void main() {
         expect(height / box.size.height, greaterThan(goal == 10000 ? .99 : .5));
       });
     }
+  }
+
+  /// Whether [word] stands on one line of the text [paragraph].
+  bool whole(RenderParagraph paragraph, String word) {
+    final at = paragraph.text.toPlainText().indexOf(word);
+    expect(at, isNonNegative, reason: word);
+    final boxes = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: at, extentOffset: at + word.length));
+    return boxes.isNotEmpty &&
+        boxes.every((box) => box.top == boxes.first.top);
+  }
+
+  for (final scale in [1.0, 1.3, 1.5, 2.0]) {
+    testWidgets('an amount never breaks at 320 px, text $scale',
+        (tester) async {
+      narrow(tester);
+      final broken = <String>[];
+      for (final locale in kAppLocales) {
+        await show(tester, const TipPageScreen(),
+            language: locale.code, scale: scale);
+        final row = tester.renderObject<RenderParagraph>(find.descendant(
+            of: find.text('€2 · €5 · €10'), matching: find.byType(RichText)));
+        for (final amount in ['€2', '€5', '€10']) {
+          if (!whole(row, amount)) broken.add('${locale.code} $amount');
+        }
+        // Two lines at most, never one amount under another.
+        final lines = {
+          for (final amount in ['€2', '€5', '€10'])
+            row
+                .getOffsetForCaret(
+                    TextPosition(
+                        offset: row.text.toPlainText().indexOf(amount)),
+                    Rect.zero)
+                .dy
+        };
+        if (lines.length > 2) broken.add('${locale.code} ${lines.length} lines');
+        await tester.pumpWidget(const SizedBox());
+      }
+      expect(broken, isEmpty);
+    });
   }
 }

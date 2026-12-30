@@ -518,7 +518,8 @@ class LtRow extends StatelessWidget {
   final String? error;
 
   /// The current choice, on the right. On a narrow phone it wraps, so that the
-  /// title never has to break inside a word.
+  /// title never has to break inside a word. Where that would take more than
+  /// two lines or break the value inside a word, it stands under the title.
   final String? value;
   final Widget? trailing;
   final bool chevron;
@@ -538,16 +539,10 @@ class LtRow extends StatelessWidget {
     return InkWell(onTap: onTap, child: row);
   }
 
-  /// What [value] may take of a row that is [width] wide: everything but the
-  /// longest word of the title.
-  double _valueWidth(BuildContext context, double width) {
-    final title = TextPainter(
-      text: TextSpan(
-          text: this.title,
-          style: DefaultTextStyle.of(context).style.merge(_titleStyle)),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
+  /// What the right side may take of a row that is [width] wide: everything but
+  /// the longest word of the title.
+  double _sideWidth(BuildContext context, double width) {
+    final title = _measure(context, this.title, _titleStyle);
     final word = title.minIntrinsicWidth.ceilToDouble();
     title.dispose();
     final taken = (connected == null ? 0 : _dotSize + _dotGap) +
@@ -557,6 +552,31 @@ class LtRow extends StatelessWidget {
         (chevron ? _chevronSize : 0);
     return math.max(0, width - taken);
   }
+
+  /// Whether [value] reads well in [width]: on two lines at most, no word
+  /// broken.
+  bool _valueFits(BuildContext context, double width) {
+    final value = _measure(context, this.value!, _valueStyle, width);
+    final fits = value.minIntrinsicWidth <= width &&
+        value.computeLineMetrics().length <= 2;
+    value.dispose();
+    return fits;
+  }
+
+  /// [text] as a [Text] in this place lays it out.
+  static TextPainter _measure(
+          BuildContext context, String text, TextStyle style,
+          [double width = double.infinity]) =>
+      TextPainter(
+        text: TextSpan(
+            text: text,
+            style: DefaultTextStyle.of(context).style.merge(style).merge(
+                MediaQuery.boldTextOf(context)
+                    ? const TextStyle(fontWeight: FontWeight.bold)
+                    : null)),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout(maxWidth: width);
 
   static const _dotSize = 9.0;
   static const _dotGap = 12.0;
@@ -569,9 +589,17 @@ class LtRow extends StatelessWidget {
     fontSize: 14.5,
     fontWeight: FontWeight.w600,
   );
+  static const _valueStyle = TextStyle(fontFamily: kFontBody, fontSize: 13.5);
 
   Widget _content(BuildContext context, {double width = 0}) {
     final c = context.lt;
+    final side = value == null ? 0.0 : _sideWidth(context, width);
+    final below = value != null && !_valueFits(context, side);
+    Widget valueText(TextAlign align) => Text(
+          value!,
+          textAlign: align,
+          style: _valueStyle.copyWith(color: c.textSecondary),
+        );
     return Row(
         children: [
           if (leading != null) ...[leading!, const SizedBox(width: 14)],
@@ -613,6 +641,10 @@ class LtRow extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (below) ...[
+                  const SizedBox(height: 1),
+                  valueText(TextAlign.start),
+                ],
                 if (error != null) ...[
                   const SizedBox(height: 4),
                   Semantics(
@@ -631,20 +663,11 @@ class LtRow extends StatelessWidget {
               ],
             ),
           ),
-          if (value != null) ...[
+          if (value != null && !below) ...[
             const SizedBox(width: _valueGap),
             ConstrainedBox(
-              constraints:
-                  BoxConstraints(maxWidth: _valueWidth(context, width)),
-              child: Text(
-                value!,
-                textAlign: TextAlign.end,
-                style: TextStyle(
-                  fontFamily: kFontBody,
-                  fontSize: 13.5,
-                  color: c.textSecondary,
-                ),
-              ),
+              constraints: BoxConstraints(maxWidth: side),
+              child: valueText(TextAlign.end),
             ),
           ],
           if (trailing != null) ...[const SizedBox(width: 10), trailing!],
