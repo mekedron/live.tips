@@ -1,8 +1,8 @@
 ---
 title: Personvernerklæring
 description: live.tips setter ingen egne informasjonskapsler, har ingen annonser og ingen sporing på tvers av nettsteder, bare enkel besøksstatistikk uten informasjonskapsler, og virker helt uten konto. Velger du å logge inn, står det her nøyaktig hva som lagres, hvor, av hvem, og hvor lenge.
-updated: 2026-12-28
-updated_label: Sist oppdatert 28. desember 2026
+updated: 2026-12-30
+updated_label: Sist oppdatert 30. desember 2026
 ---
 
 live.tips er en tipskrukke med åpen kildekode for artister. Den drives av **Nikita Rabykin**,
@@ -174,6 +174,7 @@ til ingen andre** — ingen annen konto kan lese den, heller ikke ved å gjette 
 | Den **liveøkten** som kjører akkurat nå | slik at en skjerm nummer to kan bli med på kveldens sett |
 | **Enhetene** dine — navnet hver av dem gir seg selv («Nikitas iPhone»), plattformen og modellen, grensesnittspråket, om den er en delt enhet for spillestedet, hvilke band den holder en Stripe-nøkkel for, og de fire siste tegnene i den nøkkelen, om den kan skanne en kode, id-en til den siste flyttingen av en nøkkel til den, når den ble sett første og siste gang, og (hvis du slo på varsler) en **push-token** | slik at Innstillinger → Sikkerhet kan liste dem opp, slik at appen kan fortelle deg hvor nøkkelen din er, slik at den kan flytte nøkkelen til en annen enhet, slik at et varsel når riktig enhet på riktig språk, og slik at du kan tilbakekalle én |
 | Et lite **profildokument** — kontonavnet du valgte, hvilken leverandør du brukte, hvilken versjon av vilkårene du godtok, på hvilket språk og når, og når appen første gang viste deg en endring av dem | slik at kontovelgeren kan sette navn på den, og slik at vi kan se hvilke vilkår som gjelder for deg |
+| **Innloggingsmetodene du beholdt** sist du valgte dem i «Sign out everywhere else» — id-en Google eller Apple ga kontoen din, og når den begynte å gjelde | slik at bare disse kan åpne kontoen din |
 | En **klokkefeed** — en avgrenset liste over nylige tips og sangønsker som kom mens ingen sett kjørte | slik at du kan ta igjen det du gikk glipp av |
 
 Og så det viktige, rett fram: **uten konto og med bare Stripe når en fans navn og hilsen aldri

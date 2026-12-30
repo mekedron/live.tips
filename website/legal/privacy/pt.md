@@ -1,8 +1,8 @@
 ---
 title: Política de Privacidade
 description: O live.tips não instala cookies próprios, não tem publicidade nem rastreio entre sites, apenas estatísticas de visitas básicas e sem cookies, e funciona sem conta nenhuma. Se optar por iniciar sessão, aqui fica exatamente o que é guardado, onde, por quem e durante quanto tempo.
-updated: 2026-12-28
-updated_label: Última atualização em 28 de dezembro de 2026
+updated: 2026-12-30
+updated_label: Última atualização em 30 de dezembro de 2026
 ---
 
 O live.tips é um frasco de gorjetas open source para artistas. É gerido por **Nikita Rabykin**,
@@ -190,6 +190,7 @@ incluída. Lá dentro:
 | A **sessão ao vivo** que está a decorrer neste momento | para que um segundo ecrã possa juntar-se ao concerto de hoje |
 | Os seus **dispositivos** — o nome que cada um se dá a si próprio («iPhone do Nikita»), a sua plataforma e modelo, o seu idioma de interface, se é um dispositivo partilhado do local, para que bandas tem uma chave Stripe e os quatro últimos caracteres dessa chave, se consegue ler um código, o id da última transferência de uma chave para ele, quando foi visto pela primeira e pela última vez, e (se ativou as notificações) um **token push** | para que Definições → Segurança os possa listar, para que a app lhe possa dizer onde está a sua chave, para que possa transferir a chave para outro dispositivo, para que uma notificação chegue ao dispositivo certo no idioma certo, e para que possa revogar um |
 | Um pequeno **documento de perfil** — o nome de conta que escolheu, qual o fornecedor que usou, que versão dos termos aceitou, em que idioma e quando, e quando a app lhe mostrou pela primeira vez uma alteração a esses termos | para que o seletor de contas o possa identificar, e para que possamos saber que termos se aplicam a si |
+| As **formas de início de sessão que manteve** da última vez que as escolheu em “Sign out everywhere else” — o id que a Google ou a Apple deu à sua conta e desde quando é válido | para que só estas possam abrir a sua conta |
 | Um **feed do sino** — uma lista limitada das gorjetas e pedidos de música recentes que chegaram enquanto não estava a decorrer nenhum concerto | para que possa pôr-se a par do que perdeu |
 
 Agora a parte importante, sem rodeios: **sem conta e só com a Stripe, o nome e a mensagem de um

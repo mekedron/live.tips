@@ -1,8 +1,8 @@
 ---
 title: Política de privacidad
 description: live.tips no instala cookies propias, no tiene anuncios ni rastreo entre sitios, solo unas estadísticas de visitas básicas y sin cookies, y funciona sin ninguna cuenta. Si eliges iniciar sesión, aquí tienes exactamente qué se guarda, dónde, quién lo guarda y durante cuánto tiempo.
-updated: 2026-12-28
-updated_label: Última actualización 28 de diciembre de 2026
+updated: 2026-12-30
+updated_label: Última actualización 30 de diciembre de 2026
 ---
 
 live.tips es un bote de propinas de código abierto para artistas. Lo gestiona **Nikita
@@ -193,6 +193,7 @@ Dentro de él:
 | La **sesión en directo** que se está ejecutando ahora mismo | para que una segunda pantalla pueda unirse al concierto de esta noche |
 | Tus **dispositivos** — el nombre que cada uno se da a sí mismo («iPhone de Nikita»), su plataforma y su modelo, su idioma de interfaz, si es un dispositivo compartido del local, para qué bandas tiene una clave de Stripe y los cuatro últimos caracteres de esa clave, si puede escanear un código, el identificador del último traslado de una clave a él, cuándo se vio por primera y última vez y (si activaste las notificaciones) un **token push** | para que Ajustes → Seguridad pueda listarlos, para que la app pueda decirte dónde está tu clave, para que pueda trasladar la clave a otro dispositivo, para que una notificación llegue al dispositivo correcto en el idioma correcto, y para que puedas revocar uno |
 | Un pequeño **documento de perfil** — el nombre de cuenta que elegiste, qué proveedor usaste, qué versión de las condiciones aceptaste, en qué idioma y cuándo, y cuándo te mostró la app por primera vez un cambio en ellas | para que el selector de cuentas pueda etiquetarla, y para que podamos saber qué condiciones se te aplican |
+| Las **formas de iniciar sesión que conservaste** la última vez que las elegiste en «Sign out everywhere else» — el id que Google o Apple dio a tu cuenta y desde cuándo vale | para que solo ellas puedan abrir tu cuenta |
 | Un **buzón de avisos** — una lista limitada de propinas y peticiones de canciones recientes que llegaron mientras no había ninguna sesión en marcha | para que puedas ponerte al día de lo que te perdiste |
 
 Y ahora lo importante, sin rodeos: **sin cuenta y solo con Stripe, el nombre y el mensaje de un
