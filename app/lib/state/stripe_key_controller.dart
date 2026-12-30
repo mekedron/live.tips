@@ -435,15 +435,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         'failed-precondition',
       }.contains(e.code);
 
-  /// Whether [e] says that the page of band [bandId] of [data] is gone, or
-  /// refuses this device for good. `unauthenticated` can pass by the next call.
-  /// It is the answer to a wrong secret where the page is read first, because
-  /// two copies use it.
-  bool pageIsLost(
-          AccountDataRepository data, String bandId, RelayApiException e) =>
-      e.isNotFound ||
-      e.code == 'permission-denied' ||
-      e.isAuthError && pageClient(data, bandId) is SharedPageClient;
+  /// Whether [e] says that the tip page is gone, or refuses this device for
+  /// good. `unauthenticated` can pass by the next call.
+  static bool pageIsLost(RelayApiException e) =>
+      e.isNotFound || e.code == 'permission-denied';
 
   static SongRequestSettings _withoutLinks(
           SongRequestSettings requests, Iterable<String>? gone) =>
@@ -963,7 +958,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
               none: true, asOwner: pageMayRefuse);
         }
       } on RelayApiException catch (e) {
-        if (!pageMayRefuse || !pageIsLost(data, bandId, e)) rethrow;
+        if (!pageMayRefuse || !pageIsLost(e)) rethrow;
       }
       return await work(songs);
     } catch (_) {

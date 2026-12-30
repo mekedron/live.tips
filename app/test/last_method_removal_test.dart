@@ -53,6 +53,9 @@ class _Server {
 
   final FakeAuthService auth;
   bool offline = false;
+
+  /// This device can read the page.
+  bool claimed = false;
   String? broken;
 
   /// Page id to the secret it takes and its owner.
@@ -188,9 +191,12 @@ Future<_World> _open(WidgetTester tester,
     relayClientProvider.overrideWith((ref) => RelayClient(
         auth: ref.watch(relayAuthProvider),
         invoke: server.backend.call,
-        // No device has claimed the page yet.
-        read: (_) => throw FirebaseException(
-            plugin: 'cloud_firestore', code: 'permission-denied'))),
+        read: (_) => server.claimed
+            ? Future.value({
+                'profile': {'currency': 'gbp', 'methods': <String, Object?>{}},
+              })
+            : throw FirebaseException(
+                plugin: 'cloud_firestore', code: 'permission-denied'))),
   ]);
   addTearDown(container.dispose);
   container.read(appStateProvider);
@@ -697,6 +703,37 @@ void main() {
         expect(_kept(world), isTrue);
       });
     }
+
+    group('a page that an account uses, too:', () {
+      Future<_World> shared(WidgetTester tester) async {
+        final world = await _open(tester, account: false, page: _bothMethods);
+        await world.container.read(localStoreProvider).noteAccountCopy(
+            'uid_other', _band,
+            tipJar: null, links: const [], page: _jarId, confirmed: true);
+        return world;
+      }
+
+      testWidgets('a refusal that can pass makes no new page', (tester) async {
+        final world = await shared(tester);
+        world.server
+          ..claimed = true
+          ..broken = 'unauthenticated';
+        await save(tester);
+        expect(world.server.backend.names, contains('updateJarProfile'));
+        expect(find.text(_tryAgain), findsOneWidget);
+        expect(world.server.made, isNull);
+        expect(_kept(world), isTrue);
+      });
+
+      testWidgets('a wrong secret makes one', (tester) async {
+        final world = await shared(tester);
+        world.server.pages[_jarId] =
+            (secret: 'sec_other', owner: 'uid_other');
+        await save(tester);
+        expect(world.server.backend.names, isNot(contains('updateJarProfile')));
+        expectNewPage(world);
+      });
+    });
 
     testWidgets('an account keeps a page that refuses this device',
         (tester) async {

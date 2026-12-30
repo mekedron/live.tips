@@ -203,7 +203,7 @@ Future<String> changeRelayMethod(
         // account's other devices can change it.
         final lost = e.isNotFound ||
             repo is LocalStoreRepository &&
-                keys.pageIsLost(repo, app.accountId, e);
+                StripeKeyController.pageIsLost(e);
         if (!lost || await secretMayCome(secret)) rethrow;
         await _giveNewPage(notifier, client, repo, app.accountId,
             lost: updated, link: link);
