@@ -461,7 +461,8 @@ A set starts, runs and stops without the server, and is put right when it is bac
 - **"Stop"** first writes a `StoppedSet` into the device's storage. `SetSettler`
   (`app/lib/state/set_settler.dart`) works through them right after a stop, at the start of the
   app, before "Go live" and every 30 s: it ends the set, writes the final list, calls `settleSet`
-  and deletes the record. A set that plays on elsewhere is left alone. An end that is already
+  and deletes the record. When a try took longer than 5 s, the next one gets 25 s: on a slow
+  connection the reads of one transaction take that long. A set that plays on elsewhere is left alone. An end that is already
   there stays, unless this device led the set until its own later stop. A stop for a sign-out
   leaves no record, and `forgetAccountBands` deletes those that wait.
 - **History on the device that stopped the set** shows it as the stop left it, also while the account

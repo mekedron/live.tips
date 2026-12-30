@@ -79,6 +79,13 @@ class SetSettler {
   final OneTab Function(String name) _openTab;
   final void Function()? _onChanged;
 
+  /// The last try took too long. On a slow connection each of the reads in a
+  /// transaction can take seconds, and they go one after the other. So the next
+  /// try gets more time, less than the 30 s after which Firestore gives up.
+  bool _slow = false;
+  Duration get _patience =>
+      _slow ? const Duration(seconds: 25) : kTransactionPatience;
+
   static const retryEvery = Duration(seconds: 30);
 
   /// Sets whose stop is still collecting their last tips.
@@ -389,9 +396,11 @@ class SetSettler {
             done = ended != _Ended.later;
             inAccount = ended == _Ended.inAccount;
           }
+          _slow = false;
         } on TransactionAbandoned {
           continue;
         } catch (e) {
+          _slow = e is TimeoutException;
           done = _isFinal(e);
           debugPrint('stopped set: ${done ? 'given up' : 'later'}: '
               '${e.runtimeType}');
@@ -452,6 +461,7 @@ class SetSettler {
       } on TransactionAbandoned {
         continue;
       } catch (e) {
+        if (e is TimeoutException) _slow = true;
         // Without a working key the set stays as it is.
         done = _isFinal(e) || stripeProblemOf(e).needsNewKey;
         debugPrint('stopped set: Stripe ${done ? 'given up' : 'later'}: '
@@ -542,7 +552,7 @@ class SetSettler {
         });
       }
       return Discarded.ended;
-    }, attempts: 3, wanted: () => _mine(db, note, set));
+    }, attempts: 3, patience: _patience, wanted: () => _mine(db, note, set));
     if (how == Discarded.later && before == null) {
       _othersIn[key] = others;
       _quickLooks = 0;
@@ -570,7 +580,7 @@ class SetSettler {
         .collection('sessions')
         .doc(note.sessionId)
         .collection('tips');
-    final there = await inSet.get(_fromServer).timeout(kTransactionPatience);
+    final there = await inSet.get(_fromServer).timeout(_patience);
     if (!_mine(db, note, set)) throw const TransactionAbandoned();
     final now = DateTime.now().millisecondsSinceEpoch;
     final tips = {
@@ -586,7 +596,7 @@ class SetSettler {
         batch.set(band.collection('relayTips').doc(id), tips[id]!);
         batch.delete(inSet.doc(id));
       }
-      await batch.commit().timeout(kTransactionPatience);
+      await batch.commit().timeout(_patience);
     }
   }
 
@@ -674,7 +684,7 @@ class SetSettler {
         return null; // The account never heard of the set.
       }
       return (at: end, wasThere: false);
-    }, attempts: 3, wanted: () => _mine(db, note, set));
+    }, attempts: 3, patience: _patience, wanted: () => _mine(db, note, set));
     // On another device. The tips that only this one knows stay all the same.
     if (discarded) await _listOneByOne(db, note, set);
     if (end == null) return _Ended.nothing;
@@ -721,7 +731,7 @@ class SetSettler {
     final col = doc.collection('tips');
     final there = await col
         .get(const GetOptions(source: Source.server))
-        .timeout(kTransactionPatience);
+        .timeout(_patience);
     final known = {for (final tip in there.docs) tip.id};
     own.removeWhere((tip) => known.contains(tip.id));
     if (own.isEmpty || !_mine(db, set.note, set)) return;
@@ -731,7 +741,7 @@ class SetSettler {
       for (final tip in own.skip(i).take(400)) {
         batch.set(col.doc(tip.id), {...tip.toJson(), 'updatedAtMs': now});
       }
-      await batch.commit().timeout(kTransactionPatience);
+      await batch.commit().timeout(_patience);
     }
   }
 
@@ -742,7 +752,7 @@ class SetSettler {
   /// that is in another set or in the general list stays there. False: later.
   Future<bool> _addUnseen(FirebaseFirestore db, StoppedSet set) async {
     final bandRef = db.doc('users/${set.uid}/bands/${set.bandId}');
-    final band = await bandRef.get(_fromServer).timeout(kTransactionPatience);
+    final band = await bandRef.get(_fromServer).timeout(_patience);
     if (!band.exists) return true;
     final paid = await _readCards(set, band);
     if (paid == null || paid.isEmpty) return true;
@@ -750,7 +760,7 @@ class SetSettler {
 
     final doc = bandRef.collection('sessions').doc(set.session.id);
     final own =
-        (await doc.get(_fromServer).timeout(kTransactionPatience)).data();
+        (await doc.get(_fromServer).timeout(_patience)).data();
     final listed = _idsOf(own);
     final missing = [
       for (final report in paid)
@@ -765,7 +775,7 @@ class SetSettler {
             for (final band in (await db
                     .collection('users/${set.uid}/bands')
                     .get(_fromServer)
-                    .timeout(kTransactionPatience))
+                    .timeout(_patience))
                 .docs)
               band.id,
           ]
@@ -801,7 +811,7 @@ class SetSettler {
           ...tip.toJson(),
           'updatedAtMs': DateTime.now().millisecondsSinceEpoch,
         });
-      }, attempts: 3, wanted: () => _mine(db, set.note, set));
+      }, attempts: 3, patience: _patience, wanted: () => _mine(db, set.note, set));
     }
     if (!_mine(db, set.note, set)) return false;
     // The server completes the list, which is all the history shows.
@@ -823,7 +833,7 @@ class SetSettler {
                 .add(const Duration(minutes: 10))
                 .millisecondsSinceEpoch)
         .get(_fromServer)
-        .timeout(kTransactionPatience);
+        .timeout(_patience);
     return [
       for (final other in found.docs)
         if (other.id != session.id) other,
