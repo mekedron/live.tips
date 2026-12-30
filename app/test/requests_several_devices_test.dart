@@ -95,6 +95,37 @@ void main() {
   }, requests: false);
 
   accountTest(
+      'a price changed on the tablet during the set of the phone: a change of '
+      'the songs or the goal on the phone keeps it', (w, p) async {
+    final phone = await w.device('dev_a');
+    await phone.goLive();
+    await w.db.doc('users/$uid/bands/$band').update(
+        {'bandSettings.songRequests.defaultPriceMinor': 5900});
+    await w.wait();
+    final app = phone.container.read(appStateProvider.notifier);
+    AppState shown() => phone.container.read(appStateProvider);
+    expect(shown().band.songRequests.defaultPriceMinor, 5900);
+
+    // Ticking Card in "Song requests".
+    await app.saveSongRequests(
+        phone.container.read(accountDataRepositoryProvider),
+        shown().storageId,
+        shown().band.songRequests.copyWith(methods: ['revolut', 'stripe']));
+    phone.controller.editGoal(20000);
+    await w.wait();
+    final stored = (await w.db.doc('users/$uid/bands/$band').get())
+        .data()!['bandSettings'] as Map;
+    expect((stored['songRequests'] as Map)['defaultPriceMinor'], 5900);
+    expect((stored['songRequests'] as Map)['methods'], ['revolut', 'stripe']);
+    expect(stored['lastGoalMinor'], 20000);
+
+    await phone.controller.stop();
+    await w.wait();
+    expect(shown().band.songRequests.defaultPriceMinor, 5900,
+        reason: 'also after the set, without a restart');
+  }, follow: true);
+
+  accountTest(
       'the first message of a set fails and the lead is lost: a press from '
       'another device does not bring the old queue', (w, p) async {
     final a = await w.device('dev_a');
