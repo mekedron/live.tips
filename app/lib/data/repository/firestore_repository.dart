@@ -14,6 +14,7 @@ import '../../domain/stopped_set.dart';
 import '../../domain/stripe_connection.dart';
 import '../../domain/tip.dart';
 import '../../domain/tip_jar.dart';
+import '../firebase/lasting_listeners.dart';
 import '../firebase/transact.dart';
 import '../local_store.dart';
 import '../relay/relay_client.dart' show CallableInvoker;
@@ -96,14 +97,14 @@ class FirestoreRepository implements AccountDataRepository {
     // includeMetadataChanges, because the server's word can be just that: when
     // it agrees with an empty cache, only `isFromCache` changes. A default
     // listen never delivers that, and the mirror would stay cold for ever.
-    _bandsSub = _bandsCol
-        .snapshots(includeMetadataChanges: true)
+    _bandsSub = _listeners
+        .keep(() => _bandsCol.snapshots(includeMetadataChanges: true))
         .listen(_onBandsSnapshot, onError: (_) => _bandsLost = true);
     // includeMetadataChanges, or a choice made after an offline start is stuck:
     // when the server only confirms what the cache already showed, the SDK
     // keeps that to itself, and [_lookSettled] would wait for it forever.
-    _settingsSub = _settingsCol
-        .snapshots(includeMetadataChanges: true)
+    _settingsSub = _listeners
+        .keep(() => _settingsCol.snapshots(includeMetadataChanges: true))
         .listen(_onSettingsSnapshot, onError: _ignore);
   }
 
@@ -123,6 +124,12 @@ class FirestoreRepository implements AccountDataRepository {
   // touch a secret must work without a keychain wired up at all.
   SecureStore? _secureCache;
   SecureStore get _secure => _secureCache ??= _resolveSecure();
+
+  final _listeners = LastingListeners();
+
+  /// The account has a new session here: whatever the server refused is heard
+  /// again.
+  void listenAgain() => _listeners.again();
 
   // --- Mirrors. Presence of a subscription (not of a mirror entry) marks a
   // --- lazy listener as started; a wipe can drop the mirror entry while the
@@ -184,7 +191,8 @@ class FirestoreRepository implements AccountDataRepository {
   // refuses to confirm "empty" before the relevant flags are set.
   bool _bandsSettled = false;
 
-  /// The bands listener ended with an error. Firestore never revives it.
+  /// The bands listener ended with an error, and the server has not answered
+  /// since.
   bool _bandsLost = false;
   final Set<String> _sessionsSettled = {};
   final Set<String> _relayTipsSettled = {};
@@ -253,7 +261,7 @@ class FirestoreRepository implements AccountDataRepository {
   void _notify() => onChanged?.call();
 
   // A listener error (revoked rules after sign-out, network teardown) must
-  // never take the app down; the mirrors simply stop updating.
+  // never take the app down; the mirrors stop updating until [listenAgain].
   static void _ignore(Object _) {}
 
   // --- Snapshot handlers ---
@@ -265,7 +273,10 @@ class FirestoreRepository implements AccountDataRepository {
         _notingCopies.then((_) => _noteCopies(snap)).catchError(_ignore);
     // The same bands again: a write of ours was acknowledged, or the network
     // came or went. Only the server's first word is news.
-    if (snap.docChanges.isEmpty && (fromCache || _bandsSettled)) return;
+    // The one after a refusal counts, too.
+    final heard = _bandsSettled && !_bandsLost;
+    if (!fromCache) _bandsLost = false;
+    if (snap.docChanges.isEmpty && (fromCache || heard)) return;
     applyBandsSnapshot(
       {for (final doc in snap.docs) doc.id: doc.data()},
       fromCache: fromCache,
@@ -410,8 +421,9 @@ class FirestoreRepository implements AccountDataRepository {
     if (_noBand(bandId) || _secretSubs.containsKey(bandId)) return;
     // includeMetadataChanges for the reason the bands listener has it: without
     // it a doc the cache already knew never counts as confirmed.
-    _secretSubs[bandId] = _secretsDoc(bandId)
-        .snapshots(includeMetadataChanges: true)
+    _secretSubs[bandId] = _listeners
+        .keep(() =>
+            _secretsDoc(bandId).snapshots(includeMetadataChanges: true))
         .listen((snap) {
       applySecretsSnapshot(bandId, snap.data() ?? const {},
           fromCache: snap.metadata.isFromCache);
@@ -567,9 +579,10 @@ class FirestoreRepository implements AccountDataRepository {
 
   void _ensureSessionsListener(String bandId) {
     if (_noBand(bandId) || _sessionSubs.containsKey(bandId)) return;
-    _sessionSubs[bandId] = _sessionsCol(bandId)
-        .orderBy('startedAt')
-        .snapshots(includeMetadataChanges: true)
+    _sessionSubs[bandId] = _listeners
+        .keep(() => _sessionsCol(bandId)
+            .orderBy('startedAt')
+            .snapshots(includeMetadataChanges: true))
         .listen((snap) {
       if (_noNews(snap, _sessions, _sessionsSettled, bandId)) return;
       applySessionsSnapshot(
@@ -577,7 +590,7 @@ class FirestoreRepository implements AccountDataRepository {
         [for (final doc in snap.docs) doc.data()],
         fromCache: snap.metadata.isFromCache,
       );
-    }, onError: _ignore);
+    }, onError: (_) => _sessionsSettled.remove(bandId));
   }
 
   /// Split out and test-visible for the same reason as [applyBandsSnapshot].
@@ -643,11 +656,12 @@ class FirestoreRepository implements AccountDataRepository {
     final key = '$bandId/$sessionId';
     if (_noBand(bandId) || sessionId.isEmpty) return;
     if (_sessionTipSubs.containsKey(key)) return;
-    _sessionTipSubs[key] = _sessionsCol(bandId)
-        .doc(sessionId)
-        .collection('tips')
-        .orderBy('createdAt')
-        .snapshots()
+    _sessionTipSubs[key] = _listeners
+        .keep(() => _sessionsCol(bandId)
+            .doc(sessionId)
+            .collection('tips')
+            .orderBy('createdAt')
+            .snapshots())
         .listen((snap) {
       applySessionTipsSnapshot(
         bandId,
@@ -754,10 +768,11 @@ class FirestoreRepository implements AccountDataRepository {
     if (_noBand(bandId) || _relayTipSubs.containsKey(bandId)) return;
     // Newest first, capped like the local archive so both profiles show the
     // same window of tips.
-    _relayTipSubs[bandId] = _relayTipsCol(bandId)
-        .orderBy('createdAt', descending: true)
-        .limit(LocalStore.relayHistoryCap)
-        .snapshots(includeMetadataChanges: true)
+    _relayTipSubs[bandId] = _listeners
+        .keep(() => _relayTipsCol(bandId)
+            .orderBy('createdAt', descending: true)
+            .limit(LocalStore.relayHistoryCap)
+            .snapshots(includeMetadataChanges: true))
         .listen((snap) {
       // Not earlier: without a stored copy (a shared device), Firestore forgets
       // the tips of a query that has ended.
@@ -768,7 +783,7 @@ class FirestoreRepository implements AccountDataRepository {
         [for (final doc in snap.docs) doc.data()],
         fromCache: snap.metadata.isFromCache,
       );
-    }, onError: _ignore);
+    }, onError: (_) => _relayTipsSettled.remove(bandId));
   }
 
   /// The bell never holds more (functions `notifications.ts`,
@@ -784,10 +799,11 @@ class FirestoreRepository implements AccountDataRepository {
         _newestTipSubs.containsKey(accountId)) {
       return;
     }
-    _newestTipSubs[accountId] = _relayTipsCol(accountId)
-        .orderBy('createdAt', descending: true)
-        .limit(_newestTips)
-        .snapshots()
+    _newestTipSubs[accountId] = _listeners
+        .keep(() => _relayTipsCol(accountId)
+            .orderBy('createdAt', descending: true)
+            .limit(_newestTips)
+            .snapshots())
         .listen((snap) {
       // A part of the history proves nothing about the rest, wherever it came
       // from.
