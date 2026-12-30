@@ -999,11 +999,28 @@ void main() {
       await cutOff();
       await openWithout();
       expect(phone.container.read(oldQrNoticeProvider), isFalse);
+      expect(phone.app.activeQrUrl, isNotNull);
       await phone.container.read(stripeKeyProvider.notifier).leaveAccount(uid);
       await pumpEventQueue(times: 60);
-      await notifier().switchAccount('acc_second');
-      await notifier().switchAccount(band);
+      expect(phone.app.accountId, band);
+      expect(phone.app.activeQrUrl, isNull);
+      expect(phone.container.read(oldQrNoticeProvider), isTrue);
+    });
+
+    test('the whole account is deleted during a set: after it', () async {
+      await cutOff();
+      await openWithout();
+      final set = phone.container.read(liveSessionProvider.notifier);
+      await set.start(goalMinor: 10000);
+      final before = phone.app.activeQrUrl;
+      expect(before, isNotNull);
+      await phone.container.read(stripeKeyProvider.notifier).leaveAccount(uid);
       await pumpEventQueue(times: 60);
+      expect(phone.container.read(liveSessionProvider), isNotNull);
+      expect(phone.app.activeQrUrl, before);
+      await set.stop();
+      await pumpEventQueue(times: 60);
+      expect(phone.app.accountId, band);
       expect(phone.app.activeQrUrl, isNull);
       expect(phone.container.read(oldQrNoticeProvider), isTrue);
     });

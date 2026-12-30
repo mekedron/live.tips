@@ -2999,6 +2999,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     final wasOpen = await ref.read(leaveAccountProvider)(uid);
     if (deleted) await local.disownStripeLeftovers(uid);
     if (!ref.mounted) return;
+    if (deleted && !wasOpen) {
+      ref.read(appStateProvider.notifier).onLetGoOfAccount();
+    }
     // With another account or profile open it would read as if that one were
     // gone. After a restart the account may not have been opened again.
     if (wasOpen ||
