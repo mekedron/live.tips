@@ -167,6 +167,7 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
     byCard() { click(document.querySelector('[data-reqmethod="stripe"]')); },
     poll: async () => { poll!(); await settle(); },
     polls: () => poll !== undefined,
+    leave: () => { visible = "hidden"; document.dispatchEvent(new Event("visibilitychange")); },
     comeBack: async () => {
       visible = "hidden"; document.dispatchEvent(new Event("visibilitychange"));
       visible = "visible"; document.dispatchEvent(new Event("visibilitychange"));
@@ -794,6 +795,25 @@ describe("the thank-you", () => {
     expect(thanks(p)).toBe("Request sent! Revolut");
     expect(p.id("success-queue").querySelector(".mine")!.textContent).toContain("Wonderwall");
   });
+
+  it.each([["behind it", true], ["before the fan is back", false]])(
+    "a second form that fails %s: the fan reads it after 'Done'", async (_, shown) => {
+      const p = await openPage();
+      await openForm(p, "revolut");
+      await p.submit(); // the browser asks whether to open the app, and the fan stays
+      await openForm(p, "monzo");
+      p.world.reply = { status: 429, error: "too many tips right now" };
+      const answer = p.holdAnswers();
+      await p.submit();
+      p.leave();
+      if (shown) await p.comeBack();
+      await answer();
+      if (!shown) await p.comeBack();
+      expect([thanks(p), p.text("tip-error")]).toEqual(["You tipped! Revolut", null]);
+      done(p);
+      expect([p.step(), p.text("tip-error")]).toEqual(["s-tip", "Your tip with Monzo was not sent."]);
+      expect(p.text("f-fallback")).toBeNull();
+    });
 
   it.each([["while the fan is away", false], ["while it is shown", true]])(
     "for a song is not hidden when requests close %s", async (_, later) => {

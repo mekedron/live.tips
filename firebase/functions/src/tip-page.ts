@@ -87,6 +87,7 @@ const INLINE_SCRIPT = `(function () {
   var votes = 1;
   var sent = null;       // the tip or song the fan has not been thanked for yet
   var spent = false;     // the verification went out with it: it is good for one
+  var afterThanks = '';  // what to tell the fan after 'Done'
   var opened = 0;        // how many forms the fan has opened
   var sending = null;    // the form that waits for its answer: { form, isReq }
   var paintSuccessQueue, applyRequests; // setUpRequests() sets them
@@ -467,6 +468,12 @@ const INLINE_SCRIPT = `(function () {
   function errorHere() {
     return { 's-tip': tipErrEl, 's-songs': id('songs-error'), 's-votes': id('req-error'), 's-details': errEl }[STEPS[flow][stepIdx]];
   }
+  // Says it on that step, next to what stands there already.
+  function tellMore(text) {
+    var el = errorHere();
+    var before = el === tipErrEl ? changes.note : visible(el) && el.textContent;
+    tell(el, (before ? before + ' ' : '') + text);
+  }
   function openDetails(title, label) {
     // The fan sent something, stayed on the page and goes on.
     if (spent) renewVerification();
@@ -581,7 +588,10 @@ const INLINE_SCRIPT = `(function () {
         end();
         sending = null;
         paintSubmit();
-        var stayed = opened === mine && visible(detailsEl);
+        // The thank-you for an earlier form covers the steps, or will when the fan
+        // is back.
+        var covered = visible(successEl) || (!!sent && document.visibilityState !== 'visible');
+        var stayed = opened === mine && visible(detailsEl) && !covered;
         var refusal = (e && e.refusal) || {};
         // Only a refusal says that nothing was stored. 'verification failed' does
         // not: a browser that lost the answer sends the form again by itself, and
@@ -592,11 +602,10 @@ const INLINE_SCRIPT = `(function () {
         // A refusal brings the current offer along.
         else if (refusal.offer && !apply(refusal, number)) tell(stayed ? errEl : errorHere(), BROKEN);
         if (!stayed) {
-          var el = errorHere();
-          var before = el === tipErrEl ? changes.note : visible(el) && el.textContent;
-          tell(el, (before ? before + ' ' : '') +
-            'Your ' + (isReq ? 'song request' : 'tip') + ' with ' + app +
-            (refused ? ' was not sent.' : ' may not have been sent.'));
+          var text = 'Your ' + (isReq ? 'song request' : 'tip') + ' with ' + app +
+            (refused ? ' was not sent.' : ' may not have been sent.');
+          if (covered) afterThanks = text;
+          else tellMore(text);
         }
         // Refused before the verification was looked at: it is still good.
         if (refusal.error === 'price_changed') return;
@@ -635,6 +644,8 @@ const INLINE_SCRIPT = `(function () {
       if (req) show(tabsEl);
       stepIdx = 0;
       renderStep();
+      if (afterThanks) tellMore(afterThanks);
+      afterThanks = '';
     });
   }
 
