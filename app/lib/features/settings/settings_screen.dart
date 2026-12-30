@@ -366,7 +366,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             LtRow(
               icon: Icons.qr_code_2_rounded,
               title: s.t('home.tip_page_title'),
-              subtitle: s.t('tip_page.row_body'),
+              // Stripe's own page shows neither amounts nor songs.
+              subtitle: s.t(app.hasStripe && app.relayJar == null
+                  ? 'settings.main.payment_methods_header'
+                  : 'tip_page.row_body'),
               chevron: true,
               onTap: () => openTipPage(context),
             ),

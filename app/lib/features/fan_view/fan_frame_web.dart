@@ -5,9 +5,10 @@ import 'dart:js_interop_unsafe';
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
-/// The web app: a sandboxed `<iframe>`. Without `allow-popups` and
-/// `allow-top-navigation` the browser itself keeps the page inside, and without
-/// `allow-same-origin` it reaches nothing of the app.
+/// The web app: a sandboxed `<iframe>`. The page in it opens no window, does not
+/// move the app away and reaches nothing of the app. The sandbox does not stop
+/// it from connecting or from moving the frame itself to another address: that
+/// it does neither rests on the page (firebase/functions/fan-view/entry.js).
 Widget fanFrame({
   required Key key,
   required String html,

@@ -91,6 +91,8 @@
   "fan_view.stripe_title": "Fans see Stripe's page",
   "fan_view.stripe_body": "If you pay there, it is a real payment.",
   "fan_view.stripe_open": "Open Stripe's page",
+  "fan_view.offline": "No internet",
+  "fan_view.retry": "Try again",
   "history.col_amount": "Amount",
   "history.col_fan": "Fan",
   "history.col_message": "Message",

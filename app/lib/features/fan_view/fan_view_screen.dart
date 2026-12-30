@@ -1,7 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
@@ -12,6 +12,7 @@ import '../../state/providers.dart';
 import '../../state/root_world.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/qr_card.dart';
+import '../account/signed_out.dart';
 import '../first_start/start_widgets.dart';
 import '../live/stage/stage_resolver.dart';
 import 'fan_frame.dart';
@@ -26,8 +27,11 @@ bool _stripesPage(AppState app) =>
 /// its page on this device.
 final fanViewShownProvider = Provider<bool>((ref) {
   final app = ref.watch(appStateProvider);
-  return app.activeQrUrl != null &&
-      (_stripesPage(app) || ref.watch(stageCapabilityProvider));
+  if (app.activeQrUrl == null) return false;
+  final canShow = ref.watch(stageCapabilityProvider);
+  // Read while there is internet, for a look without it.
+  if (canShow) ref.listen(fanPageProvider, (_, _) {});
+  return canShow || _stripesPage(app);
 });
 
 void openFanView(BuildContext context) =>
@@ -36,19 +40,40 @@ void openFanView(BuildContext context) =>
       builder: (_) => const FanViewScreen(),
     ));
 
-/// "What fans see": the real tip page up to the moment a fan would pay. It
-/// needs no internet, and nothing on it is sent.
-class FanViewScreen extends ConsumerStatefulWidget {
+/// "What fans see": the real tip page up to the moment a fan would pay. Nothing
+/// on it is sent. A signed-out app does not know all of the page, so it asks
+/// for the sign-in instead.
+class FanViewScreen extends ConsumerWidget {
   const FanViewScreen({super.key});
 
   @override
-  ConsumerState<FanViewScreen> createState() => _FanViewScreenState();
+  Widget build(BuildContext context, WidgetRef ref) =>
+      // The practice mode belongs to no account.
+      ref.watch(appStateProvider.select((app) => app.demo))
+          ? const _FanView()
+          : SignedInOnly(
+              title: context.s.t('fan_view.title'),
+              child: const _FanView(),
+            );
 }
 
-class _FanViewScreenState extends ConsumerState<FanViewScreen> {
+class _FanView extends ConsumerStatefulWidget {
+  const _FanView();
+
+  @override
+  ConsumerState<_FanView> createState() => _FanViewState();
+}
+
+/// How long a second tap on the fan's last button can take to arrive.
+const _doubleTap = Duration(milliseconds: 800);
+
+class _FanViewState extends ConsumerState<_FanView> {
   late final bool _stripe;
 
-  /// Null until the page is read from the app.
+  /// What the page says, as it was when it was opened.
+  late final Map<String, dynamic> _data;
+
+  /// Null until the page is there.
   String? _html;
 
   /// How often the page was opened. Each time in a new frame.
@@ -58,17 +83,32 @@ class _FanViewScreenState extends ConsumerState<FanViewScreen> {
   /// What a fan would pay with now, after the last step.
   TipMethod? _paysWith;
 
+  /// Runs while the last step does not take a tap yet. Its buttons stand where
+  /// the button of the fan was, and a double tap would press one of them.
+  Timer? _early;
+
+  @override
+  void dispose() {
+    _early?.cancel();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
     final app = ref.read(appStateProvider);
     _stripe = _stripesPage(app);
     if (_stripe) return;
-    final data = fanViewData(app);
-    rootBundle.loadString(kFanViewAsset, cache: false).then((asset) {
-      if (mounted) setState(() => _html = fanViewHtml(asset, data));
-    });
+    _data = fanViewData(app);
+    // Without internet the time before.
+    if (ref.read(fanPageProvider).hasError) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _load();
+      });
+    }
   }
+
+  void _load() => ref.invalidate(fanPageProvider);
 
   void _heard(String message) {
     final Object? said;
@@ -85,6 +125,8 @@ class _FanViewScreenState extends ConsumerState<FanViewScreen> {
         setState(() => _songs = false);
       case 'end':
         final method = said['method'];
+        _early?.cancel();
+        _early = Timer(_doubleTap, () => setState(() => _early = null));
         setState(() => _paysWith = TipMethod.fromWire(
             method is String ? method : null) ??
             TipMethod.stripe);
@@ -101,6 +143,8 @@ class _FanViewScreenState extends ConsumerState<FanViewScreen> {
   Widget build(BuildContext context) {
     final s = context.s;
     final paysWith = _paysWith;
+    final page = _stripe ? null : ref.watch(fanPageProvider);
+    if (page?.value case final asset?) _html ??= fanViewHtml(asset, _data);
     final html = _html;
     return Scaffold(
       appBar: AppBar(title: Text(s.t('fan_view.title'))),
@@ -124,6 +168,7 @@ class _FanViewScreenState extends ConsumerState<FanViewScreen> {
           : paysWith != null
               ? _Message(
                   icon: Icons.visibility_outlined,
+                  ready: _early == null,
                   title: s.t('fan_view.end_title'),
                   body: paysWith == TipMethod.stripe
                       ? s.t('fan_view.end_stripe')
@@ -139,53 +184,70 @@ class _FanViewScreenState extends ConsumerState<FanViewScreen> {
                     ),
                   ],
                 )
-              : Column(
-                  children: [
-                    _DarkLine(
-                        s.t(_songs ? 'fan_view.songs_note' : 'fan_view.note')),
-                    Expanded(
-                      child: html == null
-                          ? const SizedBox.shrink()
-                          : ref.watch(fanFrameProvider)(
-                              key: ValueKey(_look),
-                              html: html,
-                              onMessage: _heard,
-                            ),
+              : html == null && page!.hasError
+                  ? _Message(
+                      icon: Icons.wifi_off_rounded,
+                      title: s.t('fan_view.offline'),
+                      buttons: [
+                        LtPrimaryButton(
+                          label: s.t('fan_view.retry'),
+                          onPressed: _load,
+                        ),
+                      ],
+                    )
+                  : Column(
+                      children: [
+                        _Line(s.t(_songs
+                            ? 'fan_view.songs_note'
+                            : 'fan_view.note')),
+                        Expanded(
+                          child: html == null
+                              ? const SizedBox.shrink()
+                              : ref.watch(fanFrameProvider)(
+                                  key: ValueKey(_look),
+                                  html: html,
+                                  onMessage: _heard,
+                                ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
     );
   }
 }
 
-/// The app's own line above the page of the fan.
-class _DarkLine extends StatelessWidget {
-  const _DarkLine(this.text);
+/// The app's own line above the page of the fan: dark over a light page, light
+/// over a dark one. The page follows the phone, not the theme of the app.
+class _Line extends StatelessWidget {
+  const _Line(this.text);
 
   final String text;
 
   @override
-  Widget build(BuildContext context) => Semantics(
+  Widget build(BuildContext context) {
+    final (back, front) =
+        MediaQuery.platformBrightnessOf(context) == Brightness.dark
+            ? (LtColors.dark.text, LtColors.dark.bg)
+            : (LtColors.light.text, Colors.white);
+    return Semantics(
         liveRegion: true,
         child: Container(
           width: double.infinity,
-          color: LtColors.light.text,
+          color: back,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
           child: SafeArea(
             top: false,
             bottom: false,
             child: Row(
               children: [
-                const Icon(Icons.visibility_outlined,
-                    size: 18, color: Colors.white),
+                Icon(Icons.visibility_outlined, size: 18, color: front),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     text,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: kFontBody,
                       fontSize: 13.5,
-                      color: Colors.white,
+                      color: front,
                     ),
                   ),
                 ),
@@ -194,6 +256,7 @@ class _DarkLine extends StatelessWidget {
           ),
         ),
       );
+  }
 }
 
 /// A page of the app in place of the fan's: a picture, what happened and what
@@ -202,14 +265,18 @@ class _Message extends StatelessWidget {
   const _Message({
     required this.icon,
     required this.title,
-    required this.body,
+    this.body,
     required this.buttons,
+    this.ready = true,
   });
 
   final IconData icon;
   final String title;
-  final String body;
+  final String? body;
   final List<Widget> buttons;
+
+  /// Whether the buttons take a tap.
+  final bool ready;
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -224,11 +291,11 @@ class _Message extends StatelessWidget {
                   StartBadge(icon),
                   const SizedBox(height: 20),
                   StartHeading(title, centered: true),
-                  StartLead(body, centered: true),
+                  if (body case final body?) StartLead(body, centered: true),
                   const SizedBox(height: 24),
                   for (final (i, button) in buttons.indexed) ...[
                     if (i > 0) const SizedBox(height: 12),
-                    button,
+                    IgnorePointer(ignoring: !ready, child: button),
                   ],
                 ],
               ),

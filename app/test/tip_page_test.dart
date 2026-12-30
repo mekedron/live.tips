@@ -98,6 +98,8 @@ void main() {
     StageSettings? stage,
     NewFlow release = NewFlow.everyone,
     bool webView = true,
+    Future<String> Function()? file,
+    bool dark = false,
     Size size = const Size(700, 1800),
     AppLocalizations? texts,
     double text = 1,
@@ -106,6 +108,9 @@ void main() {
       ..physicalSize = size
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    tester.platformDispatcher.platformBrightnessTestValue =
+        dark ? Brightness.dark : Brightness.light;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     tester.platformDispatcher.textScaleFactorTestValue = text;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     frames = [];
@@ -128,6 +133,7 @@ void main() {
             .overrideWithValue(cards ? 'rk_${'test'}_0123456789abcd' : null),
         newFlowReleaseProvider.overrideWithValue(release),
         stageCapabilityProvider.overrideWithValue(webView),
+        if (file != null) fanPageProvider.overrideWith((ref) => file()),
         fanFrameProvider.overrideWithValue(
             ({required key, required html, required onMessage}) {
           if (frames.isEmpty || frames.last.key != key) {
@@ -241,6 +247,17 @@ void main() {
         expect(find.text('Cards only'), findsNothing);
       });
     }
+
+    testWidgets('the row in Settings names what the page has', (tester) async {
+      const all = 'Payment methods, amounts, songs';
+      await show(tester, const SettingsScreen(), cards: true);
+      expect(find.text(all), findsNothing);
+      expect(find.text('Payment methods'), findsOneWidget);
+      await show(tester, const SettingsScreen(), cards: true, revolut: true);
+      expect(find.text(all), findsOneWidget);
+      await show(tester, const SettingsScreen(), revolut: true);
+      expect(find.text(all), findsOneWidget);
+    });
 
     testWidgets('without a payment method the card of Home leads on',
         (tester) async {
@@ -433,6 +450,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Nothing was sent'), findsOneWidget);
       expect(find.text('A fan would now pay with Revolut.'), findsOneWidget);
+      // The second tap of a double tap.
+      await tester.tapAt(tester.getCenter(find.text('Look again')));
+      await tester.pumpAndSettle();
+      expect(find.text('Nothing was sent'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
       await tap(tester, find.text('Look again'));
       expect(find.text('Nothing was sent'), findsNothing);
       expect(frames, hasLength(2));
@@ -441,8 +463,76 @@ void main() {
       await tester.pumpAndSettle();
       expect(
           find.text("A fan would now pay on Stripe's page."), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
       await tap(tester, find.text('Done'));
       expect(find.byType(FanViewScreen), findsNothing);
+    });
+
+    testWidgets('is read with Home, so that a look needs no internet',
+        (tester) async {
+      final asset = File(kFanViewAsset).readAsStringSync();
+      var read = 0;
+      Future<String> file() async {
+        read++;
+        return asset;
+      }
+
+      await show(tester, const HomeScreen(), revolut: true, file: file);
+      expect(read, 1);
+      await tap(tester, find.text('See it as a fan'));
+      expect(frames, hasLength(1));
+      expect(read, 1);
+      // Artists of today have no such page.
+      await show(tester, const HomeScreen(),
+          revolut: true, file: file, release: NewFlow.off);
+      expect(read, 1);
+    });
+
+    testWidgets('says so when the page did not come, and tries again',
+        (tester) async {
+      final asset = File(kFanViewAsset).readAsStringSync();
+      var online = false;
+      await show(tester, const HomeScreen(),
+          revolut: true,
+          file: () async => online ? asset : throw Exception('offline'));
+      await tap(tester, find.text('See it as a fan'));
+      expect(find.text('No internet'), findsOneWidget);
+      expect(find.text('Only a look. Nothing is sent.'), findsNothing);
+      await tap(tester, find.text('Try again'));
+      expect(find.text('No internet'), findsOneWidget);
+      online = true;
+      await tap(tester, find.text('Try again'));
+      expect(find.text('No internet'), findsNothing);
+      expect(find.text('Only a look. Nothing is sent.'), findsOneWidget);
+      expect(frames, hasLength(1));
+    });
+
+    testWidgets('looks for the page again by itself when it is opened',
+        (tester) async {
+      final asset = File(kFanViewAsset).readAsStringSync();
+      var online = false;
+      await show(tester, const HomeScreen(),
+          revolut: true,
+          file: () async => online ? asset : throw Exception('offline'));
+      online = true;
+      await tap(tester, find.text('See it as a fan'));
+      expect(find.text('No internet'), findsNothing);
+      expect(frames, hasLength(1));
+    });
+
+    testWidgets('has a line that stands out from a light and a dark page',
+        (tester) async {
+      Color back(WidgetTester tester) => tester
+          .widget<Container>(find
+              .ancestor(
+                  of: find.text('Only a look. Nothing is sent.'),
+                  matching: find.byType(Container))
+              .first)
+          .color!;
+      await show(tester, const FanViewScreen(), revolut: true);
+      expect(back(tester), LtColors.light.text);
+      await show(tester, const FanViewScreen(), revolut: true, dark: true);
+      expect(back(tester), LtColors.dark.text);
     });
 
     testWidgets('is not moved by something else the page says',

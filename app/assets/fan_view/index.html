@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-t/eUoEZhtRn0G/v5eaDb5T0YxDG2kQUA0EOGAfOuLSg=' 'sha256-+KOhtt//Z4rNKverdrHo8D3Q9NpEUfmG2PceDg8Ntyg='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UgI/Rcpcea4Rp2+q59iQZstFB+BRYOTh6JUS84an64M=' 'sha256-zWiWSjF1RpFQzu1bBxDTxkLfZFLwyDV4qPZotS4yBdU='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 </head>
 <body>
 <script type="application/json" id="data">null</script>
-<script>"use strict";(()=>{var Q=Object.freeze,Ce=Object.defineProperty;var X=(e,t)=>Q(Ce(e,"raw",{value:Q(t||e.slice())}));var U=["revolut","mobilepay","monzo"],Re={mobilepay:"eur",monzo:"gbp"};function I(e,t){return Re[e]??t}var Ae=(e,t)=>({ok:!1,status:e,error:t});var Ze=new TextEncoder;var Te={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};function L(e){return e.replace(/[&<>"']/g,t=>Te[t]??t)}var w=new Set(["bif","clp","djf","gnf","jpy","kmf","krw","mga","pyg","rwf","ugx","vnd","vuv","xaf","xof","xpf"]),Me={huf:2e3,inr:500,czk:100,mxn:100,thb:100,sek:50,nok:50,dkk:50,hkd:50,pln:20,ron:20,brl:20,myr:20,aed:20,ils:20};function G(e){return w.has(e)?500:(Me[e]??5)*100}function W(e){if(w.has(e))return[500,1e3,2e3];let t=G(e);return[t*2/5,t,t*2]}var $e=2e3,Pe=1e8;function Z(e){return{min:w.has(e)?1:100,max:Math.min(G(e)*$e,Pe)}}var et=Ae(409,"price_changed");function ee(e,t){return t==="revolut"&&e.methods.revolutUsername?`https://revolut.me/${encodeURIComponent(e.methods.revolutUsername)}`:t==="mobilepay"&&e.methods.mobilepayBoxId?`https://qr.mobilepay.fi/box/${encodeURIComponent(e.methods.mobilepayBoxId)}/pay-in`:t==="monzo"&&e.methods.monzoUsername?`https://monzo.me/${encodeURIComponent(e.methods.monzoUsername)}`:null}var R=class{constructor(t){this.value=t}value;toString(){return this.value}};function c(e){return new R(e)}function te(e){return e==null||e===!1||e===!0?"":e instanceof R?e.value:Array.isArray(e)?e.map(te).join(""):typeof e=="number"?String(e):L(e)}function a(e,...t){let n=e[0];for(let i=0;i<t.length;i++)n+=te(t[i])+e[i+1];return new R(n)}var de=`(function () {
+<script>"use strict";(()=>{var X=Object.freeze,Re=Object.defineProperty;var G=(e,t)=>X(Re(e,"raw",{value:X(t||e.slice())}));var O=["revolut","mobilepay","monzo"],Ae={mobilepay:"eur",monzo:"gbp"};function N(e,t){return Ae[e]??t}var Te=(e,t)=>({ok:!1,status:e,error:t});var et=new TextEncoder;var Me={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};function L(e){return e.replace(/[&<>"']/g,t=>Me[t]??t)}var x=new Set(["bif","clp","djf","gnf","jpy","kmf","krw","mga","pyg","rwf","ugx","vnd","vuv","xaf","xof","xpf"]),$e={huf:2e3,inr:500,czk:100,mxn:100,thb:100,sek:50,nok:50,dkk:50,hkd:50,pln:20,ron:20,brl:20,myr:20,aed:20,ils:20};function W(e){return x.has(e)?500:($e[e]??5)*100}function Z(e){if(x.has(e))return[500,1e3,2e3];let t=W(e);return[t*2/5,t,t*2]}var Pe=2e3,Le=1e8;function ee(e){return{min:x.has(e)?1:100,max:Math.min(W(e)*Pe,Le)}}var tt=Te(409,"price_changed");function te(e,t){return t==="revolut"&&e.methods.revolutUsername?`https://revolut.me/${encodeURIComponent(e.methods.revolutUsername)}`:t==="mobilepay"&&e.methods.mobilepayBoxId?`https://qr.mobilepay.fi/box/${encodeURIComponent(e.methods.mobilepayBoxId)}/pay-in`:t==="monzo"&&e.methods.monzoUsername?`https://monzo.me/${encodeURIComponent(e.methods.monzoUsername)}`:null}var R=class{constructor(t){this.value=t}value;toString(){return this.value}};function c(e){return new R(e)}function ne(e){return e==null||e===!1||e===!0?"":e instanceof R?e.value:Array.isArray(e)?e.map(ne).join(""):typeof e=="number"?String(e):L(e)}function a(e,...t){let n=e[0];for(let i=0;i<t.length;i++)n+=ne(t[i])+e[i+1];return new R(n)}var le=`(function () {
   var main = document.querySelector('main');
   function id(x) { return document.getElementById(x); }
   function show(el) { if (el) el.removeAttribute('hidden'); }
@@ -78,6 +78,10 @@
   var applyRequests = function () {}; // set below when the page has song requests
   var told = false;      // the fan sees a message from tell()
   var toldAt = 0;
+  // True while the artist takes nothing that this page can offer. It keeps what
+  // it shows, says BROKEN and lets nobody pay by card.
+  var outdated = false;
+  var BROKEN = 'This page could not load the latest prices. Please reload it.';
 
   function each(list, fn) { Array.prototype.forEach.call(list, fn); }
   function visible(el) { return !!el && !el.closest('[hidden]'); }
@@ -111,7 +115,7 @@
       text.push('You now enter the amount on the payment page. Check the currency there before you pay.');
     }
     if (changes.note) text.push(changes.note);
-    text = text.join(' ');
+    text = outdated ? BROKEN : text.join(' ');
     if (tipErrEl.textContent !== text) tipErrEl.textContent = text;
     (text ? show : hide)(tipErrEl);
   }
@@ -319,8 +323,20 @@
   // ------------------------------------------------- what the artist changes
   var methodsApplied = JSON.stringify(methods);
   function applyMethods(next) {
+    if (!methodListEl) return;
+    // Every method but the card needs the form, which a page that was opened
+    // with card alone does not have.
+    if (!hasDetails) next = next.card ? { card: next.card } : {};
+    var none = !Object.keys(next).length;
+    if (none !== outdated) {
+      outdated = none;
+      changes.note = '';
+      paintChanges();
+      if (none) noticed(tipErrEl);
+      else each([id('req-error'), errEl], function (el) { if (el && el.textContent === BROKEN) hide(el); });
+    }
     var text = JSON.stringify(next);
-    if (!methodListEl || text === methodsApplied) return;
+    if (none || text === methodsApplied) return;
     var code = current.code;
     var promised = isCard ? cardAmount() : null; // the button says 'Pay 8 \u20AC'
     methods = next;
@@ -328,7 +344,7 @@
     syncMethodRows(methodListEl, 'data-method', keys.map(function (k) {
       return { key: k, name: methods[k].name, label: methods[k].label, sub: methods[k].sub };
     }), selectMethod);
-    fallbackEl.textContent = '';
+    if (fallbackEl) fallbackEl.textContent = '';
     keys.forEach(function (k) {
       if (k === 'card') return;
       var a = document.createElement('a');
@@ -362,17 +378,16 @@
   }
   // Questions are numbered: an answer that was overtaken by a newer one is old.
   var asked = 0, applied = 0;
-  var BROKEN = 'This page could not load the latest prices. Please reload it.';
-  // False when the page failed to take the answer over: it may then show old
-  // prices, which is not the same as having had no answer.
+  // False when the page failed to take the answer over or is outdated: it may
+  // then show old prices, which is not the same as having had no answer.
   function apply(data, number) {
-    if (number < applied) return true;
+    if (number < applied) return !outdated;
     applied = number;
     try {
       if (data.offer) applyMethods(data.offer.methods);
       if (data.open) applyRequests(data);
       else if (req) closeRequests();
-      return true;
+      return !outdated;
     } catch (e) {
       console.error(e);
       return false;
@@ -414,7 +429,7 @@
       paint();
       if ([picked(), price()].join() !== before) return;
       if (state === 'gone') tell(errorEl, 'This tip page is no longer active. Ask the performer for the current QR code.');
-      else if (state === 'broken') tell(errorEl, BROKEN);
+      else if (state === 'broken' || outdated) tell(errorEl, BROKEN);
       else openStripe(href());
     });
   }
@@ -905,7 +920,7 @@
   }
 
   renderStep();
-})();`,Le=`
+})();`,_e=`
 :root { color-scheme: light dark; --accent: #e8542f; --accent-soft: #fdeee8; --bg: #faf6f1; --fg: #2b2018; --card: #ffffff; --muted: #8a7a6d; --line: #e7ddd3; --live: #7ab77a; --faint: #d8cabb; --field: #f1e9df; }
 @media (prefers-color-scheme: dark) { :root { --bg: #1c1713; --fg: #f3ece4; --card: #292219; --muted: #a2917f; --line: #3d332a; --accent-soft: #3a231b; --faint: #4a3d31; --field: #241d16; } }
 * { box-sizing: border-box; margin: 0; }
@@ -926,8 +941,6 @@ main { width: 100%; max-width: 460px; }
 .hdr-info { min-width: 0; }
 h1 { font-size: 18px; font-weight: 800; margin: 0; overflow-wrap: anywhere; }
 .hdr-msg { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
-.live { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 1px; }
-.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); display: inline-block; }
 .tabs { display: flex; gap: 4px; background: var(--line); border-radius: 13px; padding: 4px; margin: 18px 0 0; }
 .tab { flex: 1; text-align: center; padding: 10px 0; border-radius: 10px; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; }
 .tab.active { background: var(--card); color: var(--fg); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
@@ -948,6 +961,7 @@ h1 { font-size: 18px; font-weight: 800; margin: 0; overflow-wrap: anywhere; }
 .step { margin-top: 18px; }
 .step-title { font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
 .step-sub { font-size: 13px; color: var(--muted); margin: 2px 0 14px; }
+.no-tips { text-align: center; padding: 28px 0 12px; }
 /* Amount */
 .amt-row { display: flex; align-items: baseline; justify-content: center; gap: 3px; }
 .amt-sym { font-size: 34px; font-weight: 800; color: var(--faint); }
@@ -1029,28 +1043,28 @@ footer a { color: inherit; }
 footer p + p { margin-top: 8px; }
 .notice { margin-top: 14px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
 .notice a { color: inherit; }
-`,_e={eur:{sym:"\u20AC",leads:!1},gbp:{sym:"\xA3",leads:!0},usd:{sym:"$",leads:!0},aud:{sym:"$",leads:!0},cad:{sym:"$",leads:!0},nzd:{sym:"$",leads:!0},jpy:{sym:"\xA5",leads:!0},cny:{sym:"\xA5",leads:!0},chf:{sym:"CHF",leads:!1},sek:{sym:"kr",leads:!1},nok:{sym:"kr",leads:!1},dkk:{sym:"kr",leads:!1},isk:{sym:"kr",leads:!1},pln:{sym:"z\u0142",leads:!1},czk:{sym:"K\u010D",leads:!1},huf:{sym:"Ft",leads:!1},ron:{sym:"lei",leads:!1},bgn:{sym:"\u043B\u0432",leads:!1},inr:{sym:"\u20B9",leads:!0},brl:{sym:"R$",leads:!0},mxn:{sym:"$",leads:!0},zar:{sym:"R",leads:!0},try:{sym:"\u20BA",leads:!0},ils:{sym:"\u20AA",leads:!0},krw:{sym:"\u20A9",leads:!0}};function Ue(e){return _e[e]??{sym:e.toUpperCase(),leads:!1}}function O(e,t){let n=w.has(e),{sym:i,leads:p}=Ue(e);return{code:e.toUpperCase(),sym:i,symLeads:p,factor:n?1:100,chips:(t==null?void 0:t.currency)===e?t.amounts:W(e),...Z(e)}}var Ie={eur:[100,9e5],usd:[100,9e5],gbp:[100,9e5],chf:[100,9e5],sgd:[100,9e5],cad:[150,9e5],aud:[150,9e5],nzd:[150,9e5],pln:[300,3e6],ron:[400,3e6],brl:[500,3e6],ils:[300,2e6],aed:[300,2e6],dkk:[500,5e6],hkd:[700,6e6],sek:[800,8e6],nok:[900,8e6],mxn:[1500,1e7],czk:[1800,1e7],inr:[7e3,9e7],huf:[25e3,9e7],jpy:[120,9e5]};function Ne(e,t){return t!==void 0&&t.url===e.methods.stripeUrl&&t.currency===e.currency?Ie[e.currency]??null:null}function le(e,t){let n=e/t;return t===1||Number.isInteger(n)?String(n):n.toFixed(2)}function ne(e,t){let n=le(e,t.factor);return e/t.factor>=1e4&&(n=n.replace(/\B(?=(\d{3})+(?!\d))/g,"\xA0")),t.symLeads?`${t.sym}${n}`:`${n}\xA0${t.sym}`}function Oe(e){let n=(e.replace(/^(the|a|an)\s+/i,"").trim()||e.trim()).split(/\s+/).filter(Boolean);return n.length>=2?(([...n[0]][0]??"")+([...n[1]][0]??"")).toUpperCase():[...n[0]??e].slice(0,2).join("").toUpperCase()}var ze=[{l:"18%",t:"6%",w:9,h:15,c:"var(--accent)",r:24},{l:"30%",t:"2%",w:8,h:8,c:"#f2b04c",r:0},{l:"46%",t:"8%",w:9,h:15,c:"var(--live)",r:-32},{l:"60%",t:"2%",w:9,h:9,c:"#5a9bd4",r:0},{l:"74%",t:"7%",w:9,h:15,c:"#d46a9e",r:50},{l:"10%",t:"14%",w:8,h:8,c:"#5a9bd4",r:0},{l:"56%",t:"14%",w:9,h:14,c:"var(--accent)",r:66},{l:"86%",t:"12%",w:8,h:8,c:"#f2b04c",r:0}];function Be(){return a`${ze.map(e=>c(`<span class="confetti-piece" style="left:${e.l};top:${e.t};width:${e.w}px;height:${e.h}px;background:${e.c};transform:rotate(${e.r}deg)"></span>`))}`}var re=c('<svg viewBox="0 0 8 14" width="8" height="14" fill="none" aria-hidden="true"><path d="M6.5 1 1.5 7l5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'),N={revolut:"Revolut",mobilepay:"MobilePay",monzo:"Monzo"},oe={revolut:"Opens the Revolut app to finish",mobilepay:"Opens the MobilePay app to finish",monzo:"Opens the Monzo app to finish"};function se(e,t,n=!1){return a`<button type="button" class="method"${c(` ${e}="${L(t.key)}"`)} data-label="${t.name}"${n?c(" hidden"):""}>
+`,Oe={eur:{sym:"\u20AC",leads:!1},gbp:{sym:"\xA3",leads:!0},usd:{sym:"$",leads:!0},aud:{sym:"$",leads:!0},cad:{sym:"$",leads:!0},nzd:{sym:"$",leads:!0},jpy:{sym:"\xA5",leads:!0},cny:{sym:"\xA5",leads:!0},chf:{sym:"CHF",leads:!1},sek:{sym:"kr",leads:!1},nok:{sym:"kr",leads:!1},dkk:{sym:"kr",leads:!1},isk:{sym:"kr",leads:!1},pln:{sym:"z\u0142",leads:!1},czk:{sym:"K\u010D",leads:!1},huf:{sym:"Ft",leads:!1},ron:{sym:"lei",leads:!1},bgn:{sym:"\u043B\u0432",leads:!1},inr:{sym:"\u20B9",leads:!0},brl:{sym:"R$",leads:!0},mxn:{sym:"$",leads:!0},zar:{sym:"R",leads:!0},try:{sym:"\u20BA",leads:!0},ils:{sym:"\u20AA",leads:!0},krw:{sym:"\u20A9",leads:!0}};function Ne(e){return Oe[e]??{sym:e.toUpperCase(),leads:!1}}function U(e,t){let n=x.has(e),{sym:i,leads:u}=Ne(e);return{code:e.toUpperCase(),sym:i,symLeads:u,factor:n?1:100,chips:(t==null?void 0:t.currency)===e?t.amounts:Z(e),...ee(e)}}var Ie={eur:[100,9e5],usd:[100,9e5],gbp:[100,9e5],chf:[100,9e5],sgd:[100,9e5],cad:[150,9e5],aud:[150,9e5],nzd:[150,9e5],pln:[300,3e6],ron:[400,3e6],brl:[500,3e6],ils:[300,2e6],aed:[300,2e6],dkk:[500,5e6],hkd:[700,6e6],sek:[800,8e6],nok:[900,8e6],mxn:[1500,1e7],czk:[1800,1e7],inr:[7e3,9e7],huf:[25e3,9e7],jpy:[120,9e5]};function Ue(e,t){return t!==void 0&&t.url===e.methods.stripeUrl&&t.currency===e.currency?Ie[e.currency]??null:null}function ce(e,t){let n=e/t;return t===1||Number.isInteger(n)?String(n):n.toFixed(2)}function re(e,t){let n=ce(e,t.factor);return e/t.factor>=1e4&&(n=n.replace(/\B(?=(\d{3})+(?!\d))/g,"\xA0")),t.symLeads?`${t.sym}${n}`:`${n}\xA0${t.sym}`}function ze(e){let n=(e.replace(/^(the|a|an)\s+/i,"").trim()||e.trim()).split(/\s+/).filter(Boolean);return n.length>=2?(([...n[0]][0]??"")+([...n[1]][0]??"")).toUpperCase():[...n[0]??e].slice(0,2).join("").toUpperCase()}var Be=[{l:"18%",t:"6%",w:9,h:15,c:"var(--accent)",r:24},{l:"30%",t:"2%",w:8,h:8,c:"#f2b04c",r:0},{l:"46%",t:"8%",w:9,h:15,c:"var(--live)",r:-32},{l:"60%",t:"2%",w:9,h:9,c:"#5a9bd4",r:0},{l:"74%",t:"7%",w:9,h:15,c:"#d46a9e",r:50},{l:"10%",t:"14%",w:8,h:8,c:"#5a9bd4",r:0},{l:"56%",t:"14%",w:9,h:14,c:"var(--accent)",r:66},{l:"86%",t:"12%",w:8,h:8,c:"#f2b04c",r:0}];function je(){return a`${Be.map(e=>c(`<span class="confetti-piece" style="left:${e.l};top:${e.t};width:${e.w}px;height:${e.h}px;background:${e.c};transform:rotate(${e.r}deg)"></span>`))}`}var oe=c('<svg viewBox="0 0 8 14" width="8" height="14" fill="none" aria-hidden="true"><path d="M6.5 1 1.5 7l5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'),I={revolut:"Revolut",mobilepay:"MobilePay",monzo:"Monzo"},se={revolut:"Opens the Revolut app to finish",mobilepay:"Opens the MobilePay app to finish",monzo:"Opens the Monzo app to finish"};function ae(e,t,n=!1){return a`<button type="button" class="method"${c(` ${e}="${L(t.key)}"`)} data-label="${t.name}"${n?c(" hidden"):""}>
     <span class="radio-dot" aria-hidden="true"></span>
     <span class="method-copy"><span class="method-label">${t.label}</span><span class="method-sub">${t.sub}</span></span>
-  </button>`}var ae="Card \xB7 Apple Pay \xB7 Google Pay";function je(e,t,n){return(e==null?void 0:e.enabled)===!0&&((t==null?void 0:t.openUntilMs)??0)>n}function De(e,t,n,i,p){var h;let s=e.currency,m=((h=i.suggestedAmounts)==null?void 0:h.currency)===s?i.suggestedAmounts:null,l=O(s,m),b={};e.methods.stripeUrl&&(b.card={...l,cardRange:Ne(e,i.stripeLink),name:"Card",label:ae,sub:"Opens the secure Stripe payment page",href:e.methods.stripeUrl});for(let r of U){let g=ee(e,r);if(g===null)continue;let v=O(I(r,s),m),y=N[r],A=v.code===l.code?y:`${y} \xB7 ${v.code}`;b[r]={...v,name:y,label:A,sub:oe[r],href:g}}if(!t||!je(t,n,p))return{methods:b};let k=t.methods.includes("stripe"),E=U.filter(r=>{var g;return((g=b[r])==null?void 0:g.code)===l.code&&t.methods.includes(r)}).map(r=>({key:r,name:N[r],label:N[r],sub:oe[r]}));return k&&t.songs.some(r=>r.stripeUrl!==void 0)&&E.push({key:"stripe",name:"Card",label:ae,sub:"On the payment page, set the quantity to your number of votes."}),{methods:b,requests:{currency:l.code,sym:l.sym,symLeads:l.symLeads,factor:l.factor,max:l.max,defaultPriceMinor:t.defaultPriceMinor,rows:E,songs:t.songs.map(r=>({id:r.id,title:r.title,...r.artist!==void 0?{artist:r.artist}:{},...r.priceMinor!==void 0?{priceMinor:r.priceMinor}:{},...k&&r.stripeUrl!==void 0?{stripeUrl:r.stripeUrl}:{}}))}}}var ce="https://live.tips/privacy/",ue="https://live.tips/terms/";function Ye(e){let t=encodeURIComponent("Report a tip page"),n=encodeURIComponent(`Page: ${e}
+  </button>`}var ie="Card \xB7 Apple Pay \xB7 Google Pay";function De(e,t,n){return(e==null?void 0:e.enabled)===!0&&((t==null?void 0:t.openUntilMs)??0)>n}function Ye(e,t,n,i,u){var E;let o=e.currency,m=((E=i.suggestedAmounts)==null?void 0:E.currency)===o?i.suggestedAmounts:null,l=U(o,m),g={};e.methods.stripeUrl&&(g.card={...l,cardRange:Ue(e,i.stripeLink),name:"Card",label:ie,sub:"Opens the secure Stripe payment page",href:e.methods.stripeUrl});for(let r of O){let h=te(e,r);if(h===null)continue;let b=U(N(r,o),m),y=I[r],A=b.code===l.code?y:`${y} \xB7 ${b.code}`;g[r]={...b,name:y,label:A,sub:se[r],href:h}}if(!t||!De(t,n,u))return{methods:g};let w=t.methods.includes("stripe"),k=O.filter(r=>{var h;return((h=g[r])==null?void 0:h.code)===l.code&&t.methods.includes(r)}).map(r=>({key:r,name:I[r],label:I[r],sub:se[r]}));return w&&t.songs.some(r=>r.stripeUrl!==void 0)&&k.push({key:"stripe",name:"Card",label:ie,sub:"On the payment page, set the quantity to your number of votes."}),{methods:g,requests:{currency:l.code,sym:l.sym,symLeads:l.symLeads,factor:l.factor,max:l.max,defaultPriceMinor:t.defaultPriceMinor,rows:k,songs:t.songs.map(r=>({id:r.id,title:r.title,...r.artist!==void 0?{artist:r.artist}:{},...r.priceMinor!==void 0?{priceMinor:r.priceMinor}:{},...w&&r.stripeUrl!==void 0?{stripeUrl:r.stripeUrl}:{}}))}}}var ue="https://live.tips/privacy/",pe="https://live.tips/terms/";function Fe(e){let t=encodeURIComponent("Report a tip page"),n=encodeURIComponent(`Page: ${e}
 
 What is wrong with it:
-`);return`mailto:contact@live.tips?subject=${t}&body=${n}`}function Fe(e,t){let n=e.routed?a`Your tip is kept in the performer's tip history. A name and message you leave are
-    removed from it after 24 months.`:a`Your tip goes to the performer's screen. If the screen is away, the tip waits with
-    us for about an hour and is then deleted. The performer's own device may keep it.`;return a`<footer>
-    <p>${n} A name and message are optional and may be shown on screen in front of the
-    audience.${t?" Card payments are handled by Stripe.":""}</p>
+`);return`mailto:contact@live.tips?subject=${t}&body=${n}`}function Je(e,t){let n=t.card!==void 0,i=n&&Object.keys(t).length===1,u=e.routed?a`Your tip is kept in the performer's tip history. A name and message you leave are
+    removed from it after 24 months.`:a`Your tip goes to the performer's screen.${i?"":a` If the screen is away, the tip waits with
+    us for about an hour and is then deleted.`} The performer's own device may keep it.`,o=Object.keys(t).length===0?"":a`
+    <p>${u} A name and message are optional and may be shown on screen in front of the
+    audience.${n?" Card payments are handled by Stripe.":""}</p>`;return a`<footer>${o}
     <p>Powered by <a href="https://live.tips" rel="noopener">live.tips</a> ·
-    <a href="${ce}" rel="noopener">Privacy</a> ·
-    <a href="${ue}" rel="noopener">Terms</a> ·
-    <a href="${Ye(e.url)}">Report this page</a></p>
-  </footer>`}var ie;function pe(e,t,n,i,p){let s=De(e,n,i,p,Date.now()),m=O(e.currency),l=Object.entries(s.methods).map(([u,_])=>({key:u,..._})),b=l.map(u=>se("data-method",u)),k=l.filter(u=>u.key!=="card"),E=k.map(u=>a`<a href="${u.href}" rel="noopener">Open ${u.name}</a>`),h=k.length>0,r="",g="",v="",y="",A="",q=s.requests;if(q){let u=(i==null?void 0:i.songs)??{},_=q.songs.map((d,o)=>({song:d,idx:o,entry:u[d.id]})).sort((d,o)=>{var M,C,$,P,Y,F,J,K,H,V;let f=((M=d.entry)==null?void 0:M.s)==="p"||((C=d.entry)==null?void 0:C.s)==="k",x=(($=o.entry)==null?void 0:$.s)==="p"||((P=o.entry)==null?void 0:P.s)==="k";if(f!==x)return f?1:-1;let S=(((Y=d.entry)==null?void 0:Y.c)??0)>0,T=(((F=o.entry)==null?void 0:F.c)??0)>0;return S!==T?S?-1:1:(((J=d.entry)==null?void 0:J.t)??0)!==(((K=o.entry)==null?void 0:K.t)??0)?(((H=o.entry)==null?void 0:H.t)??0)-(((V=d.entry)==null?void 0:V.t)??0):d.idx-o.idx}),Ee=0,qe=_.map(({song:d,entry:o})=>{let f=o!==void 0&&(o.s==="p"||o.s==="k"),x=o!==void 0&&o.c>0,S=(o==null?void 0:o.s)==="p"?"Played":(o==null?void 0:o.s)==="k"?"Skipped":"",T=x&&!f?`${ne(o.t,m)} \xB7 ${o.c} ${o.c===1?"fan":"fans"}`:"",M=ne(d.priceMinor??q.defaultPriceMinor,m),C=f?"":x?"Boost":`Request \xB7 ${M}`,$=`song-action${x&&!f?" boost":""}`,P=x&&!f?String(++Ee):"";return a`<button type="button" class="song${f?" done":""}" data-song="${d.id}"${f?c(" disabled"):""}>
+    <a href="${ue}" rel="noopener">Privacy</a> ·
+    <a href="${pe}" rel="noopener">Terms</a> ·
+    <a href="${Fe(e.url)}">Report this page</a></p>
+  </footer>`}var de;function fe(e,t,n,i,u){let o=Ye(e,n,i,u,Date.now()),m=U(e.currency),l=Object.entries(o.methods).map(([p,_])=>({key:p,..._})),g=l.map(p=>ae("data-method",p)),w=l.filter(p=>p.key!=="card"),k=w.map(p=>a`<a href="${p.href}" rel="noopener">Open ${p.name}</a>`),E=l.length>0,r=w.length>0,h="",b="",y="",A="",Y="",q=E?o.requests:void 0;if(q){let p=(i==null?void 0:i.songs)??{},_=q.songs.map((d,s)=>({song:d,idx:s,entry:p[d.id]})).sort((d,s)=>{var M,C,$,P,F,J,K,H,V,Q;let f=((M=d.entry)==null?void 0:M.s)==="p"||((C=d.entry)==null?void 0:C.s)==="k",v=(($=s.entry)==null?void 0:$.s)==="p"||((P=s.entry)==null?void 0:P.s)==="k";if(f!==v)return f?1:-1;let S=(((F=d.entry)==null?void 0:F.c)??0)>0,T=(((J=s.entry)==null?void 0:J.c)??0)>0;return S!==T?S?-1:1:(((K=d.entry)==null?void 0:K.t)??0)!==(((H=s.entry)==null?void 0:H.t)??0)?(((V=s.entry)==null?void 0:V.t)??0)-(((Q=d.entry)==null?void 0:Q.t)??0):d.idx-s.idx}),qe=0,Se=_.map(({song:d,entry:s})=>{let f=s!==void 0&&(s.s==="p"||s.s==="k"),v=s!==void 0&&s.c>0,S=(s==null?void 0:s.s)==="p"?"Played":(s==null?void 0:s.s)==="k"?"Skipped":"",T=v&&!f?`${re(s.t,m)} \xB7 ${s.c} ${s.c===1?"fan":"fans"}`:"",M=re(d.priceMinor??q.defaultPriceMinor,m),C=f?"":v?"Boost":`Request \xB7 ${M}`,$=`song-action${v&&!f?" boost":""}`,P=v&&!f?String(++qe):"";return a`<button type="button" class="song${f?" done":""}" data-song="${d.id}"${f?c(" disabled"):""}>
     <span class="song-rank" aria-hidden="true">${P}</span>
     <span class="song-copy"><span class="song-title">${d.title}</span>${d.artist?a`<span class="song-artist">${d.artist}</span>`:""}</span>
     <span class="song-standing"${T?"":c(" hidden")}>${T}</span>
     <span class="song-badge"${S?"":c(" hidden")}>${S}</span>
     <span class="${$}"${C?"":c(" hidden")}>${C}</span>
-  </button>`}),Se=q.rows.map(d=>se("data-reqmethod",d,d.key==="stripe"));g=a`
+  </button>`}),Ce=q.rows.map(d=>ae("data-reqmethod",d,d.key==="stripe"));b=a`
   <section id="s-songs" class="step" hidden>
     <div class="search-wrap"><span class="glass" aria-hidden="true">⌕</span><input type="text" id="req-search" placeholder="Search songs or artists…" autocomplete="off"></div>
     <p class="tip-error" id="songs-error" role="alert" hidden></p>
@@ -1061,9 +1075,9 @@ What is wrong with it:
       <p class="song-group-title" id="grp-rest-title" hidden>Not requested yet</p>
       <div id="grp-rest"></div>
       <div id="grp-done"></div>
-      ${qe}
+      ${Se}
     </div>
-  </section>`,v=a`
+  </section>`,y=a`
   <section id="s-votes" class="step" hidden>
     <div class="step-title" id="r-song"></div>
     <div class="req-standing" id="r-standing"></div>
@@ -1075,28 +1089,31 @@ What is wrong with it:
     <p id="r-total" aria-live="polite"></p>
     <div id="r-rank" class="rank-pill" aria-live="polite"></div>
     <div class="methods" id="req-method-list" role="radiogroup" aria-label="Payment method">
-      ${Se}
+      ${Ce}
     </div>
     <button type="button" class="cta" id="req-continue">Continue</button>
     <p class="tip-error" id="req-error" role="alert" hidden></p>
-  </section>`,A=a`<div id="success-queue" hidden></div>`,r=a` data-requests="${JSON.stringify({...q,queue:u})}"`,y=a`
+  </section>`,Y=a`<div id="success-queue" hidden></div>`,h=a` data-requests="${JSON.stringify({...q,queue:p})}"`,A=a`
   <div class="tabs" role="tablist">
     <button type="button" class="tab active" id="tab-tip" role="tab" aria-selected="true">Tip</button>
     <button type="button" class="tab" id="tab-requests" role="tab" aria-selected="false">Song requests<span class="tab-dot" aria-hidden="true"></span></button>
-  </div>`}let ve=h?a`
+  </div>`}let ve=E?a`
   <section id="s-tip" class="step">
     <div class="amt-row">
       <span class="amt-sym" id="f-sym-pre" hidden></span>
-      <input id="f-amount" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="${le(l[0].chips[1],l[0].factor)}" aria-label="Amount">
+      <input id="f-amount" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="${ce(l[0].chips[1],l[0].factor)}" aria-label="Amount">
       <span class="amt-sym" id="f-sym-post"></span>
     </div>
     <div class="chips" id="f-chips"></div>
     <div class="methods" id="method-list" role="radiogroup" aria-label="Payment method">
-      ${b}
+      ${g}
     </div>
     <button type="button" class="cta" id="tip-cta">Continue</button>
     <p class="tip-error" id="tip-error" role="alert" hidden></p>
-  </section>`:"",ye=h?a`
+  </section>`:a`
+  <section id="s-tip" class="step">
+    <p class="step-title no-tips">You can't tip here right now.</p>
+  </section>`,xe=r?a`
   <form id="s-details" class="step" hidden>
     <input type="hidden" id="f-method" value="">
     <div class="step-title" id="f-title">Send a tip</div>
@@ -1106,19 +1123,19 @@ What is wrong with it:
     <label for="f-message">Message (optional)</label>
     <textarea id="f-message" maxlength="200" placeholder="You guys rock!"></textarea>
     <div class="turnstile-slot"><div class="cf-turnstile" data-sitekey="${t}"></div></div>
-    <p class="notice">Name and message are optional and may be shown on screen in front of the audience. Please don't include anything sensitive. <a href="${ce}" target="_blank" rel="noopener">Privacy</a> · <a href="${ue}" target="_blank" rel="noopener">Terms</a></p>
+    <p class="notice">Name and message are optional and may be shown on screen in front of the audience. Please don't include anything sensitive. <a href="${ue}" target="_blank" rel="noopener">Privacy</a> · <a href="${pe}" target="_blank" rel="noopener">Terms</a></p>
     <button id="f-submit" type="submit">Open the app →</button>
     <p class="field-error" id="f-error" role="alert" aria-live="assertive" hidden></p>
-    <div class="fallback" id="f-fallback" role="group" aria-live="polite" hidden>${E}</div>
-  </form>`:"",xe=h?a`
+    <div class="fallback" id="f-fallback" role="group" aria-live="polite" hidden>${k}</div>
+  </form>`:"",we=r?a`
   <div id="success" class="step" hidden role="status" aria-live="polite">
-    ${Be()}
+    ${je()}
     <div class="success-icon" id="success-icon" aria-hidden="true">✓</div>
     <div class="success-title" id="success-title">You tipped!</div>
     <p class="success-msg">Your message is on its way to the performer's screen. Finish the payment in <span id="success-app">the app</span> to complete it — you can close this page once you're done.</p>
-    ${A}
+    ${Y}
     <button type="button" class="success-again" data-done>Done</button>
-  </div>`:"",we=h?c('<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer><\/script>'):"",ke=h?a`<noscript><p style="margin-top:16px">JavaScript is off — you can still pay directly:</p>${E}</noscript>`:"";return a(ie||(ie=X([`<!doctype html>
+  </div>`:"",ke=r?c('<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer><\/script>'):"",Ee=r?a`<noscript><p style="margin-top:16px">JavaScript is off — you can still pay directly:</p>${k}</noscript>`:"";return a(de||(de=G([`<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -1156,6 +1173,6 @@ What is wrong with it:
 `,`
 <script>`,`<\/script>
 </body>
-</html>`])),e.artistName,c(Le),JSON.stringify(s.methods),r,Oe(e.artistName),e.artistName,e.message?a`<div class="hdr-msg">${e.message}</div>`:a`<div class="live"><span class="live-dot"></span>Live now</div>`,y,re,re,ve,g,v,ye,xe,Fe(p,e.methods.stripeUrl!==void 0),ke,we,c(de)).value}var fe=de;var me="#",z="https://nowhere.invalid/";function ge(e){let t=JSON.stringify(e);window.LiveTips?window.LiveTips.postMessage(t):window.parent.postMessage({liveTipsFanView:t},"*")}function Je(e){let t=n=>e.methods.includes(n);return pe({artistName:e.artistName,message:e.message,currency:e.currency,methods:{...t("card")?{stripeUrl:z}:{},...t("revolut")?{revolutUsername:"nobody"}:{},...t("mobilepay")?{mobilepayBoxId:"00000000-0000-0000-0000-000000000000"}:{},...t("monzo")?{monzoUsername:"nobody"}:{}}},"",e.songs??void 0,e.songs?{openUntilMs:Date.now()+864e5,updatedAtMs:0,currency:e.currency,songs:{}}:void 0,{routed:e.routed,url:z,suggestedAmounts:e.amounts,...e.cardCurrency?{stripeLink:{url:z,currency:e.cardCurrency}}:{}})}function Ke(e){let t=new DOMParser().parseFromString(e,"text/html");for(let s of t.querySelectorAll("script, noscript, link, meta"))s.remove();for(let s of t.querySelectorAll("[href]"))s.removeAttribute("href");let n=t.querySelector("main"),i=JSON.parse(n.getAttribute("data-methods"));for(let s of Object.keys(i))i[s].href=me;if(n.setAttribute("data-methods",JSON.stringify(i)),n.hasAttribute("data-requests")){let s=JSON.parse(n.getAttribute("data-requests"));for(let m of s.songs)m.stripeUrl&&(m.stripeUrl=me);n.setAttribute("data-requests",JSON.stringify(s))}let p=t.querySelector(".turnstile-slot");if(p){let s=t.createElement("input");s.type="hidden",s.name="cf-turnstile-response",s.value="passed",p.replaceWith(s)}return t}var j=!1;function he(e){j||(j=!0,document.body.textContent="",ge({step:"end",method:e}))}function He(){return["tip-cta","req-continue"].some(e=>{var t;return(t=document.getElementById(e))==null?void 0:t.disabled})}window.open=()=>null;window.fetch=(e,t)=>{if(/\/tips$/.test(e))he(JSON.parse(t.body).method);else if(He())return he("card"),Promise.resolve({status:404,ok:!1});return new Promise(()=>{})};var D=Ke(Je(JSON.parse(document.getElementById("data").textContent)));document.title=D.title;document.head.append(...D.querySelectorAll("style"));document.body.replaceChildren(...D.body.childNodes);var B=document.getElementById("tab-requests");B&&new MutationObserver(()=>{j||ge({step:B.getAttribute("aria-selected")==="true"?"songs":"tip"})}).observe(B,{attributeFilter:["aria-selected"]});var be=document.createElement("script");be.textContent=fe;document.body.append(be);})();</script>
+</html>`])),e.artistName,c(_e),JSON.stringify(o.methods),h,ze(e.artistName),e.artistName,e.message?a`<div class="hdr-msg">${e.message}</div>`:"",A,oe,oe,ve,b,y,xe,we,Je(u,o.methods),Ee,ke,c(le)).value}var me=le;var he="#",z="https://nowhere.invalid/";function be(e){let t=JSON.stringify(e);window.LiveTips?window.LiveTips.postMessage(t):window.parent.postMessage({liveTipsFanView:t},"*")}function Ke(e){let t=n=>e.methods.includes(n);return fe({artistName:e.artistName,message:e.message,currency:e.currency,methods:{...t("card")?{stripeUrl:z}:{},...t("revolut")?{revolutUsername:"nobody"}:{},...t("mobilepay")?{mobilepayBoxId:"00000000-0000-0000-0000-000000000000"}:{},...t("monzo")?{monzoUsername:"nobody"}:{}}},"",e.songs??void 0,e.songs?{openUntilMs:Date.now()+864e5,updatedAtMs:0,currency:e.currency,songs:{}}:void 0,{routed:e.routed,url:z,suggestedAmounts:e.amounts,...e.cardCurrency?{stripeLink:{url:z,currency:e.cardCurrency}}:{}})}function He(e){let t=new DOMParser().parseFromString(e,"text/html");for(let o of t.querySelectorAll("script, noscript, link, meta"))o.remove();for(let o of t.querySelectorAll("[href]"))o.removeAttribute("href");let n=t.querySelector("main"),i=JSON.parse(n.getAttribute("data-methods"));for(let o of Object.keys(i))i[o].href=he;if(n.setAttribute("data-methods",JSON.stringify(i)),n.hasAttribute("data-requests")){let o=JSON.parse(n.getAttribute("data-requests"));for(let m of o.songs)m.stripeUrl&&(m.stripeUrl=he);n.setAttribute("data-requests",JSON.stringify(o))}let u=t.querySelector(".turnstile-slot");if(u){let o=t.createElement("input");o.type="hidden",o.name="cf-turnstile-response",o.value="passed",u.replaceWith(o)}return t}var j=!1;function ge(e){j||(j=!0,document.body.textContent="",be({step:"end",method:e}))}function Ve(){return["tip-cta","req-continue"].some(e=>{var t;return(t=document.getElementById(e))==null?void 0:t.disabled})}window.open=()=>null;window.fetch=(e,t)=>{if(/\/tips$/.test(e))ge(JSON.parse(t.body).method);else if(Ve())return ge("card"),Promise.resolve({status:404,ok:!1});return new Promise(()=>{})};var D=He(Ke(JSON.parse(document.getElementById("data").textContent)));document.title=D.title;document.head.append(...D.querySelectorAll("style"));document.body.replaceChildren(...D.body.childNodes);var B=document.getElementById("tab-requests");B&&new MutationObserver(()=>{j||be({step:B.getAttribute("aria-selected")==="true"?"songs":"tip"})}).observe(B,{attributeFilter:["aria-selected"]});var ye=document.createElement("script");ye.textContent=me;document.body.append(ye);})();</script>
 </body>
 </html>

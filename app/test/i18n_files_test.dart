@@ -40,6 +40,13 @@ void main() {
     });
   }
 
+  test('"Cards only" speaks of cards in every language', () {
+    for (final locale in kAppLocales) {
+      expect(read(locale.code)['enum.qr_mode.stripe'], isNot(contains('Stripe')),
+          reason: locale.code);
+    }
+  });
+
   test('every language has the texts about the tip page and the fan view', () {
     final keys = [
       for (final key in en.keys)
@@ -51,7 +58,7 @@ void main() {
             }.contains(key))
           key,
     ];
-    expect(keys, hasLength(21));
+    expect(keys, hasLength(23));
     for (final locale in kAppLocales) {
       expect({for (final key in keys) if (!read(locale.code).containsKey(key)) key},
           isEmpty,

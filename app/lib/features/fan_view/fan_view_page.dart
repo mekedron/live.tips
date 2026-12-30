@@ -1,11 +1,22 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../data/relay/relay_client.dart';
 import '../../domain/tip_method.dart';
 import '../../state/providers.dart';
 
 /// Built from the tip page itself (firebase/functions/scripts/build-fan-view.mjs).
 const kFanViewAsset = 'assets/fan_view/index.html';
+
+/// The file itself. In the web app it comes from the internet, so it is read
+/// before the artist asks for it and then kept.
+final fanPageProvider = FutureProvider<String>(
+  (ref) => rootBundle.loadString(kFanViewAsset, cache: false),
+  // The artist tries again.
+  retry: (_, _) => null,
+);
 
 /// Where [kFanViewAsset] takes what it shows from.
 const _slot = '<script type="application/json" id="data">null</script>';

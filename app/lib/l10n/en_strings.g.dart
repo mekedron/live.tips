@@ -95,6 +95,8 @@ const Map<String, String> kEnStrings = {
   "fan_view.end_stripe": "A fan would now pay on Stripe's page.",
   "fan_view.end_title": "Nothing was sent",
   "fan_view.note": "Only a look. Nothing is sent.",
+  "fan_view.offline": "No internet",
+  "fan_view.retry": "Try again",
   "fan_view.songs_note": "Fans see songs only during a set.",
   "fan_view.stripe_body": "If you pay there, it is a real payment.",
   "fan_view.stripe_open": "Open Stripe's page",

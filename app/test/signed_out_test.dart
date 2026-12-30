@@ -1086,20 +1086,22 @@ void main() {
       }
 
       if (newFlow) {
-        testWidgets('Home leads to the message, and fans still see the page',
+        testWidgets('Home leads to the message',
             (tester) async {
           final phone = await phoneOf(tester, newFlow, [_casey], stripe: true);
           await show(tester, phone);
           await end(tester, phone, _casey);
-          await tap(tester, find.text('Edit'));
-          expect(find.byType(TipPageScreen), findsOneWidget);
-          expect(find.byType(SignedOutBody), findsOneWidget);
-          await tester.pageBack();
-          await settle(tester);
-          expect(_card(_title), findsOneWidget);
-          await tap(tester, find.text('See it as a fan'));
-          expect(find.byType(FanViewScreen), findsOneWidget);
-          expect(find.byType(SignedOutBody), findsNothing);
+          for (final (button, screen) in [
+            ('Edit', TipPageScreen),
+            ('See it as a fan', FanViewScreen),
+          ]) {
+            await tap(tester, find.text(button));
+            expect(find.byType(screen), findsOneWidget);
+            expect(find.byType(SignedOutBody), findsOneWidget);
+            Navigator.of(tester.element(find.byType(screen))).pop();
+            await settle(tester);
+            expect(_card(_title), findsOneWidget);
+          }
           await close(tester);
         });
       }

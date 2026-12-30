@@ -8,8 +8,10 @@
 // 2. the page's own ways out, fetch() and window.open(), are replaced here;
 // 3. the policy in the head allows no connection, no form target and no script
 //    but these two;
-// 4. the frame around it (app/lib/features/fan_view) may neither open a window
-//    nor go to another page.
+// 4. the frame around it (app/lib/features/fan_view) opens no window. In the
+//    iPhone and Android apps it goes to no other page either. A browser would
+//    let a script move the frame: there only 1. and 3. stand against it, no
+//    address to go to and no script but these two.
 import { _inlineScriptForTests as pageScript, renderTipPage } from "../src/tip-page";
 
 /** Stands in for every address. The page only asks whether there is one. */
