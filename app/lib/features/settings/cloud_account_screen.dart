@@ -77,6 +77,13 @@ class _CloudAccountScreenState extends ConsumerState<CloudAccountScreen> {
     await runCloudUpload(context, ref, uid);
   }
 
+  Future<void> _confirmSignOut() async {
+    final error = await confirmSignOut(context, ref);
+    if (error == null || !mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(error.text(context.s))));
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.lt;
@@ -217,7 +224,7 @@ class _CloudAccountScreenState extends ConsumerState<CloudAccountScreen> {
                                     'settings.account.sign_out_anonymous_warning')
                                 : null,
                             chevron: true,
-                            onTap: () => confirmSignOut(context, ref),
+                            onTap: _confirmSignOut,
                           ),
                       ],
                     ),

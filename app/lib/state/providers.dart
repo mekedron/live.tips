@@ -2322,19 +2322,21 @@ final activeSessionProvider = StreamProvider<ActiveSessionInfo?>((ref) {
 /// How long the deletion of an account waits for [setOnServerProvider].
 const kSetOnServerPatience = Duration(seconds: 10);
 
-/// What the server says about the running set of account [uid] right now. For
-/// an entry that says "active" but looks too old: either the set died, or this
-/// device was offline and has not heard of it since. Throws without an answer.
+/// What the server says about the running set of account [uid] right now. This
+/// device may have been cut off, and never have heard of a set that runs on
+/// another one. Throws without an answer. In a transaction for the reason that
+/// [whereSetIs] has.
 final setOnServerProvider =
     Provider<Future<ActiveSessionInfo?> Function(String uid)>(
         (ref) => (uid) async {
               final db = ref.read(firestoreProvider);
               if (db == null) throw StateError('no database');
-              final entry = await db
-                  .doc('users/$uid/live/current')
-                  .get(const GetOptions(source: Source.server))
-                  .timeout(kSetOnServerPatience);
-              return ActiveSessionInfo.fromData(entry.data());
+              return transact(
+                db,
+                [db.doc('users/$uid/live/current')],
+                (tx, docs) => ActiveSessionInfo.fromData(docs.single.data()),
+                patience: kSetOnServerPatience,
+              );
             });
 
 /// The band the signed-in account is LIVE on right now — on any device — or

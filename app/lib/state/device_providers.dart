@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/deep_links.dart';
@@ -72,6 +73,27 @@ final accountRegistryProvider =
 /// Shared by every [DeviceRegistry], like [leavingAccountsProvider].
 final returningAccountsProvider = Provider<ReturningAccounts>((ref) =>
     ReturningAccounts(ref.watch(accountSessionsProvider).sessionFor));
+
+/// Takes this device out of the lists of all [uids], which are signed in here
+/// and have to be in [leavingAccountsProvider]. Best effort, and all at once
+/// under one limit: without internet the device stays in the lists, as with a
+/// sign-out. Never throws.
+///
+/// A provider of its own because the wipe runs in [deviceKindProvider], which
+/// the registries depend on.
+final leaveDeviceListsProvider =
+    Provider<Future<void> Function(List<String> uids)>((ref) => (uids) async {
+          Future<void> leave(String uid) async {
+            try {
+              await ref.read(accountRegistryProvider)(uid).leave(uid);
+            } catch (e) {
+              debugPrint('device entry not marked: $e');
+            }
+          }
+
+          await Future.wait(uids.map(leave))
+              .timeout(const Duration(seconds: 3), onTimeout: () => const []);
+        });
 
 DeviceRegistry Function(FirebaseFirestore? db) _registries(Ref ref) {
   final deviceId = ref.watch(deviceIdProvider);
