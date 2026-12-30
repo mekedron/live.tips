@@ -400,6 +400,7 @@
   "settings.main.this_profile_fallback": "denne profilen",
   "settings.main.title": "Innstillinger",
   "settings.main.your_account_fallback": "Kontoen din",
+  "settings.notifications.test_received": "Det virker. Du ser varsler når live.tips ikke er på skjermen din.",
   "settings.relay_method.cancel": "Avbryt",
   "settings.relay_method.created_snack": "Tipsside opprettet",
   "settings.relay_method.disconnect_body": "Uten {method} stenges tipssiden din, og utskrevne QR-koder som åpner den, slutter å virke. Tipshistorikken din blir værende i denne profilen.",

@@ -385,6 +385,7 @@
   "settings.main.this_account_fallback": "acest cont",
   "settings.main.title": "Setări",
   "settings.main.your_account_fallback": "Contul tău",
+  "settings.notifications.test_received": "Funcționează. Vei vedea notificările când live.tips nu este pe ecranul tău.",
   "settings.relay_method.cancel": "Anulează",
   "settings.relay_method.created_snack": "Pagina de bacșiș a fost creată",
   "settings.relay_method.disconnect_body": "Fără {method}, pagina ta de bacșiș se închide, iar codurile QR printate care o deschid nu mai funcționează. Istoricul bacșișurilor rămâne în acest profil.",
