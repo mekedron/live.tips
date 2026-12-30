@@ -142,9 +142,7 @@ class _TipPage extends ConsumerWidget {
       icon: TipMethod.stripe.icon,
       title: 'Stripe',
       subtitle: works ? null : context.s.t(tips.title),
-      trailing: app.isTestMode
-          ? const StatusPill(status: LtKeyStatus.test, compact: true)
-          : null,
+      badge: app.isTestMode ? LtKeyStatus.test : null,
       chevron: true,
       onTap: () => open(const StripeKeyScreen()),
     );

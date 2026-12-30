@@ -173,10 +173,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
             child: Text(context.s.t('settings.stripe_key.cancel')),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Colors.white,
-            ),
+            style: dangerButtonStyle(context),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(context.s.t('settings.stripe_key.disconnect_confirm')),
           ),
@@ -282,11 +279,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
                   icon: Icons.key_rounded,
                   title: app.maskedStripeKey,
                   subtitle: s.t('settings.stripe_key.key_row_subtitle'),
-                  trailing: StatusPill(
-                    status:
-                        app.isTestMode ? LtKeyStatus.test : LtKeyStatus.live,
-                    compact: true,
-                  ),
+                  badge: app.isTestMode ? LtKeyStatus.test : LtKeyStatus.live,
                 ),
               ],
             ),
