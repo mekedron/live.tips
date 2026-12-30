@@ -77,9 +77,10 @@ class _TipPage extends ConsumerWidget {
       title: s.t('home.tip_page_title'),
       pinned: fanView,
       top: [
-        if (has.isEmpty)
-          const SetUpTipsCard()
-        else ...[
+        if (has.isEmpty) ...[
+          const SetUpTipsCard(),
+          const SizedBox(height: 10),
+        ] else ...[
           LtRowGroup(
             header: s.t('settings.main.payment_methods_header'),
             children: [
@@ -117,6 +118,8 @@ class _TipPage extends ConsumerWidget {
             const NewTipLinkButton(),
           ],
         ],
+        if (app.hasCardOnlyPage && app.effectiveQrMode == QrMode.stripe)
+          const DeleteTipPageButton(),
       ],
       bottom: [
         if (fanView)

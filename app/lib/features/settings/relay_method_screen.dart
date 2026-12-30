@@ -280,6 +280,34 @@ Future<bool> switchOnTipPage(
   }, followsLink: true);
 }
 
+/// Deletes the tip page of the band of [app] in [repo], which is there for cards
+/// alone and which the QR code does not open. False when another device has put
+/// it to use meanwhile: it stays then.
+Future<bool> deleteTipPage(
+    WidgetRef ref, AppState app, AccountDataRepository repo) {
+  final notifier = ref.read(appStateProvider.notifier);
+  final client = ref.read(relayClientProvider);
+  final copyOf = ref.read(accountCopyProvider);
+  return ref.read(stripeKeyProvider.notifier).changeTipPage(
+      repo, app.accountId, (page, secret, _) async {
+    if (page == null) return true;
+    final opensNow = app.band.qrMode == QrMode.stripe &&
+        repo.readBandSettings(app.accountId).qrMode == QrMode.connected;
+    if (page.hasMethods || opensNow) return false;
+    // The account's copy goes on with a page it uses, or may use.
+    if (repo is! LocalStoreRepository ||
+        !copyOf(app.accountId).spares(page.jarId)) {
+      try {
+        await client.deleteJar(jarId: page.jarId, secret: secret);
+      } on RelayApiException catch (e) {
+        if (!e.isNotFound) rethrow;
+      }
+    }
+    await notifier.clearRelayJar(repo, app.accountId);
+    return true;
+  });
+}
+
 /// Band [bandId] of [repo] gets a new page in place of [lost], which takes no
 /// more changes. It shows what [lost] should show by now. The app does the same by itself once a day
 /// (`seen_ping.dart`), and Home then asks the artist to print the QR code again.

@@ -317,6 +317,107 @@ void main() {
     });
   });
 
+  group('"Delete tip page"', () {
+    final delete = find.text('Delete tip page');
+    const printed = 'Printed QR codes that open this page stop working.';
+    const stays = "Those that open Stripe's page keep working.";
+
+    testWidgets('is there while the page is for cards and off', (tester) async {
+      Future<int> shown(RelayJar? page, BandSettings band,
+          {TipJar? link = _link}) async {
+        await show(tester, const TipPageScreen(),
+            link: link, page: page, band: band);
+        return delete.evaluate().length;
+      }
+
+      expect(await shown(_page, _off), 1);
+      expect(await shown(_page, const BandSettings()), 0);
+      expect(await shown(null, _off), 0);
+      expect(await shown(_withRevolut, _off), 0);
+      // Under "Get your QR code", whatever the switch was.
+      expect(await shown(_page, _off, link: null), 1);
+      expect(await shown(_page, const BandSettings(), link: null), 1);
+      expect(find.text('Get your QR code'), findsOneWidget);
+    });
+
+    testWidgets('asks, deletes the page, and a new one can be made',
+        (tester) async {
+      await show(tester, const TipPageScreen(), page: _page, band: _off);
+      await tap(tester, delete);
+      expect(find.text('Delete tip page?'), findsOneWidget);
+      expect(find.text('$printed $stays'), findsOneWidget);
+      await tap(tester, find.text('Cancel'));
+      expect(calls.calls, isEmpty);
+      expect(app(tester).relayJar, isNotNull);
+
+      await tap(tester, delete);
+      await tap(tester, find.text('Delete'));
+      expect(argsOf('deleteJar'), {'jarId': 'jar_1', 'secret': 'sec'});
+      expect(find.text('Tip page deleted'), findsOneWidget);
+      expect(delete, findsNothing);
+      expect(store.readRelayJar(kTestAccountId), isNull);
+      expect(app(tester).activeQrUrl, _link.url);
+
+      await tap(tester, find.byType(Switch));
+      expect(app(tester).activeQrUrl, 'https://tip.live.tips/t/jar_new');
+    });
+
+    testWidgets('without Stripe says nothing about it', (tester) async {
+      await show(tester, const TipPageScreen(), link: null, page: _page);
+      await tap(tester, delete);
+      expect(find.text(printed), findsOneWidget);
+      await tap(tester, find.text('Delete'));
+      expect(app(tester).relayJar, isNull);
+      expect(find.text('Tip page deleted'), findsOneWidget);
+    });
+
+    testWidgets('a page that is gone already is gone', (tester) async {
+      await show(tester, const TipPageScreen(),
+          page: _page,
+          band: _off,
+          routes: {
+            'deleteJar': (_) => throw FakeFunctionsException('not-found'),
+          });
+      await tap(tester, delete);
+      await tap(tester, find.text('Delete'));
+      expect(app(tester).relayJar, isNull);
+    });
+
+    for (final (error, key) in [
+      (Exception('Failed host lookup'), 'stripe.error.no_connection'),
+      (FakeFunctionsException('permission-denied'), 'settings.error_server'),
+    ]) {
+      testWidgets('keeps the page when it fails: $key', (tester) async {
+        await show(tester, const TipPageScreen(),
+            page: _page,
+            band: _off,
+            routes: {'deleteJar': (_) => throw error});
+        await tap(tester, delete);
+        await tap(tester, find.text('Delete'));
+        expect(find.text(tester.element(own).s.t(key)), findsOneWidget);
+        expect(app(tester).relayJar?.jarId, 'jar_1');
+        expect(delete, findsOneWidget);
+      });
+    }
+
+    for (final (what, page, band) in [
+      ('added Revolut', _withRevolut, _off),
+      ('switched it on', _page, const BandSettings()),
+    ]) {
+      testWidgets('leaves a page alone when another device $what meanwhile',
+          (tester) async {
+        await show(tester, const TipPageScreen(), page: _page, band: _off);
+        await tap(tester, delete);
+        await store.saveRelayJar(kTestAccountId, page);
+        await store.saveBandSettings(kTestAccountId, band);
+        await tap(tester, find.text('Delete'));
+        expect(named('deleteJar'), isEmpty);
+        expect(store.readRelayJar(kTestAccountId), isNotNull);
+        expect(find.text('Tip page deleted'), findsNothing);
+      });
+    }
+  });
+
   group('the QR code', () {
     testWidgets('opens no page without a way to pay', (tester) async {
       await show(tester, const TipPageScreen(), link: null, page: _page);
