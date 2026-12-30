@@ -990,7 +990,8 @@ final leavingAccountsProvider = Provider<Set<String>>((ref) => {});
 /// ends it all the same. After that the new sign-in wins: the rest stays as it
 /// is. Not on a venue's tablet, where the account always goes.
 ///
-/// The other tabs of the browser keep out of it.
+/// The other tabs of the browser keep out of it, and follow when it is through
+/// ([OtherTabsGuard]).
 final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       final alone = ref.read(otherTabsProvider).startLeaving();
       try {

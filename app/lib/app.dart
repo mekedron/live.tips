@@ -10,6 +10,7 @@ import 'domain/device_kind.dart';
 import 'features/account/cloud_upload_offer.dart';
 import 'features/account/deep_link_gate.dart';
 import 'features/account/device_session_guard.dart';
+import 'features/account/other_tabs_guard.dart';
 import 'features/account/redirect_sign_in_gate.dart';
 import 'features/first_start/start_welcome_screen.dart';
 import 'features/live/stage/stage_overlay.dart';
@@ -95,18 +96,20 @@ class LiveTipsApp extends ConsumerWidget {
       // through a page reload, and the offer to move local profiles into the
       // fresh account only fires if the gate above is already listening when
       // the redirect's user lands.
-      home: const RelayKeepalive(
-        child: CloudUploadOfferGate(
-          child: DeviceSessionGuard(
-            // The push guard sits INSIDE the session guard on purpose: it
-            // re-asserts the fcmToken on the device doc the session guard
-            // registers, so it must never outlive (or predate) that write's
-            // owner in the tree.
-            child: PushTokenGuard(
-              child: DeepLinkGate(
-                child: RedirectSignInGate(
-                  child: StripeKeyGuard(
-                    child: StripeLeftoversHost(child: RootGate()),
+      home: const OtherTabsGuard(
+        child: RelayKeepalive(
+          child: CloudUploadOfferGate(
+            child: DeviceSessionGuard(
+              // The push guard sits INSIDE the session guard on purpose: it
+              // re-asserts the fcmToken on the device doc the session guard
+              // registers, so it must never outlive (or predate) that write's
+              // owner in the tree.
+              child: PushTokenGuard(
+                child: DeepLinkGate(
+                  child: RedirectSignInGate(
+                    child: StripeKeyGuard(
+                      child: StripeLeftoversHost(child: RootGate()),
+                    ),
                   ),
                 ),
               ),

@@ -1,0 +1,96 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../domain/app_account.dart';
+import '../../domain/device_kind.dart';
+import '../../state/auth_providers.dart';
+import '../../state/live_session_controller.dart';
+import '../../state/providers.dart';
+import '../../state/route_depth.dart';
+import '../../state/venue_providers.dart';
+
+/// Invisible root widget that follows what another tab of this browser did with
+/// the accounts here. This tab read the storage at its start, and Firebase ends
+/// its sign-in without a word: it would go on showing a profile that is signed
+/// out, with buttons that do nothing. So it starts anew, as after a reload by
+/// hand:
+///
+///  - after a wipe, always;
+///  - after a sign-out, except while a set runs here in another account;
+///  - after a sign-in, when this tab rests on its first page without an account.
+class OtherTabsGuard extends ConsumerStatefulWidget {
+  const OtherTabsGuard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<OtherTabsGuard> createState() => _OtherTabsGuardState();
+}
+
+class _OtherTabsGuardState extends ConsumerState<OtherTabsGuard> {
+  StreamSubscription<void>? _news;
+  bool _waiting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _news = ref.read(otherTabsProvider).news.listen((_) => _look());
+    // Something may have changed while the app was starting.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _look());
+  }
+
+  @override
+  void dispose() {
+    _news?.cancel();
+    super.dispose();
+  }
+
+  bool get _outdated {
+    if (!ref.read(otherTabsProvider).possible) return false;
+    if (ref
+        .read(localStoreProvider)
+        .lostDeviceId(ref.read(deviceIdProvider))) {
+      return true;
+    }
+    // The page is about to leave for the sign-in, or puts the answer away.
+    if (ref.read(authControllerProvider).busy) return false;
+    final sessions = ref.read(accountSessionsProvider);
+    final open = ref.read(accountsDirectoryProvider).activeAccountId;
+    final setRuns = ref.read(liveSessionProvider) != null;
+    if (sessions.anyEndedElsewhere) {
+      return !setRuns || sessions.endedElsewhere(open);
+    }
+    return sessions.anyBegunElsewhere &&
+        open == kLocalAccountId &&
+        !setRuns &&
+        ref.read(routeDepthProvider) == 0 &&
+        ref.read(deviceKindProvider) != DeviceKind.demo;
+  }
+
+  Future<void> _look() async {
+    if (!mounted || _waiting || !_outdated) return;
+    _waiting = true;
+    // In the middle of a sign-out the start would read half of it.
+    final over = await ref.read(otherTabsProvider).leavingOver();
+    _waiting = false;
+    if (!over) return unawaited(_look());
+    if (!mounted || !_outdated) return;
+    final open = ref.read(accountsDirectoryProvider).activeAccountId;
+    if (open != kLocalAccountId &&
+        !ref.read(accountSessionsProvider).endedElsewhere(open)) {
+      await ref.read(localStoreProvider).reopenAccount(open);
+    }
+    ref.read(pageReloaderProvider)();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // What kept this tab from following is over.
+    ref.listen(authControllerProvider.select((s) => s.busy), (_, _) => _look());
+    ref.listen(liveSessionProvider.select((s) => s == null), (_, _) => _look());
+    ref.listen(routeDepthProvider, (_, _) => _look());
+    return widget.child;
+  }
+}

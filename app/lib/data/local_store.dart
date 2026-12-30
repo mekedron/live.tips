@@ -238,6 +238,18 @@ class LocalStore {
     }
   }
 
+  /// Keeps [id] the open account for the next start, although another tab of this
+  /// browser opened another one meanwhile.
+  Future<void> reopenAccount(String id) async {
+    final raw = _getShared(kAccountsDirectory);
+    if (raw == null) return;
+    try {
+      final now = AccountsDirectory.fromJson(
+          jsonDecode(raw) as Map<String, dynamic>);
+      if (now.contains(id)) await saveAccountsDirectory(now.withActive(id));
+    } catch (_) {}
+  }
+
   Future<void> saveAccountsDirectory(AccountsDirectory directory) =>
       _setString(kAccountsDirectory, jsonEncode(directory.toJson()));
 

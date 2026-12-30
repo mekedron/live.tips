@@ -83,7 +83,8 @@ class DeviceKindNotifier extends Notifier<DeviceKind?> {
   /// cleared — the device returns to onboarding and chooses again. It also
   /// leaves the device list of every account that was signed in here.
   ///
-  /// The other tabs of the browser keep out of it.
+  /// The other tabs of the browser keep out of it, and follow when it is through
+  /// ([OtherTabsGuard]).
   Future<void> wipeDevice() async {
     final alone = ref.read(otherTabsProvider).startLeaving();
     try {

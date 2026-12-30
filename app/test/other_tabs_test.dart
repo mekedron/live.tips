@@ -13,9 +13,12 @@ import 'package:live_tips/data/firebase/stored_copy.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/features/account/device_session_guard.dart';
+import 'package:live_tips/features/account/other_tabs_guard.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/device_providers.dart';
+import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/route_depth.dart';
 import 'package:live_tips/state/set_settler.dart';
 import 'package:live_tips/state/venue_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -118,6 +121,15 @@ class _BrokenStore extends LocalStore {
       Future.error(StateError('storage'));
 }
 
+class _LiveState extends Fake implements LiveState {}
+
+class _Set extends LiveSessionController {
+  @override
+  LiveState? build() => _LiveState();
+
+  void close() => state = null;
+}
+
 /// One open tab.
 class _App {
   _App(this.tab, this.container, this.widget);
@@ -125,6 +137,7 @@ class _App {
   final _Tab tab;
   final ProviderContainer container;
   final Widget widget;
+  int reloads = 0;
 }
 
 void main() {
@@ -160,7 +173,7 @@ void main() {
     ));
   }
 
-  Future<_App> start({bool broken = false}) async {
+  Future<_App> start({bool broken = false, bool set = false}) async {
     final tab = _Tab(browser);
     final local = broken
         ? _BrokenStore(browser.prefs, tabs: tab)
@@ -183,22 +196,25 @@ void main() {
       closeApp: (_) async {},
     );
     await sessions.restore();
+    late final _App app;
     final container = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(local),
       secureStoreProvider.overrideWithValue(FakeSecureStore()),
       initialApiKeyProvider.overrideWithValue(null),
       accountSessionsProvider.overrideWithValue(sessions),
       otherTabsProvider.overrideWithValue(tab),
+      pageReloaderProvider.overrideWithValue(() => app.reloads++),
       accountStandingProvider
           .overrideWithValue((_) async => AccountStanding.stands),
       describeDeviceProvider.overrideWithValue(() async =>
           const DeviceDescription(name: 'Chrome', platform: 'web')),
       askFirestoreProvider
           .overrideWithValue((_) async => throw StateError('no answer')),
+      if (set) liveSessionProvider.overrideWith(_Set.new),
     ]);
     addTearDown(container.dispose);
     container.read(accountsDirectoryProvider);
-    final app = _App(
+    app = _App(
       tab,
       container,
       UncontrolledProviderScope(
@@ -207,7 +223,8 @@ void main() {
         child: MaterialApp(
           localizationsDelegates: kTestL10nDelegates,
           locale: const Locale('en'),
-          home: const DeviceSessionGuard(child: Scaffold(body: SizedBox())),
+          home: const OtherTabsGuard(
+              child: DeviceSessionGuard(child: Scaffold(body: SizedBox()))),
         ),
       ),
     );
@@ -259,7 +276,7 @@ void main() {
 
   group('a sign-out in one tab', () {
     testWidgets('keeps the device out of the list when the other one comes to '
-        'the front', (tester) async {
+        'the front, and that one follows', (tester) async {
       await signedIn({_uid: 'acct_slot_0'});
       final first = await start();
       final second = await start();
@@ -268,6 +285,7 @@ void main() {
       final done = await signOutSlowly(tester, first);
       await news(tester);
       expect((await entry(device()))!['signedOut'], isTrue);
+      expect(second.reloads, 0, reason: 'the sign-out is not through');
 
       sent!.complete();
       await pass(tester, 1);
@@ -275,6 +293,8 @@ void main() {
       await news(tester);
       await pass(tester, 60);
       expect((await entry(device()))!['signedOut'], isTrue);
+      expect(second.reloads, greaterThan(0));
+      expect(first.reloads, 0);
       await end(tester);
     });
 
@@ -301,10 +321,11 @@ void main() {
       expect((await entry(device()))!['pushEnabled'], isFalse);
       expect((await entry(device()))!['pushAfterSignIn'], isTrue);
       expect((await entry(device()))!['signedOut'], isTrue);
+      expect(second.reloads, greaterThan(0));
       await end(tester);
     });
 
-    testWidgets('that fails brings the device back',
+    testWidgets('that fails brings the device back, and nobody starts anew',
         (tester) async {
       await signedIn({_uid: 'acct_slot_0'});
       final first = await start(broken: true);
@@ -315,6 +336,7 @@ void main() {
       await pass(tester, 1);
       await news(tester);
       expect(await entry(device()), isNot(contains('signedOut')));
+      expect(first.reloads + second.reloads, 0);
       await end(tester);
     });
 
@@ -331,6 +353,7 @@ void main() {
       await show(tester, [second]);
       await news(tester);
       expect(await entry(device()), isNot(contains('signedOut')));
+      expect(second.reloads, 0);
       await pass(tester, 10);
       await end(tester);
     });
@@ -352,13 +375,38 @@ void main() {
               .register(_uid),
           DeviceEntry.refused);
       expect((await entry(device()))!['signedOut'], isTrue);
+      expect(second.reloads, 0);
       second.tab.wake();
       await tester.pumpAndSettle();
+      expect(second.reloads, greaterThan(0));
+      await end(tester);
+    });
+
+    testWidgets('leaves the account alone that is open in the other one',
+        (tester) async {
+      await signedIn({_uid: 'acct_slot_0', _other: 'acct_slot_1'},
+          open: _other);
+      final second = await start(set: true);
+      await signedIn({_uid: 'acct_slot_0', _other: 'acct_slot_1'});
+      final first = await start();
+      await show(tester, [first, second]);
+      unawaited(first.container.read(signOutProvider)());
+      await pass(tester, 1);
+      await news(tester);
+      expect(second.reloads, 0, reason: 'a set runs there');
+
+      (second.container.read(liveSessionProvider.notifier) as _Set).close();
+      await tester.pumpAndSettle();
+      expect(second.reloads, greaterThan(0));
+      final next = LocalStore(browser.prefs).readAccountsDirectory()!;
+      expect(next.activeAccountId, _other);
+      expect(next.contains(_uid), isFalse);
       await end(tester);
     });
   });
 
-  testWidgets('a wipe in one tab: the old entry stays out of the list', (tester) async {
+  testWidgets('a wipe in one tab: the other one follows when it is through, and '
+      'the old entry stays out of the list', (tester) async {
     await signedIn({_uid: 'acct_slot_0'});
     final old = device();
     final first = await start();
@@ -370,11 +418,13 @@ void main() {
     await tester.pumpAndSettle();
     await news(tester);
     expect((await entry(old))!['signedOut'], isTrue);
+    expect(second.reloads, 0);
 
     sent!.complete();
     await pass(tester, 1);
     await done;
     await news(tester);
+    expect(second.reloads, greaterThan(0));
     // Signed in again under a new id and in the slot from before: all that the
     // other tab could see of it is the id.
     await signedIn({_uid: 'acct_slot_0'});
@@ -385,7 +435,61 @@ void main() {
             .register(_uid),
         DeviceEntry.refused);
     expect((await entry(old))!['signedOut'], isTrue);
+    expect(first.reloads, 0);
     await end(tester);
+  });
+
+  testWidgets('nobody starts anew while the other tab still puts things away',
+      (tester) async {
+    await signedIn({_uid: 'acct_slot_0'});
+    final second = await start();
+    await show(tester, [second]);
+    final through = await _Tab(browser).startLeaving();
+    await signedIn({});
+    await news(tester);
+    expect(second.reloads, 0);
+    through();
+    await tester.pumpAndSettle();
+    expect(second.reloads, 1);
+    await end(tester);
+  });
+
+  group('a sign-in in one tab', () {
+    testWidgets('is followed by one that rests without an account',
+        (tester) async {
+      await signedIn({});
+      final second = await start();
+      await show(tester, [second]);
+      await signedIn({_uid: 'acct_slot_0'});
+      await news(tester);
+      expect(second.reloads, greaterThan(0));
+      await end(tester);
+    });
+
+    testWidgets('that came through while the other one started counts, too',
+        (tester) async {
+      await signedIn({});
+      final second = await start();
+      await signedIn({_uid: 'acct_slot_0'});
+      await show(tester, [second]);
+      expect(second.reloads, greaterThan(0));
+      await end(tester);
+    });
+
+    testWidgets('does not disturb what the artist does in the other one',
+        (tester) async {
+      await signedIn({});
+      final second = await start();
+      await show(tester, [second]);
+      second.container.read(routeDepthProvider.notifier).push();
+      await signedIn({_uid: 'acct_slot_0'});
+      await news(tester);
+      expect(second.reloads, 0);
+      second.container.read(routeDepthProvider.notifier).pop();
+      await tester.pumpAndSettle();
+      expect(second.reloads, greaterThan(0));
+      await end(tester);
+    });
   });
 
   test('a browser that stores nothing is not taken for a wiped one', () async {
