@@ -16,6 +16,7 @@ import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/band_settings.dart';
+import 'package:live_tips/domain/profile_save.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
@@ -959,6 +960,25 @@ void main() {
     final left = phone.container.read(stripeLeftoversProvider).single.left;
     expect({for (final link in left.linkList) (link.id, link.inAccount)},
         {(tip, true), (song, true)});
+  });
+
+  // The profile is in the account through "Save your profile", which carries
+  // every later change there, too. Nobody notes what of it has arrived.
+  testWidgets('a link the profile got after "Save your profile" may be the '
+      "account's once it is signed out", (tester) async {
+    late ({String tip, String song}) own;
+    await tester.runAsync(() async {
+      await cutOff();
+      await phone.local.saveSentProfile(band, const SentProfile(uid: uid));
+      await signOut();
+      own = await ownLinks();
+    });
+    expect(phone.local.accountCopy(band).inDoubt(own.tip), isTrue);
+    await disconnectHere(tester);
+    expect([on(own.tip), on(own.song)], [true, true]);
+    final left = phone.container.read(stripeLeftoversProvider).single.left;
+    expect({for (final link in left.linkList) if (link.inAccount) link.id},
+        containsAll([own.tip, own.song]));
   });
 
   group('the questions say no more than what happens:', () {
