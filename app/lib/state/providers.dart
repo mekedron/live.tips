@@ -882,7 +882,7 @@ class AppStateNotifier extends Notifier<AppState> {
     }
   }
 
-  /// During a set only the look of the stage follows the other devices.
+  /// During a set the look of the stage follows the other devices.
   void _followLook() {
     final live = ref.read(liveSessionProvider.notifier);
     final repo = ref.read(accountDataRepositoryProvider);
@@ -901,6 +901,20 @@ class AppStateNotifier extends Notifier<AppState> {
         stage.capacityOverrideMinor != before.capacityOverrideMinor) {
       live.followVessel();
     }
+  }
+
+  /// During a set the song requests follow, too: they decide about the
+  /// "Requests" tab, and the set takes requests on all its devices or on none.
+  /// They change nothing on the stage. The other settings of the band wait.
+  void _followRequests() {
+    final repo = ref.read(accountDataRepositoryProvider);
+    if (!ref.read(liveSessionProvider.notifier).runsOn(repo) ||
+        !hasBand(repo, state.accountId)) {
+      return;
+    }
+    final requests = repo.readBandSettings(state.accountId).songRequests;
+    if (requests == state.band.songRequests) return;
+    state = state.copyWith(band: state.band.copyWith(songRequests: requests));
   }
 
   /// During a set the tip page follows, too, when another device has replaced
@@ -935,6 +949,7 @@ class AppStateNotifier extends Notifier<AppState> {
     // Mid-set the session owns the stage; the archives refresh on their own.
     if (ref.read(liveSessionProvider) != null) {
       _followLook();
+      _followRequests();
       unawaited(_followPage());
       return;
     }

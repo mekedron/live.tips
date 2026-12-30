@@ -1,10 +1,17 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
+import 'package:live_tips/features/requests/requests_screen.dart';
+import 'package:live_tips/features/shell/app_shell.dart';
 import 'package:live_tips/state/cloud_session_coordinator.dart';
+import 'package:live_tips/state/providers.dart';
 
+import 'helpers.dart';
 import 'offline_world.dart';
 
 /// TIP-157: the votes on the fan page, and whether it takes requests, in a set
@@ -32,8 +39,8 @@ const _paid = {
 void main() {
   void accountTest(
           String name, Future<void> Function(OfflineWorld w, TipPages p) body,
-          {bool requests = true}) =>
-      offlineTest(name, (w) async {
+          {bool requests = true, bool follow = false}) =>
+      offlineTest(name, follow: follow, (w) async {
         final pages = w.pages = TipPages(w.db);
         pages.songs['jar_1'] = {
           'last_night': {'t': 900, 'c': 3, 's': 'q'},
@@ -146,6 +153,53 @@ void main() {
       });
     }
   });
+
+  accountTest(
+      'requests switched on by a second device: the "Requests" tab comes on the '
+      'first one while the set runs, with the paid songs', (w, p) async {
+    final a = await w.device('dev_a');
+    await a.goLive();
+    final set = a.stage!.session.id;
+    final b = await w.device('dev_b');
+    await b.join();
+    final tab = find.byIcon(Icons.queue_music_outlined);
+    await w.tester.binding.setSurfaceSize(const Size(600, 1600));
+    addTearDown(() => w.tester.binding.setSurfaceSize(null));
+    await w.tester.pumpWidget(UncontrolledProviderScope(
+      container: a.container,
+      child: MaterialApp(
+        theme: buildLightTheme(),
+        locale: const Locale('en'),
+        localizationsDelegates: kTestL10nDelegates,
+        home: const AppShell(),
+      ),
+    ));
+    await w.wait();
+    expect(tab, findsNothing);
+
+    // As the switch in the settings of B does it.
+    await b.container.read(appStateProvider.notifier).saveSongRequests(
+        b.container.read(accountDataRepositoryProvider), band, _songs);
+    b.controller.setRequestsOpen(true);
+    await p.request('jar_1', set, 'relay_1');
+    await w.wait(const Duration(seconds: 6));
+    await w.tester.tap(tab);
+    await w.wait(OfflineWorld.second);
+    expect(find.text('Wonderwall'), findsOneWidget);
+
+    b.controller.setRequestsOpen(false);
+    await w.wait(OfflineWorld.second);
+    expect(find.byType(RequestsScreen), findsOneWidget);
+    expect(find.byIcon(Icons.queue_music_rounded), findsWidgets);
+
+    // A saves its own goal, and the songs stay switched on for the account.
+    a.controller.editGoal(20000);
+    await w.wait();
+    final doc = await w.db.doc('users/$uid/bands/$band').get();
+    final settings = doc.data()!['bandSettings'] as Map;
+    expect((settings['songRequests'] as Map)['enabled'], isTrue);
+    await w.tester.pumpWidget(const SizedBox());
+  }, requests: false, follow: true);
 
   for (final revoked in [true, false]) {
     accountTest(
