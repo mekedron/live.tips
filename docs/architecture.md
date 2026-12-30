@@ -635,10 +635,16 @@ Revocation comes in two strengths, and it is worth being clear which is which:
   out, and keeps the key.
 - **Sign out everywhere else** is the real kill switch. `revokeAllOtherDevices`
   stamps a watermark at `users/{uid}/private/security.sessionsValidAfterMs` and
-  calls Firebase's `revokeRefreshTokens`. Every rule under `users/**` compares
-  the caller's token `auth_time` against that watermark, so an ID token minted
-  before the revocation loses the whole subtree **immediately**, rather than
-  after the ≤1 h of cryptographic validity it has left. Accounts that never
+  calls Firebase's `revokeRefreshTokens`. Every rule under `users/**`, and the
+  rules of the account's own tip pages, compare the caller's session against that
+  watermark, so an ID token minted before the revocation loses all of it
+  **immediately**, rather than after the ≤1 h of cryptographic validity it has
+  left. Two things must not be older than the watermark: `auth_time`, and
+  `seenValidAfterMs`, the watermark that the server put into the custom token the
+  session was made from. A session straight from Google, Apple or a guest's
+  sign-in has no such field and needs none. The callables make the same check
+  (`sessionHolds` in `devices.ts` and in `firestore.rules`). A reader of a tip page
+  came in with the page's secret, so no account is asked. Accounts that never
   revoked have no security doc and short-circuit on `exists()`. The caller's own
   session dies with the rest — so the callable mints it a custom token *after*
   the revoke and returns it, and the calling device signs straight back in with

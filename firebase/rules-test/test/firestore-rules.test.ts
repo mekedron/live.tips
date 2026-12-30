@@ -440,6 +440,115 @@ describe("revocation watermark: an ID token minted before the cut loses the subt
   });
 });
 
+describe("the session's own fields against the account's watermark", () => {
+  const PRESSED = 2_000_000_000_000;
+  const NEW_SEC = 3_000_000_000;
+  const OLD_SEC = 1_000_000_000;
+  const TRANSFER = `users/${UID_A}/keyTransfers/abcdefghijklmnopqrstuvwx`;
+
+  /** A's session: a new auth_time and [provider], plus [claims]. */
+  function session(claims: Record<string, unknown> = {}, provider?: string): Firestore {
+    return testEnv.authenticatedContext(UID_A, {
+      auth_time: NEW_SEC,
+      ...(provider === undefined ? {} : { firebase: { sign_in_provider: provider } }),
+      ...claims,
+    } as never).firestore() as unknown as Firestore;
+  }
+
+  /** What an owner reads and deletes, and what an owner writes. */
+  async function everything(db: Firestore, expected: typeof assertFails | typeof assertSucceeds) {
+    for (const path of [
+      A_ROOT, A_BAND, A_BAND_SECRET, A_SESSION_TIP, A_RELAY_TIP, A_STRIPE_TIP, A_SETTINGS, A_LIVE, A_DEVICE,
+      A_NOTIFICATION, A_KEY_TRANSFER, A_PRIVATE_SECURITY, LINK_CODE, JAR, JAR_PENDING_TIP,
+    ]) {
+      await expected(getDoc(doc(db, path)));
+    }
+    await expected(getDocs(collection(db, "jars/jar1/pendingTips")));
+    await expected(setDoc(doc(db, A_SETTINGS), { theme: "x" }));
+    await expected(setDoc(doc(db, A_LIVE), { active: true }));
+    await expected(updateDoc(doc(db, A_DEVICE), { name: "renamed" }));
+    await expected(setDoc(doc(db, TRANSFER), { deviceId: "dev1", bandId: "band1", createdAt: serverTimestamp() }));
+    for (const path of [A_NOTIFICATION, A_BAND, JAR_PENDING_TIP]) await expected(deleteDoc(doc(db, path)));
+  }
+  const refused = (db: Firestore) => everything(db, assertFails);
+  const allowed = (db: Firestore) => everything(db, assertSucceeds);
+
+  beforeEach(async () => {
+    for (const path of [A_ROOT, A_BAND, A_BAND_SECRET, A_SESSION_TIP, A_RELAY_TIP, A_STRIPE_TIP, A_SETTINGS, A_LIVE, A_NOTIFICATION]) {
+      await seed(path, { a: 1 });
+    }
+    await seed(A_DEVICE, { name: "d", revoked: false, createdAtMs: 1 });
+    await seed(A_KEY_TRANSFER, { deviceId: "dev1", bandId: "band1", createdAt: Timestamp.now() });
+    await seed(LINK_CODE, { uid: UID_A, status: "pending" });
+    // An owner is in readerUids, too, as createJar leaves it.
+    await seed(JAR, { ownerUid: UID_A, readerUids: [UID_A, UID_RELAY] });
+    await seed(JAR_PENDING_TIP, { amount: 500 });
+    await seed(A_PRIVATE_SECURITY, { sessionsValidAfterMs: PRESSED, seenRequiredAfterMs: PRESSED });
+  });
+
+  for (const [name, seenValidAfterMs] of [["equal to", PRESSED], ["higher than", PRESSED + 1]] as const) {
+    it(`allows a number ${name} the account's`, () => allowed(session({ seenValidAfterMs })));
+  }
+
+  for (const [name, seenValidAfterMs] of [
+    ["a number older than the account's", PRESSED - 1], ["0", 0], ["a text", String(PRESSED)], ["true", true],
+  ] as const) {
+    it(`denies ${name}, whatever the provider`, async () => {
+      for (const provider of ["custom", "google.com", "anonymous"]) await refused(session({ seenValidAfterMs }, provider));
+    });
+  }
+
+  it("denies an old auth_time with the account's number", () =>
+    refused(session({ seenValidAfterMs: PRESSED, auth_time: OLD_SEC })));
+
+  for (const provider of ["google.com", "apple.com", "anonymous"]) {
+    it(`allows a session without a number from ${provider}`, () => allowed(session({}, provider)));
+    it(`denies it with an old auth_time: ${provider}`, () => refused(session({ auth_time: OLD_SEC }, provider)));
+  }
+
+  for (const provider of ["custom", "password"]) {
+    it(`denies a session without a number from ${provider}`, () => refused(session({}, provider)));
+
+    for (const [name, other] of [["no", {}], ["an older", { seenRequiredAfterMs: PRESSED - 5000 }]] as const) {
+      it(`allows it when the account has ${name} seenRequiredAfterMs: ${provider}`, async () => {
+        await seed(A_PRIVATE_SECURITY, { sessionsValidAfterMs: PRESSED, ...other });
+        await allowed(session({}, provider));
+      });
+      it(`denies it with an old auth_time when the account has ${name} seenRequiredAfterMs: ${provider}`, async () => {
+        await seed(A_PRIVATE_SECURITY, { sessionsValidAfterMs: PRESSED, ...other });
+        await refused(session({ auth_time: OLD_SEC }, provider));
+      });
+    }
+  }
+
+  for (const [name, claims] of [["with a number", { seenValidAfterMs: 0 }], ["without one", {}]] as const) {
+    it(`allows a session ${name} on an account without a watermark`, async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await deleteDoc(doc(ctx.firestore(), A_PRIVATE_SECURITY));
+      });
+      await allowed(session(claims));
+    });
+  }
+
+  it("asks no account for a reader of a tip page: a page without an owner, or of somebody else", async () => {
+    for (const page of [{ ownerUid: null }, {}, { ownerUid: UID_B }]) {
+      await seed(JAR, { ...page, readerUids: [UID_A] });
+      await seed(JAR_PENDING_TIP, { amount: 500 });
+      const db = session({ seenValidAfterMs: 0, auth_time: OLD_SEC });
+      await assertSucceeds(getDoc(doc(db, JAR)));
+      await assertSucceeds(getDoc(doc(db, JAR_PENDING_TIP)));
+      await assertSucceeds(getDocs(collection(db, "jars/jar1/pendingTips")));
+      await assertSucceeds(deleteDoc(doc(db, JAR_PENDING_TIP)));
+    }
+  });
+
+  it("denies a tip page to somebody who is neither its owner nor a reader", async () => {
+    await seed(JAR, { ownerUid: null, readerUids: [UID_RELAY] });
+    await assertFails(getDoc(doc(session({ seenValidAfterMs: PRESSED }), JAR)));
+    await assertFails(getDoc(doc(session({ seenValidAfterMs: PRESSED }), JAR_PENDING_TIP)));
+  });
+});
+
 describe("list vs get: single-document rules do not permit an open query", () => {
   beforeEach(async () => {
     await seed(JAR, { ownerUid: UID_A, readerUids: [] });
@@ -610,7 +719,7 @@ describe("a deleted account: nothing is written back into it", () => {
 
   it("a batch as large as the app's own stays inside the limits of the rules", async () => {
     const db = authed(UID_A);
-    await seed(A_PRIVATE_SECURITY, { sessionsValidAfterMs: 0 });
+    await seed(A_PRIVATE_SECURITY, { sessionsValidAfterMs: 0, seenRequiredAfterMs: 1 });
     const batch = writeBatch(db);
     for (let i = 0; i < 400; i++) batch.set(doc(db, `${A_BAND}/relayTips/t${i}`), { amount: i });
     await assertSucceeds(batch.commit());
