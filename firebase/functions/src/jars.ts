@@ -24,7 +24,7 @@ import {
   jarRef,
   type JarDoc,
 } from "./store";
-import { liveCurrentRef, liveSessionId, requestsOfSet, type RequestsOfSet } from "./tip-destination";
+import { countedWith, liveCurrentRef, liveSessionId, requestsOfSet, type RequestsOfSet } from "./tip-destination";
 import { isValidBandId } from "./stripe-store";
 import { isValidJarId, validateProfile, validateRequestsConfig, validateRequestsQueue, validateRequestsStatuses, validateStripeLinkCurrency, validateSuggestedAmounts } from "./validate";
 
@@ -482,7 +482,7 @@ function requestsUpdate(
       ? songsOfSet(same ? live?.songs ?? {} : {}, stored, queue)
       : queue;
     if (resetBy !== undefined) update["requestsLive.resetBy"] = resetBy;
-    if (stored !== null) update["requestsLive.counted"] = stored.cardTips;
+    if (stored !== null) update["requestsLive.counted"] = countedWith(same ? live?.counted : [], stored.cardTips);
     update["requestsLive.currency"] = jar.profile.currency;
     update["requestsLive.updatedAtMs"] = now;
     // A queue push while open (or opened by this very call) re-arms the

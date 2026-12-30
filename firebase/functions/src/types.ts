@@ -92,7 +92,7 @@ export interface RequestsLive {
   /** The set that `songs` belong to: the last one that named itself
    * (setJarRequests). */
   resetBy?: string;
-  /** Card tips that `songs` got from the set's stored tips. They are not to be
-   * counted again when their webhook comes to it (requestBumpFields). */
+  /** Card tips that `songs` have. They are not to be counted again
+   * (requestBumpFields). */
   counted?: string[];
 }

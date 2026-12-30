@@ -276,6 +276,55 @@ describe("many at the same moment: nobody waits for the others, and nobody's num
   });
 });
 
+describe("a card tip whose answer from the database gets lost", () => {
+  const cardVote = (id: string) => bumpJarRequestsForBand(fakeDb as never, UID, BAND, "s1", 300, Date.now(), id);
+  /** The page stores the vote, we do not hear of it, and [meanwhile] comes
+   * before the repeat. */
+  function loseTheAnswer(meanwhile: () => unknown = () => {}) {
+    const { runTransaction } = fakeDb;
+    vi.spyOn(fakeDb, "runTransaction").mockImplementationOnce(async (body) => {
+      await runTransaction(body);
+      await meanwhile();
+      throw Object.assign(new Error("14 UNAVAILABLE"), { code: 14 });
+    });
+  }
+  beforeEach(() => { page(PAGE, { ...lastNight(), resetBy: SET, songs: {} }); });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("counts once, and so does the next one", async () => {
+    loseTheAnswer();
+    await cardVote("cs_1");
+    expect(votes()).toEqual({ s1: queued(300, 1) });
+    loseTheAnswer();
+    await cardVote("cs_2");
+    expect(votes()).toEqual({ s1: queued(600, 2) });
+  });
+
+  it("also when the page is counted again from the set's tips, which lack this one", async () => {
+    // It was paid before the set, so it lies in the archive.
+    docs.set(`${tipsPath}/cs_2`, { id: "cs_2", amountMinor: 300, songId: "s2" });
+    loseTheAnswer(() => names({ s2: queued(300, 1) }));
+    await cardVote("cs_1");
+    expect(votes()).toEqual({ s1: queued(300, 1), s2: queued(300, 1) });
+    expect(live()!["counted"]).toEqual(["cs_1", "cs_2"]);
+  });
+
+  it("the list of counted tips starts again with the next set", async () => {
+    await cardVote("cs_1");
+    expect(live()!["counted"]).toEqual(["cs_1"]);
+    docs.get(`users/${UID}/live/current`)!["sessionId"] = "ses_mkz9z9z9";
+    await names({}, true, "ses_mkz9z9z9");
+    expect(live()!["counted"]).toEqual([]);
+  });
+
+  it("and has an end where no set ever names itself", async () => {
+    live()!["counted"] = Array.from({ length: 500 }, (_, i) => `cs_old${i}`);
+    await cardVote("cs_new");
+    const counted = live()!["counted"] as string[];
+    expect([counted.length, counted[0], counted.at(-1)]).toEqual([500, "cs_old1", "cs_new"]);
+  });
+});
+
 describe("what stays as it was", () => {
   it("a tip that no set has yet keeps its vote", async () => {
     page(PAGE, { ...lastNight(), resetBy: SET, songs: {} });

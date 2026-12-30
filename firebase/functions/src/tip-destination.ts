@@ -259,8 +259,18 @@ export function stripeTipWire(id: string, tip: StripeTipData, updatedAtMs: numbe
 //
 // EACH TIP COUNTS ONCE. A fan-page tip is stored and counted in one
 // transaction (tip.ts). A card tip is stored first and counted right after, so
-// that a display aggregate cannot hold up the money. A list made in between has
-// it already, and says so in `counted`.
+// that a display aggregate cannot hold up the money. `counted` names the card
+// tips that the songs have already: from a list made in between, or from a first
+// attempt whose answer got lost.
+
+/** How many card tips `counted` names at most, about 35 KB. Each set starts it
+ * again; this is for a page where no set names itself. */
+const MAX_COUNTED = 500;
+
+/** The card tips that the songs have after [added] came to them. The newest
+ * stay, because only those can still come a second time. */
+export const countedWith = (before: string[] | undefined, added: string[]): string[] =>
+  [...new Set([...(before ?? []), ...added])].slice(-MAX_COUNTED);
 
 /**
  * The dot-path update that folds one accepted request tip into
@@ -277,7 +287,7 @@ export function stripeTipWire(id: string, tip: StripeTipData, updatedAtMs: numbe
  * saturates. An existing verdict survives the bump; a first request queues.
  *
  * [cardTipId] is given for a tip that was stored before this: null, too, when
- * the list was made in between and has it.
+ * the songs have it already.
  */
 export function requestBumpFields(
   live: RequestsLive | undefined,
@@ -293,6 +303,7 @@ export function requestBumpFields(
     [`requestsLive.songs.${songId}.t`]: Math.min((prev?.t ?? 0) + amountMinor, MAX_QUEUE_ENTRY_TOTAL),
     [`requestsLive.songs.${songId}.c`]: Math.min((prev?.c ?? 0) + 1, MAX_QUEUE_ENTRY_COUNT),
     [`requestsLive.songs.${songId}.s`]: prev?.s ?? "q",
+    ...(cardTipId !== undefined ? { "requestsLive.counted": countedWith(live.counted, [cardTipId]) } : {}),
     "requestsLive.updatedAtMs": nowMs,
   };
 }
@@ -351,8 +362,8 @@ interface JarRouteDoc {
  * would silently stop counting Stripe requests the day the leader stopped
  * publishing totals. Called AFTER the webhook's tip batch commits — the
  * batch is the exactly-once arbiter (a redelivery that loses the create()
- * race never gets here), so the bump is at-most-once per Stripe object. A
- * list that was made in between has the tip already (requestBumpFields).
+ * race never gets here), so the bump is at-most-once per Stripe object. The
+ * page can have the tip already (requestBumpFields).
  *
  * Best-effort by contract: the caller must not fail the webhook over a
  * display aggregate. Every hop distrusts its input — the band blob may name

@@ -18,6 +18,7 @@ vi.mock("../src/params", async (original) => ({
 }));
 
 import { tipHandler } from "../src/tip";
+import { bumpJarRequestsForBand } from "../src/tip-destination";
 
 const PROJECT = process.env["GCLOUD_PROJECT"] ?? "demo-livetips";
 const FUNCTIONS = `http://127.0.0.1:${process.env["FUNCTIONS_PORT"] ?? 5001}/${PROJECT}/europe-west1`;
@@ -517,6 +518,14 @@ describe("the votes of a set on the fan page", () => {
     expect(spy).toHaveBeenCalledTimes(3);
     expect(await count(`jars/${page}/pendingTips`)).toBe(1);
     expect((await jar().get()).get("tipsTotal")).toBe(1);
+  });
+
+  it("the answer to the vote of a card tip gets lost: it counts once", async () => {
+    await says({}, { open: true });
+    const spy = loseAnAnswer(0);
+    await bumpJarRequestsForBand(db, uid, A, "s1", 500, Date.now(), "cs_lost");
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(await live()).toMatchObject({ songs: { s1: { t: 500, c: 1, s: "q" } }, counted: ["cs_lost"] });
   });
 
   it("card tips, fans' tips and messages at the same moment: every request counts once", async () => {
