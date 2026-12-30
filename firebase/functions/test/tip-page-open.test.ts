@@ -354,6 +354,22 @@ describe("an open page when the methods of the artist go", () => {
     expect(p.world.errors).toEqual([]);
   });
 
+  it("does not open Stripe either when the connection goes after the cards did", async () => {
+    plain();
+    cardsOnly();
+    const p = await openPage();
+    jar!.profile.methods = {};
+    await p.comeBack();
+    p.world.network = "down";
+    await p.pay("tip-cta");
+    p.world.network = "silent";
+    await p.pay("tip-cta");
+    p.world.timers.at(-1)!();
+    expect(p.went).toEqual([]);
+    expect(p.text("tip-error")).toBe(RELOAD);
+    expect((p.id("tip-cta") as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it("cards alone, with songs: no song is paid with a link that went", async () => {
     cardsOnly();
     const p = await openPage();

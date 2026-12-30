@@ -446,7 +446,7 @@ const INLINE_SCRIPT = `(function () {
       paint();
       if ([picked(), price()].join() !== before) return;
       if (state === 'gone') tell(errorEl, 'This tip page is no longer active. Ask the performer for the current QR code.');
-      else if (state === 'broken') tell(errorEl, BROKEN);
+      else if (state === 'broken' || outdated) tell(errorEl, BROKEN);
       else openStripe(href());
     });
   }
