@@ -10,6 +10,7 @@ import '../../domain/band_settings.dart';
 import '../../domain/live_session.dart';
 import '../../domain/relay_jar.dart';
 import '../../domain/stage_look.dart';
+import '../../domain/stopped_set.dart';
 import '../../domain/stripe_connection.dart';
 import '../../domain/tip.dart';
 import '../../domain/tip_jar.dart';
@@ -17,6 +18,7 @@ import '../firebase/transact.dart';
 import '../local_store.dart';
 import '../relay/relay_client.dart' show CallableInvoker;
 import '../secure_store.dart';
+import '../stripe/band_tip_reader.dart';
 import '../stripe/stripe_client.dart';
 import '../stripe/stripe_custody.dart';
 import 'account_data_repository.dart';
@@ -605,6 +607,9 @@ class FirestoreRepository implements AccountDataRepository {
       if (session.endedAt == null) {
         _ensureSessionTipsListener(bandId, session.id);
         _mergeSessionTips(bandId, session);
+      } else if (_stopHere(session.id) != null) {
+        // The server has not sorted its tips yet, see [_sentAfterStop].
+        _ensureSessionTipsListener(bandId, session.id);
       } else {
         final sub = _sessionTipSubs.remove('$bandId/${session.id}');
         if (sub != null) unawaited(sub.cancel());
@@ -682,6 +687,36 @@ class FirestoreRepository implements AccountDataRepository {
     }
     session.applyRollovers();
   }
+
+  /// When the set was stopped on this device, as long as that is not finished in
+  /// the account.
+  DateTime? _stopHere(String sessionId) =>
+      _local.readStoppedSet(uid, sessionId)?.session.endedAt ??
+      _local.readStoppedSetNote(uid, sessionId)?.endedAt;
+
+  /// [set] as the artist left it. One that was stopped here can run on in the
+  /// account for a while: nobody there has heard of the stop.
+  LiveSession _asStoppedHere(String bandId, LiveSession set) {
+    final end = set.endedAt == null ? _stopHere(set.id) : null;
+    if (end == null) return set;
+    final stopped =
+        endSession(_local.readStoppedSet(uid, set.id)?.session ?? set, end);
+    for (final tip in _sessionTips[bandId]?[set.id] ?? const <Tip>[]) {
+      if (!tip.createdAt.isAfter(end)) stopped.addTip(tip);
+    }
+    return stopped..applyRollovers();
+  }
+
+  /// Tips that the account still keeps with a set although they were sent after
+  /// its stop here. The server moves them to the general list, where they
+  /// belong, once it knows of the stop.
+  List<Tip> _sentAfterStop(String bandId) => [
+        if (_sessionTips[bandId] case final tips? when tips.isNotEmpty)
+          for (final set in _sessions[bandId] ?? const <LiveSession>[])
+            if (set.endedAt ?? _stopHere(set.id) case final end?)
+              for (final tip in tips[set.id] ?? const <Tip>[])
+                if (tip.createdAt.isAfter(end)) tip,
+      ];
 
   /// Drops every per-session tips listener of a band (and its mirrored tips).
   void _dropSessionTipListeners(String bandId) {
@@ -961,7 +996,10 @@ class FirestoreRepository implements AccountDataRepository {
   @override
   List<LiveSession> readSessionHistory(String accountId) {
     _ensureSessionsListener(accountId);
-    return List.of(_sessions[accountId] ?? const []);
+    return [
+      for (final set in _sessions[accountId] ?? const <LiveSession>[])
+        _asStoppedHere(accountId, set),
+    ];
   }
 
   @override
@@ -978,7 +1016,9 @@ class FirestoreRepository implements AccountDataRepository {
   @override
   List<Tip> readRelayHistory(String accountId) {
     _ensureRelayTipsListener(accountId);
-    return List.of(_relayTips[accountId] ?? const []);
+    final listed = _relayTips[accountId] ?? const <Tip>[];
+    final late = _sentAfterStop(accountId);
+    return late.isEmpty ? List.of(listed) : newestFirst([...listed, ...late]);
   }
 
   @override

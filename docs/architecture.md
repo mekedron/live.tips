@@ -463,6 +463,10 @@ A set starts, runs and stops without the server, and is put right when it is bac
   and deletes the record. A set that plays on elsewhere is left alone. An end that is already
   there stays, unless this device led the set until its own later stop. A stop for a sign-out
   leaves no record, and `forgetAccountBands` deletes those that wait.
+- **History on the device that stopped the set** shows it as the stop left it, also while the account
+  still calls it running (`FirestoreRepository.readSessionHistory`). A tip sent after the stop is
+  listed on its own until the server has moved it. Other devices show the end once it is in the
+  account.
 - **Card tips nobody saw.** Without a webhook only the app asks Stripe, and a set can be stopped
   before the internet is back. So once such a set is finished in the account, `SetSettler` reads
   Stripe once more for the time of the set, with the key of the set's own band and the links in the

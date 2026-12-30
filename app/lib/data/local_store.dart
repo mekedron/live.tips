@@ -480,6 +480,12 @@ class LocalStore {
             if (_readMap(key) case final json?) ?StoppedSet.fromJson(json),
       ]..sort((a, b) => a.session.startedAt.compareTo(b.session.startedAt));
 
+  StoppedSet? readStoppedSet(String uid, String sessionId) =>
+      switch (_readMap(_stoppedSetKey(uid, sessionId))) {
+        final json? => StoppedSet.fromJson(json),
+        null => null,
+      };
+
   bool hasStoppedSet(String uid, String sessionId) =>
       _prefs.containsKey(_stoppedSetKey(uid, sessionId));
 
@@ -524,6 +530,12 @@ class LocalStore {
           if (key.startsWith(_kStoppedSetNoteBase))
             if (_readMap(key) case final json?) ?StoppedSetNote.fromJson(json),
       ];
+
+  StoppedSetNote? readStoppedSetNote(String uid, String sessionId) =>
+      switch (_readMap(_stoppedSetNoteKey(uid, sessionId))) {
+        final json? => StoppedSetNote.fromJson(json),
+        null => null,
+      };
 
   bool hasStoppedSetNote(String uid, String sessionId) =>
       _prefs.containsKey(_stoppedSetNoteKey(uid, sessionId));

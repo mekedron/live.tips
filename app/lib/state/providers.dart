@@ -2616,6 +2616,8 @@ class RelayHistoryNotifier extends Notifier<List<Tip>> {
         ref.watch(appStateProvider.select((s) => s.storageId));
     // A cloud snapshot (another device's tip) lands as a revision bump.
     ref.watch(repoRevisionProvider);
+    // A stop here tells which tips came after it.
+    ref.watch(stoppedSetsProvider);
     return ref.read(accountDataRepositoryProvider).readRelayHistory(storageId);
   }
 
@@ -2674,6 +2676,7 @@ final fxRatesProvider =
 /// snapshot lands or the rates change.
 List<LiveSession> watchSavedSessions(WidgetRef ref, String bandId) {
   ref.watch(repoRevisionProvider);
+  ref.watch(stoppedSetsProvider);
   final rates = ref.watch(fxRatesProvider);
   final sessions =
       ref.watch(accountDataRepositoryProvider).readSessionHistory(bandId);
