@@ -1392,6 +1392,31 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     }
   }
 
+  /// Switches off the tip link [jar], which [requests] made for band [bandId] of
+  /// [data] and which the band did not get. What Stripe does not hear now goes
+  /// off later, with the links that the band has replaced.
+  ///
+  /// With [mayBeOnPage] a try to give it to the band broke off, and the fan page
+  /// may show it: it goes off as soon as neither uses it.
+  Future<void> dropNewTipLink(StripeRequests requests,
+      AccountDataRepository data, String bandId, TipJar jar,
+      {bool mayBeOnPage = false}) async {
+    if (!ref.mounted ||
+        !ref.read(appStateProvider.notifier).hasBand(data, bandId)) {
+      // After a sign-out the band may have it.
+      return mayBeOnPage ? null : requests.retireOrphan(jar);
+    }
+    final link = jar.paymentLinkId;
+    await _noteReplacedLinks(bandId, [link]);
+    if (mayBeOnPage) return _retireReplacedLinks(data, bandId);
+    try {
+      await requests.deactivatePaymentLink(link);
+      if (ref.mounted) await _forgetReplacedLinks(bandId, {link});
+    } catch (e) {
+      debugPrint('stripe new link: ${e.runtimeType}');
+    }
+  }
+
   /// Reporting a link again changes nothing on the server.
   Future<void> _reportTipLink(
       AccountDataRepository data, String bandId, TipJar jar) async {

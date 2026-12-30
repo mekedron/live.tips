@@ -22,6 +22,7 @@ import '../settings/songs_go_off_dialog.dart';
 import '../settings/stage_preview_screen.dart';
 import '../shell/app_shell.dart';
 import '../stripe/stripe_key_sheet.dart';
+import '../stripe/stripe_widgets.dart';
 
 /// Creates the artist's tip jar (Product + pay-what-you-want Price +
 /// Payment Link) in their Stripe account. Step number comes from the
@@ -50,6 +51,10 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
   /// What made [_created], and can switch it off again whatever becomes of the
   /// key.
   StripeRequests? _maker;
+
+  /// Whether a "Done" has run for [_created]. After one that failed the artist
+  /// can leave without the link, and the tip page may show it already.
+  bool _tried = false;
   TipJar? _previousJar;
   bool _appliedThanksDefault = false;
 
@@ -57,10 +62,12 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
   /// has answered.
   late final AccountDataRepository _repo;
   late final String _bandId;
+  late final StripeKeyController _keys;
 
   @override
   void initState() {
     super.initState();
+    _keys = ref.read(stripeKeyProvider.notifier);
     final app = ref.read(appStateProvider);
     _repo = ref.read(accountDataRepositoryProvider);
     _bandId = app.accountId;
@@ -96,8 +103,8 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
 
   @override
   void dispose() {
-    // "Done" may still need it, and closes it then.
-    if (!_busy) _maker?.close();
+    // "Done" may still be giving it to the band, and sees to it then.
+    if (!_busy) unawaited(_dropCreated(mayBeOnPage: _tried));
     _nameController.dispose();
     _thanksController.dispose();
     super.dispose();
@@ -165,6 +172,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
         return;
       }
       _maker = requests;
+      _tried = false;
       requests = null; // Closed with the page.
       setState(() => _created = jar);
     } catch (e) {
@@ -184,10 +192,24 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
     return app.accountId == _bandId && app.canChangeStripe;
   }
 
+  /// The band did not get [_created]: that link goes off.
+  Future<void> _dropCreated({required bool mayBeOnPage}) async {
+    final jar = _created;
+    final maker = _maker;
+    _created = null;
+    _maker = null;
+    if (jar != null && maker != null) {
+      await _keys.dropNewTipLink(maker, _repo, _bandId, jar,
+          mayBeOnPage: mayBeOnPage);
+    }
+    maker?.close();
+  }
+
   /// Commits the new jar to the band. The old link goes off once nothing uses it
   /// any more, so stale QR codes stop working. The link was shown for
   /// a while: when the band has got another link or Stripe account since, the
-  /// new one is switched off, and the artist starts again.
+  /// new one is switched off, and the artist starts again. So it is when a set
+  /// has started since: the old link has to stay for that.
   Future<void> _finish({ShellTab? thenOpen}) async {
     final jar = _created;
     if (jar == null || _busy) return;
@@ -202,11 +224,14 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
     final keys = ref.read(stripeKeyProvider.notifier);
     final notifier = ref.read(appStateProvider.notifier);
     final maker = _maker!;
+    final triedBefore = _tried;
+    var kept = false;
     var requests = ref.read(stripeRequestsFactoryProvider)();
     var key = app.keyInUse;
     Future<void>? songs;
     setState(() {
       _busy = true;
+      _tried = true;
       _error = null;
     });
     try {
@@ -229,6 +254,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       if (requests == null || given == null) {
         await maker.retireOrphan(jar);
         maker.close();
+        _maker = null;
         if (!mounted) return;
         setState(() => _created = null);
         _keyWorks
@@ -244,6 +270,12 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
         if (mounted) await ensureSignedIn(context, ref);
         return;
       }
+      kept = true;
+    } on SetRuns catch (e) {
+      // Nothing was changed for this try.
+      await _dropCreated(mayBeOnPage: triedBefore);
+      if (mounted) setState(() => _error = stripeErrorText(context.s, e));
+      return;
     } catch (e) {
       if (notifier.bandDeleted(_repo, _bandId)) await maker.retireOrphan(jar);
       if (!mounted) return;
@@ -255,7 +287,13 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       // Their old links go off with the same client, and nobody waits for that.
       unawaited((songs ?? Future<void>.value())
           .whenComplete(() => requests?.close()));
-      mounted ? setState(() => _busy = false) : maker.close();
+      if (kept) {
+        _maker = null;
+        maker.close();
+      }
+      mounted
+          ? setState(() => _busy = false)
+          : unawaited(_dropCreated(mayBeOnPage: true));
     }
     if (thenOpen != null) {
       tabs.request(thenOpen);
@@ -304,6 +342,17 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // The page says that the link is live. So Back is "Done", too.
+    return PopScope(
+      canPop: _created == null || _busy || _tried,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_task.run(context, _finish));
+      },
+      child: _buildPage(),
+    );
+  }
+
+  Widget _buildPage() {
     return Scaffold(
       appBar: _created != null
           ? null

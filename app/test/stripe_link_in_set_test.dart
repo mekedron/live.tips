@@ -156,6 +156,101 @@ void main() {
     });
   }
 
+  group('"Create new tip link", when the link is made:', () {
+    const live = 'Your tip link is live!';
+
+    /// The page shows the new link, and the profile still has [tip].
+    Future<({StripeDevice phone, String tip, String made})> created(
+        WidgetTester tester) async {
+      final phone = (await tester.runAsync(connected))!;
+      final tip = phone.app.tipJar!.paymentLinkId;
+      await show(
+          tester, phone.container, const JarSetupScreen(recreate: true));
+      await tap(tester, find.text('Create my tip link'));
+      expect(find.text(live), findsOneWidget);
+      final made = w.stripe.links.keys.last;
+      expect(made, isNot(tip));
+      expect(on(made), isTrue);
+      return (phone: phone, tip: tip, made: made);
+    }
+
+    Future<void> back(WidgetTester tester) async {
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+    }
+
+    testWidgets('a set that starts then keeps the old one, and the artist can '
+        'leave', (tester) async {
+      final (:phone, :tip, :made) = await created(tester);
+      await tester.runAsync(() => setRuns(true));
+      await tap(tester, find.text('Done'));
+      expect(find.text(refusal), findsOneWidget);
+      expect(find.text(live), findsNothing);
+      expect(on(made), isFalse);
+      expect(on(tip), isTrue);
+      expect(phone.app.tipJar!.paymentLinkId, tip);
+      await tap(tester, find.byType(BackButton));
+      expect(find.text('below'), findsOneWidget);
+    });
+
+    testWidgets('one that Stripe did not switch off then goes off later',
+        (tester) async {
+      final (:phone, :tip, :made) = await created(tester);
+      await tester.runAsync(() => setRuns(true));
+      w.stripe.lost = 'POST';
+      await tap(tester, find.text('Done'));
+      expect(find.text(live), findsNothing);
+      expect(on(made), isTrue);
+      w.stripe.lost = null;
+      await tester.runAsync(() => setRuns(false));
+      final again = (await tester.runAsync(() => w.device(restarts: phone)))!;
+      await tester.runAsync(() async {
+        await again.stripe.check();
+        await pumpEventQueue(times: 200);
+      });
+      expect(on(made), isFalse);
+      expect(on(tip), isTrue);
+    });
+
+    testWidgets('Back does what "Done" does', (tester) async {
+      final (:phone, :tip, :made) = await created(tester);
+      await back(tester);
+      await settle(tester);
+      expect(find.text('below'), findsOneWidget);
+      expect(phone.app.tipJar!.paymentLinkId, made);
+      expect(on(made), isTrue);
+      expect(on(tip), isFalse);
+    });
+
+    testWidgets('Back during a set says why, and the next one leaves',
+        (tester) async {
+      final (:phone, :tip, :made) = await created(tester);
+      await tester.runAsync(() => setRuns(true));
+      await back(tester);
+      expect(find.text(refusal), findsOneWidget);
+      expect(on(made), isFalse);
+      await back(tester);
+      expect(find.text('below'), findsOneWidget);
+      expect(phone.app.tipJar!.paymentLinkId, tip);
+      expect(on(tip), isTrue);
+    });
+
+    testWidgets('after "Done" has failed Back leaves, and the link goes off',
+        (tester) async {
+      final (:phone, :tip, :made) = await created(tester);
+      w.liveTips.unreachable = 'stripeLinksSync';
+      await tap(tester, find.text('Done'));
+      expect(find.text(live), findsOneWidget);
+      expect(find.textContaining('Check the network'), findsOneWidget);
+      await back(tester);
+      await settle(tester);
+      expect(find.text('below'), findsOneWidget);
+      expect(phone.app.tipJar!.paymentLinkId, tip);
+      expect(on(made), isFalse);
+      expect(on(tip), isTrue);
+    });
+  });
+
   test('another currency works when the device of the set is gone', () async {
     final phone = await connected();
     final tip = phone.app.tipJar!.paymentLinkId;
