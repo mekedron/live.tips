@@ -369,6 +369,9 @@ class RelayClient {
   /// [resetBy] is the id of a fresh set whose [queue] replaces last night's.
   /// The server does that once per set; a repeat brings only its verdicts.
   ///
+  /// The server refuses a [config] that is on without a song. It is told that
+  /// there is none.
+  ///
   /// [closeOf], with [open] false, is the id of the set that is over. The
   /// server ignores the close when a newer set has reset the page.
   Future<void> setJarRequests({
@@ -384,7 +387,11 @@ class RelayClient {
     await _send('setJarRequests', {
       'jarId': jar.jarId,
       'secret': secret,
-      'config': ?config,
+      'config': ?(config != null &&
+              config['enabled'] == true &&
+              (config['songs'] as List).isEmpty
+          ? kNoSongsWire
+          : config),
       'open': ?open,
       'queue': ?queue,
       'resetBy': ?resetBy,
@@ -458,8 +465,9 @@ class RelayClient {
 /// that charges another price than the page would show beside it.
 ///
 /// A song that nobody can pay for is not offered: by card alone that is one
-/// without a link. The page takes no offer without a song, so it is told then
-/// that there is none.
+/// without a link. Requests that are on without any song stay on here, which is
+/// something else than off for a page that has songs of an account, too
+/// (`SharedTipPageClient`). [RelayClient.setJarRequests] tells the server.
 Map<String, dynamic> requestsConfigWire(
   SongRequestSettings settings, {
   required RelayJar page,
@@ -475,7 +483,6 @@ Map<String, dynamic> requestsConfigWire(
   bool payable(SongEntry song) =>
       methods.any(page.takes) ||
       methods.contains('stripe') && settings.linkChargesPriceOf(song, currency);
-  if (settings.enabled && !settings.songs.any(payable)) return kNoSongsWire;
   return {
     'enabled': settings.enabled,
     'defaultPriceMinor': settings.defaultPriceMinor,

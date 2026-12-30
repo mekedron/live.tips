@@ -364,17 +364,25 @@ void main() {
         ];
 
     // Nothing is ticked, not on the page, or not in this currency.
-    expect(requestsConfigWire(songs([]), page: page('eur')), kNoSongsWire);
-    expect(
-        requestsConfigWire(songs(['revolut']),
-            page: page('eur', relay: false)),
-        kNoSongsWire);
-    expect(requestsConfigWire(songs(['mobilepay']), page: page('nok')),
-        kNoSongsWire);
+    expect(offered([], page('eur')), isEmpty);
+    expect(offered(['revolut'], page('eur', relay: false)), isEmpty);
+    expect(offered(['mobilepay'], page('nok')), isEmpty);
     // By card only the song that has a link.
     expect(offered(['stripe'], page('eur')), ['sng_b2']);
     expect(offered(['stripe', 'mobilepay'], page('nok')), ['sng_b2']);
     expect(offered(['stripe', 'revolut'], page('eur')), ['sng_a1', 'sng_b2']);
+  });
+
+  test('requests that are on without a song: the wire says so, and the server '
+      'is told that there are none, because it refuses the other', () async {
+    const settings = SongRequestSettings(enabled: true, methods: ['revolut']);
+    final config = requestsConfigWire(settings, page: page('eur'));
+    expect(config['enabled'], isTrue);
+    expect(config['songs'], isEmpty);
+    final backend = FakeCallables();
+    await fakeRelayClient(backend)
+        .setJarRequests(jar: _jar, secret: 's', config: config);
+    expect(backend.argsFor('setJarRequests')['config'], kNoSongsWire);
   });
 
   test('the enforcing fake refuses a config the server would: over-long '

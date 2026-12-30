@@ -1862,7 +1862,8 @@ void main() {
       expect([
         for (final call in pages.calls) (call.name, call.args['jarId']),
       ], [
-        // The tip link goes, then the songs, which take cards only.
+        // The tip link goes, then the songs lose theirs.
+        ('updateJarProfile', 'jar_${StripeWorld.band}'),
         ('updateJarProfile', 'jar_${StripeWorld.band}'),
         ('setJarRequests', 'jar_${StripeWorld.band}'),
       ]);
