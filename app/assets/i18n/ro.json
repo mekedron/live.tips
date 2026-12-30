@@ -412,6 +412,7 @@
   "settings.security.reauth_failed_unfinished": "Nu s-a ajuns la toate dispozitivele, iar acest dispozitiv nu s-a putut conecta din nou. Atinge „Try again”.",
   "settings.sign_in_methods.delete_dialog_body": "Șterse, definitiv:\n• fiecare profil și setările lui\n• paginile tale de bacșiș — linkurile tip.live.tips nu mai funcționează\n• istoricul bacșișurilor și sesiunile trecute\n• cheia Stripe pe care o deținem și webhookul pe care l-am adăugat în contul tău Stripe\n• fiecare dispozitiv autentificat aici și contul în sine\n\nCe rămâne: plățile, retragerile și clienții tăi se află în contul TĂU Stripe. Sunt ale tale, iar noi le lăsăm acolo. Înregistrările tehnice ale ștergerii rămân câteva zile, iar eventualele copii de rezervă ale bazei de date până când expiră.",
   "settings.sign_in_methods.delete_failed": "Nu am putut verifica dacă ți-a fost șters contul. Conectează-te la internet și deschide din nou live.tips. Dacă ai în continuare contul, șterge-l din nou.",
+  "settings.sign_in_methods.delete_unchecked": "Contul tău nu a fost șters, pentru că nu am putut verifica dacă un set este încă în desfășurare. Verifică conexiunea la internet, apoi încearcă din nou.",
   "settings.stage.capacity_save": "Salvează",
   "settings.stage.capacity_sheet_title": "Cât umple un recipient?",
   "settings.stage.capacity_subtitle": "Câți bani îl umplu",

@@ -437,6 +437,7 @@
   "settings.sign_in_methods.delete_dialog_body_moved": "Kalıcı olarak silinenler:\n• tüm profiller ve ayarları\n• bahşiş sayfaların — tip.live.tips bağlantıları çalışmayı durdurur\n• bahşiş geçmişin ve geçmiş oturumların{key}\n• burada oturum açmış tüm cihazlar ve hesabın kendisi\n\nKalanlar: ödemelerin, para çekimlerin ve müşterilerin SENİN Stripe hesabında durur. Onlar senindir ve onları orada bırakırız. Silme işleminin teknik kayıtları birkaç gün, varsa veritabanı yedekleri ise süreleri dolana kadar kalır.",
   "settings.sign_in_methods.delete_dialog_key": "bu cihazdaki Stripe anahtarı ve Stripe'ın live.tips'e gönderdiği bildirimler",
   "settings.sign_in_methods.delete_failed": "Hesabının silinip silinmediğini kontrol edemedik. İnternete bağlan ve live.tips'i yeniden aç. Hesabın hâlâ duruyorsa tekrar sil.",
+  "settings.sign_in_methods.delete_unchecked": "Hesabın silinmedi, çünkü hâlâ süren bir set olup olmadığını kontrol edemedik. İnternet bağlantını kontrol et, sonra tekrar dene.",
   "settings.stage.capacity_save": "Kaydet",
   "settings.stage.capacity_sheet_title": "Bir kabı ne doldurur?",
   "settings.stage.capacity_subtitle": "Onu dolduran para miktarı",

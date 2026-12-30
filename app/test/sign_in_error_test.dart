@@ -202,7 +202,7 @@ void main() {
         providers: [AccountKind.apple, AccountKind.google]);
     final local = await seededStore();
     await local.savePendingRedirect(pending(link: true));
-    final auth = _SlowAuth()..answer.complete(both);
+    final auth = _SlowAuth(user: _guest)..answer.complete(both);
     final container = containerWith(local, auth, bridge: token);
     final resume = await container
         .read(authControllerProvider.notifier)

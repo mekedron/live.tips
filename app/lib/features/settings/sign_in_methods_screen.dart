@@ -57,11 +57,13 @@ class _SignInMethodsScreenState extends ConsumerState<SignInMethodsScreen> {
     final s = context.s;
     setState(() => _busy = true);
     final auth = ref.read(authControllerProvider.notifier);
+    final uid = ref.read(authControllerProvider).user?.uid;
     final user = switch (kind) {
+      _ when uid == null => null,
       AccountKind.apple =>
-        await auth.signInWithApple(link: true, origin: RedirectOrigin.settings),
+        await auth.signInWithApple(linkTo: uid, origin: RedirectOrigin.settings),
       AccountKind.google => await auth.signInWithGoogle(
-          link: true, origin: RedirectOrigin.settings),
+          linkTo: uid, origin: RedirectOrigin.settings),
       _ => null,
     };
     if (!mounted) return;
