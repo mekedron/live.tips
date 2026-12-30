@@ -479,6 +479,9 @@ class _GoalCard extends ConsumerWidget {
     final storedSession = ref.watch(storedSessionProvider)
       ?..fx = ref.watch(fxRatesProvider);
     final hasStored = live == null && storedSession != null;
+    // Home is also there for a set that outlived the ways to pay. A new one
+    // would have no QR code.
+    final canGoLive = ref.watch(appStateProvider.select((s) => s.connected));
 
     final money = InkWell(
       onTap: onEditGoal,
@@ -525,7 +528,7 @@ class _GoalCard extends ConsumerWidget {
         const SizedBox(height: 12),
         // Only while the band has the feature on, and only before Go live —
         // the mid-set pause lives in the Requests tab.
-        if (requestsEnabled && live == null) ...[
+        if (requestsEnabled && live == null && canGoLive) ...[
           _TakeRequestsRow(value: takeRequests, onChanged: onTakeRequests),
           const SizedBox(height: 12),
         ],
@@ -542,28 +545,29 @@ class _GoalCard extends ConsumerWidget {
             onPressed: onReturn,
           )
         else ...[
-          LtPrimaryButton(
-            label: context.s.t('home.go_live'),
-            icon: Icons.sensors_rounded,
-            onPressed: () async {
-              if (storedSession == null) {
-                onStart();
-                return;
-              }
-              final known = await _askForTips(ref, storedSession);
-              if (!context.mounted || _isCovered(context)) return;
-              final choice = await _confirmStartOverStored(
-                  context, storedSession, known);
-              if (choice == _StoredSessionChoice.resume) {
-                onResume();
-              } else if (choice == _StoredSessionChoice.discardAndStart) {
-                await controller.discardStored();
-                onStart();
-              }
-            },
-          ),
+          if (canGoLive)
+            LtPrimaryButton(
+              label: context.s.t('home.go_live'),
+              icon: Icons.sensors_rounded,
+              onPressed: () async {
+                if (storedSession == null) {
+                  onStart();
+                  return;
+                }
+                final known = await _askForTips(ref, storedSession);
+                if (!context.mounted || _isCovered(context)) return;
+                final choice = await _confirmStartOverStored(
+                    context, storedSession, known);
+                if (choice == _StoredSessionChoice.resume) {
+                  onResume();
+                } else if (choice == _StoredSessionChoice.discardAndStart) {
+                  await controller.discardStored();
+                  onStart();
+                }
+              },
+            ),
           if (hasStored) ...[
-            const SizedBox(height: 10),
+            if (canGoLive) const SizedBox(height: 10),
             Text(
               context.s.t('home.session.started', {
                 'when': _startedAgo(context, storedSession),

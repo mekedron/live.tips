@@ -334,6 +334,7 @@ void main() {
       await show(tester, phone, const AppShell());
       expect(find.textContaining('Return to session'), findsOneWidget);
       expect(find.text('Set it up'), findsNothing);
+      expect(find.text('Go live'), findsNothing);
 
       await stop(tester, phone);
       expect(find.textContaining('Return to session'), findsNothing);
@@ -355,6 +356,9 @@ void main() {
       expect(phone.read(appStateProvider).connected, isFalse);
       await show(tester, phone, const AppShell());
       expect(find.text('Resume session'), findsOneWidget);
+      expect(find.byTooltip('Discard it'), findsOneWidget);
+      // It would lead to a stage without a QR code.
+      expect(find.text('Go live'), findsNothing);
       await tester.runAsync(
           () => phone.read(liveSessionProvider.notifier).discardStored());
       await settle(tester);
