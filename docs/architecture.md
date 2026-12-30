@@ -357,8 +357,12 @@ is now taken **only** for a jar without a complete route — i.e. no-account jar
 (forever) and cloud jars until a claim installs the route. The app claims every page of
 the open account when it opens and right after a page is created (`RelayKeepalive`), and a
 live set claims its own again. A page whose profile is still on the device waits until
-the move into the account is finished. Tips still in the queue at that moment stay there and are
-swept: the fan was told that they are deleted after about an hour.
+the move into the account is finished. Tips that wait in the queue at that moment come along: the
+claim moves them into the account in its own transaction, with the ids the app gives them and
+without a notification (`waiting-tips.ts`). A page that comes from another account brings none.
+Only for an artist who has accepted the terms of 30 December 2026 or later
+(`users/{uid}.termsAcceptance`, read in the same transaction): for anyone else the tips stay in
+the queue until the sweep, or until a claim after the acceptance.
 
 **Signing in changes the privacy story, and the change deserves to be said out loud.** In a
 Stripe-only local profile no live.tips server sees tips, fan names, fan messages or the Stripe
@@ -1001,7 +1005,7 @@ the smallest server that makes this possible: Cloud Functions (2nd gen, Node
   id. The queue is bounded (`MAX_PENDING`) and swept after `PENDING_TTL_MS` = 1 h
   whether or not anyone came back for it. For a no-account jar this queue is the
   *only* place fan-written text is stored server-side, and nothing in it is a tip history: it is
-  a delivery buffer that empties itself. **A cloud jar skips the queue entirely** — the server
+  a delivery buffer that empties itself, into the account when the jar moves into one. **A cloud jar skips the queue entirely** — the server
   writes the tip straight into the account's own kept history (see [Signing in changes the
   ingestion path, not where the key
   lives](#signing-in-changes-the-ingestion-path-not-where-the-key-lives)), which is fan-written
