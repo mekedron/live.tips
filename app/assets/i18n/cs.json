@@ -179,6 +179,7 @@
   "live.live_badge": "ŽIVĚ",
   "live.lock": "Zamknout obrazovku pódia",
   "live.locked_hold": "Zamčeno · odemkneš podržením",
+  "live.older_plays_on_body": "Tvoje dřívější vystoupení ještě běží na jiném zařízení nebo na jiné kartě. Vrátíš se k němu klepnutím nahoře na „{join}“.",
   "live.relay_down_banner": "live.tips je nedostupné — fanoušci můžou dál platit, spropitné se tu ale zobrazí až po obnovení spojení. Zkouším znovu…",
   "live.session_done": "Vystoupení dokončeno",
   "live.session_running": "Vystoupení běží",

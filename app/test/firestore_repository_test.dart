@@ -8,7 +8,9 @@ import 'package:live_tips/data/migrations.dart';
 import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/domain/band_account.dart';
+import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/live_session.dart';
+import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/stage_settings.dart';
 import 'package:live_tips/domain/tip.dart';
@@ -224,6 +226,94 @@ void main() {
         reason: 'the cache vouches for what exists; only emptiness needs '
             'the server\'s word');
     expect(repo.listBands().single.name, 'Cached Band');
+  });
+
+  group('a device that has not heard of a change of the band on another one', () {
+    const before = BandSettings(
+      lastGoalMinor: 10000,
+      songRequests: SongRequestSettings(
+        enabled: true,
+        defaultPriceMinor: 500,
+        methods: ['revolut'],
+        songs: [SongEntry(id: 'sng_1', title: 'Wonderwall')],
+        currency: 'usd',
+      ),
+    );
+    late FirestoreRepository repo;
+
+    /// The account has [settings], and this device still has [before].
+    Future<void> changedTo(BandSettings settings) async {
+      Map<String, dynamic> doc(BandSettings settings) => {
+            'name': 'Neon Foxes',
+            'createdAtMs': 1,
+            'bandSettings': settings.toJson(),
+          };
+      repo = makeRepo();
+      await bandDoc().set(doc(settings));
+      await pumpEventQueue();
+      repo.applyBandsSnapshot({_bandId: doc(before)}, fromCache: true);
+      expect(repo.readBandSettings(_bandId).toJson(), before.toJson());
+    }
+
+    Future<BandSettings> stored() async => BandSettings.fromJson(
+        ((await bandDoc().get()).data()!['bandSettings'] as Map).cast());
+    BandSettings songs(BandSettings band,
+            SongRequestSettings Function(SongRequestSettings) change) =>
+        band.copyWith(songRequests: change(band.songRequests));
+
+    test('ticks a method, and the new price stays', () async {
+      final theirs = songs(before, (s) => s.copyWith(defaultPriceMinor: 5900));
+      await changedTo(theirs);
+      await repo.saveBandSettings(
+          _bandId, songs(before, (s) => s.copyWith(methods: ['stripe'])));
+      expect((await stored()).toJson(),
+          songs(theirs, (s) => s.copyWith(methods: ['stripe'])).toJson());
+    });
+
+    test('changes the goal, and the songs stay', () async {
+      final theirs = songs(
+          before,
+          (s) => s.copyWith(defaultPriceMinor: 5900, songs: const [
+                SongEntry(id: 'sng_1', title: 'Wonderwall', priceMinor: 900),
+              ]));
+      await changedTo(theirs);
+      await repo.saveBandSettings(
+          _bandId, before.copyWith(lastGoalMinor: 20000));
+      expect((await stored()).toJson(),
+          theirs.copyWith(lastGoalMinor: 20000).toJson());
+    });
+
+    test('switches the requests on again, with prices in the old currency: '
+        'they are not taken for the new one', () async {
+      await changedTo(songs(
+          before, (s) => s.copyWith(enabled: false, currency: 'nok')));
+      final off = songs(before, (s) => s.copyWith(enabled: false));
+      await repo.saveBandSettings(_bandId, off);
+      await repo.saveBandSettings(_bandId, before);
+      final now = (await stored()).songRequests;
+      expect(now.pricedIn('nok'), isFalse);
+    });
+
+    test('changes the goal before anything was saved for the band, and the '
+        'first songs from there stay', () async {
+      repo = makeRepo();
+      const named = {'name': 'Neon Foxes', 'createdAtMs': 1};
+      await bandDoc().set({
+        ...named,
+        'bandSettings':
+            const BandSettings(songRequests: SongRequestSettings(enabled: true, songs: [
+          SongEntry(id: 'sng_1', title: 'Wonderwall'),
+        ])).toJson(),
+      });
+      await pumpEventQueue();
+      repo.applyBandsSnapshot({_bandId: named}, fromCache: true);
+      await repo.saveBandSettings(
+          _bandId, const BandSettings(lastGoalMinor: 20000));
+      final now = await stored();
+      expect(now.lastGoalMinor, 20000);
+      expect(now.songRequests.enabled, isTrue);
+      expect(now.songRequests.songs.single.title, 'Wonderwall');
+    });
   });
 
   test('accountHasData answers null, not "empty", until every mirror has '
@@ -1016,6 +1106,110 @@ void main() {
     expect(repo.readActiveSession(_bandId), isNull);
   });
 
+  group('settings of a device that has not heard of a change on another one', () {
+    DocumentReference<Map<String, dynamic>> doc(String id) =>
+        db.collection('users').doc(_uid).collection('settings').doc(id);
+    const before = AppSettings(
+      localeCode: 'de',
+      stage: StageSettings(
+          scene: JarScene.concert,
+          vessel: JarVessel.jar1,
+          capacityOverrideMinor: 5000),
+    );
+
+    /// Another device makes [theirs] of the settings, and this one [ours]
+    /// without having heard of it. Returns what a third device reads.
+    Future<AppSettings> both(AppSettings Function(AppSettings) theirs,
+        AppSettings Function(AppSettings) ours,
+        {bool saved = true}) async {
+      final there = makeRepo();
+      await pumpEventQueue();
+      if (saved) await there.saveSettings(before);
+      final here = makeRepo();
+      await pumpEventQueue();
+      final heard = {
+        for (final id in ['app', 'stageLook'])
+          id: ?(await doc(id).get()).data(),
+      };
+      // From here on it hears nothing new.
+      await here.dispose();
+      here.applySettingsSnapshot(heard, fromCache: true);
+      await there.saveSettings(theirs(there.readSettings()));
+      await here.saveSettings(ours(here.readSettings()));
+      final third = makeRepo();
+      await pumpEventQueue();
+      return third.readSettings();
+    }
+
+    AppSettings stage(
+            AppSettings s, StageSettings Function(StageSettings) change) =>
+        s.copyWith(stage: change(s.stage));
+
+    test('a new colour here, a new language and scene there: all stay',
+        () async {
+      final now = await both(
+          (s) => stage(s, (g) => g.copyWith(scene: JarScene.fair))
+              .copyWith(localeCode: 'fi'),
+          (s) => stage(s, (g) => g.copyWith(theme: JarTheme.rosePulse)));
+      expect(now.localeCode, 'fi');
+      expect(now.stage.scene, JarScene.fair);
+      expect(now.stage.theme, JarTheme.rosePulse);
+    });
+
+    test('a new vessel here and a new scene there, which older apps do not '
+        'know: both stay', () async {
+      final now = await both(
+          (s) => stage(s, (g) => g.copyWith(scene: JarScene.fair)),
+          (s) => stage(
+              s,
+              (g) => g.copyWith(
+                  vessel: JarVessel.hat, clearCapacityOverride: true)));
+      expect(now.stage.scene, JarScene.fair);
+      expect(now.stage.vessel, JarVessel.hat);
+      expect(now.stage.capacityOverrideMinor, isNull);
+    });
+
+    test('the scene picked here last wins, also with the same name for older '
+        'apps', () async {
+      final now = await both(
+          (s) => stage(s, (g) => g.copyWith(scene: JarScene.fair)),
+          (s) => stage(s, (g) => g.copyWith(scene: JarScene.pub)));
+      expect(now.stage.scene, JarScene.pub);
+    });
+
+    test('an amount belongs to the vessel it was set for', () async {
+      final now = await both(
+          (s) => stage(
+              s,
+              (g) => g.copyWith(
+                  vessel: JarVessel.hat, clearCapacityOverride: true)),
+          (s) => stage(s, (g) => g.copyWith(capacityOverrideMinor: 9000)));
+      expect(now.stage.vessel, JarVessel.jar1);
+      expect(now.stage.capacityOverrideMinor, 9000);
+    });
+
+    test('also when they are the first the account ever saved', () async {
+      final now = await both(
+          (s) => stage(s,
+                  (g) => g.copyWith(scene: JarScene.fair, soundEnabled: false))
+              .copyWith(localeCode: 'fi'),
+          (s) => stage(s, (g) => g.copyWith(theme: JarTheme.rosePulse)),
+          saved: false);
+      expect(now.localeCode, 'fi');
+      expect(now.stage.scene, JarScene.fair);
+      expect(now.stage.soundEnabled, isFalse);
+      expect(now.stage.theme, JarTheme.rosePulse);
+    });
+
+    test('back to the language of the device, and that is kept', () async {
+      final now = await both(
+          (s) => s.copyWith(themeMode: AppThemeMode.dark),
+          (s) => s.copyWith(localeCode: null));
+      expect(now.localeCode, isNull);
+      expect(now.themeMode, AppThemeMode.dark);
+    });
+  });
+
   test('settings: local fallback before the first snapshot, mirror after, '
       'whole-doc save', () async {
     await local.saveSettings(
@@ -1156,6 +1350,7 @@ void main() {
       // Never let the listener speak: this device is offline.
       final repo = makeRepo();
       await repo.dispose();
+      await settingsCol().doc('app').set(app);
       repo.applySettingsSnapshot({'app': app}, fromCache: true);
 
       // Everything every app knows is saved at once, the hat waits.

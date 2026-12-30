@@ -65,16 +65,20 @@ class TipPageCloser {
       bool Function() wanted) async {
     // The server's word: this device's copy can be older than a set or a page
     // from another device.
-    final there = await transact<({String? jarId})?>(db, [
+    final there = await transact<({String? jarId, bool open})?>(db, [
       db.doc('users/$uid/live/current'),
       db.doc('users/$uid/bands/${page.bandId}'),
     ], (tx, docs) {
       final [live, band] = docs;
       if (!band.exists || _playsOn(live.data(), page)) return null;
       final jar = band.data()?['relayJar'];
-      return (jarId: jar is Map ? jar['jarId'] as String? : null);
+      return (
+        jarId: jar is Map ? jar['jarId'] as String? : null,
+        open: _othersMayPlay(live.data(), page),
+      );
     }, wanted: wanted);
     if (there == null) return true;
+    if (there.open) return false;
     if (!wanted()) return false;
 
     // A new page of this device may be on its way to the account.
@@ -115,6 +119,16 @@ class TipPageCloser {
           (live['leaderLeaseUntilMs'] as num?)?.toInt() ?? 0) &&
       !(live['sessionId'] == page.sessionId &&
           live['leaderDeviceId'] == _ref.read(deviceIdProvider));
+
+  /// Whether the set still runs under this device's name, with another device in
+  /// it. This one was signed out and could not end it. Soon the other one leads,
+  /// or its time runs out.
+  bool _othersMayPlay(Map<String, dynamic>? live, PageToClose page) =>
+      live != null &&
+      live['active'] == true &&
+      live['sessionId'] == page.sessionId &&
+      CloudSessionCoordinator.othersIn(live, _ref.read(deviceIdProvider))
+          .isNotEmpty;
 
   Future<bool> _send(String jarId, Future<void> Function() close) async {
     final line = _ref.read(jarRequestsLinesProvider)(jarId);

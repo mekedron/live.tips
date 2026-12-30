@@ -179,6 +179,7 @@
   "live.live_badge": "LIVE",
   "live.lock": "Podiumscherm vergrendelen",
   "live.locked_hold": "Vergrendeld · houd vast om te ontgrendelen",
+  "live.older_plays_on_body": "Je eerdere set loopt nog op een ander apparaat of in een ander tabblad. Tik bovenaan op ‘{join}’ om ernaar terug te gaan.",
   "live.relay_down_banner": "Kan live.tips niet bereiken — fans kunnen nog steeds betalen, fooien verschijnen hier pas na herverbinding. Opnieuw proberen…",
   "live.session_done": "Sessie klaar",
   "live.session_running": "Sessie loopt",

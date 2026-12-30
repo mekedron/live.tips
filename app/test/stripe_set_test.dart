@@ -93,7 +93,7 @@ void main() {
         onRemoteRequests: (_, _, _) {},
         onTipsUpdated: (_) {},
         onRemoteEnded: () {},
-        onRefused: () {},
+        onRefused: ({required playsOn}) {},
         onLeadershipTaken: () {},
       ),
       settler: phone.container.read(setSettlerProvider),

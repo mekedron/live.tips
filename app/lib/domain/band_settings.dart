@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'app_settings.dart';
 import 'poster.dart';
 import 'song_request_settings.dart';
@@ -63,6 +65,36 @@ class BandSettings {
         'poster': poster.toJson(),
         'songRequests': songRequests.toJson(),
         'suggestedAmounts': suggestedAmounts?.toJson(),
+      };
+
+  /// The part of [toJson] that differs from [before], for a database that merges
+  /// it into what it has. Where nothing is saved yet, [before] is the usual
+  /// settings.
+  Map<String, dynamic> changesFrom(BandSettings before) {
+    final changes = _changes(before.toJson(), toJson());
+    if (changes.containsKey('poster')) {
+      changes['poster'] = _changes(before.poster.toJson(), poster.toJson());
+    }
+    if (changes.containsKey('songRequests')) {
+      final songs = _changes(
+          before.songRequests.toJson(), songRequests.toJson());
+      // A price is a number in a currency, and requests are switched on for
+      // prices in one. Another device may have moved the band to another.
+      if (songs.keys.any((key) => key != 'methods')) {
+        songs.addAll({'currency': ?songRequests.currency});
+      }
+      changes['songRequests'] = songs;
+    }
+    return changes;
+  }
+
+  static Map<String, dynamic> _changes(
+          Map<String, dynamic> before, Map<String, dynamic> now) =>
+      {
+        for (final MapEntry(:key, :value) in now.entries)
+          if (jsonEncode(before[key]) != jsonEncode(value) ||
+              !before.containsKey(key))
+            key: value,
       };
 
   factory BandSettings.fromJson(Map<String, dynamic> json) => BandSettings(

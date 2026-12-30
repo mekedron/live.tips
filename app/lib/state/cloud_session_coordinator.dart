@@ -442,7 +442,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
     try {
       final found = await _db
           .collection('users/$_uid/bands/$_bandId/relayTips')
-          .where(_mark,
+          .where(unassignedField,
               isGreaterThanOrEqualTo: set.startedAt.millisecondsSinceEpoch,
               isLessThanOrEqualTo: set.endedAt!.millisecondsSinceEpoch)
           .limit(1)
@@ -581,11 +581,15 @@ class CloudSessionCoordinator implements SessionCoordinator {
           await _giveUp(session, startedAtMs, seen: seen);
           // An older set that still runs did not end one that the account has
           // never seen.
-          newer || seen ? _events.onRemoteEnded() : _events.onRefused();
+          newer || seen
+              ? _events.onRemoteEnded()
+              : _events.onRefused(playsOn: true);
         case _Superseded(:final endedAtMs, :final seen, :final elsewhere):
           _teardown();
           await _giveUp(session, endedAtMs, seen: seen);
-          elsewhere ? _events.onRemoteEnded() : _events.onRefused();
+          elsewhere
+              ? _events.onRemoteEnded()
+              : _events.onRefused(playsOn: false);
         case _Won(:final leads):
           _claimed = true;
           _listen();
@@ -607,7 +611,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
       debugPrint('cloud session: claim refused: ${e.runtimeType}');
       _teardown();
       await _repo.clearActiveSession(_bandId);
-      _events.onRefused();
+      _events.onRefused(playsOn: false);
     } finally {
       _claiming = false;
     }
@@ -728,6 +732,12 @@ class CloudSessionCoordinator implements SessionCoordinator {
   /// until a renewal has its answer: the account can have noted a takeover that
   /// this device never heard of.
   bool _lostLead = false;
+
+  /// Answered when the news comes: one that was away for longer than the lease
+  /// of the others would find them all gone in it.
+  @override
+  bool get othersThere => _othersThere;
+  bool _othersThere = false;
 
   /// The account names another device as the leader, by what was heard last.
   bool _ledElsewhere = false;
@@ -1094,7 +1104,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
     ]);
     return {
       for (final doc in found)
-        if (doc.exists && doc.data()?[_mark] == null) doc.id,
+        if (doc.exists && doc.data()?[unassignedField] == null) doc.id,
     };
   }
 
@@ -1151,7 +1161,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
       final stored = await ref
           .get(const GetOptions(source: Source.server))
           .timeout(kTransactionPatience);
-      if (stored.data()?[_mark] != null) marked.add(ref);
+      if (stored.data()?[unassignedField] != null) marked.add(ref);
     }
     if (marked.isEmpty) return;
     final placed = await _tipsOfRecentSets();
@@ -1162,18 +1172,18 @@ class CloudSessionCoordinator implements SessionCoordinator {
       final inSet = _tipsCol.doc(ref.id);
       await transact<void>(_db, [ref, inSet], (tx, docs) {
         final tip = docs[0].data();
-        if (tip?[_mark] == null) return;
+        if (tip?[unassignedField] == null) return;
         if (!docs[1].exists) {
           tx.set(inSet, {...tip!, 'id': ref.id, 'updatedAtMs': _nowMs}
-            ..remove(_mark));
+            ..remove(unassignedField));
         }
-        tx.update(ref, {_mark: FieldValue.delete()});
+        tx.update(ref, {unassignedField: FieldValue.delete()});
       }, attempts: 3, wanted: () => !_disposed && !_stopping);
     }
   }
 
   /// On a tip in the general list that is in no set: when it was paid.
-  static const _mark = 'unassignedAtMs';
+  static const unassignedField = 'unassignedAtMs';
 
   /// Writes fresh tips to the tips subcollection — doc id = tip id, so
   /// redeliveries and racing writers overwrite instead of duplicating.
@@ -1280,6 +1290,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
     }
     _lastLeaseUntilMs = (data['leaderLeaseUntilMs'] as num?)?.toInt() ?? 0;
     _ledElsewhere = data['leaderDeviceId'] != _deviceId;
+    _othersThere = othersIn(data, _deviceId).isNotEmpty;
 
     // Goal edits are last-write-wins through the doc; the controller
     // ignores echoes of its own value.

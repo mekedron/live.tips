@@ -179,6 +179,7 @@
   "live.live_badge": "AO VIVO",
   "live.lock": "Bloquear ecrã do palco",
   "live.locked_hold": "Bloqueado · mantém premido para desbloquear",
+  "live.older_plays_on_body": "A tua atuação anterior ainda está a decorrer noutro dispositivo ou noutro separador. Toca em \"{join}\" em cima para voltares a ela.",
   "live.relay_down_banner": "Sem ligação ao live.tips — os fãs ainda podem pagar, mas as gorjetas só aparecem aqui após reconectar. A tentar de novo…",
   "live.session_done": "Sessão terminada",
   "live.session_running": "Sessão a decorrer",

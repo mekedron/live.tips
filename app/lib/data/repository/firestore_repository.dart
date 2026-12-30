@@ -1004,12 +1004,13 @@ class FirestoreRepository implements AccountDataRepository {
 
   @override
   Future<void> saveBandSettings(String accountId, BandSettings band) {
-    _mirrorFor(accountId).bandSettings = band;
-    // BandSettings serializes every key unconditionally, so a nested merge
-    // IS a wholesale replace here — no deletion bookkeeping needed. Only the
-    // currency of the song prices is left out when it is not known, and stays.
+    final mirror = _mirrorFor(accountId);
+    final changes = band.changesFrom(readBandSettings(accountId));
+    mirror.bandSettings = band;
+    // A nested merge: what is left out stays as the account has it. This device
+    // may not have heard of the newest change of another one.
     return _bandDoc(accountId).set({
-      'bandSettings': band.toJson(),
+      if (changes.isNotEmpty) 'bandSettings': changes,
       'updatedAtMs': _nowMs,
     }, SetOptions(merge: true));
   }
@@ -1589,24 +1590,41 @@ class FirestoreRepository implements AccountDataRepository {
           (from: held.from, to: held.to.withChanges(shown, settings)));
     }
 
-    // Whole-doc replace, not merge: toJson drops localeCode when the user
-    // goes back to the device language, and a merge would keep the old one.
-    final app = {...settings.toJson(), 'updatedAtMs': _nowMs};
+    // Only what changed, or a save that arrives late would bring back what
+    // another device has changed since. The first save tells what differs from
+    // the usual settings, which every device shows without a document.
+    final before = _settings ?? const AppSettings();
+    final app = {
+      ..._settingsChanges(before, settings),
+      'updatedAtMs': _nowMs,
+    };
+    final merge = SetOptions(merge: true);
     if (!_lookSettled) {
       // Offline, and the cache holds no look. The settings every app knows
       // are saved now, as ever; only a new name has to wait.
-      final stored = _settings = AppSettings.fromJson(app, look: _look);
-      final saved = _settingsCol.doc('app').set(app);
+      final stored =
+          _settings = AppSettings.fromJson(settings.toJson(), look: _look);
+      final saved = _settingsCol.doc('app').set(app, merge);
       final held = stored.stage == settings.stage
           ? _dropHeld()
           : _hold((from: stored, to: settings));
       return Future.wait([held, saved]);
     }
-    final look = _look.pick(from: _settings?.stage, to: settings.stage);
-    final batch = _db.batch()..set(_settingsCol.doc('app'), app);
+    final look = _look.pick(from: before.stage, to: settings.stage);
+    final batch = _db.batch()..set(_settingsCol.doc('app'), app, merge);
     if (!identical(look, _look)) {
-      batch.set(_settingsCol.doc('stageLook'),
-          {...look.json, 'updatedAtMs': _nowMs});
+      final from = before.stage;
+      final to = settings.stage;
+      batch.set(
+          _settingsCol.doc('stageLook'),
+          {
+            ..._changed(_look.json, look.json, also: {
+              if (from.scene != to.scene) ...StageLook.sceneKeys,
+              if (from.vessel != to.vessel) ...StageLook.vesselKeys,
+            }),
+            'updatedAtMs': _nowMs,
+          },
+          merge);
     }
     _settings = settings;
     _look = look;
@@ -1622,6 +1640,38 @@ class FirestoreRepository implements AccountDataRepository {
       if (identical(_heldCopy?.to, to)) await _dropHeld();
     });
   }
+
+  /// What turns [before] into [now] in a document that is merged.
+  static Map<String, dynamic> _settingsChanges(
+      AppSettings before, AppSettings now) {
+    final from = before.stage;
+    final to = now.stage;
+    final stage = _changed(from.toJson(), to.toJson(), also: {
+      // Two names can have the same stand-in for older apps.
+      if (from.scene != to.scene) 'scene',
+      // The amount belongs to the vessel: they go together or not at all.
+      if (from.vessel != to.vessel ||
+          from.capacityOverrideMinor != to.capacityOverrideMinor) ...{
+        'vessel',
+        'capacityOverrideMinor',
+      },
+    });
+    return {
+      ..._changed(before.toJson(), now.toJson())..remove('stage'),
+      if (stage.isNotEmpty) 'stage': stage,
+    };
+  }
+
+  /// The fields of [now] that differ from [before], and those named in [also].
+  /// One that is not in [now] is to be deleted.
+  static Map<String, dynamic> _changed(
+          Map<String, dynamic> before, Map<String, dynamic> now,
+          {Set<String> also = const {}}) =>
+      {
+        for (final key in {...before.keys, ...now.keys, ...also})
+          if (before[key] != now[key] || also.contains(key))
+            key: now.containsKey(key) ? now[key] : FieldValue.delete(),
+      };
 
   Future<void> _hold(HeldSettings held) {
     _heldSettings = _heldCopy = held;

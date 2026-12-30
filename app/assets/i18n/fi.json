@@ -178,6 +178,7 @@
   "live.live_badge": "LIVE",
   "live.lock": "Lukitse lavanäyttö",
   "live.locked_hold": "Lukittu · avaa pitämällä pohjassa",
+  "live.older_plays_on_body": "Aiempi settisi on vielä käynnissä toisella laitteella tai toisessa välilehdessä. Palaa siihen napauttamalla ylhäältä ”{join}”.",
   "live.relay_down_banner": "Yhteyttä live.tipsiin ei saada — fanit voivat silti maksaa, mutta tipit eivät näy täällä ennen yhteyden palautumista. Yritetään uudelleen…",
   "live.session_done": "Sessio valmis",
   "live.session_running": "Sessio käynnissä",
