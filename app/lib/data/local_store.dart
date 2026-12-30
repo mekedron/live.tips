@@ -1363,6 +1363,21 @@ class LocalStore {
     });
   }
 
+  /// Stripe says that [link], which an account sells band [bandId] with, is off:
+  /// it does not come back onto the page from here.
+  Future<void> noteLinkOff(String bandId, String link) =>
+      _saveAccountCopies(bandId, {
+        for (final MapEntry(key: uid, value: copy)
+            in _accountCopies(bandId).entries)
+          uid: _AccountCopy(
+              uses: copy.uses,
+              maybe: copy.maybe,
+              tipJar: copy.tipJar?.paymentLinkId == link ? null : copy.tipJar,
+              songLinks: {...copy.songLinks}
+                ..removeWhere((_, sold) => sold.paymentLinkId == link),
+              offer: copy.offer),
+      });
+
   /// The links that the songs of [requests] are sold with, by song.
   static Map<String, StripeSongLink> _soldLinks(
           SongRequestSettings? requests) =>

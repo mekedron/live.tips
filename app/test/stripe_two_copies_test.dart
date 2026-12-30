@@ -1718,6 +1718,62 @@ void main() {
       expect(fans.songs['sng_1'], isNull);
     });
 
+    for (final knows in [true, false]) {
+      testWidgets('the profile is on another Stripe account, '
+          '${knows ? 'and the key of the account is here: its link that is off '
+              'does not come back' : 'and nobody can say whether the link of '
+              'the account is on: it comes back'}', (tester) async {
+        await tester.runAsync(() async {
+          await cutOff();
+          await signOut();
+          await phone.secure.writeApiKey(band, other);
+          if (knows) await phone.secure.writeDeviceKey(band, key);
+          await phone.local.saveTipJar(
+              band, w.jar(w.stripe.addLink(account: 'B')));
+          await phone.local.saveBandSettings(
+              band,
+              BandSettings(
+                  songRequests: songs(w.stripe.addLink(account: 'B'))));
+          phone.container.invalidate(appStateProvider);
+          phone.container.read(appStateProvider);
+          await pumpEventQueue();
+          await notifier().refreshStripe();
+          await phone.stripe.followTipLink(open(), band);
+          await phone.stripe.publishSongs(open(), band);
+          expect(shown(), isNot(tip));
+          w.stripe.links[tip]!['active'] = false;
+          w.stripe.links[song]!['active'] = false;
+        });
+        await disconnectHere(tester);
+        expect(shown(), knows ? isNull : tip);
+        expect(fans.songs['sng_1'],
+            knows ? isNull : 'https://buy.stripe.com/$song');
+      });
+    }
+
+    testWidgets('live.tips does not answer during a disconnect: a link of the '
+        'account that Stripe said is off does not come back later',
+        (tester) async {
+      late ({String tip, String song}) own;
+      await tester.runAsync(() async {
+        await cutOff();
+        await signOut();
+        own = await showOwnLinks();
+        w.stripe.links[tip]!['active'] = false;
+        w.stripe.links[song]!['active'] = false;
+        fans.offline = true;
+      });
+      await disconnectHere(tester);
+      expect(shown(), own.tip);
+      await tester.runAsync(() async {
+        fans.offline = false;
+        await restart();
+        await phone.stripe.followTipLink(open(), band, gone: [own.tip]);
+      });
+      expect(shown(), isNull);
+      expect(fans.songs['sng_1'], isNull);
+    });
+
     testWidgets('the account has no link: its own stay on the page until they '
         'are off', (tester) async {
       late ({String tip, String song}) own;
@@ -2221,6 +2277,90 @@ void main() {
       expect(copy.tipJar?.paymentLinkId, fresh.tip);
       expect(copy.songLinks['sng_1']?.paymentLinkId, fresh.song);
       expect([copy.spares(fresh.tip), copy.spares(fresh.song)], [true, true]);
+    });
+  });
+
+  group('an older version began the move, and another device disconnected '
+      'Stripe in the account since:', () {
+    Future<void> start({bool off = true}) async {
+      await cutOff();
+      await openWithout();
+      // An older version did not note what it had sent.
+      for (final base in const ['account_copy_v1', 'sent_details_v1']) {
+        await phone.local.prefs.remove('${base}_$band');
+      }
+      final data = await w.bandData();
+      final settings = data['bandSettings'] as Map;
+      ((settings['songRequests'] as Map)['songs'] as List)
+          .cast<Map>()
+          .single
+          .remove('stripe');
+      await w.bandDoc().update({
+        'tipJar': FieldValue.delete(),
+        'stripeConnection': FieldValue.delete(),
+        'bandSettings': settings,
+      });
+      if (off) {
+        w.stripe.links[tip]!['active'] = false;
+        w.stripe.links[song]!['active'] = false;
+      }
+      await phone.local.prefs.setString(
+          'cloud_upload_pending_v1',
+          jsonEncode({
+            'uid': uid,
+            'bandIds': [band],
+          }));
+    }
+
+    CloudMigrator migrator() => CloudMigrator(
+        local: phone.local,
+        secure: phone.secure,
+        db: w.db,
+        linkOn: phone.stripe.linkOn);
+
+    Future<void> expectLinks({required bool there}) async {
+      expect(phone.local.hasBand(band), isFalse);
+      final data = await w.bandData();
+      expect((data['tipJar'] as Map?)?['paymentLinkId'], there ? tip : isNull);
+      expect(
+          BandSettings.fromJson(
+                  (data['bandSettings'] as Map).cast<String, dynamic>())
+              .songRequests
+              .songs
+              .single
+              .stripe
+              ?.paymentLinkId,
+          there ? song : isNull);
+    }
+
+    test('the account does not get the links that are off', () async {
+      await start();
+      await migrator().uploadLocalBands(uid);
+      await expectLinks(there: false);
+    });
+
+    test('it gets them while they are on', () async {
+      await start(off: false);
+      await migrator().uploadLocalBands(uid);
+      await expectLinks(there: true);
+    });
+
+    test('it gets them when Stripe does not answer', () async {
+      await start();
+      w.stripe.offline = true;
+      await migrator().uploadLocalBands(uid);
+      await expectLinks(there: true);
+    });
+
+    test('"Save your profile" does not bring them back either', () async {
+      await start();
+      await phone.local.noteOldCopies();
+      await phone.local.endCloudUpload(uid);
+      const save = ProfileSaveRecord(uid: uid, step: SaveStep.move);
+      await phone.local.saveProfileSave(save);
+      await migrator().saveProfiles(save,
+          ready: () async => true, signedIn: () => true, open: (_) async {});
+      await expectLinks(there: false);
     });
   });
 

@@ -832,7 +832,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       // Also when the songs have lost those links before: an earlier try may not
       // have reached the page.
       if (lost != null || lostNow != null || gone.isNotEmpty) {
-        shown = await _tellPageSongs(data, bandId, orRefused: true) && shown;
+        shown = await _tellPageSongs(data, bandId, orRefused: true, key: key) &&
+            shown;
       }
       if (link != null) {
         unawaited(_makeSongLinks(data, bandId));
@@ -858,18 +859,66 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     }
     final local = ref.read(localStoreProvider);
     OtherCopy copy() => ref.read(accountCopyProvider)(bandId);
+    Future<T?> ask<T>(Future<T?> Function(StripeRequests stripe) question) =>
+        _askStripe(bandId, question, using: using);
     return data is FirestoreRepository
         ? SharedPageClient(client,
-            data: data, local: local, bandId: bandId, copy: copy)
+            data: data, local: local, bandId: bandId, copy: copy, ask: ask)
         : SharedTipPageClient(client,
             data: data,
             local: local,
             bandId: bandId,
             copy: copy,
+            ask: ask,
             gone: gone.toSet(),
             leaves: leaves,
             using: using);
   }
+
+  /// Asks Stripe [question] with [using], and then with the keys this device has
+  /// for band [bandId]: the profile without an account can be on another Stripe
+  /// account than the copy in an account, and a key knows only the links of its
+  /// own. Null when none has an answer.
+  Future<T?> _askStripe<T>(
+      String bandId, Future<T?> Function(StripeRequests stripe) question,
+      {StripeRequests? using}) async {
+    Future<T?> asked(StripeRequests stripe) async {
+      try {
+        return await question(stripe);
+      } on StripeApiException catch (e) {
+        if (e.isAuthError || e.isPermissionError) return null;
+        rethrow;
+      }
+    }
+
+    if (using != null) {
+      if (await asked(using) case final answer?) return answer;
+    }
+    final secure = ref.read(secureStoreProvider);
+    final keys = <String>{};
+    try {
+      keys.addAll([
+        ?await secure.readApiKey(bandId),
+        ?await secure.readDeviceKey(bandId),
+      ]);
+    } catch (_) {
+      // Locked keychain.
+    }
+    for (final key in keys) {
+      final stripe = StripeRequests(_client(key));
+      try {
+        if (await asked(stripe) case final answer?) return answer;
+      } finally {
+        stripe.close();
+      }
+    }
+    return null;
+  }
+
+  /// Whether [link] of band [bandId] is on at Stripe. Null when nobody can say.
+  /// Throws when Stripe cannot be reached.
+  Future<bool?> linkOn(String bandId, String link) =>
+      _askStripe(bandId, (stripe) => stripe.linkActive(link));
 
   /// Before band [bandId] of [data] lets go of its links: only this note knows
   /// afterwards which of those on a shared page were its own.
@@ -925,7 +974,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
                   page: page));
         } catch (e) {
           debugPrint('live.tips page: ${e.runtimeType}');
-          if (ref.mounted) await _pageLacksNews(bandId);
+          if (!ref.mounted) return;
+          await _pageLacksNews(bandId);
+          if (client is SharedTipPageClient) await client.learnWhatIsOff();
         }
       }, data: data);
 
@@ -938,10 +989,11 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     final jar = repo.readRelayJar(bandId);
     if (jar == null) return true;
     final using = key == null ? null : StripeRequests(_client(key));
+    final client = pageClient(repo, bandId, using: using);
     try {
       final access = await _pageAccess(repo, bandId);
       if (access == null) return false;
-      await pageClient(repo, bandId, using: using).updateJar(
+      await client.updateJar(
             jar: jar,
             secret: access.secret,
             artistName: nameOf(repo, bandId),
@@ -951,6 +1003,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       return true;
     } catch (e) {
       if (ref.mounted) await _pageLacksNews(bandId);
+      if (using != null && client is SharedTipPageClient) {
+        await client.learnWhatIsOff();
+      }
       return _refusedByPage(e);
     } finally {
       using?.close();
@@ -993,6 +1048,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   Future<Set<String>?> _publishSongs(AccountDataRepository data, String bandId,
       {bool none = false,
       bool retires = true,
+      StripeRequests? using,
       bool Function()? wanted}) async {
     // Not those that the band has now, although a new one is noted, too: they
     // are what the page gets.
@@ -1007,8 +1063,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       return null;
     }
     // Songs that must not be sold now go off the page, whoever's they are.
-    final client =
-        none ? ref.read(relayClientProvider) : pageClient(data, bandId);
+    final client = none
+        ? ref.read(relayClientProvider)
+        : pageClient(data, bandId, using: using);
     // All of one moment: the band can change while the page is told.
     final gone = replaced();
     final link = data.readTipJar(bandId);
@@ -1043,13 +1100,17 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// [_publishSongs], best effort. False when the page may not have them; with
   /// [orRefused] only when it may take them later.
   Future<bool> _tellPageSongs(AccountDataRepository data, String bandId,
-      {bool orRefused = false, bool Function()? wanted}) async {
+      {bool orRefused = false, String? key, bool Function()? wanted}) async {
+    final using = key == null ? null : StripeRequests(_client(key));
     try {
-      return await _publishSongs(data, bandId, wanted: wanted) != null;
+      return await _publishSongs(data, bandId, using: using, wanted: wanted) !=
+          null;
     } catch (e) {
       debugPrint('song requests: ${e.runtimeType}');
       if (ref.mounted) await _pageLacksNews(bandId);
       return orRefused && _refusedByPage(e);
+    } finally {
+      using?.close();
     }
   }
 

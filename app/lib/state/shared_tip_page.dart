@@ -47,6 +47,12 @@ Map<String, dynamic> _joined(
       'songs': songs.take(SongRequestSettings.maxSongs).toList(),
     };
 
+/// Asks Stripe [question] about a link of a band, with one key of the band after
+/// the other until one answers. Null when none can. Throws when Stripe cannot be
+/// reached.
+typedef AskStripe = Future<T?> Function<T>(
+    Future<T?> Function(StripeRequests stripe) question);
+
 /// Tells the live.tips page of a band something that is in an account and in the
 /// profile without one, which both use the page.
 ///
@@ -65,9 +71,11 @@ class SharedPageClient extends RelayClient {
     required LocalStore local,
     required String bandId,
     required OtherCopy Function() copy,
+    required AskStripe ask,
   })  : _data = data,
         _local = local,
         _copy = copy,
+        _ask = ask,
         _bandId = bandId,
         super.of(_client);
 
@@ -78,6 +86,23 @@ class SharedPageClient extends RelayClient {
 
   /// What the account uses for the band now.
   final OtherCopy Function() _copy;
+
+  final AskStripe _ask;
+
+  /// Stripe is not asked again after it did not answer.
+  bool _silent = false;
+
+  Future<T?> _askOnce<T>(
+      Future<T?> Function(StripeRequests stripe) question) async {
+    if (_silent) return null;
+    try {
+      return await _ask(question);
+    } catch (e) {
+      debugPrint('stripe link on the page: ${e.runtimeType}');
+      _silent = true;
+      return null;
+    }
+  }
 
   /// Whether link [id] is on. Null when nobody can say it.
   Future<bool?> _isOn(String id) async => null;
@@ -175,7 +200,8 @@ class SharedPageClient extends RelayClient {
     if (currencies.length < 2) return config;
     final unknown = {
       for (final song in _data.readBandSettings(_bandId).songRequests.songs)
-        if (song.stripe case final link? when link.currency == null) song.id,
+        if (song.stripe case final link? when link.currency == null)
+          song.id,
     };
     return {
       ...config,
@@ -265,6 +291,7 @@ class SharedTipPageClient extends SharedPageClient {
     required super.local,
     required super.bandId,
     required super.copy,
+    required super.ask,
     this.gone = const {},
     this.leaves = false,
     this.using,
@@ -276,12 +303,11 @@ class SharedTipPageClient extends SharedPageClient {
   /// The profile is about to be deleted: all it has there comes off the page.
   final bool leaves;
 
-  /// To ask whether a link is still on.
+  /// Switches the links in [gone] off next.
   final StripeRequests? using;
 
-  /// What Stripe has said. It is not asked again after it did not answer.
+  /// What Stripe has said.
   final _answers = <String, bool?>{};
-  bool _silent = false;
 
   bool _isOwn(String id) => !_copy().spares(id);
 
@@ -325,30 +351,49 @@ class SharedTipPageClient extends SharedPageClient {
   Set<String> offPage(Iterable<String> links) => {...links}
       .intersection(_local.readOwnPageLinks(_bandId).values.toSet());
 
+  /// One that is off is remembered: the page can be out of reach now, and the key
+  /// that knows it gone the next time.
   @override
   Future<bool?> _isOn(String id) async {
-    if (using == null || _silent) return null;
     if (_answers.containsKey(id)) return _answers[id];
-    try {
-      return _answers[id] = await using!.linkActive(id);
-    } catch (e) {
-      debugPrint('stripe link on the page: ${e.runtimeType}');
-      _silent = true;
-      return null;
+    final on = await _askOnce((stripe) => stripe.linkActive(id));
+    if (_silent) return null;
+    if (on == false) await _local.noteLinkOff(_bandId, id);
+    return _answers[id] = on;
+  }
+
+  /// Asks Stripe which links of the account are off that would take the place of
+  /// one of this profile's. For when the page could not be told.
+  Future<void> learnWhatIsOff() async {
+    final account = _copy();
+    final songs = {
+      for (final song in _data.readBandSettings(_bandId).songRequests.songs)
+        if (song.stripe != null) song.id,
+    };
+    for (final link in [
+      ?account.tipJar?.paymentLinkId,
+      for (final MapEntry(key: id, value: link) in account.songLinks.entries)
+        if (songs.contains(id)) link.paymentLinkId,
+    ]) {
+      await _isOn(link);
     }
   }
 
   /// Whether fans can still pay through [id], a link of this profile's that it
-  /// has no more, and will for now. While Stripe answers, whoever takes it off
-  /// the page switches it off next. Otherwise it is on as long as a list names
-  /// it to the artist. With another tip link of its own the profile is still at
-  /// Stripe, and switches its old ones off itself.
+  /// has no more, and will for now. While Stripe answers [using], whoever takes it
+  /// off the page switches it off next. Otherwise it is on as long as a list names
+  /// it to the artist and Stripe does not say that it is off. With another tip
+  /// link of its own the profile is still at Stripe, and switches its old ones
+  /// off itself.
   Future<bool> _staysOn(String id) async {
     final tip = _data.readTipJar(_bandId)?.paymentLinkId;
     if (tip != null && _isOwn(tip) && !gone.contains(tip)) return false;
     return _local.readStripeLeftovers().any(
             (kept) => kept.left.linkList.any((link) => link.id == id)) &&
-        await _isOn(id) == null;
+        switch (await _isOn(id)) {
+          null => true,
+          final on => on && using == null,
+        };
   }
 
   /// The card button of [page] when this profile has none of its own for it: a
