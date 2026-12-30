@@ -286,6 +286,16 @@ class SongRequestSettings {
   bool offersIn(String currency) =>
       enabled && songs.isNotEmpty && pricedIn(currency);
 
+  /// These settings, which come after [before]. Fans had the songs for the
+  /// default price in [currency], and a pause does not make it a price that
+  /// nobody chose ([startingIn]).
+  SongRequestSettings pausedAfter(SongRequestSettings before, String currency) =>
+      before.offersIn(currency) &&
+              !offersIn(currency) &&
+              defaultPriceMinor == before.defaultPriceMinor
+          ? copyWith(defaultPriceCurrency: currency)
+          : this;
+
   /// These settings with a [smallTip] as the default price when the artist chose
   /// none in [currency]: 2000 forint, not 5. Songs that are on offer keep their
   /// price, whatever it is.

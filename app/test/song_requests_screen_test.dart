@@ -324,6 +324,26 @@ void main() {
       expect(_lastSongs(backend)['defaultPriceMinor'], 200000);
     });
 
+    testWidgets('of 5 that songs were on offer for is still 5 after a pause',
+        (tester) async {
+      final (store: store, backend: backend) = await _pump(tester,
+          jar: jar,
+          songs: const SongRequestSettings(
+              enabled: true,
+              methods: ['revolut'],
+              songs: [_song],
+              currency: 'huf'));
+      for (final on in [false, true]) {
+        await tester.tap(find.byType(Switch));
+        await tester.pumpAndSettle();
+        expect(saved(store).enabled, on);
+        expect(find.text('Ft5'), findsOneWidget);
+        expect(saved(store).defaultPriceMinor, 500);
+      }
+      expect(_lastSongs(backend)['enabled'], isTrue);
+      expect(_lastSongs(backend)['defaultPriceMinor'], 500);
+    });
+
     testWidgets('is changed twice while the songs are off', (tester) async {
       final (store: store, backend: _) = await _pump(tester, jar: jar);
       for (final (typed, minor) in [('3000', 300000), ('4000', 400000)]) {

@@ -1483,7 +1483,13 @@ class AppStateNotifier extends Notifier<AppState> {
     } else if (!hasBand(repo, storageId)) {
       return;
     }
-    var band = repo.readBandSettings(storageId).copyWith(songRequests: requests);
+    final before = repo.readBandSettings(storageId);
+    final currency = before.songRequests.currency ??
+        (state.storageId == storageId
+            ? state.songCurrency
+            : songCurrencyOf(repo, storageId));
+    var band = before.copyWith(
+        songRequests: requests.pausedAfter(before.songRequests, currency));
     if (storageId != LocalStore.kDemoAccountId) {
       band = _priced(repo, storageId, band);
     }
