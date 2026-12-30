@@ -59,6 +59,10 @@ class _Db extends FakeFirebaseFirestore {
   /// How often the doc was read in a transaction.
   int asked = 0;
 
+  /// How many attempts of a transaction fail because the doc changed between
+  /// its read and its end.
+  int changes = 0;
+
   DocumentReference<Map<String, dynamic>> get inner => super.doc(_doc);
 
   @override
@@ -71,8 +75,17 @@ class _Db extends FakeFirebaseFirestore {
   Future<T> runTransaction<T>(TransactionHandler<T> transactionHandler,
       {Duration timeout = const Duration(seconds: 30),
       int maxAttempts = 5}) async {
-    final tx = _UserTransaction(this);
-    final result = await transactionHandler(tx);
+    var tx = _UserTransaction(this);
+    var result = await transactionHandler(tx);
+    for (var attempt = 1; changes > 0; attempt++) {
+      changes--;
+      if (attempt == maxAttempts) {
+        throw FirebaseException(
+            plugin: 'cloud_firestore', code: 'failed-precondition');
+      }
+      tx = _UserTransaction(this);
+      result = await transactionHandler(tx);
+    }
     if (tx.writes.isNotEmpty) await onWrite?.call();
     for (final write in tx.writes) {
       await write();
@@ -337,6 +350,13 @@ void main() {
             owed ? _uid : null);
         expect(db.asked, 1);
       }
+    });
+
+    test('the name arrives while the terms are read: yes', () async {
+      final (local, db) = await _account();
+      db.changes = 1;
+      expect((await ask(_container(local, db: db)))?.accountId, _uid);
+      expect(db.asked, 2);
     });
 
     test('server unreachable: no', () async {

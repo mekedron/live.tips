@@ -73,7 +73,10 @@ final termsNoticeProvider = FutureProvider<TermsNoticeTarget?>((ref) async {
     // with `Source.server` can answer with the fields of the write alone.
     final accepted = await transact(db, [db.doc('users/$active')],
         (_, docs) => docs.single.data()?['termsAcceptance'],
-        patience: const Duration(seconds: 30), wanted: () => ref.mounted);
+        patience: const Duration(seconds: 30),
+        // The same write makes a transaction fail that began before it.
+        attempts: 5,
+        wanted: () => ref.mounted);
     if (!ref.mounted) return null;
     if (accepted is Map && isCurrentTermsVersion(accepted['version'])) {
       await local.clearPendingTermsAcceptance(active);
