@@ -1192,6 +1192,7 @@ void main() {
     });
 
     for (final (what, act) in [
+      ('a deletion', deleteHere),
       // Nobody can pay for the song any more.
       ('a disconnect', disconnectHere),
     ]) {
@@ -1958,6 +1959,36 @@ void main() {
       await tester.tap(find.byType(Switch).first);
       await settle(tester);
       expect(phone.app.band.songRequests.enabled, isFalse);
+      expect(fans.prices, accounts);
+      expectAccounts();
+    });
+
+    for (final (what, unreachable) in [
+      ('', false),
+      (' while Stripe is out of reach', true),
+    ]) {
+      testWidgets('the profile is deleted$what: its own song leaves the page',
+          (tester) async {
+        await tester.runAsync(both);
+        w.stripe.offline = unreachable;
+        await deleteHere(tester);
+        expect(fans.prices, accounts);
+        expectAccounts();
+      });
+    }
+
+    testWidgets('a profile that was never on Stripe is deleted: its own song '
+        'leaves the page', (tester) async {
+      await tester.runAsync(() async {
+        await both();
+        await phone.local.clearTipJar(band);
+        await phone.secure.deleteApiKey(band);
+        await sells(
+            const [SongEntry(id: 'sng_own', title: 'Mine')], ['revolut']);
+        await phone.stripe.publishSongs(open(), band);
+      });
+      expect(fans.prices['sng_own'], 700);
+      await deleteHere(tester);
       expect(fans.prices, accounts);
       expectAccounts();
     });

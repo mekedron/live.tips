@@ -848,7 +848,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// only links of its own there ([SharedTipPageClient]). Neither copy leaves the
   /// songs of the other one there in a wrong currency ([SharedPageClient]).
   RelayClient pageClient(AccountDataRepository data, String bandId,
-      {Iterable<String> gone = const [], StripeRequests? using}) {
+      {Iterable<String> gone = const [],
+      bool leaves = false,
+      StripeRequests? using}) {
     final client = ref.read(relayClientProvider);
     final page = data.readRelayJar(bandId);
     if (page == null || !_otherCopy(data, bandId).spares(page.jarId)) {
@@ -865,6 +867,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             bandId: bandId,
             copy: copy,
             gone: gone.toSet(),
+            leaves: leaves,
             using: using);
   }
 
@@ -887,17 +890,23 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// are its links that go off. The account's copy goes on with the fan page, so
   /// that must not show them any more. Where the page had this profile's tip
   /// link it gets the account's back, when Stripe says through [using] that it is
-  /// on. Best effort.
+  /// on. With [deleted] the songs of its own come off the page, too, however they
+  /// are paid. Best effort.
   Future<void> leavePage(AccountDataRepository data, String bandId,
-          {required Iterable<String> gone, StripeRequests? using}) =>
+          {required Iterable<String> gone,
+          bool deleted = false,
+          StripeRequests? using}) =>
       _inTurn(() async {
         final page = data.readRelayJar(bandId);
-        if (gone.isEmpty ||
+        if (gone.isEmpty && !deleted ||
             page == null ||
             !_sparesPage(data, bandId, page)) {
           return;
         }
-        final client = pageClient(data, bandId, gone: gone, using: using);
+        final client = pageClient(data, bandId,
+            gone: gone, leaves: deleted, using: using);
+        // Brings the songs back when the profile is not deleted after all.
+        if (deleted) await _pageLacksNews(bandId);
         try {
           final secret = await _pageSecret(data, bandId);
           if (secret == null) return;

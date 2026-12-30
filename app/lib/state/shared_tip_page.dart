@@ -266,11 +266,15 @@ class SharedTipPageClient extends SharedPageClient {
     required super.bandId,
     required super.copy,
     this.gone = const {},
+    this.leaves = false,
     this.using,
   });
 
   /// Links that the band still has and is about to lose.
   final Set<String> gone;
+
+  /// The profile is about to be deleted: all it has there comes off the page.
+  final bool leaves;
 
   /// To ask whether a link is still on.
   final StripeRequests? using;
@@ -289,8 +293,10 @@ class SharedTipPageClient extends SharedPageClient {
           for (final song in _data.readBandSettings(_bandId).songRequests.songs)
             if (song.stripe case final link?) link.url: link.paymentLinkId,
         }.entries)
-          if (_isOwn(id) && !gone.contains(id)) url: id,
+          if (_isOwn(id) && !_goes(id)) url: id,
       };
+
+  bool _goes(String id) => leaves || gone.contains(id);
 
   /// Which addresses have to come off the page, as the ids of their links: this
   /// profile has put them there and has them no more. Noted before the page gets
@@ -298,10 +304,10 @@ class SharedTipPageClient extends SharedPageClient {
   Future<String? Function(String? url)> _comesOff(Map<String, String> own) async {
     final goneNow = {
       for (final jar in [?_data.readTipJar(_bandId)])
-        if (gone.contains(jar.paymentLinkId)) jar.url: jar.paymentLinkId,
+        if (_goes(jar.paymentLinkId)) jar.url: jar.paymentLinkId,
       for (final song in _data.readBandSettings(_bandId).songRequests.songs)
         if (song.stripe case final link?
-            when gone.contains(link.paymentLinkId))
+            when _goes(link.paymentLinkId))
           link.url: link.paymentLinkId,
     };
     final noted = {..._local.readOwnPageLinks(_bandId), ...goneNow, ...own};
@@ -396,7 +402,7 @@ class SharedTipPageClient extends SharedPageClient {
   }) async {
     final own = stripeLink != null &&
             _isOwn(stripeLink.paymentLinkId) &&
-            !gone.contains(stripeLink.paymentLinkId)
+            !_goes(stripeLink.paymentLinkId)
         ? stripeLink
         : null;
     final comesOff = await _comesOff(_own(own));
@@ -445,7 +451,7 @@ class SharedTipPageClient extends SharedPageClient {
     final offer = await _besideAccount(
       page,
       // Null when its prices are no numbers in the currency of the page.
-      await _inCurrencyOf(page, jar, config),
+      leaves ? null : await _inCurrencyOf(page, jar, config),
       jar: jar,
       own: own,
       comesOff: comesOff,
@@ -519,17 +525,17 @@ class SharedTipPageClient extends SharedPageClient {
     ]) {
       final id = song['id'] as String;
       final url = song['stripeUrl'] as String?;
-      final leaves = comesOff(url) ?? own[url];
+      final ownLink = comesOff(url) ?? own[url];
       // A card link of the profile's own takes the place of any other.
       if (mine[id]?['stripeUrl'] != null) continue;
       if (url == null
           ? noted.songs[id] != song['priceMinor'] &&
               (account.sells(id) || !has.contains(id))
-          : leaves == null) {
+          : ownLink == null) {
         others[id] = song;
         continue;
       }
-      if (leaves == null) continue;
+      if (ownLink == null) continue;
       // Its own link goes, and what the account sells takes its place.
       if (await _accountsSong(song, jar.currency.toLowerCase())
           case final back?) {
@@ -541,7 +547,7 @@ class SharedTipPageClient extends SharedPageClient {
         others[id] = {...song, 'priceMinor': prices[id]}..remove('stripeUrl');
         methods.addAll(account.offer!.methods.where((method) =>
             jar.takes(method) && requestMethodEligible(method, currency!)));
-      } else if (own[url] == null && await _staysOn(leaves)) {
+      } else if (!leaves && own[url] == null && await _staysOn(ownLink)) {
         others[id] = song;
         methods.add('stripe');
       }
