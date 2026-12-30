@@ -148,6 +148,7 @@ void main() {
         'tipUrl': 'https://tip.live.tips/$_jarId',
         'artistName': 'The Sondheims',
         'currency': 'usd',
+        'revolutUsername': 'foxy',
         'createdAtMs': 1,
       },
     });
@@ -236,6 +237,7 @@ void main() {
                   tipUrl: 'https://tip.live.tips/$_jarId',
                   artistName: 'The Sondheims',
                   currency: 'usd',
+                  revolutUsername: 'foxy',
                   createdAtMs: 1,
                 ),
                 secret: 'sec',
