@@ -968,6 +968,8 @@ void main() {
     await doors['the question']!(p);
     p.revoke();
     await p.settle();
+    expect(find.textContaining(_revoked), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
     await tester.pump(const Duration(minutes: 2));
     await p.settle();
     p.expectFirstScreen();

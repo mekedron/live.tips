@@ -251,8 +251,12 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
     if (texts.isEmpty) return;
     final notice = ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
       content: Text(texts.join('\n\n')),
-      // Long enough to read all of it.
-      duration: Duration(seconds: texts.length > 1 ? 15 : 10),
+      // Long enough to read all of it. After a sign-in that led nowhere it is
+      // the only word about why, and it can come before the artist looks: it
+      // stays until they close it.
+      duration: const Duration(seconds: 10),
+      persist: revoked,
+      showCloseIcon: revoked,
     ));
     _notice = notice;
     notice?.closed.whenComplete(() {

@@ -334,6 +334,36 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('signing in on a device that was signed out from another one: '
+      'the message why it led nowhere stays until it is closed',
+      (tester) async {
+    final db = FakeFirebaseFirestore();
+    await db
+        .doc('users/$uid/devices/$deviceId')
+        .set({'name': 'Test phone', 'revoked': true, 'lastSeenAtMs': 1});
+    final container = await pumpGuard(tester,
+        initialDb: db,
+        auth: FakeAuthService(
+            nextUser: const AuthUser(uid: uid, kind: AccountKind.google)),
+        standing: {uid: AccountStanding.signedOut});
+    final notice = find.textContaining('add it back with "Add device"');
+    expect(notice, findsNothing);
+    for (final attempt in ['first', 'second']) {
+      await container
+          .read(authControllerProvider.notifier)
+          .signInWithCustomToken('token');
+      await tester.pumpAndSettle();
+      expect(container.read(authControllerProvider).user, isNull);
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(notice, findsOneWidget, reason: attempt);
+    }
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(notice, findsNothing);
+    await unmount(tester);
+  });
+
   group('a refused registration', () {
     const other = 'uid_2';
     late _Server server;
