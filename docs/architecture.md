@@ -481,6 +481,10 @@ A set starts, runs and stops without the server, and is put right when it is bac
   device renews its time, the set goes on there and the record goes. When the time of all has run
   out, about three minutes after the last renewal, the set is discarded as above. A leader that was
   cut off meanwhile hears of it by `live/current.discarded`, and its tips go to `relayTips`, too.
+  While the record waits, the bar with "Join" stays (`leftSetsProvider`). Joining first takes the
+  discard back (`SetSettler.takeBack`): it writes this device into `live/current`, so that a try of
+  the discard that is on its way fails, and then deletes the record. Without an answer from the
+  account the discard stands and the set is not joined.
   A set without an account is discarded on the device in the same way, without a marker.
 - **Card tips nobody saw.** Without a webhook only the app asks Stripe, and a set can be stopped
   before the internet is back. So once such a set is finished in the account, `SetSettler` reads

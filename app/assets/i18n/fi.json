@@ -111,7 +111,7 @@
   "home.discard.plays_on": "Tämä setti on vielä käynnissä toisella laitteella tai toisessa välilehdessä, joten se jatkuu siellä.",
   "home.discard.tips_stay": "Vain sen tipit jäävät historiaasi yksitellen.",
   "home.discard.title": "Hylätäänkö tämä sessio?",
-  "home.discard.waiting": "Edellinen settisi saattaa olla vielä käynnissä toisella laitteella. Lopeta se siellä tai yritä uudelleen muutaman minuutin kuluttua.",
+  "home.discard.waiting": "Edellinen settisi saattaa olla vielä käynnissä toisella laitteella. Napauta ylhäältä ”{join}” ja lopeta se tai yritä uudelleen muutaman minuutin kuluttua.",
   "home.discard_it": "Hylkää se",
   "home.fans_pick_methods": "Fanit valitsevat tippisivullasi Stripen, Revolutin, MobilePayn tai Monzon.",
   "home.go_live": "Aloita live",

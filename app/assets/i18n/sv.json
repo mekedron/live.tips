@@ -111,7 +111,7 @@
   "home.discard.plays_on": "Det här setet pågår fortfarande på en annan enhet eller i en annan flik, så det fortsätter där.",
   "home.discard.tips_stay": "Bara dricksen därifrån finns kvar i din historik, en och en.",
   "home.discard.title": "Släng den här sessionen?",
-  "home.discard.waiting": "Ditt senaste set kanske fortfarande körs på en annan enhet. Stoppa det där eller försök igen om några minuter.",
+  "home.discard.waiting": "Ditt senaste set kanske fortfarande körs på en annan enhet. Tryck på ”{join}” högst upp och stoppa det, eller försök igen om några minuter.",
   "home.discard_it": "Släng den",
   "home.fans_pick_methods": "Fansen väljer Stripe, Revolut, MobilePay eller Monzo på din drickssida.",
   "home.go_live": "Kör igång",

@@ -1554,8 +1554,8 @@ class AppStateNotifier extends Notifier<AppState> {
   }
 
   /// [accountActionBlock] for signing out and for a new profile. A set that was
-  /// stopped on this device counts as stopped there, as for the Join banner,
-  /// also while the account has not heard of it. What deletes something waits.
+  /// stopped on this device counts as stopped there, also while the account has
+  /// not heard of it. What deletes something waits.
   AccountActionBlock? get accountActionBlockAfterStop {
     final block = accountActionBlock;
     if (block != AccountActionBlock.remoteSession) return block;

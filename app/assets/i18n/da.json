@@ -111,7 +111,7 @@
   "home.discard.plays_on": "Dette sæt kører stadig på en anden enhed eller i en anden fane, så det fortsætter der.",
   "home.discard.tips_stay": "Kun drikkepengene derfra bliver i din historik, én ad gangen.",
   "home.discard.title": "Kassér denne session?",
-  "home.discard.waiting": "Dit seneste sæt kører måske stadig på en anden enhed. Stop det dér, eller prøv igen om et par minutter.",
+  "home.discard.waiting": "Dit seneste sæt kører måske stadig på en anden enhed. Tryk på \"{join}\" øverst, og stop det, eller prøv igen om et par minutter.",
   "home.discard_it": "Kassér den",
   "home.fans_pick_methods": "Fans vælger Stripe, Revolut, MobilePay eller Monzo på din drikkepengeside.",
   "home.go_live": "Gå live",

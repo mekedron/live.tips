@@ -111,7 +111,7 @@
   "home.discard.plays_on": "Tohle vystoupení ještě běží na jiném zařízení nebo na jiné kartě, a tak tam pokračuje.",
   "home.discard.tips_stay": "V historii zůstane jen spropitné, každé zvlášť.",
   "home.discard.title": "Zahodit toto vystoupení?",
-  "home.discard.waiting": "Tvůj poslední set možná ještě běží na jiném zařízení. Ukonči ho tam, nebo to za pár minut zkus znovu.",
+  "home.discard.waiting": "Tvoje poslední vystoupení možná ještě běží na jiném zařízení. Klepni nahoře na „{join}“ a ukonči ho, nebo to za pár minut zkus znovu.",
   "home.discard_it": "Zahodit",
   "home.fans_pick_methods": "Fanoušci si na tvé stránce se spropitným vyberou Stripe, Revolut, MobilePay nebo Monzo.",
   "home.go_live": "Jít naživo",

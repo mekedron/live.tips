@@ -12,6 +12,7 @@ import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
 import 'package:live_tips/state/set_settler.dart';
+import 'package:live_tips/widgets/live_session_banner.dart';
 
 import 'helpers.dart';
 import 'offline_world.dart';
@@ -442,7 +443,12 @@ void main() {
       child: MaterialApp(
         theme: buildLightTheme(),
         localizationsDelegates: kTestL10nDelegates,
-        home: const Scaffold(body: HomeScreen()),
+        home: Scaffold(
+          body: Column(children: [
+            LiveSessionBanner(onJoined: (_) {}),
+            const Expanded(child: HomeScreen()),
+          ]),
+        ),
       ),
     ));
     await w.wait();
@@ -507,25 +513,188 @@ void main() {
     await w.tester.pumpWidget(const SizedBox());
   }, follow: true);
 
-  offlineTest('Home says why no new set starts while the old one waits',
-      (w) async {
-    var a = await w.device('dev_a');
-    await a.goLive();
-    final b = await w.device('dev_b');
-    await b.join();
-    await w.wait(const Duration(seconds: 5));
-    b.close();
-    a = await a.restart('dev_a');
-    await home(w, a);
-    await w.moment();
-    await tap(w, find.text('Go live'));
-    await tap(w, find.text('Discard & start new'));
-    await w.wait(const Duration(seconds: 3));
-    expect(a.stage, isNull);
-    expect(find.textContaining('may still be running on another device'),
-        findsOneWidget);
-    await w.tester.pumpWidget(const SizedBox());
-  }, follow: true);
+  group('while the discard waits for another device', () {
+    final bar = find.text('Join');
+
+    /// The other device is closed, and this app was opened again.
+    Future<(Device, String)> leftAlone(OfflineWorld w,
+        {bool led = true}) async {
+      var a = await w.device('dev_a');
+      final b = await w.device('dev_b');
+      final [first, second] = led ? [a, b] : [b, a];
+      await first.goLive();
+      final id = first.stage!.session.id;
+      await second.join();
+      await w.setDoc(id).collection('tips').doc('relay_1').set(
+          fanTip('relay_1').toJson());
+      await w.wait(const Duration(seconds: 5));
+      b.close();
+      a = await a.restart('dev_a');
+      return (a, id);
+    }
+
+    /// Nobody has shown up again.
+    Future<void> timeRunsOut(OfflineWorld w) async {
+      final live = await w.liveData();
+      await w.live.update({
+        if (live['leaderDeviceId'] == 'dev_b') 'leaderLeaseUntilMs': 1,
+        'watchers.dev_b': 1,
+      });
+      await w.wait(const Duration(seconds: 40));
+    }
+
+    Future<void> runsHere(OfflineWorld w, Device a, String id) async {
+      expect(a.stage!.session.id, id);
+      expect((await w.liveData())['sessionId'], id);
+      expect((await w.liveData())['active'], isTrue);
+      expect((await w.setData(id))!['startedAt'], isNotNull);
+      expect(a.store.readStoppedSets(), isEmpty);
+    }
+
+    for (final led in [true, false]) {
+      offlineTest(
+          '"Join" and "Stop" lead to a new set at once, '
+          '${led ? 'as the leader' : 'as one that had joined'}', (w) async {
+        final (a, old) = await leftAlone(w, led: led);
+        await home(w, a);
+        await w.moment();
+        await tap(w, find.text('Go live'));
+        await tap(w, find.text('Discard & start new'));
+        await w.wait(const Duration(seconds: 3));
+        expect(a.stage, isNull);
+        expect(find.textContaining('Tap “Join” above and stop it'),
+            findsOneWidget);
+        expect(bar, findsOneWidget);
+
+        await tap(w, bar);
+        await runsHere(w, a, old);
+        expect((await w.liveData())['leaderDeviceId'], led ? 'dev_a' : 'dev_b');
+        expect(bar, findsNothing);
+        await timeRunsOut(w);
+        await runsHere(w, a, old);
+
+        await a.stop();
+        await w.wait(const Duration(seconds: 2));
+        await a.goLive();
+        final next = a.stage!.session.id;
+        expect(next, isNot(old));
+        expect((await w.liveData())['sessionId'], next);
+        await w.wait(const Duration(seconds: 40));
+        expect((await w.liveData())['active'], isTrue);
+        expect((await w.setData(old))!['endedAt'], isNotNull);
+        expect(await w.listOf(old), ['relay_1']);
+        expect(sets(a).map((set) => set.id), containsAll([old, next]));
+        await w.tester.pumpWidget(const SizedBox());
+      }, follow: true);
+    }
+
+    offlineTest('the bar stays, also after a restart, until the set is over',
+        (w) async {
+      var (a, _) = await leftAlone(w);
+      await home(w, a);
+      await tap(w, find.byTooltip('Discard it'));
+      await tap(w, find.text('Discard'));
+      await w.wait(const Duration(seconds: 5));
+      expect(bar, findsOneWidget);
+      await w.tester.pumpWidget(const SizedBox());
+
+      a = await a.restart('dev_a');
+      unawaited(a.container.read(setSettlerProvider).run());
+      await home(w, a);
+      expect(bar, findsOneWidget);
+      await timeRunsOut(w);
+      expect((await w.liveData())['active'], isFalse);
+      expect(bar, findsNothing);
+      await w.tester.pumpWidget(const SizedBox());
+    }, follow: true);
+
+    offlineTest('"Join" wins over a try that is on its way, also after "Stop"',
+        (w) async {
+      final (a, id) = await leftAlone(w);
+      await discard(w, a);
+      final live = await w.liveData();
+      expect(live['leaderDeviceId'], 'dev_b');
+      // The next try finds nobody and would end the set, but its connection
+      // hangs.
+      await w.live.update({'leaderLeaseUntilMs': 1, 'watchers.dev_b': 1});
+      final hangs = a.firestore.silence = Completer<void>();
+      unawaited(a.container.read(setSettlerProvider).run());
+      await w.moment();
+      a.firestore.silence = null;
+      await a.join();
+      await runsHere(w, a, id);
+      await a.stop();
+      hangs.complete();
+      await w.wait(const Duration(seconds: 40));
+      final set = (await w.setData(id))!;
+      expect(set['endedAt'], isNotNull);
+      expect(set['discarded'], isNull);
+      expect(await listed(w), isEmpty);
+      expect(await w.listOf(id), ['relay_1']);
+      expect(a.store.readStoppedSets(), isEmpty);
+    }, follow: true);
+
+    offlineTest('the set that was joined goes on after a restart', (w) async {
+      var (a, id) = await leftAlone(w);
+      await discard(w, a);
+      await a.join();
+      a = await a.restart('dev_a');
+      unawaited(a.container.read(setSettlerProvider).run());
+      await timeRunsOut(w);
+      expect((await w.liveData())['active'], isTrue);
+      expect((await w.setData(id))!['startedAt'], isNotNull);
+      expect(a.container.read(storedSessionProvider)?.id, id);
+    }, follow: true);
+
+    offlineTest('"Join" says so when the set has ended meanwhile', (w) async {
+      final (a, id) = await leftAlone(w);
+      await discard(w, a);
+      // Its own try has ended it. The answer got lost.
+      final info = ActiveSessionInfo.fromData(await w.liveData())!;
+      await w.live.update({
+        'active': false,
+        'endedAtMs': DateTime.now().millisecondsSinceEpoch,
+        'discarded': true,
+      });
+      await w.setDoc(id).set({'id': id, 'discarded': true});
+      await a.controller.join(info);
+      await w.wait(const Duration(seconds: 7));
+      expect(a.stage, isNull);
+      expect(await listed(w), ['relay_1']);
+      expect(a.store.readStoppedSets(), isEmpty);
+    }, follow: true);
+
+    offlineTest('"Join" can be tried again when the account did not answer',
+        (w) async {
+      final (a, id) = await leftAlone(w);
+      await home(w, a);
+      await discard(w, a);
+      a.firestore.offline();
+      await tap(w, bar);
+      expect(a.stage, isNull);
+      expect(find.textContaining('Try again in a moment'), findsOneWidget);
+      expect(a.store.isSetDiscarded(uid, id), isTrue);
+      a.firestore.online();
+      await tap(w, bar);
+      await runsHere(w, a, id);
+      await w.tester.pumpWidget(const SizedBox());
+    }, follow: true);
+
+    offlineTest('another account never hears of it', (w) async {
+      final (a, id) = await leftAlone(w);
+      await discard(w, a);
+      final settler = a.container.read(setSettlerProvider);
+      expect(settler.waitsForOthers(uid), isTrue);
+      expect(settler.waitsForOthers('uid_other'), isFalse);
+      unawaited(settler.finish(uid, patience: const Duration(seconds: 1)));
+      await w.wait(const Duration(seconds: 2));
+      settler.left(uid);
+      expect(settler.waitsForOthers(uid), isFalse);
+      expect(settler.discards(uid, id), isTrue, reason: 'it goes on');
+      await timeRunsOut(w);
+      expect((await w.liveData())['active'], isFalse);
+    }, follow: true);
+  });
 
   offlineTest('Home says when the set goes on elsewhere', (w) async {
     final b = await w.device('dev_b');

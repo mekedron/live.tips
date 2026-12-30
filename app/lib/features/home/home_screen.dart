@@ -174,11 +174,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final band = bandName.isEmpty
         ? context.s.t('widgets.profile_switcher.unnamed')
         : bandName;
-    // While a discarded set waits, there is no banner to join it from.
-    final waits = ref.read(setSettlerProvider).waitsForOthers;
+    final waits = ref
+        .read(setSettlerProvider)
+        .waitsForOthers(ref.read(accountsDirectoryProvider).activeAccountId);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(waits
-          ? context.s.t('home.discard.waiting')
+          ? context.s.t('home.discard.waiting',
+              {'join': context.s.t('widgets.live_banner.join')})
           : context.s.t('home.already_live', {'band': band})),
     ));
   }

@@ -157,6 +157,20 @@ class CloudSessionCoordinator implements SessionCoordinator {
     };
   }
 
+  /// What brings [deviceId] back into the running set of [live] after [letGo].
+  /// It leads the set again if the device that got the lead then has not shown
+  /// up since: its time is still the one it had as one that only joined.
+  static Map<String, dynamic> comeBack(
+      Map<String, dynamic> live, String deviceId) {
+    final until = DateTime.now().millisecondsSinceEpoch + leaseMs;
+    final leader = live['leaderDeviceId'];
+    final joined = (live[_watchers] as Map?)?[leader];
+    return leader == deviceId ||
+            joined != null && joined == live['leaderLeaseUntilMs']
+        ? {'leaderDeviceId': deviceId, 'leaderLeaseUntilMs': until}
+        : {'$_watchers.$deviceId': until};
+  }
+
   /// In `live/current`: the set was not stopped but discarded.
   static const discardedField = 'discarded';
 

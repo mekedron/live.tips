@@ -165,8 +165,62 @@ class SetSettler {
   final Map<String, Map<String, int>> _othersIn = {};
   int _quickLooks = 0;
 
-  /// Whether a discarded set waits for a sign of life from another device.
-  bool get waitsForOthers => _othersIn.isNotEmpty;
+  /// Whether a discarded set of account [uid] waits for a sign of life from
+  /// another device.
+  bool waitsForOthers(String uid) =>
+      _othersIn.keys.any((key) => key.startsWith('$uid/'));
+
+  /// The ids of all such sets.
+  Set<String> get waitingForOthers =>
+      {for (final key in _othersIn.keys) key.split('/').last};
+
+  /// The discards that are being taken back.
+  final Map<String, Future<void>> _takingBack = {};
+
+  /// Takes back the wish to discard the set [sessionId], before this device
+  /// joins it. After that no discard from before can end the set. Completes also
+  /// when the set is over by now. Throws when the account does not answer, and
+  /// then the discard stands.
+  ///
+  /// This writes to `live/current`, so a try of the discard that has read it and
+  /// is on its way cannot write any more.
+  Future<void> takeBack(String uid, String sessionId) {
+    if (!discards(uid, sessionId)) return Future.value();
+    final key = '$uid/$sessionId';
+    return _takingBack[key] ??= _takeBack(uid, sessionId).whenComplete(() {
+      _takingBack.remove(key);
+      unawaited(run());
+    });
+  }
+
+  Future<void> _takeBack(String uid, String sessionId) async {
+    final db = _dbFor(uid);
+    if (db == null) throw StateError('not signed in');
+    final live = db.doc('users/$uid/live/current');
+    final runs = await transact<bool>(db, [live], (tx, docs) {
+      final current = docs.single.data();
+      if (current?['active'] != true || current?['sessionId'] != sessionId) {
+        return false;
+      }
+      tx.update(live, CloudSessionCoordinator.comeBack(current!, _deviceId()));
+      return true;
+    },
+        attempts: 5,
+        patience: _takeBackPatience,
+        wanted: () =>
+            !_disposed &&
+            _leaving[uid] != false &&
+            identical(_dbFor(uid), db));
+    // Over. When the discard has ended it, its tips may still have to be listed.
+    if (!runs) return;
+    await _store.removeStoppedSet(uid, sessionId);
+    await _store.removeStoppedSetNote(uid, sessionId);
+    _othersIn.remove('$uid/$sessionId');
+    _changed();
+  }
+
+  /// The artist waits for it. On a slow connection it takes a few seconds.
+  static const _takeBackPatience = Duration(seconds: 15);
 
   /// Whether the set [sessionId] was discarded here and the account has not
   /// heard of it yet.
@@ -269,7 +323,12 @@ class SetSettler {
   }
 
   /// Account [uid] has signed out. See [finish].
-  void left(String uid) => _leaving.remove(uid);
+  void left(String uid) {
+    _leaving.remove(uid);
+    // The discard goes on after the next sign-in, and looks anew who is there.
+    _othersIn.removeWhere((key, _) => key.startsWith('$uid/'));
+    _changed();
+  }
 
   void _changed() {
     if (!_disposed) _onChanged?.call();
@@ -284,6 +343,10 @@ class SetSettler {
     }
     return _running = _runAll().whenComplete(() {
       _running = null;
+      _othersIn.removeWhere((key, _) {
+        final [uid, id] = key.split('/');
+        return !discards(uid, id);
+      });
       for (final key in _asked.keys.toList()) {
         if (!_othersIn.containsKey(key)) {
           _asked.remove(key)!.complete(Discarded.later);
@@ -349,7 +412,7 @@ class SetSettler {
             .readPagesToClose()
             .any((page) => _reachable(_closer.ownerOf(page)))) {
       // Who plays a discarded set shows that with its next poll.
-      final soon = waitsForOthers && _quickLooks < _maxQuickLooks;
+      final soon = _othersIn.isNotEmpty && _quickLooks < _maxQuickLooks;
       if (soon) _quickLooks++;
       _retry = Timer(soon ? _quickly : retryEvery, run);
     }
@@ -367,6 +430,7 @@ class SetSettler {
         if (_disposed) return;
         if (_held.containsKey(note.sessionId) ||
             _unread.contains(_key(note)) ||
+            _takingBack.containsKey(_key(note)) ||
             unreachable.contains(note.uid)) {
           continue;
         }
@@ -474,9 +538,12 @@ class SetSettler {
 
   /// The set, or only its [note], still waits, and its account is still the one
   /// we write to. Both can end during any wait: a sign-out deletes the sets of
-  /// its account.
+  /// its account, and [takeBack] a discard. A set that was stopped after that is
+  /// not to be discarded any more.
   bool _mine(FirebaseFirestore db, StoppedSetNote note, StoppedSet? set) =>
       !_disposed &&
+      !_takingBack.containsKey(_key(note)) &&
+      discards(note.uid, note.sessionId) == note.discarded &&
       (set == null
           ? _store.hasStoppedSetNote(note.uid, note.sessionId)
           : holds(note.uid, note.sessionId)) &&
@@ -553,9 +620,10 @@ class SetSettler {
       }
       return Discarded.ended;
     }, attempts: 3, patience: _patience, wanted: () => _mine(db, note, set));
-    if (how == Discarded.later && before == null) {
+    if (how == Discarded.later && before == null && _mine(db, note, set)) {
       _othersIn[key] = others;
       _quickLooks = 0;
+      _changed();
     }
     if (how != Discarded.ended) return how ?? Discarded.ended;
 
@@ -933,7 +1001,8 @@ final askFirestoreProvider =
         (ref) => FirestoreRedialer.ask);
 
 final setSettlerProvider = Provider<SetSettler>((ref) {
-  final settler = SetSettler(
+  late final SetSettler settler;
+  settler = SetSettler(
     store: ref.watch(localStoreProvider),
     deviceId: () => ref.read(deviceIdProvider),
     dbFor: (uid) {
@@ -954,7 +1023,9 @@ final setSettlerProvider = Provider<SetSettler>((ref) {
     closer: ref.watch(tipPageCloserProvider),
     openTab: ref.watch(oneTabProvider),
     onChanged: () {
-      if (ref.mounted) ref.read(stoppedSetsProvider.notifier).refresh();
+      if (!ref.mounted) return;
+      ref.read(stoppedSetsProvider.notifier).refresh();
+      ref.read(_waitingForOthersProvider.notifier).set(settler.waitingForOthers);
     },
   );
   ref.onDispose(settler.dispose);
@@ -962,7 +1033,7 @@ final setSettlerProvider = Provider<SetSettler>((ref) {
 });
 
 /// The ids of the sets that were stopped here and are not finished yet. The
-/// account may still call them running, and nobody shall be asked to join them.
+/// account may still call them running.
 class StoppedSetsNotifier extends Notifier<Set<String>> {
   @override
   Set<String> build() => _read();
@@ -983,3 +1054,24 @@ class StoppedSetsNotifier extends Notifier<Set<String>> {
 final stoppedSetsProvider =
     NotifierProvider<StoppedSetsNotifier, Set<String>>(
         StoppedSetsNotifier.new);
+
+class _WaitingForOthers extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void set(Set<String> ids) {
+    if (!setEquals(ids, state)) state = ids;
+  }
+}
+
+/// [SetSettler.waitingForOthers].
+final _waitingForOthersProvider =
+    NotifierProvider<_WaitingForOthers, Set<String>>(_WaitingForOthers.new);
+
+/// The ids of the sets that nobody shall be asked to join here, although the
+/// account may still call them running: they were stopped on this device. A
+/// discarded one that another device may still play can be joined. That is the
+/// artist's way back into it, to stop it from here.
+final leftSetsProvider = Provider<Set<String>>((ref) => ref
+    .watch(stoppedSetsProvider)
+    .difference(ref.watch(_waitingForOthersProvider)));

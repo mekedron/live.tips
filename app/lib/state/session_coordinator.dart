@@ -137,6 +137,12 @@ class SessionEvents {
   final void Function() onLeadershipTaken;
 }
 
+/// The account did not answer, so the set that was discarded here stays
+/// discarded and cannot be joined yet.
+class DiscardStandsException implements Exception {
+  const DiscardStandsException();
+}
+
 /// The account's coordination doc (`users/{uid}/live/current`), decoded.
 /// One doc per ACCOUNT — that is what makes "one active session per
 /// account" structural rather than best-effort.

@@ -111,7 +111,7 @@
   "home.discard.plays_on": "Ten występ nadal trwa na innym urządzeniu lub w innej karcie, więc tam będzie kontynuowany.",
   "home.discard.tips_stay": "W historii zostaną tylko napiwki z niej, każdy osobno.",
   "home.discard.title": "Odrzucić tę sesję?",
-  "home.discard.waiting": "Twój ostatni set może nadal trwać na innym urządzeniu. Zakończ go tam albo spróbuj ponownie za kilka minut.",
+  "home.discard.waiting": "Twój ostatni występ może nadal trwać na innym urządzeniu. Stuknij „{join}” u góry i zakończ go albo spróbuj ponownie za kilka minut.",
   "home.discard_it": "Odrzuć",
   "home.fans_pick_methods": "Fani wybierają Stripe, Revolut, MobilePay lub Monzo na Twojej stronie napiwków.",
   "home.go_live": "Wejdź na żywo",

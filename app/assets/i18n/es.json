@@ -111,7 +111,7 @@
   "home.discard.plays_on": "Este set sigue en marcha en otro dispositivo o en otra pestaña, así que continúa allí.",
   "home.discard.tips_stay": "Solo sus propinas se quedan en tu historial, una por una.",
   "home.discard.title": "¿Descartar esta sesión?",
-  "home.discard.waiting": "Puede que tu último set siga en marcha en otro dispositivo. Detenlo allí o inténtalo de nuevo en unos minutos.",
+  "home.discard.waiting": "Puede que tu último set siga en marcha en otro dispositivo. Toca «{join}» arriba y detenlo, o inténtalo de nuevo en unos minutos.",
   "home.discard_it": "Descartarla",
   "home.fans_pick_methods": "El público elige Stripe, Revolut, MobilePay o Monzo en tu página de propinas.",
   "home.go_live": "Salir en directo",

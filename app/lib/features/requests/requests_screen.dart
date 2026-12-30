@@ -50,7 +50,7 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
       final remote = ref.watch(activeSessionProvider).value;
       if (remote != null &&
           remote.active &&
-          !ref.watch(stoppedSetsProvider).contains(remote.sessionId)) {
+          !ref.watch(leftSetsProvider).contains(remote.sessionId)) {
         body = _JoinState(info: remote);
       } else {
         body = _Blurb(

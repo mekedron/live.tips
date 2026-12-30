@@ -111,7 +111,7 @@
   "home.discard.plays_on": "Dieses Set läuft noch auf einem anderen Gerät oder in einem anderen Tab und geht dort weiter.",
   "home.discard.tips_stay": "Nur die Trinkgelder daraus bleiben einzeln in deinem Verlauf.",
   "home.discard.title": "Diese Session verwerfen?",
-  "home.discard.waiting": "Dein letztes Set läuft vielleicht noch auf einem anderen Gerät. Beende es dort oder versuche es in ein paar Minuten noch einmal.",
+  "home.discard.waiting": "Dein letztes Set läuft vielleicht noch auf einem anderen Gerät. Tippe oben auf „{join}“ und beende es oder versuche es in ein paar Minuten noch einmal.",
   "home.discard_it": "Verwerfen",
   "home.fans_pick_methods": "Fans wählen auf deiner Trinkgeldseite Stripe, Revolut, MobilePay oder Monzo.",
   "home.go_live": "Live gehen",

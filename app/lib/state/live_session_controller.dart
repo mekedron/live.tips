@@ -198,9 +198,27 @@ class LiveSessionController extends Notifier<LiveState?> {
 
   /// Attaches to the session another device is running (cloud profiles) —
   /// a follower: no poll, no relay channel, tips arrive over the listener.
+  ///
+  /// A set that was discarded here and still waits for another device is not
+  /// discarded any more. Throws [DiscardStandsException] when the account does
+  /// not answer to that.
   Future<bool> join(ActiveSessionInfo info) async {
     final app = ref.read(appStateProvider);
     if (app.switching) return false;
+    final repo = ref.read(accountDataRepositoryProvider);
+    final settler = ref.read(setSettlerProvider);
+    if (repo is FirestoreRepository &&
+        settler.discards(repo.uid, info.sessionId)) {
+      try {
+        await settler.takeBack(repo.uid, info.sessionId);
+      } catch (e) {
+        debugPrint('discard not taken back: ${e.runtimeType}');
+        throw const DiscardStandsException();
+      }
+      if (!ref.mounted || state != null) return false;
+      final now = ref.read(appStateProvider);
+      if (now.switching || now.storageId != app.storageId) return false;
+    }
     final session = LiveSession(
       id: info.sessionId,
       startedAt: DateTime.fromMillisecondsSinceEpoch(info.startedAtMs),
