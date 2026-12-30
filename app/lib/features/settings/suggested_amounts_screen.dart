@@ -13,6 +13,7 @@ import '../../l10n/enum_labels.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
+import '../../widgets/page_task.dart';
 
 /// The currency the band's own amounts are in.
 String suggestedAmountsCurrency(AppState app) =>
@@ -68,6 +69,7 @@ class _SuggestedAmountsScreenState
   late final String _currency;
   late final List<TextEditingController> _fields;
   final _errors = <String?>[null, null, null];
+  final _task = PageTask();
   String? _error;
   bool _busy = false;
 
@@ -91,7 +93,7 @@ class _SuggestedAmountsScreenState
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final s = context.s;
     final amounts = [
       for (final field in _fields)
@@ -109,7 +111,7 @@ class _SuggestedAmountsScreenState
       }
     });
     if (_errors.any((e) => e != null)) return;
-    _save(
+    await _save(
       SuggestedAmounts(currency: _currency, amounts: amounts.nonNulls.toList()),
     );
   }
@@ -268,7 +270,7 @@ class _SuggestedAmountsScreenState
                             setState(() => _errors[i] = null);
                           }
                         },
-                        onSubmitted: (_) => _submit(),
+                        onSubmitted: (_) => _task.run(context, _submit),
                       ),
                       const SizedBox(height: 14),
                     ],
@@ -284,7 +286,8 @@ class _SuggestedAmountsScreenState
                     LtPrimaryButton(
                       label: s.t('settings.amounts.save'),
                       busy: _busy,
-                      onPressed: _busy ? null : _submit,
+                      onPressed:
+                          _busy ? null : () => _task.run(context, _submit),
                     ),
                   ],
                 ),
@@ -292,7 +295,9 @@ class _SuggestedAmountsScreenState
               if (shownAmounts(app) != usual) ...[
                 const SizedBox(height: 8),
                 TextButton(
-                  onPressed: _busy ? null : () => _save(usual),
+                  onPressed: _busy
+                      ? null
+                      : () => _task.run(context, () => _save(usual)),
                   child: Text(
                     s.t('settings.amounts.reset', {
                       'amounts': formatSuggestedAmounts(usual),
