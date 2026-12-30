@@ -16,8 +16,7 @@
 /// provider counts: a note in the caller's token is never passed on.
 
 import { CallableRequest, HttpsError } from "firebase-functions/v2/https";
-import { getAuth } from "firebase-admin/auth";
-import { requireFreshSession } from "./devices";
+import { mintToken, requireFreshSession } from "./devices";
 import { isGoogleOrApple } from "./linkcodes";
 import { db } from "./store";
 
@@ -37,11 +36,11 @@ export async function mintSessionTokenHandler(
   // which clears the watermark trivially; only a pre-watermark session is
   // refused. requireFreshSession returns early when the account has no
   // watermark, so nothing that never revoked pays anything.
-  await requireFreshSession(db(), auth.uid, request);
+  const validAfterMs = await requireFreshSession(db(), auth.uid, request);
   const signedInWith = auth.token.firebase?.sign_in_provider;
   const signedInAtS = auth.token.auth_time;
-  const token = isGoogleOrApple(signedInWith) && typeof signedInAtS === "number"
-    ? await getAuth().createCustomToken(auth.uid, { signedInWith, signedInAtS })
-    : await getAuth().createCustomToken(auth.uid);
-  return { token };
+  const signIn = isGoogleOrApple(signedInWith) && typeof signedInAtS === "number"
+    ? { signedInWith, signedInAtS }
+    : {};
+  return { token: await mintToken(auth.uid, validAfterMs, signIn) };
 }

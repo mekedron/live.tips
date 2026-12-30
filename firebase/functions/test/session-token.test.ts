@@ -99,11 +99,20 @@ describe("mintSessionToken", () => {
       expect(res).toEqual({ token: "custom-token-for:uid_artist" });
     });
 
+  it("puts the account's sessionsValidAfterMs in the token, whatever the caller's own token says", async () => {
+    const validAfterMs = Date.now() - 60_000;
+    watermarks.set("uid_artist", validAfterMs);
+    await mintSessionTokenHandler(request({
+      uid: "uid_artist", authTimeSec: nowSec(), claims: { seenValidAfterMs: validAfterMs + 1 },
+    }));
+    expect(createCustomToken.mock.calls).toEqual([["uid_artist", { seenValidAfterMs: validAfterMs }]]);
+  });
+
   // readmitDevice lets a signed-out device back in on this note alone.
   it.each(["google.com", "apple.com"])("notes a sign-in with %s and its time in the token", async (provider) => {
     await mintSessionTokenHandler(request({ uid: "uid_artist", authTimeSec: 1_800_000_000, provider }));
     expect(createCustomToken.mock.calls).toEqual([
-      ["uid_artist", { signedInWith: provider, signedInAtS: 1_800_000_000 }],
+      ["uid_artist", { signedInWith: provider, signedInAtS: 1_800_000_000, seenValidAfterMs: 0 }],
     ]);
   });
 
@@ -112,6 +121,6 @@ describe("mintSessionToken", () => {
       uid: "uid_artist", authTimeSec: nowSec(), provider,
       claims: { signedInWith: "google.com", signedInAtS: nowSec() },
     }));
-    expect(createCustomToken.mock.calls).toEqual([["uid_artist"]]);
+    expect(createCustomToken.mock.calls).toEqual([["uid_artist", { seenValidAfterMs: 0 }]]);
   });
 });
