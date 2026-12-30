@@ -183,7 +183,7 @@ describe("the mark", () => {
     expect(archived(relay)).toMatchObject({ createdAt: T0, unassignedAtMs: T0 });
     // The checkout was opened earlier than it was paid.
     expect(archived("cs_1")).toMatchObject({ createdAt: T0 - 40 * SEC, unassignedAtMs: T0 });
-    expect(ledger("cs_1")).toEqual({ place: "archive", paidAtMs: T0, storedAtMs: T0 });
+    expect(ledger("cs_1")).toEqual({ place: "archive", paidAtMs: T0, storedAtMs: T0, storedBy: expect.any(String) as string });
   });
 
   it("is on a card tip of a band whose key the server still holds", async () => {

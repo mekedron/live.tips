@@ -291,6 +291,31 @@ describe("a card tip whose answer from the database gets lost", () => {
   beforeEach(() => { page(PAGE, { ...lastNight(), resetBy: SET, songs: {} }); });
   afterEach(() => { vi.restoreAllMocks(); });
 
+  it.each([
+    ["the library repeats it", async (body: () => Promise<unknown>) => { await body(); return body(); }],
+    ["we repeat it", async (body: () => Promise<unknown>) => {
+      await body();
+      throw new Error("3 INVALID_ARGUMENT: Transaction is invalid or closed.");
+    }],
+  ])("already when the tip is stored (%s): tip, vote and notification are there once", async (_, lose) => {
+    const count = (part: string) => [...docs.keys()].filter((path) => path.includes(part)).length;
+    const once = () => {
+      expect(votes()).toEqual({ s1: queued(300, 1) });
+      expect([count(`${tipsPath}/cs_`), count("/notifications/")]).toEqual([1, 1]);
+    };
+    const { runTransaction } = fakeDb;
+    vi.spyOn(fakeDb, "runTransaction").mockImplementationOnce((body) => lose(() => runTransaction(body)) as never);
+    await cardPaid("cs_1");
+    once();
+    // Stripe sends the message again: in the same set, and in the next one.
+    await cardPaid("cs_1");
+    once();
+    docs.get(`users/${UID}/live/current`)!["sessionId"] = "ses_mkz9z9z9";
+    await names({}, true, "ses_mkz9z9z9");
+    await cardPaid("cs_1");
+    expect(votes()).toEqual({});
+  });
+
   it("counts once, and so does the next one", async () => {
     loseTheAnswer();
     await cardVote("cs_1");
