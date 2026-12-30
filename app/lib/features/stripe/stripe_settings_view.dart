@@ -399,7 +399,10 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
           ? s.t('stripe.sheet.unknown')
           : others.isEmpty
               ? s.t('stripe.late.body_nowhere')
-              : s.t('stripe.late.body_no_key',
+              : s.t(
+                  ref.watch(newFlowProvider)
+                      ? 'stripe.late.body_no_key_page'
+                      : 'stripe.late.body_no_key',
                   {'device': deviceName(s, others.first)}),
     );
   }

@@ -76,7 +76,8 @@ final rootWorldProvider = Provider<RootWorld>((ref) => RootWorld(
 /// The page for an "Add device" code builds the world, too, and stands above
 /// routes that describe it: [CodeEntryRoute].
 class RootBoundRoute<T> extends MaterialPageRoute<T> {
-  RootBoundRoute({required WidgetBuilder builder, super.settings})
+  RootBoundRoute(
+      {required WidgetBuilder builder, super.settings, super.fullscreenDialog})
       : super(
           builder: (context) => _RootBound(
             child: Builder(builder: builder),

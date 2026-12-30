@@ -25,6 +25,7 @@ import 'package:live_tips/features/stripe/card_tips.dart';
 import 'package:live_tips/features/shell/app_shell.dart';
 import 'package:live_tips/features/stripe/stripe_move_card.dart';
 import 'package:live_tips/features/stripe/stripe_settings_view.dart';
+import 'package:live_tips/features/tip_page/tip_page_screen.dart';
 import 'package:live_tips/l10n/en_strings.g.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
@@ -293,7 +294,7 @@ void main() {
         greaterThan(780));
   });
 
-  group('the row "Stripe" in Settings', () {
+  group('the row "Stripe"', () {
     /// A phone with the key, or the second one of the account without it.
     Future<StripeDevice> phoneOf(
       WidgetTester tester, {
@@ -329,15 +330,22 @@ void main() {
     final row = find.ancestor(
         of: find.text('Stripe'), matching: find.byType(LtRow));
 
-    Future<void> list(WidgetTester tester, StripeDevice phone) async {
-      await show(tester, phone.container, const SettingsScreen(),
+    Future<void> list(WidgetTester tester, StripeDevice phone,
+        {bool on = true}) async {
+      await show(tester, phone.container,
+          on ? const TipPageScreen() : const SettingsScreen(),
           size: const Size(390, 2400));
       expect(row, findsOneWidget);
     }
 
-    void says(WidgetTester tester, String line, {required bool dot}) {
-      expect(find.descendant(of: row, matching: find.text(line)),
-          findsOneWidget);
+    void says(WidgetTester tester, String? line, {required bool dot}) {
+      expect(
+          find.descendant(
+              of: row,
+              matching: line == null
+                  ? find.textContaining('ard tips')
+                  : find.text(line)),
+          line == null ? findsNothing : findsOneWidget);
       final green = tester
           .widgetList<Container>(
               find.descendant(of: row, matching: find.byType(Container)))
@@ -365,7 +373,8 @@ void main() {
         final phone =
             await phoneOf(tester, here: here, told: told, refused: refused);
         await list(tester, phone);
-        says(tester, line, dot: dot);
+        // Where card tips work the green dot says enough.
+        says(tester, dot ? null : line, dot: dot);
         expect(find.descendant(of: row, matching: find.textContaining('abcd')),
             findsNothing);
         await tester.pumpWidget(const SizedBox());
@@ -387,7 +396,7 @@ void main() {
 
     testWidgets('with the switch off it stays', (tester) async {
       final phone = await phoneOf(tester, on: false, refused: true);
-      await list(tester, phone);
+      await list(tester, phone, on: false);
       expect(find.textContaining('Card tips'), findsNothing);
       says(
           tester,
@@ -402,7 +411,7 @@ void main() {
       final container = await local(tester, cards: true);
       final app = container.read(appStateProvider.notifier);
       app.stripeKeyRefused(container.read(appStateProvider).keyInUse);
-      await show(tester, container, const SettingsScreen(),
+      await show(tester, container, const TipPageScreen(),
           size: const Size(390, 2400));
       says(tester, "Card tips don't show here now", dot: false);
       await tester.pumpWidget(const SizedBox());

@@ -114,7 +114,8 @@ class _QrReadyScreenState extends ConsumerState<_QrReadyPage> {
         await ref.read(screenAwakeProvider).during(
               () => live.start(
                 goalMinor: app.goalMinor,
-                requestsOpen: app.band.songRequests.enabled ? true : null,
+                // Closed where no page shows the songs, as from Home.
+                requestsOpen: app.offersSongs,
               ),
             );
       } on SessionAlreadyActiveException {

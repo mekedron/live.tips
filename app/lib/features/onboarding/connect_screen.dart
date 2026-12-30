@@ -8,6 +8,7 @@ import '../../data/stripe/stripe_connector.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../domain/stripe_connection.dart';
 import '../../domain/tip_method.dart';
+import '../../state/new_flow.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
@@ -112,7 +113,10 @@ class _ConnectScreenState extends ConsumerState<_ConnectPage> {
     } on BandGone {
       // Deleted meanwhile, and nothing was made for it.
     } catch (e) {
-      if (mounted) setState(() => _error = stripeConnectError(context.s, e));
+      if (mounted) {
+        setState(() => _error = stripeConnectError(
+            context.s, e, newFlow: ref.read(newFlowProvider)));
+      }
     } finally {
       client.close();
       if (mounted) setState(() => _busy = false);

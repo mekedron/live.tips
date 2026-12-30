@@ -277,7 +277,11 @@ class _JarSetupScreenState extends ConsumerState<_JarSetupPage> {
       builder: (context) => AlertDialog(
         title: Text(context.s.t('setup.cancel_title')),
         content: Text(
-            context.s.t(isNew ? 'setup.cancel_body' : 'setup.leave_body')),
+            context.s.t(isNew
+                ? 'setup.cancel_body'
+                : ref.read(newFlowProvider)
+                    ? 'setup.leave_body_page'
+                    : 'setup.leave_body')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),

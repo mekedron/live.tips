@@ -10,6 +10,7 @@ import '../../domain/suggested_amounts.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
@@ -194,11 +195,17 @@ class _SuggestedAmountsScreenState
             ? 'settings.amounts.note_stripe_link'
             : 'settings.amounts.note_no_page')
       else if (app.effectiveQrMode == QrMode.stripe)
-        s.t('settings.amounts.note_stripe_only', {
-          'now': QrMode.stripe.label,
-          'choose': QrMode.connected.label,
-          'home': s.t('shell.tab_home'),
-        }),
+        s.t(
+          ref.watch(newFlowProvider)
+              ? 'settings.amounts.note_cards_only'
+              : 'settings.amounts.note_stripe_only',
+          {
+            'now': QrMode.stripe.l10nLabel(context),
+            'choose': QrMode.connected.l10nLabel(context),
+            'home': s.t('shell.tab_home'),
+            'page': s.t('home.tip_page_title'),
+          },
+        ),
       for (final (method, offered, currency) in [
         (TipMethod.mobilepay, page?.hasMobilePay ?? false, 'eur'),
         (TipMethod.monzo, page?.hasMonzo ?? false, 'gbp'),

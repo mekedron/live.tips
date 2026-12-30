@@ -9,6 +9,7 @@ import '../../data/firebase/device_registry.dart';
 import '../../domain/stripe_connection.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/device_providers.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
@@ -138,7 +139,9 @@ class _StripeConnectedViewState extends ConsumerState<StripeConnectedView> {
                     ? s.t('stripe.wait.body')
                     : reached
                         ? _doneText(s, guest: guest)
-                        : s.t('stripe.late.body'),
+                        : s.t(ref.watch(newFlowProvider)
+                            ? 'stripe.late.body_page'
+                            : 'stripe.late.body'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: kFontBody,

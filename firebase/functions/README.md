@@ -12,6 +12,17 @@ reads or uses a Stripe key**: it stays on the artist's devices, and nothing in
 secret of its webhook. See
 [Card tips of signed-in artists](#card-tips-of-signed-in-artists).
 
+## See it as a fan
+
+The app shows artists their tip page without sending anything. That page is
+`src/tip-page.ts` itself, bundled with `fan-view/entry.js` into the one file
+`app/assets/fan_view/index.html`. **After a change of the tip page run
+`npm run build:fan-view` and commit the file**; `test/fan-view.test.ts` fails
+while it is an older one.
+
+The page gets no address to pay at, only which methods there are. `entry.js`
+says what else keeps it from sending.
+
 ## Data model
 
 ```
