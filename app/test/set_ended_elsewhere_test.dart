@@ -365,9 +365,11 @@ void main() {
   });
 
   group('a set that must give way to an older one while its stage is closed', () {
+    late Device phone;
+
     /// The tablet plays a new set without internet, while the phone plays on.
     Future<Device> begun(OfflineWorld w) async {
-      final phone = await w.device('dev_phone');
+      phone = await w.device('dev_phone');
       await phone.goLive();
       final tablet = await w.device('dev_tablet');
       await tablet.join();
@@ -416,20 +418,101 @@ void main() {
       expect(_playsOn, findsNothing);
     });
 
-    offlineTest('on another page it waits until the artist is back', (w) async {
-      final tablet = await begun(w);
-      final navigator =
-          Navigator.of(w.tester.element(find.byType(AppShell)));
+    /// The tablet's artist opens another page on top of the app.
+    Future<NavigatorState> anotherPage(OfflineWorld w, Device tablet) async {
+      final navigator = Navigator.of(w.tester.element(find.byType(AppShell)));
       unawaited(navigator.push(MaterialPageRoute<void>(
           builder: (_) => const Scaffold(body: Text('a page')))));
       await tablet.routes();
+      expect(find.text('a page'), findsOneWidget);
+      return navigator;
+    }
+
+    /// The set gives way while the artist is on another page.
+    Future<NavigatorState> waiting(OfflineWorld w, Device tablet) async {
+      final navigator = await anotherPage(w, tablet);
       await online(w, tablet);
       expect(find.text('a page'), findsOneWidget);
+      expect(_playsOn, findsNothing);
+      return navigator;
+    }
+
+    offlineTest('on another page it waits until the artist is back', (w) async {
+      final tablet = await begun(w);
+      final navigator = await waiting(w, tablet);
+      navigator.pop();
+      await tablet.routes();
+      expect(_playsOn, findsOneWidget);
+    });
+
+    offlineTest('nothing is said when the older set is over by then',
+        (w) async {
+      final tablet = await begun(w);
+      final navigator = await waiting(w, tablet);
+      await phone.stop();
+      navigator.pop();
+      await tablet.routes();
+      await w.wait(const Duration(seconds: 40));
+      await tablet.routes();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(_playsOn, findsNothing);
+      expect(find.text('Join'), findsNothing);
+    });
+
+    offlineTest('nothing is said when the server does not answer then',
+        (w) async {
+      final tablet = await begun(w);
+      final navigator = await waiting(w, tablet);
+      tablet.firestore.offline();
+      navigator.pop();
+      await tablet.routes();
+      await w.wait(const Duration(seconds: 40));
+      await tablet.routes();
+      expect(_playsOn, findsNothing);
+      expect(find.text('Join'), findsOneWidget);
+    });
+
+    offlineTest('it also waits when the next page opens before the answer',
+        (w) async {
+      final tablet = await begun(w);
+      final navigator = await waiting(w, tablet);
+      final answer = Completer<void>();
+      tablet.firestore.beforeTransaction = () => answer.future;
+      navigator.pop();
+      await tablet.routes();
+      expect(_playsOn, findsNothing);
+      await anotherPage(w, tablet);
+      tablet.firestore.beforeTransaction = null;
+      answer.complete();
+      await w.wait();
+      await tablet.routes();
       expect(_playsOn, findsNothing);
       navigator.pop();
       await tablet.routes();
       expect(_playsOn, findsOneWidget);
     });
+  });
+
+  offlineTest('the pages around a running set are not drawn anew for a tip',
+      (w) async {
+    final tablet = await w.device('dev_tablet');
+    await tablet.goLive();
+    await tablet.showApp();
+    var drawn = 0;
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (element.widget is AppShell) drawn++;
+    };
+    try {
+      for (var i = 0; i < 3; i++) {
+        tablet.stripe.next.add(card('cs_$i'));
+        await w.wait(const Duration(seconds: 40));
+        await tablet.routes();
+      }
+    } finally {
+      debugOnRebuildDirtyWidget = null;
+    }
+    expect(tablet.stage!.session.tips, hasLength(3));
+    expect(drawn, 0);
   });
 
   group('a set that began offline, when the internet is back', () {

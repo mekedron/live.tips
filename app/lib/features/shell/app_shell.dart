@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../domain/live_session.dart';
+import '../../state/auth_providers.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/news.dart';
 import '../../state/providers.dart';
@@ -140,29 +141,65 @@ class _AppShellState extends ConsumerState<AppShell> {
   /// The set that ended last, until somebody has said why.
   LiveSession? _over;
 
+  /// The account whose artist has yet to hear that an older set plays on.
+  String? _playsOnIn;
+
   /// A set can have to give way to an older one while its stage is closed. The
   /// stage says so itself when it is open. From another page the artist first
   /// comes back here, where "Join" is.
-  void _sayPlaysOn() {
+  Future<void> _sayPlaysOn() async {
+    if (!mounted || !ModalRoute.of(context)!.isCurrent) return;
+    final accounts = accountsDirectoryProvider.select((d) => d.activeAccountId);
     final session = _over;
-    if (!mounted || session == null || !ModalRoute.of(context)!.isCurrent) {
+    _over = null;
+    if (session != null &&
+        ref.read(liveSessionProvider.notifier).takeWhyEnded(session) ==
+            SetEnd.olderPlaysOn) {
+      _playsOnIn = ref.read(accounts);
+    }
+    final uid = _playsOnIn;
+    if (uid == null) return;
+    _playsOnIn = null;
+    // The older set can be over by now. This device does not know: while
+    // another page covers this one, [activeSessionProvider] stands still.
+    final bool playsOn;
+    try {
+      playsOn = liveBandId(await ref.read(setOnServerProvider)(uid)) != null;
+    } catch (_) {
+      // Nobody knows. The bar with "Join" is there when a set runs.
       return;
     }
-    _over = null;
-    final why =
-        ref.read(liveSessionProvider.notifier).takeWhyEnded(session);
-    if (why != SetEnd.olderPlaysOn) return;
-    unawaited(sayWhyEnded(Navigator.of(context),
-        ProviderScope.containerOf(context, listen: false), why!));
+    if (!playsOn ||
+        !mounted ||
+        ref.read(accounts) != uid ||
+        ref.read(liveSessionProvider) != null) {
+      return;
+    }
+    if (!ModalRoute.of(context)!.isCurrent) {
+      _playsOnIn = uid;
+      return;
+    }
+    await sayWhyEnded(
+        Navigator.of(context),
+        ProviderScope.containerOf(context, listen: false),
+        SetEnd.olderPlaysOn);
   }
 
   @override
   Widget build(BuildContext context) {
     ref.listen<LiveState?>(liveSessionProvider, (previous, next) {
-      setState(() => _over = next == null ? previous?.session : null);
+      if (next == null) {
+        setState(() => _over = previous?.session);
+      } else {
+        // Every tip comes by here, and nothing on this page changes with it.
+        _over = null;
+        _playsOnIn = null;
+      }
     });
-    if (_over != null && ModalRoute.of(context)!.isCurrent) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _sayPlaysOn());
+    if ((_over != null || _playsOnIn != null) &&
+        ModalRoute.of(context)!.isCurrent) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => unawaited(_sayPlaysOn()));
     }
     ref.listen<ShellTab?>(shellTabRequestProvider, (previous, next) {
       if (next != null) {
