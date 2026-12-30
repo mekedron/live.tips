@@ -585,10 +585,16 @@ void main() {
       expect(find.text('See it as a fan'), findsNothing);
     });
 
-    testWidgets('has no choice on Home for cards alone', (tester) async {
+    testWidgets('has no choice on Home for cards alone, but for artists of '
+        'today', (tester) async {
+      await show(tester, const HomeScreen(), page: _page);
+      expect(find.text('Cards only'), findsNothing);
       await show(tester, const HomeScreen(),
           page: _page, release: NewFlow.off);
-      expect(find.text('Cards only'), findsNothing);
+      await tap(tester, find.text('Cards only'));
+      expect(app(tester).activeQrUrl, _link.url);
+      await tap(tester, find.text('All methods'));
+      expect(app(tester).activeQrUrl, _page.tipUrl);
       await show(tester, const HomeScreen(),
           page: _withRevolut, release: NewFlow.off);
       expect(find.text('Cards only'), findsOneWidget);

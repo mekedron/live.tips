@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../domain/app_settings.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
 import '../../widgets/lt_ui.dart';
@@ -105,7 +106,7 @@ class _TipPage extends ConsumerWidget {
                 ),
             ],
           ),
-          if (app.choosesQrMode) ...[
+          if (app.choosesQrMode(newFlow: ref.watch(newFlowProvider))) ...[
             const SizedBox(height: 14),
             _QrCodeCard(mode: app.effectiveQrMode),
           ],

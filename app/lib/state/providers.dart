@@ -444,10 +444,10 @@ class AppState {
   /// Whether the artist could actually toggle between the two QR modes.
   bool get hasBothQrModes => takesCards && effectiveRelayJar != null;
 
-  /// [hasBothQrModes] with something to choose from: "Cards only" and "All
-  /// methods" are the same on a page without other methods, which has its own
-  /// switch.
-  bool get choosesQrMode => hasBothQrModes && !hasCardOnlyPage;
+  /// Whether "Cards only" and "All methods" are offered. In the new flow a page
+  /// for cards alone has its own switch instead.
+  bool choosesQrMode({required bool newFlow}) =>
+      hasBothQrModes && !(newFlow && hasCardOnlyPage);
 
   /// Whether the QR code becomes another one with the first way that is not a
   /// card. The new flow lets it open the tip page then.
