@@ -21,6 +21,7 @@ import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/domain/tip.dart';
+import 'package:live_tips/features/home/setup_home_screen.dart';
 import 'package:live_tips/features/settings/account_details_screen.dart';
 import 'package:live_tips/features/settings/relay_method_screen.dart';
 import 'package:live_tips/domain/tip_method.dart';
@@ -881,6 +882,22 @@ void main() {
       await settle(tester);
       expect(card, findsNothing);
       expect(phone.local.readRelayLinkReplaced(band), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a profile without a Stripe key reads it on its empty Home',
+        (tester) async {
+      await tester.runAsync(() async {
+        await cutOff();
+        await phone.local.clearCloudUploadPending();
+        await phone.secure.deleteApiKey(band);
+        await w.bandDoc().delete();
+        await pumpEventQueue(times: 60);
+        await openWithout();
+      });
+      await showRoot(tester);
+      expect(find.byType(SetupHomeScreen), findsOneWidget);
+      expect(card, findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 
