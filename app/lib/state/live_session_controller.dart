@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -175,6 +176,7 @@ class LiveSessionController extends Notifier<LiveState?> {
       ),
       requestsOpen: requestsOpen ?? app.takesSongRequests,
     );
+    session.requestsOpenAtMs = _pressedAt(session);
     unawaited(ref
         .read(appStateProvider.notifier)
         .updateBand(app.band.copyWith(lastGoalMinor: goalMinor)));
@@ -191,16 +193,21 @@ class LiveSessionController extends Notifier<LiveState?> {
     final repo = ref.read(accountDataRepositoryProvider);
     final stored = repo.readActiveSession(app.storageId);
     if (stored == null) return false;
-    return _begin(stored,
+    // An older app stored it. No switch from before is news to it.
+    stored.requestsOpenAtMs ??= _pressedAt(stored);
+    final resumed = await _begin(stored,
         resumeCursor: repo.readActiveCursor(app.storageId),
         mode: SessionStartMode.resume);
+    // The requests can have been switched in the settings meanwhile.
+    if (resumed) followSwitch();
+    return resumed;
   }
 
   /// Attaches to the session another device is running (cloud profiles) —
   /// a follower: no poll, no relay channel, tips arrive over the listener.
   ///
-  /// A set that was discarded here and still waits for another device is not
-  /// discarded any more. Throws [DiscardStandsException] when the account does
+  /// A set that was stopped or discarded here and still waits for another device
+  /// is neither any more. Throws [DiscardStandsException] when the account does
   /// not answer to that.
   Future<bool> join(ActiveSessionInfo info) async {
     final app = ref.read(appStateProvider);
@@ -208,11 +215,11 @@ class LiveSessionController extends Notifier<LiveState?> {
     final repo = ref.read(accountDataRepositoryProvider);
     final settler = ref.read(setSettlerProvider);
     if (repo is FirestoreRepository &&
-        settler.discards(repo.uid, info.sessionId)) {
+        settler.stoppedHere(repo.uid, info.sessionId)) {
       try {
         await settler.takeBack(repo.uid, info.sessionId);
       } catch (e) {
-        debugPrint('discard not taken back: ${e.runtimeType}');
+        debugPrint('stop not taken back: ${e.runtimeType}');
         throw const DiscardStandsException();
       }
       if (!ref.mounted || state != null) return false;
@@ -762,19 +769,50 @@ class LiveSessionController extends Notifier<LiveState?> {
   void toggleRequestsOpen() =>
       setRequestsOpen(!(state?.session.requestsOpen ?? false));
 
-  /// [toggleRequestsOpen]'s explicit form — the settings screen's road into
-  /// a RUNNING set: flipping the band's master switch mid-session must open
-  /// (or close) tonight's requests too, or a set that went live before the
-  /// feature existed can never honestly take a request until it is stopped
-  /// and restarted. Equal state is a no-op, so settings echoes cost no
-  /// relay call. No session, no-op — the go-live default handles the rest.
+  /// [toggleRequestsOpen]'s explicit form. Equal state is a no-op, so an echo
+  /// costs no relay call.
   void setRequestsOpen(bool open) {
     final current = state;
     if (current == null || current.session.requestsOpen == open) return;
-    current.session.requestsOpen = open;
-    state = current.copyWith(session: current.session);
-    _coordinator?.onRequestsEdited(current.session);
-    _publishOpen();
+    _setOpen(current, open, _pressedAt(current.session));
+  }
+
+  /// The switch in the settings, on this device or another one, reaches the
+  /// RUNNING set: a set that went live before the feature was enabled could
+  /// otherwise never take a request until it was stopped and restarted. Only one
+  /// that is newer than the last press in the set counts, so an edit of the songs
+  /// or a tap that arrives late does not end a pause.
+  void followSwitch() {
+    final current = state;
+    final app = ref.read(appStateProvider);
+    final pressed = current?.session.requestsOpenAtMs;
+    final switched = app.band.songRequests.switchedAtMs;
+    if (current == null ||
+        pressed == null ||
+        switched == null ||
+        switched <= pressed ||
+        app.storageId != _accountId) {
+      return;
+    }
+    _setOpen(current, app.takesSongRequests, switched);
+  }
+
+  /// The time of a press in [session] now. Later than anything it follows, which
+  /// may have come from a device whose clock is ahead.
+  int _pressedAt(LiveSession session) => [
+        DateTime.now().millisecondsSinceEpoch,
+        (session.requestsOpenAtMs ?? 0) + 1,
+        ref.read(appStateProvider).band.songRequests.switchedAtMs ?? 0,
+      ].reduce(max);
+
+  void _setOpen(LiveState current, bool open, int at) {
+    final session = current.session;
+    final changed = session.requestsOpen != open;
+    session.requestsOpen = open;
+    session.requestsOpenAtMs = at;
+    state = current.copyWith(session: session);
+    _coordinator?.onRequestsEdited(session);
+    if (changed) _publishOpen();
   }
 
   /// Marks a request played/skipped ([LiveSession.statusPlayed]/
@@ -813,28 +851,45 @@ class LiveSessionController extends Notifier<LiveState?> {
     _publishQueue(pressed: true);
   }
 
-  /// Request state landed from another device (LWW through the coordination
-  /// doc). Echoes of our own edits arrive here too — equal state is dropped,
-  /// the same discipline as [_applyRemoteGoal]. When THIS device is the
-  /// publisher (the leader), a follower's flip is republished to the fan
-  /// page from here — that is the only road a follower's edit has to it.
+  /// Request state landed from another device through the coordination doc. The
+  /// last press counts, by its time [atMs]. An older app does not note that:
+  /// then what arrives last counts. Echoes of our own edits arrive here too —
+  /// equal state is dropped, the same discipline as [_applyRemoteGoal]. When
+  /// THIS device is the publisher (the leader), a follower's flip is
+  /// republished to the fan page from here — that is the only road a follower's
+  /// edit has to it.
   ///
   /// A former leader does so, too. A late message of its own can reach the page
   /// after the newer press of another device, and only this puts it right.
-  void _applyRemoteRequests(bool open, Map<String, String> statuses) {
+  void _applyRemoteRequests(
+      bool open, int? atMs, Map<String, String> statuses) {
     final current = state;
     if (current == null) return;
     final session = current.session;
+    final here = session.requestsOpenAtMs;
+    // The account does not know the press of this device yet.
+    final newerHere = atMs != null && here != null && here > atMs;
+    if (newerHere) open = session.requestsOpen;
     final openChanged = session.requestsOpen != open;
-    if (!openChanged && mapEquals(session.songStatuses, statuses)) return;
-    session.requestsOpen = open;
-    session.replaceSongStatuses(statuses);
-    state = current.copyWith(session: session);
-    if (openChanged) {
-      _publishOpen();
-    } else {
-      _publishQueue(pressed: true);
+    if (!newerHere) {
+      session.requestsOpenAtMs = atMs ??
+          (openChanged || here == null
+              ? DateTime.now().millisecondsSinceEpoch
+              : here);
     }
+    if (openChanged || !mapEquals(session.songStatuses, statuses)) {
+      session.requestsOpen = open;
+      session.replaceSongStatuses(statuses);
+      state = current.copyWith(session: session);
+      if (openChanged) {
+        _publishOpen();
+      } else {
+        _publishQueue(pressed: true);
+      }
+    }
+    if (newerHere) _coordinator?.onRequestsEdited(session);
+    // It may have been switched in the settings before this device joined.
+    followSwitch();
   }
 
   /// Rewritten tip docs from the cloud listener — the same money the

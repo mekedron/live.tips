@@ -240,6 +240,7 @@ class SongRequestSettings {
     this.methods = const [],
     this.songs = const [],
     this.currency,
+    this.switchedAtMs,
   });
 
   /// The relay caps the library at this; the editor refuses the 101st song.
@@ -265,6 +266,16 @@ class SongRequestSettings {
   /// settings of an app that did not note it: they are in the band's currency
   /// until that changes ([AppStateNotifier.noteSongCurrency]).
   final String? currency;
+
+  /// When the artist last switched the requests on or off. The running set takes
+  /// that over when it is newer than the last press there, on whichever device
+  /// the switch was. Null in the settings of an app that did not note it.
+  final int? switchedAtMs;
+
+  /// These settings, switched on or off at [at]. Later than any switch before:
+  /// that one may have come from a device whose clock is ahead.
+  SongRequestSettings switchedAt(DateTime at) => copyWith(
+      switchedAtMs: max(at.millisecondsSinceEpoch, (switchedAtMs ?? 0) + 1));
 
   /// Whether a fan who pays in [other] pays what the artist meant. When not, no
   /// song may be offered and no link made.
@@ -302,6 +313,7 @@ class SongRequestSettings {
     List<String>? methods,
     List<SongEntry>? songs,
     String? currency,
+    int? switchedAtMs,
   }) =>
       SongRequestSettings(
         enabled: enabled ?? this.enabled,
@@ -309,6 +321,7 @@ class SongRequestSettings {
         methods: methods ?? this.methods,
         songs: songs ?? this.songs,
         currency: currency?.toLowerCase() ?? this.currency,
+        switchedAtMs: switchedAtMs ?? this.switchedAtMs,
       );
 
   Map<String, dynamic> toJson() => {
@@ -319,6 +332,7 @@ class SongRequestSettings {
         // Left out when null: the account's database merges, and a device that
         // does not know it must not erase what another one noted.
         'currency': ?currency,
+        'switchedAtMs': ?switchedAtMs,
       };
 
   /// Tolerant like the rest of the settings tree: garbage falls back to the
@@ -329,6 +343,7 @@ class SongRequestSettings {
     final methods = json['methods'];
     final songs = json['songs'];
     final currency = json['currency'];
+    final switchedAtMs = json['switchedAtMs'];
     return SongRequestSettings(
       enabled: enabled is bool && enabled,
       defaultPriceMinor: price is num ? price.toInt() : 500,
@@ -342,6 +357,7 @@ class SongRequestSettings {
           ? [for (final s in songs) ?SongEntry.fromJson(s)]
           : const [],
       currency: currency is String ? currency : null,
+      switchedAtMs: switchedAtMs is num ? switchedAtMs.toInt() : null,
     );
   }
 
@@ -351,6 +367,7 @@ class SongRequestSettings {
     if (other.enabled != enabled ||
         other.defaultPriceMinor != defaultPriceMinor ||
         other.currency != currency ||
+        other.switchedAtMs != switchedAtMs ||
         other.methods.length != methods.length ||
         other.songs.length != songs.length) {
       return false;
@@ -366,5 +383,5 @@ class SongRequestSettings {
 
   @override
   int get hashCode => Object.hash(enabled, defaultPriceMinor,
-      Object.hashAll(methods), songs.length, currency);
+      Object.hashAll(methods), songs.length, currency, switchedAtMs);
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart' show FieldValue;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/features/requests/requests_screen.dart';
+import 'package:live_tips/features/settings/song_requests_screen.dart';
 import 'package:live_tips/features/shell/app_shell.dart';
 import 'package:live_tips/state/cloud_session_coordinator.dart';
 import 'package:live_tips/state/providers.dart';
@@ -202,6 +204,228 @@ void main() {
     expect((settings['songRequests'] as Map)['enabled'], isTrue);
     await w.tester.pumpWidget(const SizedBox());
   }, requests: false, follow: true);
+
+  group('the switch in the settings of a device that is not in the set', () {
+    /// A plays the set, and the settings of B are on the screen.
+    Future<(Device, Device)> settingsOnB(OfflineWorld w) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final b = await w.device('dev_b');
+      await w.tester.binding.setSurfaceSize(const Size(600, 1600));
+      addTearDown(() => w.tester.binding.setSurfaceSize(null));
+      await w.tester.pumpWidget(UncontrolledProviderScope(
+        container: b.container,
+        child: MaterialApp(
+          theme: buildLightTheme(),
+          locale: const Locale('en'),
+          localizationsDelegates: kTestL10nDelegates,
+          home: const SongRequestsScreen(),
+        ),
+      ));
+      await w.wait();
+      return (a, b);
+    }
+
+    Future<void> flip(OfflineWorld w) async {
+      await w.tester.tap(find.byType(Switch).first);
+      await w.wait(OfflineWorld.second);
+    }
+
+    void switchTest(String name,
+            Future<void> Function(OfflineWorld w, TipPages p) body) =>
+        accountTest(name, follow: true, (w, p) async {
+          await body(w, p);
+          await w.tester.pumpWidget(const SizedBox());
+        });
+
+    /// The set, the page and the account's settings all say [open].
+    Future<void> expectOpen(OfflineWorld w, TipPages p, Device a, bool open,
+        {bool? settings}) async {
+      expect(a.stage!.session.requestsOpen, open);
+      expect(((await w.liveData())['requests'] as Map)['open'], open);
+      expect(p.open['jar_1'], open);
+      final doc = await w.db.doc('users/$uid/bands/$band').get();
+      final songs = (doc.data()!['bandSettings'] as Map)['songRequests'] as Map;
+      expect(songs['enabled'], settings ?? open);
+    }
+
+    switchTest('opens and closes the requests of the running set', (w, p)
+        async {
+      final (a, b) = await settingsOnB(w);
+      a.controller.setSongStatus('sng_1', 'p');
+      await w.wait();
+      await flip(w);
+      await expectOpen(w, p, a, false);
+
+      await flip(w);
+      expect(b.stage, isNull);
+      await expectOpen(w, p, a, true);
+      expect(a.stage!.session.songStatuses, {'sng_1': 'p'});
+    });
+
+    switchTest('reaches the set over a connection too slow for a transaction',
+        (w, p) async {
+      final (a, b) = await settingsOnB(w);
+      b.firestore.savesTake = const Duration(seconds: 8);
+      b.firestore.silence = Completer();
+      for (final open in [false, true, false]) {
+        await flip(w);
+        await w.wait(const Duration(seconds: 10));
+        await expectOpen(w, p, a, open);
+      }
+    });
+
+    for (final taps in [2, 3]) {
+      switchTest('$taps quick taps: the last one counts, also when what the '
+          'first one started takes longer', (w, p) async {
+        final (a, b) = await settingsOnB(w);
+        final first = Completer<void>();
+        b.firestore.beforeTransaction = () {
+          b.firestore.beforeTransaction = null;
+          return first.future;
+        };
+        for (var i = 0; i < taps; i++) {
+          await w.tester.tap(find.byType(Switch).first);
+          await w.tester.pump(const Duration(milliseconds: 100));
+        }
+        await w.wait(const Duration(seconds: 3));
+        first.complete();
+        await w.wait(const Duration(seconds: 10));
+        await expectOpen(w, p, a, taps == 2);
+      });
+    }
+
+    switchTest('a tap without internet reaches the set when it is back', (w, p)
+        async {
+      final (a, b) = await settingsOnB(w);
+      b.firestore.offline();
+      await flip(w);
+      await w.wait(const Duration(seconds: 40));
+      expect(a.stage!.session.requestsOpen, isTrue);
+      b.firestore.online();
+      await w.wait(const Duration(seconds: 5));
+      await expectOpen(w, p, a, false);
+    });
+
+    switchTest('a tap without internet does not end a newer pause in the set',
+        (w, p) async {
+      final (a, b) = await settingsOnB(w);
+      await flip(w);
+      expect(a.stage!.session.requestsOpen, isFalse);
+      b.firestore.offline();
+      await w.moment();
+      await flip(w);
+      await w.moment();
+      a.controller.setRequestsOpen(true);
+      await w.wait();
+      a.controller.setRequestsOpen(false);
+      await w.wait();
+      b.firestore.online();
+      await w.wait(const Duration(seconds: 10));
+      await expectOpen(w, p, a, false, settings: true);
+    });
+
+    switchTest('a pause without internet in the set does not end a newer tap',
+        (w, p) async {
+      final (a, _) = await settingsOnB(w);
+      await flip(w);
+      a.firestore.offline();
+      a.controller.setRequestsOpen(true);
+      a.controller.setRequestsOpen(false);
+      final paused = a.stage!.session.requestsOpenAtMs!;
+      // The other device in the set, which has internet, took over the tap.
+      await w.live.update({
+        'requests.open': true,
+        'requests.openAtMs': paused + 1000,
+      });
+      a.firestore.online();
+      await a.firestore.hear(fromCache: false);
+      await w.wait(const Duration(seconds: 10));
+      expect(a.stage!.session.requestsOpen, isTrue);
+      expect(((await w.liveData())['requests'] as Map)['open'], isTrue);
+      expect(p.open['jar_1'], isTrue);
+    });
+
+    switchTest('a set that is joined or resumed keeps its pause from after the '
+        'switch', (w, p) async {
+      final (a, b) = await settingsOnB(w);
+      await flip(w);
+      await flip(w);
+      await w.moment();
+      a.controller.setRequestsOpen(false);
+      await w.wait();
+      await b.join();
+      expect(b.stage!.session.requestsOpen, isFalse);
+      await w.tester.pumpWidget(const SizedBox());
+
+      final again = await a.restart('dev_a');
+      unawaited(again.controller.resumeStored());
+      await w.wait(const Duration(seconds: 10));
+      expect(again.stage, isNotNull);
+      await expectOpen(w, p, again, false, settings: true);
+    });
+
+    switchTest('a set that is resumed takes over a switch from meanwhile',
+        (w, p) async {
+      final (a, _) = await settingsOnB(w);
+      final id = a.stage!.session.id;
+      a.close();
+      await w.moment();
+      await flip(w);
+      final again = await w.device('dev_a', prefs: a.prefs);
+      unawaited(again.controller.resumeStored());
+      await w.wait(const Duration(seconds: 10));
+      expect(again.stage!.session.id, id);
+      await expectOpen(w, p, again, false);
+    });
+
+    switchTest('a pause in the set stays when a song is deleted there', (w, p)
+        async {
+      final (a, _) = await settingsOnB(w);
+      a.controller.setRequestsOpen(false);
+      await w.wait();
+      await w.tester.tap(find.byTooltip('Delete song'));
+      await w.wait(OfflineWorld.second);
+      final doc = await w.db.doc('users/$uid/bands/$band').get();
+      final settings = doc.data()!['bandSettings'] as Map;
+      expect((settings['songRequests'] as Map)['songs'], isEmpty);
+      await expectOpen(w, p, a, false, settings: true);
+    });
+
+    switchTest('an app that does not note the time of a press: the pause it '
+        'wrote stays', (w, p) async {
+      final (a, _) = await settingsOnB(w);
+      await flip(w);
+      await flip(w);
+      await w.live.update({'requests': FieldValue.delete()});
+      await w.live.update({
+        'requests': {'open': false, 'statuses': <String>[], 'updatedAtMs': 1},
+      });
+      await w.wait(const Duration(seconds: 10));
+      expect(a.stage!.session.requestsOpen, isFalse);
+      expect(p.open['jar_1'], isFalse);
+      await flip(w);
+      await flip(w);
+      await expectOpen(w, p, a, true);
+    });
+
+    switchTest('leaves the set of another band alone', (w, p) async {
+      final (a, b) = await settingsOnB(w);
+      await w.db.doc('users/$uid/bands/band_2').set({
+        'name': 'Second',
+        'createdAtMs': 2,
+        'bandSettings': const BandSettings(songRequests: _songs).toJson(),
+      });
+      await w.wait();
+      await b.container.read(appStateProvider.notifier).saveSongRequests(
+          b.container.read(accountDataRepositoryProvider),
+          'band_2',
+          _songs.copyWith(enabled: false).switchedAt(DateTime.now()));
+      await w.wait();
+      expect(a.stage!.session.requestsOpen, isTrue);
+      expect(((await w.liveData())['requests'] as Map)['open'], isTrue);
+    });
+  });
 
   for (final revoked in [true, false]) {
     accountTest(
