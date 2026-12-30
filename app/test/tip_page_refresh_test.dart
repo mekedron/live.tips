@@ -227,7 +227,8 @@ void main() {
       expect(profile.args['suggestedAmounts'], _amounts.toJson());
       final songs = w.told.singleWhere(
           (c) => c.name == 'setJarRequests' && c.args['jarId'] == jarId);
-      expect(songs.args['config'], requestsConfigWire(_songs, jarCurrency: 'eur'));
+      expect(songs.args['config'], requestsConfigWire(_songs,
+          page: RelayJar.fromJson(_page(jarId))));
       expect(songs.args.keys, unorderedEquals(['jarId', 'secret', 'config']),
           reason: 'a running set keeps its queue, and its open requests');
       expect(w.store.readRelaySeenAt(id), isNotNull);
@@ -248,6 +249,28 @@ void main() {
     await w.start({
       'band_a': _band('jar_a',
           songs: const SongRequestSettings(defaultPriceMinor: 1)),
+    });
+    await w.open(tester);
+    expect(w.backend.argsFor('setJarRequests')['config'], kNoSongsWire);
+  });
+
+  testWidgets('song requests are on without a song: the page offers none, and '
+      'the refresh is done for the day', (tester) async {
+    final w = _World();
+    await w.start({
+      'band_a': _band('jar_a',
+          songs: const SongRequestSettings(enabled: true, currency: 'eur')),
+    });
+    await w.open(tester);
+    expect(w.backend.argsFor('setJarRequests')['config'], kNoSongsWire);
+    expect(w.store.readRelaySeenAt('band_a'), isNotNull);
+  });
+
+  testWidgets('songs that nobody can pay for go off the page with the refresh',
+      (tester) async {
+    final w = _World();
+    await w.start({
+      'band_a': _band('jar_a', songs: _songs.copyWith(methods: const [])),
     });
     await w.open(tester);
     expect(w.backend.argsFor('setJarRequests')['config'], kNoSongsWire);

@@ -38,6 +38,15 @@ class RelayJar {
 
   bool get hasMonzo => (monzoUsername?.trim() ?? '').isNotEmpty;
 
+  /// Whether fans can pay with [methodWire] here. Not about cards: their link is
+  /// not part of this.
+  bool takes(String methodWire) => switch (methodWire) {
+        'revolut' => hasRevolut,
+        'mobilepay' => hasMobilePay,
+        'monzo' => hasMonzo,
+        _ => false,
+      };
+
   static const demo = RelayJar(
     jarId: 'demo',
     tipUrl: 'https://tip.live.tips/t/demo',

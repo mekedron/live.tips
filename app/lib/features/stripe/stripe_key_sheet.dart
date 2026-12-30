@@ -56,14 +56,20 @@ List<DeviceInfo>? devicesToAskForKey(
   ];
 }
 
+/// Whether this device can change something at Stripe for the open band now.
+/// [venue] is whether it is a bar's shared tablet.
+bool canUseStripeKey(AppState app, {required bool venue}) =>
+    app.canChangeStripe && !(venue && app.stripeMoved);
+
 /// Whether something that needs Stripe may go on. When this device cannot
 /// change anything there, the sheet that says why opens instead. A band
 /// without card tips needs no key.
 Future<bool> ensureStripeKey(BuildContext context, WidgetRef ref) async {
   final app = ref.read(appStateProvider);
   if (app.demo || !app.hasStripe) return true;
-  final venue = ref.read(venueModeActiveProvider);
-  if (app.canChangeStripe && !(venue && app.stripeMoved)) return true;
+  if (canUseStripeKey(app, venue: ref.read(venueModeActiveProvider))) {
+    return true;
+  }
   await showStripeKeySheet(context, ref);
   return false;
 }

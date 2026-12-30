@@ -90,7 +90,7 @@ class SeenPingService {
         jar: jar,
         secret: secret,
         config: songs.enabled
-            ? requestsConfigWire(songs, jarCurrency: jar.currency)
+            ? requestsConfigWire(songs, page: jar)
             : kNoSongsWire,
       );
       if (stopped() || !(await arrived?.call() ?? true)) return;
