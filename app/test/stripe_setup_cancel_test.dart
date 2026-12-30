@@ -254,7 +254,8 @@ void main() {
       expect(phone.app.tipJar?.paymentLinkId, link);
       final cleanUp =
           await phone.container.read(stripeKeyProvider.notifier).cleanUpFor(band);
-      expect(cleanUp.requests, isNull);
+      cleanUp.requests?.close();
+      expect(cleanUp.linkIds, isEmpty);
       expect(cleanUp.all.isEmpty, isTrue);
     });
   });
@@ -430,10 +431,16 @@ void main() {
       await settle(tester);
     }
 
+    /// The account has all of it, or perhaps only a part.
     void expectSofter(bool softer) {
       Matcher shown(bool yes) => yes ? findsOneWidget : findsNothing;
-      expect(find.textContaining('nowhere else'), shown(!softer));
-      expect(find.text(_t('settings.main.delete_profile_subtitle_local')),
+      expect(find.textContaining('nowhere else'), findsNothing);
+      expect(
+          find.textContaining(_t('settings.main.delete_body_part_in_account')),
+          shown(!softer));
+      expect(
+          find.text(
+              _t('settings.main.delete_profile_subtitle_part_in_account')),
           shown(!softer));
       expect(
           find.textContaining(_t('settings.main.delete_body_in_account')
@@ -453,7 +460,7 @@ void main() {
       expectSofter(true);
     });
 
-    testWidgets('says that the one live.tips page goes', (tester) async {
+    testWidgets('says nothing about the live.tips page, which stays', (tester) async {
       await tester.runAsync(() async {
         await cutOffUpload();
         await phone.local.saveRelayJar(
@@ -470,10 +477,7 @@ void main() {
       });
       await ask(tester);
       expectSofter(true);
-      expect(
-          find.textContaining(
-              _t('settings.main.delete_body_in_account_page').trim()),
-          findsOneWidget);
+      expect(find.textContaining('stops working'), findsNothing);
     });
 
     testWidgets('keeps the strong warning when the upload stopped before the '

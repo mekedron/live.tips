@@ -193,7 +193,7 @@ class _SlowStore extends LocalStore {
 
   @override
   Future<void> replaceStripeLeftovers(
-      Set<String> ids, List<KeptLeftovers> next) async {
+      Set<LeftoversKey> ids, List<KeptLeftovers> next) async {
     if (gate case final gate? when next.isNotEmpty) {
       waiting = true;
       await gate.future;

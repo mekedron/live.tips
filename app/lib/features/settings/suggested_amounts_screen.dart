@@ -120,7 +120,6 @@ class _SuggestedAmountsScreenState
     final app = ref.read(appStateProvider);
     final repo = ref.read(accountDataRepositoryProvider);
     final notifier = ref.read(appStateProvider.notifier);
-    final client = ref.read(relayClientProvider);
     if (app.accountId != _bandId || suggestedAmountsCurrency(app) != _currency) {
       // Changed on another device while the screen was open: what is in the
       // fields belongs to another band or currency.
@@ -133,13 +132,14 @@ class _SuggestedAmountsScreenState
       _error = null;
     });
     try {
-      await ref.read(stripeKeyProvider.notifier).changeTipPage(repo, _bandId, (
+      final keys = ref.read(stripeKeyProvider.notifier);
+      await keys.changeTipPage(repo, _bandId, (
         page,
         secret,
         link,
       ) async {
         if (page != null) {
-          await client.updateJar(
+          await keys.pageClient(repo, _bandId).updateJar(
             jar: page,
             secret: secret!,
             artistName: page.artistName,

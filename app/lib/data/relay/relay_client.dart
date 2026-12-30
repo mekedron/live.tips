@@ -8,6 +8,8 @@ import '../../domain/relay_jar.dart';
 import '../../domain/song_request_settings.dart';
 import '../../domain/suggested_amounts.dart';
 import '../../domain/tip_jar.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
+
 import '../firebase/callables.dart';
 import 'relay_auth.dart';
 
@@ -77,6 +79,10 @@ typedef CallableInvoker = Future<Map<String, dynamic>> Function(
   Map<String, dynamic> args,
 );
 
+/// What the server has of a jar, or null when it has none. A device that has not
+/// claimed the jar is refused with `permission-denied`.
+typedef JarReader = Future<Map<String, dynamic>?> Function(String jarId);
+
 /// Client for the live.tips relay's jar callables (connected mode). It only
 /// manages the jar's registration — the tip feed itself arrives over the
 /// Firestore listener in [FirestoreTipChannel].
@@ -85,11 +91,20 @@ class RelayClient {
     required RelayAuth auth,
     FirebaseFunctions? functions,
     CallableInvoker? invoke,
+    JarReader? read,
   })  : _auth = auth,
-        _invoke = invoke ?? _callables(functions);
+        _invoke = invoke ?? _callables(functions),
+        _read = read;
+
+  /// For a client that adds something to [other].
+  RelayClient.of(RelayClient other)
+      : _auth = other._auth,
+        _invoke = other._invoke,
+        _read = other._read;
 
   final RelayAuth _auth;
   final CallableInvoker _invoke;
+  final JarReader? _read;
 
   /// The relay enforces these caps (functions `validate.ts`); mirror them here
   /// so a long Stripe display name can never be rejected on an otherwise-valid
@@ -249,6 +264,40 @@ class RelayClient {
     });
   }
 
+  /// What the fan page of [jarId] is made of, as the server has it now.
+  Future<Map<String, dynamic>> readJar({
+    required String jarId,
+    required String secret,
+  }) async {
+    final read = _read;
+    if (read == null) {
+      throw const RelayNetworkException(
+          'The relay is not available on this device.');
+    }
+    // A read is signed like a call.
+    await _auth.ensureRelayUid();
+    Map<String, dynamic>? jar;
+    try {
+      try {
+        jar = await read(jarId);
+      } on FirebaseException catch (e) {
+        if (e.code != 'permission-denied') rethrow;
+        await claimJar(jarId: jarId, secret: secret);
+        jar = await read(jarId);
+      }
+    } on RelayApiException {
+      rethrow;
+    } on RelayNetworkException {
+      rethrow;
+    } catch (e) {
+      throw RelayNetworkException('$e');
+    }
+    if (jar == null) {
+      throw const RelayApiException(code: 'not-found', message: 'not found');
+    }
+    return jar;
+  }
+
   /// The server's `isValidBandId`, verbatim (no shared contract file between
   /// the Dart app and the TypeScript functions — duplicated and test-pinned,
   /// like the text caps above). Every real band id is `acc_<base36>` and
@@ -267,12 +316,16 @@ class RelayClient {
   ///
   /// Without a [secret] the server does it only for the account that owns the
   /// jar.
+  ///
+  /// [keepsCard] is a card link that is on the page and stays there, with the
+  /// currency the page has for it, when there is no [stripeLink] to say so.
   Future<void> updateJar({
     required RelayJar jar,
     required String? secret,
     required String artistName,
     String? message,
     TipJar? stripeLink,
+    ({String url, String? currency})? keepsCard,
     SuggestedAmounts? Function()? suggestedAmounts,
   }) async {
     await _send('updateJarProfile', {
@@ -282,14 +335,15 @@ class RelayClient {
         artistName: _clampName(artistName),
         message: _clampMessage(message),
         currency: jar.currency,
-        stripeUrl: stripeLink?.url,
+        stripeUrl: stripeLink?.url ?? keepsCard?.url,
         revolutUsername: jar.revolutUsername,
         mobilepayBoxId: jar.mobilepayBoxId,
         monzoUsername: jar.monzoUsername,
       ),
       if (suggestedAmounts != null)
         'suggestedAmounts': suggestedAmounts()?.toJson(),
-      'stripeLinkCurrency': ?stripeLink?.currency.toLowerCase(),
+      'stripeLinkCurrency':
+          ?stripeLink?.currency.toLowerCase() ?? keepsCard?.currency,
     });
   }
 

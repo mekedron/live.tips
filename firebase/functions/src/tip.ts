@@ -138,7 +138,7 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
 
   // -------------------------------------------------------- request queue
   // Asked by an open tip page before a card payment and when the fan returns
-  // to it, and every 15s while it has a song-request section.
+  // to it, and every 15s once song requests have been open on it.
   // Unknown/expired/junk jars get the SAME HTML 404 the page itself serves:
   // a JSON "no such jar" here would be the enumeration oracle the page path
   // went out of its way not to be.
