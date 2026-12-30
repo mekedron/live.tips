@@ -33,7 +33,8 @@ const B = "band_b";
 // Assembled, never written whole (see test/stripe-api.test.ts).
 const KEY = `rk_test_51${"Stored"}BCDEFGHJKLMNPQRSTUVWXYZ0123`;
 
-const app = initializeApp({ projectId: PROJECT });
+// A name of its own: the handlers bring the app without a name.
+const app = initializeApp({ projectId: PROJECT }, "test");
 const db = getFirestore(app);
 
 let uid = "";
@@ -419,6 +420,8 @@ describe("the votes of a set on the fan page", () => {
   const LAST_NIGHT = "ses_mk0a1b2c";
   const SET = "ses_mkb3d4e5";
   let page = "";
+  /** The address of all fans of a page: one venue, one Wi-Fi. */
+  let wifi = "";
   const jar = () => db.doc(`jars/${page}`);
   const live = async () => (await jar().get()).get("requestsLive") as DocumentData;
   const says = (queue: object, extra: object = {}) =>
@@ -439,8 +442,8 @@ describe("the votes of a set on the fan page", () => {
     let status = 0;
     const res = { status: (code: number) => { status = code; return res; }, set: () => res, send: () => res };
     await tipHandler({
-      path: `/t/${page}/tips`, method: "POST", protocol: "https", get: () => "tip.live.tips",
-      headers: { "x-forwarded-for": "203.0.113.9, 216.239.36.53" }, socket: {},
+      path: `/t/${page}/tips`, method: "POST", protocol: "https", get: (header: string) => (header === "host" ? "tip.live.tips" : undefined),
+      headers: { "x-forwarded-for": `${wifi}, 216.239.36.53` }, socket: {},
       rawBody: Buffer.from(JSON.stringify({ method: "revolut", songId, name: `Fan ${fan}`, message: "", turnstileToken: "tok" })),
     } as never, res as never);
     expect(status, `fan ${fan}`).toBe(200);
@@ -448,6 +451,7 @@ describe("the votes of a set on the fan page", () => {
 
   beforeEach(async () => {
     page = randomBytes(13).toString("hex");
+    wifi = `10.${[...randomBytes(3)].join(".")}`;
     await jar().set({
       profile: { artistName: "Ana", message: "", currency: "eur", methods: { revolutUsername: "ana" } },
       ownerUid: uid, bandId: A, readerUids: [uid],
