@@ -10,6 +10,7 @@ import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
+import '../../widgets/page_task.dart';
 import '../stripe/stripe_settings_view.dart';
 import '../stripe/stripe_widgets.dart';
 
@@ -44,6 +45,7 @@ class _LocalStripeKeyScreen extends ConsumerStatefulWidget {
 
 class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
   final _keyController = TextEditingController();
+  final _task = PageTask();
   bool _busy = false;
   bool _removing = false;
   String? _error;
@@ -263,7 +265,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
               _error = null;
               _checks = null;
             }),
-            onSubmitted: _save,
+            onSubmitted: () => _task.run(context, _save),
           ),
           // Button lives below the card — matching the Revolut / MobilePay
           // editors and the onboarding connect step — so the layout reads
@@ -274,13 +276,14 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
                 ? 'settings.stripe_key.verify_update'
                 : 'settings.stripe_key.verify_connect'),
             busy: _busy && !_removing,
-            onPressed: _busy ? null : _save,
+            onPressed: _busy ? null : () => _task.run(context, _save),
           ),
           if (connected) ...[
             const SizedBox(height: 12),
             LtDangerButton(
               label: s.t('settings.stripe_key.disconnect_button'),
-              onPressed: _busy ? null : _disconnect,
+              onPressed:
+                  _busy ? null : () => _task.run(context, _disconnect),
               busy: _removing,
             ),
           ],

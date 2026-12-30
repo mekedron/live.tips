@@ -16,6 +16,7 @@ import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/settings/relay_method_screen.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/widgets/lt_ui.dart';
 
 import 'helpers.dart';
 
@@ -627,6 +628,23 @@ void main() {
       });
     });
   }
+
+  testWidgets('two taps on "Save" in one instant save once and close only that '
+      'page', (tester) async {
+    final world = await _open(tester, account: false);
+    await tester.enterText(find.byType(TextField), 'newfoxes');
+    // Before the button is built anew.
+    tester.widget<LtPrimaryButton>(find.byType(LtPrimaryButton))
+      ..onPressed!()
+      ..onPressed!();
+    await _turns(tester);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.byType(RelayMethodScreen), findsNothing);
+    expect(
+        world.server.backend.names.where((n) => n == 'updateJarProfile'),
+        hasLength(1));
+    expect(_stored(world)?.monzoUsername, 'newfoxes');
+  });
 
   group('another name is saved, and the page does not take it:', () {
     Future<void> save(WidgetTester tester) async {

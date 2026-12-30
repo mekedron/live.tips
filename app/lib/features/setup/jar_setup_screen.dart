@@ -15,6 +15,7 @@ import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../widgets/lt_ui.dart';
+import '../../widgets/page_task.dart';
 import '../../widgets/qr_card.dart';
 import '../account/signed_out_dialog.dart';
 import '../settings/songs_go_off_dialog.dart';
@@ -42,6 +43,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
   final _thanksController = TextEditingController();
   String _currency = 'eur';
   bool _busy = false;
+  final _task = PageTask();
   String? _error;
   TipJar? _created;
 
@@ -510,7 +512,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
         LtPrimaryButton(
           label: context.s.t('setup.create_button'),
           busy: _busy,
-          onPressed: _create,
+          onPressed: () => _task.run(context, _create),
         ),
       ],
     );
@@ -579,7 +581,8 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
               child: _SoftAction(
                 icon: Icons.print_rounded,
                 label: context.s.t('setup.poster'),
-                onTap: () => _finish(thenOpen: ShellTab.poster),
+                onTap: () => _task.run(
+                    context, () => _finish(thenOpen: ShellTab.poster)),
               ),
             ),
             const SizedBox(width: 10),
@@ -604,7 +607,7 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
           label: widget.recreate
               ? context.s.t('setup.done')
               : context.s.t('setup.go_home'),
-          onPressed: _finish,
+          onPressed: () => _task.run(context, _finish),
         ),
       ],
     );

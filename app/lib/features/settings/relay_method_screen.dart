@@ -18,6 +18,7 @@ import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
+import '../../widgets/page_task.dart';
 import '../../widgets/provider_terms_warning.dart';
 import '../onboarding/relay_setup_screen.dart'
     show parseRelayMethodValue, relayMethodHint;
@@ -258,6 +259,7 @@ Future<void> _giveNewPage(
 
 class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
   final _controller = TextEditingController();
+  final _task = PageTask();
   bool _busy = false;
   bool _removing = false;
   String? _error;
@@ -519,7 +521,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
                       onChanged: (_) {
                         if (_error != null) setState(() => _error = null);
                       },
-                      onSubmitted: (_) => _save(),
+                      onSubmitted: (_) => _task.run(context, _save),
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -547,7 +549,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
               LtPrimaryButton(
                 label: context.s.t('settings.relay_method.save_button'),
                 busy: _busy && !_removing,
-                onPressed: _busy ? null : _save,
+                onPressed: _busy ? null : () => _task.run(context, _save),
               ),
               if (currentlySet) ...[
                 const SizedBox(height: 12),
@@ -555,7 +557,10 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
                   label: context.s.t('settings.relay_method.remove_button', {
                     'method': widget.method.l10nLabel(context),
                   }),
-                  onPressed: _busy ? null : () => _save(removing: true),
+                  onPressed: _busy
+                      ? null
+                      : () =>
+                            _task.run(context, () => _save(removing: true)),
                   busy: _removing,
                 ),
               ],

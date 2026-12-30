@@ -127,6 +127,13 @@ void main() {
     await settle(tester);
   }
 
+  /// The second tap comes before the button is built anew.
+  Future<void> twice(WidgetTester tester, Finder what) async {
+    await tester.tap(what);
+    await tester.tap(what, warnIfMissed: false);
+    await settle(tester);
+  }
+
   Future<void> close(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
@@ -278,6 +285,27 @@ void main() {
     expect(asked, isTrue);
     expect(signedOut, findsOneWidget);
     expect(changes(s.w, before), isEmpty);
+    await close(tester);
+  });
+
+  testWidgets('two taps in one instant make one link, and keep it on',
+      (tester) async {
+    final s = await home(tester, stripe: true, page: const Text('Home'));
+    tester.state<NavigatorState>(find.byType(Navigator)).push(
+        MaterialPageRoute<void>(
+            builder: (_) => const JarSetupScreen(recreate: true)));
+    await settle(tester);
+    final before = s.w.stripe.requests.length;
+    await twice(tester, find.byType(LtPrimaryButton).last);
+    expect(live, findsOneWidget);
+    expect(changes(s.w, before).where((c) => c.endsWith('payment_links')),
+        hasLength(1));
+    await twice(tester, find.text('Done'));
+    expect(find.byType(JarSetupScreen), findsNothing);
+    expect(find.text('Home'), findsOneWidget);
+    final link = s.phone.app.tipJar!.paymentLinkId;
+    expect(link, s.w.stripe.links.keys.last);
+    expect(s.w.stripe.links[link]!['active'], isTrue);
     await close(tester);
   });
 
