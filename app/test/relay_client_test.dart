@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/data/relay/relay_client.dart';
 import 'package:live_tips/domain/relay_jar.dart';
@@ -449,5 +450,35 @@ void main() {
       throwsA(isA<RelayNetworkException>()),
     );
     expect(backend.calls, isEmpty);
+  });
+
+  group('readJar', () {
+    FirebaseException refusal(String code) =>
+        FirebaseException(plugin: 'cloud_firestore', code: code);
+
+    test('a device that may not read the page yet claims it first', () async {
+      final backend = FakeCallables();
+      final client = fakeRelayClient(backend, read: (jarId) async {
+        if (backend.calls.isEmpty) throw refusal('permission-denied');
+        return {'jar': jarId};
+      });
+      expect(await client.readJar(jarId: 'jar_1', secret: 'sec_1'),
+          {'jar': 'jar_1'});
+      expect(backend.calls.single.name, 'claimJar');
+      expect(backend.calls.single.args, {'jarId': 'jar_1', 'secret': 'sec_1'});
+    });
+
+    test('a page that is gone is not one that cannot be reached', () async {
+      await expectLater(
+          fakeRelayClient(FakeCallables(), read: (_) async => null)
+              .readJar(jarId: 'jar_1', secret: 'sec_1'),
+          throwsA(isA<RelayApiException>()
+              .having((e) => e.isNotFound, 'isNotFound', isTrue)));
+      await expectLater(
+          fakeRelayClient(FakeCallables(),
+                  read: (_) async => throw refusal('unavailable'))
+              .readJar(jarId: 'jar_1', secret: 'sec_1'),
+          throwsA(isA<RelayNetworkException>()));
+    });
   });
 }

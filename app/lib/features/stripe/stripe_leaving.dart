@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
 import '../../state/live_session_controller.dart';
+import '../../state/profile_move.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
 import '../../state/route_depth.dart';
@@ -594,14 +595,20 @@ class _StripeLeftoversHostState extends ConsumerState<StripeLeftoversHost>
   void _settle({bool ask = false}) => unawaited(
       ref.read(stripeKeyProvider.notifier).settleLeftovers(ask: ask));
 
-  void _tellAccountGone() => ScaffoldMessenger.of(context)
-    // It takes back that nobody knows whether the account was deleted.
-    ..clearSnackBars()
-    ..showSnackBar(SnackBar(
-      content: Text(context.s.t('settings.sign_in_methods.deleted_snack')),
-      // As long as after a normal deletion.
-      duration: const Duration(seconds: 10),
-    ));
+  void _tellAccountGone() {
+    final kept = ref.read(profileMoveProvider.notifier).takeKept();
+    ScaffoldMessenger.of(context)
+      // It takes back that nobody knows whether the account was deleted.
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(
+        content: Text([
+          context.s.t('settings.sign_in_methods.deleted_snack'),
+          if (kept != null) context.s.t(kept),
+        ].join('\n\n')),
+        // As long as after a normal deletion.
+        duration: Duration(seconds: kept == null ? 10 : 15),
+      ));
+  }
 
   Future<void> _show() async {
     if (_open) return;

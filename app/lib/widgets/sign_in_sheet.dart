@@ -204,8 +204,12 @@ class SignInRows extends ConsumerWidget {
     final busy = ref.watch(authControllerProvider.select((auth) => auth.busy));
     final controller = ref.read(authControllerProvider.notifier);
     final lang = context.s.locale.languageCode;
-    Future<void> attempt(Future<AuthUser?> user) async {
-      final signedIn = await user;
+    Future<void> attempt(
+        Future<AuthUser?> Function(String? linkTo) signIn) async {
+      final open = ref.read(authControllerProvider).user?.uid;
+      // Signed out meanwhile: there is nothing to add the sign-in to.
+      if (link && open == null) return;
+      final signedIn = await signIn(link ? open : null);
       if (signedIn != null && context.mounted) onSignedIn(signedIn);
     }
 
@@ -215,8 +219,8 @@ class SignInRows extends ConsumerWidget {
           leading: Icon(Icons.apple, size: 22, color: c.text),
           label: context.s.t('widgets.account_switcher.sign_in_apple'),
           enabled: !busy,
-          onTap: () => attempt(controller.signInWithApple(
-              link: link, origin: origin, termsLanguage: lang)),
+          onTap: () => attempt((linkTo) => controller.signInWithApple(
+              linkTo: linkTo, origin: origin, termsLanguage: lang)),
         ),
         SignInRow(
           leading: Text(
@@ -225,8 +229,8 @@ class SignInRows extends ConsumerWidget {
           ),
           label: context.s.t('widgets.account_switcher.sign_in_google'),
           enabled: !busy,
-          onTap: () => attempt(controller.signInWithGoogle(
-              link: link, origin: origin, termsLanguage: lang)),
+          onTap: () => attempt((linkTo) => controller.signInWithGoogle(
+              linkTo: linkTo, origin: origin, termsLanguage: lang)),
         ),
       ],
     );

@@ -1,14 +1,20 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
+import 'package:live_tips/data/cloud_migrator.dart';
 import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/data/secure_store.dart';
+import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/features/settings/account_details_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/stripe/stripe_leaving.dart';
+import 'package:live_tips/l10n/en_strings.g.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
 import 'package:live_tips/state/stripe_leftovers.dart';
@@ -24,6 +30,8 @@ void main() {
   const band = StripeWorld.band;
   final key = fakeKey('abcd');
   final cleanUp = find.text('Clean up in Stripe');
+  final leftInAccount =
+      find.text(kEnStrings['stripe.warn.left_maybe_title']!);
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 4; i++) {
@@ -113,6 +121,13 @@ void main() {
   }
 
   Future<void> confirm(WidgetTester tester) async {
+    // Asked for when the artist may count on a copy that nobody has confirmed.
+    final typed = find.descendant(
+        of: find.byType(AlertDialog), matching: find.byType(TextField));
+    if (typed.evaluate().isNotEmpty) {
+      await tester.enterText(typed, 'delete');
+      await settle(tester);
+    }
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await settle(tester);
   }
@@ -120,15 +135,16 @@ void main() {
   Iterable<Object?> active(StripeWorld w) =>
       w.stripe.links.values.map((link) => link['active']);
 
-  /// An account has the same band, or may have.
+  /// An account has the same band, or may have, and nobody knows its links.
   final shared = <(String, Future<void> Function(LocalStore))>[
     (
       'an account has the band, too',
       (local) => local.noteStripeKeyBand(StripeWorld.uid, band)
     ),
     (
-      'the move to an account is not finished',
-      (local) => local.saveCloudUploadPending(StripeWorld.uid, [band])
+      'an older version has not finished the move to an account',
+      (local) => local.prefs.setString('cloud_upload_pending_v1',
+          jsonEncode({'uid': StripeWorld.uid, 'bandIds': [band]}))
     ),
   ];
 
@@ -207,7 +223,8 @@ void main() {
     }
 
     for (final (what, share) in shared) {
-      testWidgets('$what: its links stay on', (tester) async {
+      testWidgets('$what: its links stay on, and the list says why',
+          (tester) async {
         final w = StripeWorld()..stripe.allow(key);
         final device = (await tester.runAsync(() async {
           final device = await profile(w);
@@ -218,7 +235,7 @@ void main() {
         await confirm(tester);
         expect(device.app.accounts, isEmpty);
         expect(active(w), [true, true]);
-        expect(cleanUp, findsNothing);
+        expect(leftInAccount, findsOneWidget);
       });
     }
 
@@ -260,8 +277,8 @@ void main() {
       expect(device.app.band.songRequests.songs, hasLength(1));
     }
 
-    void expectListed() {
-      expect(cleanUp, findsOneWidget);
+    void expectListed({bool inDoubt = false}) {
+      expect(inDoubt ? leftInAccount : cleanUp, findsOneWidget);
       expect(find.text('Tips — Neon Foxes'), findsOneWidget);
       expect(find.textContaining('Wonderwall'), findsOneWidget);
     }
@@ -312,7 +329,7 @@ void main() {
     });
 
     for (final (what, share) in shared) {
-      testWidgets('$what: its links go off, and there is never a list',
+      testWidgets('$what: its links stay on, and the list says why',
           (tester) async {
         for (final offline in [false, true]) {
           final w = StripeWorld()..stripe.allow(key);
@@ -324,9 +341,8 @@ void main() {
           w.stripe.offline = offline;
           await disconnect(tester, device);
           expectDisconnected(device);
-          expect(active(w), [offline, offline]);
-          expect(cleanUp, findsNothing);
-          expect(device.local.readStripeLeftovers(), isEmpty);
+          expect(active(w), [true, true]);
+          expectListed(inDoubt: true);
         }
       });
     }
@@ -352,7 +368,11 @@ void main() {
     void expectFinished(StripeDevice device) {
       expect(device.app.hasStripe, isFalse);
       expect(device.app.tipJar, isNull);
-      expect(device.secure.values.values, isNot(contains(key)));
+      // The one an account has is its own.
+      expect({
+        for (final MapEntry(key: name, :value) in device.secure.values.entries)
+          if (!name.startsWith(SecureStore.kDeviceKeyBase)) value,
+      }, isNot(contains(key)));
       expect(device.app.band.songRequests.stripeLinkTargets, isEmpty);
     }
 
@@ -505,18 +525,45 @@ void main() {
       for (final linkGone in [false, true]) {
         testWidgets(
             'closed ${linkGone ? 'after' : 'before'} the tip link went, and by '
-            'the next start $what: its key and its links stay', (tester) async {
+            'the next start $what: its links stay on, and the list says why',
+            (tester) async {
           final w = StripeWorld()..stripe.allow(key);
           final device = await closed(tester, w, offline: false, (device) async {
+            await device.secure.writeDeviceKey(band, key);
             if (linkGone) await device.local.clearTipJar(band);
             await share(device.local);
           });
           final again = await restart(tester, w, device);
-          expect(await again.secure.readApiKey(band), key);
-          expect(again.app.tipJar, linkGone ? isNull : isNotNull);
+          // Without its link the key may be a new one.
+          linkGone
+              ? expect(await again.secure.readApiKey(band), key)
+              : expectFinished(again);
+          expect(again.app.tipJar, isNull);
+          expect(again.app.band.songRequests.stripeLinkTargets, isEmpty);
           expect(active(w), [true, true]);
-          expect(cleanUp, findsNothing);
-          expect(again.local.readStripeLeftovers(), isEmpty);
+          expectListed(inDoubt: true);
+
+          // The move goes on: the account still has its key.
+          await tester.runAsync(() async {
+            await CloudMigrator(
+                    local: again.local, secure: again.secure, db: w.db)
+                .uploadLocalBands(StripeWorld.uid);
+            expect(again.local.readAccountsRegistry()!.accounts, isEmpty);
+            await again.local.saveAccountsDirectory(const AccountsDirectory(
+              accounts: [
+                AppAccount(
+                    id: kLocalAccountId, name: '', kind: AccountKind.local),
+                AppAccount(
+                    id: StripeWorld.uid,
+                    name: 'Casey',
+                    kind: AccountKind.google),
+              ],
+              activeAccountId: StripeWorld.uid,
+            ));
+            final account = await w.device(restarts: again);
+            await pumpEventQueue(times: 60);
+            expect(await account.secure.readDeviceKey(band), key);
+          });
         });
       }
     }

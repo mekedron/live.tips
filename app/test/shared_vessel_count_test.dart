@@ -325,6 +325,24 @@ void main() {
       expectCount([phone, tablet], size: tin, total: 12000, full: 2, open: 2000);
     });
 
+    countTest('are waited for while the listener is dead and transactions work',
+        (w) async {
+      final phone = await device(w, 'phone');
+      await phone.goLive(goal: 60000);
+      await pick(w, phone, JarVessel.tin);
+      phone.firestore.deaf = true;
+      await tip(w, phone.stage!.session.id, 'a', 12000);
+      expect(phone.stage!.session.totalMinor, 0);
+      await pick(w, phone, JarVessel.jar2);
+      await w.wait(const Duration(seconds: 10));
+
+      phone.firestore.deaf = false;
+      phone.firestore.tipsArrive();
+      await w.wait(const Duration(seconds: 10));
+      expectCount([phone], size: jar2, total: 12000, full: 2, open: 2000);
+      expect((await w.liveData())['bankedJars'], 2);
+    });
+
     countTest('arrive after it, paid before it, in another order', (w) async {
       var (phone, tablet, set) = await twoDevices(w);
       final early = DateTime.now();

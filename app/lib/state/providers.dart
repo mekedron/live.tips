@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../core/countries.dart';
+import '../core/one_tab.dart';
 import '../data/tip_source.dart';
 import '../data/firebase/callables.dart';
 import '../data/firebase/firestore_redialer.dart';
@@ -36,6 +37,7 @@ import '../domain/device_kind.dart';
 import '../domain/tip.dart';
 import '../domain/fx_rates.dart';
 import '../domain/live_session.dart';
+import '../domain/other_copy.dart';
 import '../domain/relay_jar.dart';
 import '../domain/song_request_settings.dart';
 import '../domain/suggested_amounts.dart';
@@ -1003,6 +1005,23 @@ class AppStateNotifier extends Notifier<AppState> {
     unawaited(_refreshSecrets(accountId));
   }
 
+  /// A move took profiles off this device, maybe while they are listed here. The
+  /// open one closes then: what is done to it would be lost. Returns whether it
+  /// was the open one.
+  bool onProfilesMoved() {
+    if (!ref.mounted) return false;
+    final repo = ref.read(accountDataRepositoryProvider);
+    if (repo is FirestoreRepository) return false;
+    final accounts = repo.listBands();
+    if (state.accountId.isNotEmpty &&
+        !accounts.any((band) => band.id == state.accountId)) {
+      unawaited(_reloadForProfile());
+      return true;
+    }
+    state = state.copyWith(accounts: accounts);
+    return false;
+  }
+
   Future<void> _refreshSecrets(String accountId) async {
     final repo = ref.read(accountDataRepositoryProvider);
     final before = _stripeRefreshes;
@@ -1753,7 +1772,8 @@ class AppStateNotifier extends Notifier<AppState> {
     }
 
     // Best effort: retire the band's connected-mode jar on the relay so the
-    // public fan page dies with the local copy. Failures are ignored —
+    // public fan page dies with the band. Not when the account's copy uses it,
+    // or may use it (OtherCopy). Failures are ignored —
     // jar retirement must never block the removal.
     final jar = repo.readRelayJar(id);
     String? secret;
@@ -1764,7 +1784,10 @@ class AppStateNotifier extends Notifier<AppState> {
         secret = await repo.readRelaySecret(id);
       } catch (_) {}
     }
-    if (jar != null && secret != null) {
+    final spared = jar != null &&
+        repo is! FirestoreRepository &&
+        ref.read(accountCopyProvider)(id).spares(jar.jarId);
+    if (jar != null && secret != null && !spared) {
       try {
         await ref
             .read(relayClientProvider)
@@ -1847,7 +1870,7 @@ class AppStateNotifier extends Notifier<AppState> {
   Future<void> _dropSecrets(AccountDataRepository repo, String id) async {
     final local = ref.read(localStoreProvider);
     final from = repo is FirestoreRepository ? repo.uid : kLocalAccountId;
-    await local.forgetInAccount(from, id);
+    if (repo is FirestoreRepository) await local.letGoInAccount(from, id);
     if (local.bandsBesides(from).contains(id)) {
       try {
         await returnKey(ref, id, from: from);
@@ -2117,10 +2140,20 @@ final relayAuthProvider = Provider<RelayAuth>((ref) => RelayAuth(
 /// The jar callables. Long-lived: it holds no socket and no connection, so
 /// there is nothing to close.
 final relayClientProvider = Provider<RelayClient>(
-  (ref) => RelayClient(
-    auth: ref.watch(relayAuthProvider),
-    functions: ref.watch(functionsProvider),
-  ),
+  (ref) {
+    final db = ref.watch(firestoreProvider);
+    return RelayClient(
+      auth: ref.watch(relayAuthProvider),
+      functions: ref.watch(functionsProvider),
+      read: db == null
+          ? null
+          : (jarId) async => (await db
+                  .doc('jars/$jarId')
+                  .get(const GetOptions(source: Source.server))
+                  .timeout(const Duration(seconds: 15)))
+              .data(),
+    );
+  },
 );
 
 /// Builds what brings Firestore back quickly after an outage, one per set. A
@@ -2201,9 +2234,15 @@ final jarClaimerFactoryProvider = Provider<JarClaimerFactory>(
 typedef JarRequestsPublisherFactory = JarRequestsPublisher Function(
     {required bool serverComputesTotals});
 
+/// What is on its way to each tip page, by the id of the page.
+final jarRequestsLinesProvider =
+    Provider<JarRequestsLine Function(String jarId)>((ref) {
+  final lines = <String, JarRequestsLine>{};
+  return (jarId) => lines[jarId] ??= JarRequestsLine();
+});
+
 final jarRequestsPublisherFactoryProvider =
     Provider<JarRequestsPublisherFactory>((ref) {
-  final lines = <String, JarRequestsLine>{};
   return ({required serverComputesTotals}) {
     final app = ref.read(appStateProvider);
     final client = ref.read(relayClientProvider);
@@ -2228,7 +2267,13 @@ final jarRequestsPublisherFactoryProvider =
               return whereSetIs(db, uid, id, deviceId: deviceId);
             }
           : null,
-      line: lines[app.relayJar?.jarId ?? ''] ??= JarRequestsLine(),
+      onWindow: () {
+        if (!app.demo && ref.mounted) {
+          ref.read(setSettlerProvider).forgetPage(
+              serverComputesTotals ? uid ?? '' : kLocalAccountId, app.accountId);
+        }
+      },
+      line: ref.read(jarRequestsLinesProvider)(app.relayJar?.jarId ?? ''),
     );
   };
 });
@@ -2257,6 +2302,10 @@ Future<SetInAccount> whereSetIs(
 /// disagree; the default persists once in prefs.
 final deviceIdProvider =
     Provider<String>((ref) => ref.watch(localStoreProvider).deviceId());
+
+/// Tells the tabs of a browser apart, which [deviceIdProvider] cannot. A seam: a
+/// test has no browser.
+final oneTabProvider = Provider<OneTab Function(String name)>((ref) => oneTab);
 
 /// Builds the coordination/transport layer for one session — a seam
 /// mirroring [tipSourceFactoryProvider] so tests can hand in a fake. The
@@ -2302,6 +2351,7 @@ final sessionCoordinatorFactoryProvider =
           events: events,
           settler: ref.read(setSettlerProvider),
           redialer: ref.read(firestoreRedialerFactoryProvider)(db),
+          openTab: ref.read(oneTabProvider),
           handOver: app.stripeMoved
               ? (tips) => StripeHookApi(ref.read(accountCallablesProvider)(uid))
                   .catchUp(app.accountId, tips)
@@ -2342,13 +2392,31 @@ final activeSessionProvider = StreamProvider<ActiveSessionInfo?>((ref) {
       .map((snap) => ActiveSessionInfo.fromData(snap.data()));
 });
 
+/// What the account's copy of a band of the profile without one uses, by the id
+/// of the band. The one rule for everything that switches a link off or deletes a
+/// page ([OtherCopy]).
+///
+/// While "Save your profile" brings the band into an account that is signed in
+/// here, that one does not count: whatever is done to the band here is done there
+/// as well.
+final accountCopyProvider =
+    Provider<OtherCopy Function(String bandId)>((ref) => (bandId) {
+          final local = ref.read(localStoreProvider);
+          final into = local.readSentProfile(bandId)?.uid;
+          final follows = into != null &&
+              ref.read(authControllerProvider.notifier).signedInAs(into) !=
+                  null;
+          return local.accountCopy(bandId, besides: follows ? into : null);
+        });
+
 /// How long the deletion of an account waits for [setOnServerProvider].
 /// Every deletion asks, also over a slow connection.
 const kSetOnServerPatience = Duration(seconds: 30);
 
 /// What the server says about the running set of account [uid] right now. This
-/// device may have been offline and not have heard of a set, or of its end.
-/// Throws without an answer. In a transaction, for the reason [whereSetIs] has.
+/// device may have been cut off, and never have heard of a set that runs on
+/// another one, or of its end. Throws without an answer. In a transaction, for
+/// the reason that [whereSetIs] has.
 final setOnServerProvider =
     Provider<Future<ActiveSessionInfo?> Function(String uid)>(
         (ref) => (uid) async {

@@ -2,7 +2,7 @@ import 'tip_jar.dart';
 
 /// A payment link of a band that still takes money.
 class StripeLeftLink {
-  const StripeLeftLink(this.id, {this.song});
+  const StripeLeftLink(this.id, {this.song, this.inAccount = false});
 
   /// Its id at Stripe, `plink_…`.
   final String id;
@@ -11,10 +11,16 @@ class StripeLeftLink {
   /// the title any more.
   final String? song;
 
-  factory StripeLeftLink.fromJson(Map<String, dynamic> json) =>
-      StripeLeftLink(json['id'] as String, song: json['song'] as String?);
+  /// The copy of the band in an account may still use it. Nobody knows, so the
+  /// app has left it on.
+  final bool inAccount;
 
-  Map<String, dynamic> toJson() => {'id': id, 'song': ?song};
+  factory StripeLeftLink.fromJson(Map<String, dynamic> json) =>
+      StripeLeftLink(json['id'] as String,
+          song: json['song'] as String?, inAccount: json['inAccount'] == true);
+
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'song': ?song, if (inAccount) 'inAccount': true};
 }
 
 /// What stays in the artist's Stripe account after a band let go of it.
@@ -243,6 +249,10 @@ class UnconfirmedLeaving {
       };
 }
 
+/// Tells the lists on a device apart. An account and the profile without one can
+/// have the same tip link, and each has a list of its own then.
+typedef LeftoversKey = ({String? uid, String id});
+
 /// [StripeLeftovers] this device keeps until the artist has read them. No
 /// secret is among them.
 class KeptLeftovers {
@@ -261,6 +271,8 @@ class KeptLeftovers {
   /// One id for one webhook with its links, so that a second try replaces what
   /// the first one kept.
   final String id;
+
+  LeftoversKey get key => (uid: uid, id: id);
 
   /// The account they belong to. Null when that account is deleted, or when the
   /// band was in the profile without an account.
@@ -283,6 +295,19 @@ class KeptLeftovers {
         ? (id.startsWith('plink_') ? id : null)
         : left.linkList.where((link) => link.song == null).firstOrNull?.id;
   }
+
+  /// Without the links the account may use, or with no others.
+  KeptLeftovers get surelyOld => _where((link) => !link.inAccount);
+  KeptLeftovers get maybeInAccount => left.linkList.isEmpty
+      ? KeptLeftovers(id, left.withLinks(const []), uid: uid)
+      : _where((link) => link.inAccount);
+
+  KeptLeftovers _where(bool Function(StripeLeftLink link) test) =>
+      left.linkList.every(test)
+          ? this
+          : KeptLeftovers(
+              id, left.withLinks([...left.linkList.where(test)]),
+              uid: uid, unconfirmed: unconfirmed, later: later);
 
   /// The ids of the webhook, also from a list that has them as its address.
   List<String> get webhookIds {

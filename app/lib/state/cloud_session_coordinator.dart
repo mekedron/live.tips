@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import '../core/one_tab.dart';
 import '../data/firebase/firestore_redialer.dart';
 import '../data/firebase/transact.dart';
 import '../data/relay/jar_claimer.dart';
@@ -86,8 +87,10 @@ class CloudSessionCoordinator implements SessionCoordinator {
     required SetSettler settler,
     FirestoreRedialer? redialer,
     Future<int> Function(List<StripeTipReport> tips)? handOver,
+    OneTab Function(String name) openTab = oneTab,
   })  : _db = db,
         _handOver = handOver,
+        _openTab = openTab,
         _settler = settler,
         _redialer = redialer,
         _uid = uid,
@@ -137,6 +140,10 @@ class CloudSessionCoordinator implements SessionCoordinator {
   /// many it wants to be sent again. Null for every other band, whose leader
   /// writes the tips itself.
   final Future<int> Function(List<StripeTipReport> tips)? _handOver;
+
+  /// Leading the set, among the tabs of this browser.
+  final OneTab Function(String name) _openTab;
+  OneTab? _lead;
 
   String _sessionId = '';
   bool _isLeader = false;
@@ -193,6 +200,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   }) async {
     _session = session;
     _sessionId = session.id;
+    _lead = _openTab(session.id);
     _sawOwnSession = false;
     _claimed = false;
     // The app was closed during a stop, see [stop].
@@ -212,7 +220,8 @@ class CloudSessionCoordinator implements SessionCoordinator {
     await _repo.saveActiveSession(_bandId, session, resumeCursor);
 
     if (mode == SessionStartMode.join) {
-      // A follower by definition — the doc already names a leader.
+      // Without waiting for the account. When that names this device as the
+      // leader, it leads again as soon as it has heard so ([_maybeTakeOver]).
       _isLeader = false;
       _claimed = true;
     } else {
@@ -506,6 +515,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
     required bool backfill,
   }) async {
     _timer?.cancel();
+    _lead?.take();
     try {
       await _source.prime(session.startedAt,
           resumeCursor: resumeCursor, backfill: backfill);
@@ -743,10 +753,15 @@ class CloudSessionCoordinator implements SessionCoordinator {
 
   /// Takes in every tip the account has by now. After a lost connection this
   /// device can lack some, and would count too few full vessels for everybody.
+  ///
+  /// The limit makes it another question than the one this set listens to. That
+  /// one Firestore would answer with what the listener heard last, also over a
+  /// connection that is dead without anybody knowing.
   Future<bool> _hearTips() async {
     try {
       final snap = await _tipsCol
           .orderBy('createdAt')
+          .limit(_moreThanASet)
           .get(const GetOptions(source: Source.server))
           .timeout(kTransactionPatience);
       if (_disposed) return false;
@@ -757,6 +772,9 @@ class CloudSessionCoordinator implements SessionCoordinator {
       return false;
     }
   }
+
+  /// The highest limit that Firestore accepts. The emulator accepts more.
+  static const _moreThanASet = 10000;
 
   /// The size among [fields], worked out only now: after a lost connection the
   /// goal and the vessel can be other ones than when the size was asked for.
@@ -1116,35 +1134,38 @@ class CloudSessionCoordinator implements SessionCoordinator {
     _ledElsewhere = data['leaderDeviceId'] != _deviceId;
 
     // Goal edits are last-write-wins through the doc; the controller
-    // ignores echoes of its own value. A field with an edit of ours still on
-    // the way is the old value.
-    bool waits(String field) =>
-        _unsent.containsKey(field) || _sending.containsKey(field);
+    // ignores echoes of its own value.
     final goal = (data['goalMinor'] as num?)?.toInt() ?? 0;
-    if (goal > 0 && !waits('goalMinor')) _events.onRemoteGoal(goal);
+    if (goal > 0 && !_waits('goalMinor')) _events.onRemoteGoal(goal);
 
     // The size rides the doc the same way, with what was full by then. Full
     // vessels follow from that and the tips on every device.
     final (:count, :recorded) =
         VesselCount.inDoc(data, _session?.totalMinor ?? 0);
-    if (count.sizeMinor > 0 && !waits('capacityMinor')) {
+    if (count.sizeMinor > 0 && !_waits('capacityMinor')) {
       _events.onRemoteCapacity(count);
       // Whoever is first writes it down for all.
       if (!recorded) matchCapacity((goal, stored) => stored ?? goal);
     }
 
-    // Request state rides the doc the same way — LWW, echo-dropped by the
-    // controller. A doc without the field (an old build's session) stays
-    // silent rather than resetting anything.
-    final requests = data['requests'];
-    if (requests is Map && !waits('requests')) {
-      _events.onRemoteRequests(
-          requests['open'] == true, _decodeStatuses(requests['statuses']));
-    }
+    _hearRequests(data['requests']);
 
     // Event-driven staleness check on top of the follower timer: a doc
     // update that reveals a long-dead lease shouldn't wait for the tick.
     _maybeTakeOver();
+  }
+
+  /// A field with an edit of ours still on the way is the old value.
+  bool _waits(String field) =>
+      _unsent.containsKey(field) || _sending.containsKey(field);
+
+  /// Request state rides the doc like the goal — LWW, echo-dropped by the
+  /// controller. A doc without the field (an old build's session) stays
+  /// silent rather than resetting anything.
+  void _hearRequests(Object? requests) {
+    if (requests is! Map || _waits('requests')) return;
+    _events.onRemoteRequests(
+        requests['open'] == true, _decodeStatuses(requests['statuses']));
   }
 
   /// Follower-side: claims leadership when the lease has been stale for
@@ -1158,14 +1179,23 @@ class CloudSessionCoordinator implements SessionCoordinator {
   /// *can poll Stripe* with *can serve the session*: a key-less usurper
   /// leads exactly like a key-less starter already does — [NullTipSource]
   /// for the poll, lease heartbeaten.
+  ///
+  /// A lease of this device's own does not have to run out: the app was
+  /// reloaded, and nobody else leads. Except when it is another tab of this
+  /// browser ([OneTab]).
   void _maybeTakeOver() {
     if (_disposed || _isLeader || _takingOver) return;
     if (_lastLeaseUntilMs <= 0) return; // doc not seen yet
-    if (leaseAlive(_lastLeaseUntilMs, nowMs: _nowMs)) return; // leader alive
+    final stale = !leaseAlive(_lastLeaseUntilMs, nowMs: _nowMs);
+    if (!stale && _ledElsewhere) return; // leader alive
     _takingOver = true;
     unawaited(() async {
+      var won = false;
       try {
-        final won = await transact<bool>(_db, [_liveDoc], (tx, docs) {
+        final alone = !_ledElsewhere && await _lead!.tryTake();
+        if (_disposed || !stale && !alone) return;
+        Object? requests;
+        won = await transact<bool>(_db, [_liveDoc], (tx, docs) {
           final data = docs.single.data();
           if (data == null ||
               data['active'] != true ||
@@ -1174,7 +1204,11 @@ class CloudSessionCoordinator implements SessionCoordinator {
           }
           final leaseUntil =
               (data['leaderLeaseUntilMs'] as num?)?.toInt() ?? 0;
-          if (leaseAlive(leaseUntil, nowMs: _nowMs)) return false; // it's back
+          if (leaseAlive(leaseUntil, nowMs: _nowMs) &&
+              !(alone && data['leaderDeviceId'] == _deviceId)) {
+            return false; // it's back
+          }
+          requests = data['requests'];
           tx.update(_liveDoc, {
             'leaderDeviceId': _deviceId,
             'leaderLeaseUntilMs': _nowMs + leaseMs,
@@ -1183,6 +1217,8 @@ class CloudSessionCoordinator implements SessionCoordinator {
         }, wanted: () => !_disposed);
         final session = _session;
         if (won && !_disposed && session != null) {
+          // What was heard so far can be older, and the fan page is told next.
+          _hearRequests(requests);
           _isLeader = true;
           _renewedAtMs = _nowMs;
           // Backfill the whole session window: the old leader may have died
@@ -1198,6 +1234,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
       } catch (_) {
         // Offline or contended — the next tick reconsiders.
       } finally {
+        if (!won) _lead!.release();
         _takingOver = false;
       }
     }());
@@ -1288,7 +1325,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   bool get publishesRequests => _isLeader;
 
   @override
-  bool get passesOnRequests => _isLeader && !_ledElsewhere;
+  bool get passesOnTips => _isLeader && !_ledElsewhere;
 
   /// Cloud sessions run on a ROUTED jar (the claim installs the route on
   /// every attach, [JarClaimer]) — the server bumps the fan-page totals at
@@ -1456,6 +1493,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   void _teardown() {
     if (_disposed) return;
     _disposed = true;
+    _lead?.release();
     _timer?.cancel();
     _timer = null;
     _settlePause?.cancel();

@@ -629,7 +629,7 @@ class StripeConnector {
     ).runAfterwards();
     final id = notes.leavingLinks.first;
     left.isEmpty
-        ? await local.dropStripeLeftovers({id})
+        ? await local.dropStripeLeftovers({(uid: repo.uid, id: id)})
         : await local
             .keepStripeLeftovers(KeptLeftovers(id, left, uid: repo.uid));
   }

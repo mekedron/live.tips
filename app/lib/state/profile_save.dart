@@ -101,6 +101,10 @@ enum AccountCopy {
   none,
   there,
 
+  /// It has the profile, but a move that was cut off may have brought only a
+  /// part of it, or a tip has come to the phone since.
+  part,
+
   /// Our server did not answer.
   unknown,
 
@@ -537,13 +541,20 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
   /// Whether an account still has profile [bandId] that an earlier move took
   /// there. Only our server knows: the note of the move can be old.
   Future<AccountCopy> copyOfEarlierMove(String bandId) async {
-    var found = AccountCopy.none;
-    for (final uid in _local.accountsThatTookAll(bandId)) {
-      final (:copy, account: _) = await _copyIn(uid, bandId);
-      if (copy == AccountCopy.there) return copy;
-      if (copy != AccountCopy.none) found = AccountCopy.unknown;
-    }
-    return found;
+    final whole = _local.accountsThatTookAll(bandId);
+    final found = {
+      for (final uid in _local.accountsWithCopy(bandId))
+        switch ((await _copyIn(uid, bandId)).copy) {
+          AccountCopy.none => AccountCopy.none,
+          AccountCopy.there when whole.contains(uid) => AccountCopy.there,
+          AccountCopy.there => AccountCopy.part,
+          _ => AccountCopy.unknown,
+        },
+    };
+    return const [AccountCopy.there, AccountCopy.unknown, AccountCopy.part]
+            .where(found.contains)
+            .firstOrNull ??
+        AccountCopy.none;
   }
 
   Future<({AccountCopy copy, String account})> _copyIn(

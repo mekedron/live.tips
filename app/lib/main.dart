@@ -10,7 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'core/platform_support.dart';
-import 'data/cloud_migrator.dart';
 import 'data/firebase/account_sessions.dart';
 import 'data/firebase/auth_bridge.dart';
 import 'data/firebase/auth_domain.dart';
@@ -217,24 +216,9 @@ Future<void> main() async {
     }
   }
 
-  // A local→cloud upload that crashed mid-flight resumes before the UI
-  // needs the bands; for a different (or signed-out) user the migrator
-  // clears the stale flag itself on its next run.
-  final pendingUpload = localStore.readCloudUploadPending();
-  if (pendingUpload != null) {
-    final db = sessions.sessionFor(pendingUpload.uid)?.firestore ?? firestore;
-    if (db != null && sessions.isAlive(pendingUpload.uid)) {
-      final migrator =
-          CloudMigrator(local: localStore, secure: secureStore, db: db);
-      // The migrator logs the reason and, when it is permanent, drops the flag
-      // so this boot is the LAST one that tries. Nobody is looking at a
-      // resumed upload, so there is nothing here to show — but the failure
-      // must not sail off as an unhandled async error either.
-      unawaited(migrator
-          .uploadLocalBands(pendingUpload.uid)
-          .catchError((Object _) => null));
-    }
-  }
+  // Before anything new is made or sent: an older version may have left a band
+  // both here and in an account without a note of what that got.
+  await localStore.noteOldCopies();
 
   String? apiKey;
   String? relaySecret;
@@ -253,10 +237,10 @@ Future<void> main() async {
       // phantom — nameless, empty, and the thing a sign-out lands on (#50).
       // Sweep it now the keychain has had its chance to adopt legacy secrets
       // INTO a band (a band holding a secret is not a phantom and survives).
-      // Never while an upload is pending: the migrator resumed above owns the
-      // local registry and is rewriting it on another future — the phantom, if
-      // any, keeps until the next boot.
-      if (pendingUpload == null) {
+      // Never while an upload is pending: its bands are the ones it goes on with
+      // once the app is up (resumeCloudUpload) — the phantom, if any, keeps
+      // until the next boot.
+      if (localStore.readCloudUploadPending() == null) {
         final swept =
             await sweepPhantomBands(localStore, secureStore, registry);
         // Only the LOCAL profile's active band can have been swept; a cloud

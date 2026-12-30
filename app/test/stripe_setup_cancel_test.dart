@@ -264,7 +264,8 @@ void main() {
       expect(phone.app.tipJar?.paymentLinkId, link);
       final cleanUp =
           await phone.container.read(stripeKeyProvider.notifier).cleanUpFor(band);
-      expect(cleanUp.requests, isNull);
+      cleanUp.requests?.close();
+      expect(cleanUp.linkIds, isEmpty);
       expect(cleanUp.all.isEmpty, isTrue);
     });
   });
@@ -442,11 +443,15 @@ void main() {
       await settle(tester);
     }
 
+    /// The account has all of it, or perhaps only a part.
     void expectSofter(bool softer) {
       Matcher shown(bool yes) => yes ? findsOneWidget : findsNothing;
-      expect(find.textContaining('there is no other copy'), shown(!softer));
-      expect(find.text(_t('settings.main.delete_profile_subtitle_local')),
+      expect(
+          find.textContaining(_t('settings.main.delete_body_part_in_account')),
           shown(!softer));
+      expect(find.text(_t('settings.main.delete_profile_subtitle_local')),
+          findsNothing);
+      expect(find.byType(TextField).hitTestable(), shown(!softer));
       expect(
           find.textContaining(_t('settings.main.delete_body_in_account')
               .replaceAll('{name}', 'Neon Foxes')),
@@ -483,7 +488,8 @@ void main() {
           isNull);
     });
 
-    testWidgets('says that the one live.tips page goes', (tester) async {
+    testWidgets('says nothing about the live.tips page, which stays',
+        (tester) async {
       await tester.runAsync(() async {
         await cutOffUpload();
         await phone.local.saveRelayJar(
@@ -500,17 +506,14 @@ void main() {
       });
       await ask(tester);
       expectSofter(true);
-      expect(
-          find.textContaining(
-              _t('settings.main.delete_body_in_account_page').trim()),
-          findsOneWidget);
+      expect(find.textContaining('stops working'), findsNothing);
     });
 
     testWidgets('keeps the strong warning when the upload stopped before the '
         'history', (tester) async {
       await tester.runAsync(() async {
         await cutOffUpload(historyRefused: true);
-        await signOut();
+        await openWithout();
       });
       expect(phone.local.accountHasToo(band), isTrue);
       await ask(tester);
@@ -533,7 +536,7 @@ void main() {
         (tester) async {
       await tester.runAsync(() async {
         await cutOffUpload();
-        await signOut();
+        await openWithout();
         await phone.local.appendRelayHistory(band, [
           Tip(
               id: 'tip_2',

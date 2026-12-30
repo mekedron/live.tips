@@ -632,9 +632,9 @@ class AccountSessions {
     }
   }
 
-  /// The device-wipe path (changing the device kind): every account out.
+  /// The device-wipe path (changing the device kind): every account out. As
+  /// with [remove], changes that were not sent before ([flush]) are lost.
   Future<void> removeAll() async {
-    await Future.wait(liveUids.map(flush));
     for (final uid in {...liveUids, ..._readSlots().keys}) {
       await remove(uid);
     }
