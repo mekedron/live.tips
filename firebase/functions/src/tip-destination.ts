@@ -27,6 +27,7 @@
 /// relay tips, the per-uid flood valve for Stripe tips.
 
 import type { DocumentReference, Firestore, Transaction } from "firebase-admin/firestore";
+import { transactOnBusy, unchanged } from "./busy";
 import type { StripeTipData } from "./stripe-events";
 import type { RequestsLive } from "./types";
 import { isValidJarId, MAX_QUEUE_ENTRY_COUNT, MAX_QUEUE_ENTRY_TOTAL, SONG_ID } from "./validate";
@@ -304,12 +305,13 @@ export interface RequestsOfSet {
 }
 
 /**
- * Counts the requests of a set from its stored tips. In the transaction that
- * writes the result to the page: a tip that arrives meanwhile either is in it
- * or comes after it. One read per request tip of the set.
+ * Counts the requests of a set from its stored tips. To be read after the page,
+ * and written only when the page is still the same: every tip of a fan changes
+ * it, so one that arrives meanwhile makes the count start again. It locks
+ * nothing, because a fan's tip must not wait for it. One read per request tip
+ * of the set.
  */
 export async function requestsOfSet(
-  tx: Transaction,
   firestore: Firestore,
   uid: string,
   bandId: string,
@@ -321,7 +323,7 @@ export async function requestsOfSet(
     .collection("sessions").doc(sessionId)
     .collection("tips");
   // Every text: a plain tip has no songId.
-  const found = await tx.get(tips.where("songId", ">=", ""));
+  const found = await tips.where("songId", ">=", "").get();
   const songs: RequestsOfSet["songs"] = {};
   const cardTips: string[] = [];
   for (const doc of found.docs) {
@@ -373,11 +375,11 @@ export async function bumpJarRequestsForBand(
   const jarId = (band.get("relayJar") as { jarId?: unknown } | undefined)?.jarId;
   if (typeof jarId !== "string" || !isValidJarId(jarId)) return;
   const ref = firestore.collection("jars").doc(jarId);
-  await firestore.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
+  await transactOnBusy(firestore, async (tx) => {
+    const snap = await ref.get();
     const jar = snap.data() as JarRouteDoc | undefined;
     if (jar === undefined || jar.ownerUid !== uid || jar.bandId !== bandId) return;
     const bump = requestBumpFields(jar.requestsLive, songId, amountMinor, nowMs, tipId);
-    if (bump !== null) tx.update(ref, bump);
+    if (bump !== null) tx.update(ref, bump, unchanged(snap));
   });
 }

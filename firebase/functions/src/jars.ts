@@ -6,6 +6,7 @@
 
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { ipQuotaKey, newJarId, newSecret, sha256Hex, verifySecret } from "./auth";
+import { transactOnBusy, unchanged } from "./busy";
 import { DIRECT_HOPS, clientIp } from "./client-ip";
 import { requireFreshSession } from "./devices";
 import { IP_HASH_SALT } from "./params";
@@ -311,8 +312,8 @@ export const REQUESTS_OPEN_MS = 12 * 3_600_000;
  * another set so far, that one's songs go, and this set's are counted from its
  * stored tips. The same happens when `queue` has more requests for a song than
  * the page: a fan paid through a page that the band has no more. In a
- * transaction, so that no tip and no second copy of the call falls between the
- * look at the jar and the write.
+ * transaction on the version of the page that was read, so that no tip and no
+ * second copy of the call falls between the look at the jar and the write.
  *
  * `closeOf` names the set that a late close is for. It is ignored when a newer
  * set has reset the page: that one may just have opened. The name of an older
@@ -362,8 +363,8 @@ export async function setJarRequestsHandler(request: CallableRequest): Promise<{
   if (!allowed) throw new HttpsError("resource-exhausted", "too many request updates, try later");
 
   const ref = jarRef(db(), jarId);
-  await db().runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
+  await transactOnBusy(db(), async (tx) => {
+    const snap = await ref.get();
     if (!snap.exists) throw new HttpsError("not-found", "not found");
     const jar = snap.data() as JarDoc;
     const stored = await storedRequests(tx, data, jar, now);
@@ -371,7 +372,7 @@ export async function setJarRequestsHandler(request: CallableRequest): Promise<{
     const update = requestsUpdate(data, jar, now, stored);
     // Statuses against a jar that never armed a window is the one path that
     // produces nothing to write — and Firestore refuses an empty update().
-    if (Object.keys(update).length > 0) tx.update(ref, update);
+    if (Object.keys(update).length > 0) tx.update(ref, update, unchanged(snap));
   });
   return { ok: true };
 }
@@ -420,7 +421,7 @@ async function storedRequests(
     const current = (await tx.get(liveCurrentRef(db(), ownerUid))).data();
     if (liveSessionId(current, bandId, now) === live.resetBy) return "over";
   }
-  return requestsOfSet(tx, db(), ownerUid, bandId, set);
+  return requestsOfSet(db(), ownerUid, bandId, set);
 }
 
 /**

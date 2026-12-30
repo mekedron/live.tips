@@ -62,18 +62,19 @@ function cloudColRef(path: string) {
 
 const fakeDb = {
   collection: (name: string) => cloudColRef(name),
+  getAll: async (...refs: unknown[]) =>
+    refs.map((ref) => {
+      const data = ref === jarDocRef ? jar : rateDoc;
+      return { ref, exists: data !== undefined, data: () => data };
+    }),
   runTransaction: (fn: (tx: unknown) => Promise<unknown>) =>
     fn({
       get: (ref: { get: () => Promise<unknown> }) => ref.get(),
-      getAll: async (...refs: unknown[]) =>
-        refs.map((ref) => {
-          const data = ref === jarDocRef ? jar : rateDoc;
-          return { exists: data !== undefined, data: () => data };
-        }),
       // Real update() semantics: a dotted key is a field PATH, creating the
       // intermediate maps — the request-bump writes (#71 Phase 3) depend on
       // exactly that.
-      update(_ref: unknown, patch: Doc) {
+      update(ref: unknown, patch: Doc) {
+        if (ref === rateDocRef) { rateDoc = { ...patch }; return; }
         for (const [key, value] of Object.entries(patch)) {
           const parts = key.split(".");
           let node = jar!;
@@ -84,9 +85,9 @@ const fakeDb = {
           node[parts.at(-1)!] = value;
         }
       },
+      create(ref: unknown, data: Doc) { if (ref === rateDocRef) rateDoc = data; },
       set(ref: unknown, data: Doc) {
-        if (ref === rateDocRef) rateDoc = data;
-        else cloudDocs.set((ref as { path: string }).path, { ...data });
+        cloudDocs.set((ref as { path: string }).path, { ...data });
       },
     }),
   batch: () => {

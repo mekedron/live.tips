@@ -87,6 +87,7 @@ function jarRef(_db: unknown, jarId: string) {
   const path = `jars/${jarId}`;
   return {
     path,
+    get: async () => fakeSnap(path),
     update: async (patch: Record<string, unknown>) => applyPatch(path, patch),
   };
 }

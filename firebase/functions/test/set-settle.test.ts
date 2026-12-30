@@ -277,19 +277,24 @@ describe("Stop while a fan's tip is on its way", () => {
     at(MIN);
     const real = fakeDb.runTransaction;
     const attempts: string[] = [];
-    vi.spyOn(fakeDb, "runTransaction").mockImplementationOnce(async (body) => {
-      // An attempt that Firestore throws away, because somebody else wrote.
-      for (let i = 0; i < lost; i++) {
+    const stopped = () => {
+      finish("tonight", 2 * MIN);
+      docs.set(livePath, { ...live()!, active: false });
+    };
+    const store = vi.spyOn(fakeDb, "runTransaction");
+    // An attempt that Firestore throws away, because somebody else wrote.
+    for (let i = 0; i < lost; i++) {
+      store.mockImplementationOnce(async (body) => {
         await real((tx) => body(new Proxy(tx as Tx, {
-          get: (target, key) => key === "set" || key === "update"
+          get: (target, key) => ["create", "set", "update"].includes(String(key))
             ? (ref: { path: string }) => { attempts.push(ref.path); }
             : target[key as string],
         })));
-      }
-      finish("tonight", 2 * MIN);
-      docs.set(livePath, { ...live()!, active: false });
-      return real(body);
-    });
+        stopped();
+        throw Object.assign(new Error("ABORTED: Transaction lock timeout."), { code: 10 });
+      });
+    }
+    if (lost === 0) store.mockImplementationOnce((body) => { stopped(); return real(body); });
     const id = await revolutTip("Fan");
     // The lost attempt was for the set, with the same id.
     expect(attempts.filter((path) => path.includes("/tips/")).map((path) => path.split("/").at(-1)))

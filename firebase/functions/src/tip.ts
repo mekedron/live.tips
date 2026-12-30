@@ -11,6 +11,7 @@ import type { Request } from "firebase-functions/v2/https";
 import type { Response } from "express";
 import { Timestamp, type Firestore } from "firebase-admin/firestore";
 import { ipQuotaKey } from "./auth";
+import { replaceUnchanged, transactOnBusy, unchanged } from "./busy";
 import { HOSTING_HOPS, clientIp } from "./client-ip";
 import { buildRedirectUrl } from "./deeplinks";
 import { TIP_URL_BASE } from "./jars";
@@ -303,8 +304,8 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
     // already spent. The worker had all of this for free inside the DO's
     // single-threaded lock; the transaction restores it.
     const sig = dedupeSignature(tipRequest);
-    const outcome = await firestore.runTransaction(async (tx) => {
-      const snaps = await tx.getAll(ref, jarRateRef(firestore, jarId));
+    const outcome = await transactOnBusy(firestore, async (tx) => {
+      const snaps = await firestore.getAll(ref, jarRateRef(firestore, jarId));
       const [jarSnap, rateSnap] = [snaps[0]!, snaps[1]!];
       // Deleted mid-flight: nothing left to count on, and no rate doc to
       // resurrect under it. The fan still gets their payment link below.
@@ -326,9 +327,9 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
       rate.minuteCount += 1;
       rate.hourCount += 1;
       if (!duplicate) {
-        // Where the tip belongs is read in here, before anything is written: a
-        // set that ends in between makes this start again, and the tip goes
-        // into the archive.
+        // Where the tip belongs is read through the transaction, unlike the
+        // page: fans do not write it, so they do not wait for each other there,
+        // and the set cannot end before the tip is stored in it.
         const place = routed && await routedTipRef(firestore, routed.uid, routed.bandId, routed.tip.id, now, tx);
         rate.recentSigs.push({ sig, tsMs: ts });
         const today = Math.floor(ts / DAY_MS);
@@ -354,12 +355,12 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
           tipsToday: fresh.tipsDay === today ? fresh.tipsToday + 1 : 1,
           tipsDay: today,
           ...(bump ?? {}),
-        });
+        }, unchanged(jarSnap));
         // The tip and its vote in one step: requestsOfSet counts the votes of
         // a set from its tips, and finds both or neither.
         if (routed && place) tx.set(place.ref, place.live ? routed.tip : unassigned(routed.tip, now));
       }
-      tx.set(jarRateRef(firestore, jarId), rate);
+      replaceUnchanged(tx, rateSnap, rate);
       return duplicate ? ("duplicate" as const) : ("ok" as const);
     });
 

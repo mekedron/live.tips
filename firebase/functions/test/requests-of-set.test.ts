@@ -3,7 +3,7 @@
 /// can reach the server. The same against real Firestore is in test-emulator/.
 
 import { createHmac } from "node:crypto";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { docs, fakeDb, resetDocs } from "./fake-firestore";
 
 const { testWrapper } = vi.hoisted(() => ({
@@ -212,6 +212,67 @@ describe("a tip is counted once", () => {
       fakeDb.runTransaction = runTransaction;
     }
     expect(votes()).toEqual({});
+  });
+});
+
+describe("many at the same moment: nobody waits for the others, and nobody's numbers get lost", () => {
+  /** Lets [change] happen right after the next read of the page. */
+  function afterTheNextLook(change: () => void) {
+    const { runTransaction } = fakeDb;
+    vi.spyOn(fakeDb, "runTransaction").mockImplementationOnce((body) => runTransaction(async (tx) => {
+      const result = await body(tx);
+      change();
+      return result;
+    }));
+  }
+  const otherFan = () => {
+    const jar = docs.get(`jars/${PAGE}`)!;
+    docs.set(`${tipsPath}/relay_other`, { id: "relay_other", amountMinor: 300, songId: "s1" });
+    docs.set(`jars/${PAGE}`, {
+      ...jar, tipsTotal: 1,
+      requestsLive: { ...lastNight(), ...(jar["requestsLive"] as object), songs: { ...votes(), s1: queued(300, 1) } },
+    });
+  };
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("a fan's tip that was overtaken by another one is stored and counted, once", async () => {
+    page(PAGE, { ...lastNight(), resetBy: SET, songs: {} });
+    afterTheNextLook(otherFan);
+    expect(await fanPays("s1")).toBe(200);
+    expect(votes()).toEqual({ s1: queued(600, 2) });
+    expect(docs.get(`jars/${PAGE}`)).toMatchObject({ tipsTotal: 2 });
+    expect([...docs.keys()].filter((path) => path.startsWith(tipsPath))).toHaveLength(2);
+  });
+
+  it("a card tip that was overtaken is counted, once", async () => {
+    page(PAGE, { ...lastNight(), resetBy: SET, songs: {} });
+    afterTheNextLook(otherFan);
+    await bumpJarRequestsForBand(fakeDb as never, UID, BAND, "s1", 300, Date.now(), "cs_1");
+    expect(votes()).toEqual({ s1: queued(600, 2) });
+  });
+
+  it("the count of a set starts again when a fan's tip came in between", async () => {
+    page(PAGE, lastNight());
+    afterTheNextLook(otherFan);
+    await names();
+    expect(votes()).toEqual({ s1: queued(300, 1) });
+  });
+
+  it("no transaction locks the page or its counters by reading them", async () => {
+    page(PAGE, lastNight());
+    const locked: string[] = [];
+    const { runTransaction } = fakeDb;
+    vi.spyOn(fakeDb, "runTransaction").mockImplementation((body) => runTransaction((tx) => body(new Proxy(tx as object, {
+      get: (target, key) => (...args: { path?: string }[]) => {
+        if (key === "get" || key === "getAll") locked.push(...args.map((ref) => ref.path ?? "a query"));
+        return (target as Record<PropertyKey, (...a: unknown[]) => unknown>)[key]!(...args);
+      },
+    }))));
+    await names();
+    await fanPays("s1");
+    await bumpJarRequestsForBand(fakeDb as never, UID, BAND, "s1", 300, Date.now(), "cs_1");
+    expect(votes()).toEqual({ s1: queued(600, 2) });
+    expect(new Set(locked)).toEqual(new Set([`users/${UID}/live/current`]));
   });
 });
 

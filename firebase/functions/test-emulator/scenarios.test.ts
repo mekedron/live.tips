@@ -7,8 +7,17 @@
 
 import { createHmac, randomBytes } from "node:crypto";
 import { initializeApp } from "firebase-admin/app";
-import { getFirestore, type DocumentData } from "firebase-admin/firestore";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { getFirestore, Timestamp, type DocumentData } from "firebase-admin/firestore";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../src/turnstile", () => ({ verifyTurnstile: async () => true }));
+vi.mock("../src/params", async (original) => ({
+  ...(await original<object>()),
+  IP_HASH_SALT: { value: () => "test-salt" },
+  TURNSTILE_SECRET: { value: () => "test-secret" },
+}));
+
+import { tipHandler } from "../src/tip";
 
 const PROJECT = process.env["GCLOUD_PROJECT"] ?? "demo-livetips";
 const FUNCTIONS = `http://127.0.0.1:${process.env["FUNCTIONS_PORT"] ?? 5001}/${PROJECT}/europe-west1`;
@@ -424,10 +433,26 @@ describe("the votes of a set on the fan page", () => {
     if (counted) tx.update(jar(), { [`requestsLive.songs.${song}`]: { t: t + 300, c: c + 1, s: "q" } });
   });
 
+  /** A fan pays for a song through the real handler. It runs here and not in the
+   * functions emulator, which would ask Cloudflare about the fan. */
+  async function tipPage(fan: string, songId: string) {
+    let status = 0;
+    const res = { status: (code: number) => { status = code; return res; }, set: () => res, send: () => res };
+    await tipHandler({
+      path: `/t/${page}/tips`, method: "POST", protocol: "https", get: () => "tip.live.tips",
+      headers: { "x-forwarded-for": "203.0.113.9, 216.239.36.53" }, socket: {},
+      rawBody: Buffer.from(JSON.stringify({ method: "revolut", songId, name: `Fan ${fan}`, message: "", turnstileToken: "tok" })),
+    } as never, res as never);
+    expect(status, `fan ${fan}`).toBe(200);
+  }
+
   beforeEach(async () => {
     page = randomBytes(13).toString("hex");
     await jar().set({
-      profile: { artistName: "Ana", message: "", currency: "eur", methods: {} }, ownerUid: uid, bandId: A, readerUids: [uid],
+      profile: { artistName: "Ana", message: "", currency: "eur", methods: { revolutUsername: "ana" } },
+      ownerUid: uid, bandId: A, readerUids: [uid],
+      expiresAt: Timestamp.fromMillis(NOW + DAY), tipsTotal: 0, tipsToday: 0, tipsDay: 0,
+      requestsConfig: { enabled: true, defaultPriceMinor: 300, methods: ["revolut"], songs: [{ id: "s1", title: "Hey" }] },
       requestsLive: { openUntilMs: 0, updatedAtMs: 1, currency: "eur", resetBy: LAST_NIGHT, songs: { old: { t: 900, c: 3, s: "q" } } },
     });
     await db.doc(`jars/${page}/private/auth`).set({ secretHash: "0".repeat(64) });
@@ -459,24 +484,13 @@ describe("the votes of a set on the fan page", () => {
     const hook = await connect(A);
     const cards = Array.from({ length: 6 }, (_, i) => `cs_song${i}`);
     const fans = Array.from({ length: 6 }, (_, i) => `${i}`);
-    // With this many at once the emulator sometimes closes a transaction that
-    // waited too long, and the library does not repeat that. Nothing is written
-    // then, and the app and the fan try again.
-    const again = async (send: () => Promise<unknown>) => {
-      for (let i = 0; i < 2; i++) {
-        try {
-          return await send();
-        } catch {
-          // Once more.
-        }
-      }
-      return send();
-    };
+    await jar().update({ "requestsLive.openUntilMs": Date.now() + 60 * MIN });
+    // Nobody tries again here: neither a fan nor the app may see an error.
     await Promise.all([
       ...cards.map((id) => deliver(hook, checkout(id, NOW - MIN, SONG))),
-      ...fans.map((id) => again(() => fanPays(id, "s1"))),
+      ...fans.map((id) => tipPage(id, "s1")),
       ...Array.from({ length: 6 }, (_, i) =>
-        again(() => says({ s1: { t: 1, c: 2 * i, s: "q" } }, i % 2 === 0 ? { open: true } : {}))),
+        says({ s1: { t: 1, c: 2 * i, s: "q" } }, i % 2 === 0 ? { open: true } : {})),
     ]);
     await says({ s1: { t: 1, c: 12, s: "p" } });
     expect((await live())["songs"]).toEqual({ s1: { t: 6 * 500 + 6 * 300, c: 12, s: "p" } });
