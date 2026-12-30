@@ -5,6 +5,9 @@ import 'package:live_tips/app.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/data/repository/account_data_repository.dart'
+    show AccountDataRepository;
+import 'package:live_tips/data/stripe/stripe_clean_up.dart';
 import 'package:live_tips/data/stripe/stripe_problem.dart';
 import 'package:live_tips/data/tip_channel.dart';
 import 'package:live_tips/data/tip_source.dart';
@@ -32,6 +35,7 @@ import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/set_settler.dart' show askFirestoreProvider;
+import 'package:live_tips/state/stripe_key_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:live_tips/widgets/lt_ui.dart';
 
@@ -59,6 +63,16 @@ class _Set extends LiveSessionController {
         problem: problem,
         relay: relay,
       );
+}
+
+/// Nothing can be switched off at Stripe.
+class _Refusing extends StripeKeyController {
+  @override
+  Future<StripeCleanUp> cleanUpFor(String bandId,
+          {AccountDataRepository? data,
+          Set<String> gone = const {},
+          bool unsure = false}) =>
+      throw StateError('storage');
 }
 
 /// What goes wrong after the first start, in the words of the new flow. With
@@ -106,6 +120,7 @@ void main() {
     bool on = true,
     bool page = false,
     LiveSessionController Function()? set,
+    StripeKeyController Function()? keys,
   }) async {
     late ProviderContainer container;
     await tester.runAsync(() async {
@@ -130,6 +145,7 @@ void main() {
         newFlowReleaseProvider
             .overrideWithValue(on ? NewFlow.everyone : NewFlow.off),
         if (set != null) liveSessionProvider.overrideWith(set),
+        if (keys != null) stripeKeyProvider.overrideWith(keys),
       ]);
     });
     addTearDown(container.dispose);
@@ -419,6 +435,25 @@ void main() {
       expect(find.text("Card tips don't show here now"), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
+  });
+
+  testWidgets('a disconnect without an account that failed is said below the '
+      'button', (tester) async {
+    final container = await local(tester, cards: true, keys: _Refusing.new);
+    await show(tester, container, const StripeKeyScreen());
+    final button = find.text('Disconnect Stripe');
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await settle(tester);
+    await tester.tap(find.descendant(
+        of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+    await settle(tester);
+    final said = find.text(kEnStrings['stripe.disconnect_failed']!);
+    expect(said, findsOneWidget);
+    expect(tester.getTopLeft(said).dy,
+        greaterThan(tester.getBottomLeft(button).dy));
+    expect(tester.getBottomLeft(said).dy, lessThanOrEqualTo(844));
+    await tester.pumpWidget(const SizedBox());
   });
 
   for (final account in [true, false]) {
