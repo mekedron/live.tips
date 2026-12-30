@@ -259,8 +259,14 @@ export function stripeTipWire(id: string, tip: StripeTipData, updatedAtMs: numbe
 //
 // EACH TIP COUNTS ONCE. A fan-page tip is stored and counted in one
 // transaction (tip.ts). A card tip is stored first and counted right after, so
-// that a display aggregate cannot hold up the money. A list made in between has
-// it already, and says so in `counted`.
+// that a display aggregate cannot hold up the money. The page names the card tips
+// that its songs have already: `counted` from a list made in between, `bumped`
+// from a first attempt whose answer got lost.
+
+/** How many card tips `bumped` names at most, about 35 KB. Each set starts it
+ * again; this is for a page where no set names itself. The newest stay, because
+ * only those can still come a second time. */
+const MAX_BUMPED = 500;
 
 /**
  * The dot-path update that folds one accepted request tip into
@@ -277,7 +283,7 @@ export function stripeTipWire(id: string, tip: StripeTipData, updatedAtMs: numbe
  * saturates. An existing verdict survives the bump; a first request queues.
  *
  * [cardTipId] is given for a tip that was stored before this: null, too, when
- * the list was made in between and has it.
+ * the songs have it already.
  */
 export function requestBumpFields(
   live: RequestsLive | undefined,
@@ -287,21 +293,21 @@ export function requestBumpFields(
   cardTipId?: string,
 ): Record<string, unknown> | null {
   if (live === undefined || !SONG_ID.test(songId)) return null;
-  if (cardTipId !== undefined && live.counted?.includes(cardTipId)) return null;
+  if (cardTipId !== undefined && [...(live.counted ?? []), ...(live.bumped ?? [])].includes(cardTipId)) return null;
   const prev = live.songs?.[songId];
   return {
     [`requestsLive.songs.${songId}.t`]: Math.min((prev?.t ?? 0) + amountMinor, MAX_QUEUE_ENTRY_TOTAL),
     [`requestsLive.songs.${songId}.c`]: Math.min((prev?.c ?? 0) + 1, MAX_QUEUE_ENTRY_COUNT),
     [`requestsLive.songs.${songId}.s`]: prev?.s ?? "q",
+    ...(cardTipId !== undefined ? { "requestsLive.bumped": [...(live.bumped ?? []), cardTipId].slice(-MAX_BUMPED) } : {}),
     "requestsLive.updatedAtMs": nowMs,
   };
 }
 
 /** What fans asked for in one set, by its stored tips. */
 export interface RequestsOfSet {
-  songs: Record<string, { t: number; c: number }>;
-  /** The card tips among them. */
-  cardTips: string[];
+  /** `cards` are the ids of the card tips among them. */
+  songs: Record<string, { t: number; c: number; cards: string[] }>;
 }
 
 /**
@@ -325,15 +331,16 @@ export async function requestsOfSet(
   // Every text: a plain tip has no songId.
   const found = await tips.where("songId", ">=", "").get();
   const songs: RequestsOfSet["songs"] = {};
-  const cardTips: string[] = [];
   for (const doc of found.docs) {
     const { songId, amountMinor } = doc.data();
     if (typeof songId !== "string" || !SONG_ID.test(songId) || typeof amountMinor !== "number") continue;
-    const { t, c } = songs[songId] ?? { t: 0, c: 0 };
-    songs[songId] = { t: Math.min(t + amountMinor, MAX_QUEUE_ENTRY_TOTAL), c: Math.min(c + 1, MAX_QUEUE_ENTRY_COUNT) };
-    if (!doc.id.startsWith("relay_")) cardTips.push(doc.id);
+    const { t, c, cards } = songs[songId] ?? { t: 0, c: 0, cards: [] };
+    if (!doc.id.startsWith("relay_")) cards.push(doc.id);
+    songs[songId] = {
+      t: Math.min(t + amountMinor, MAX_QUEUE_ENTRY_TOTAL), c: Math.min(c + 1, MAX_QUEUE_ENTRY_COUNT), cards,
+    };
   }
-  return { songs, cardTips };
+  return { songs };
 }
 
 /** The route half the connection doc lacks: users/{uid}/bands/{bandId}'s
@@ -351,8 +358,8 @@ interface JarRouteDoc {
  * would silently stop counting Stripe requests the day the leader stopped
  * publishing totals. Called AFTER the webhook's tip batch commits — the
  * batch is the exactly-once arbiter (a redelivery that loses the create()
- * race never gets here), so the bump is at-most-once per Stripe object. A
- * list that was made in between has the tip already (requestBumpFields).
+ * race never gets here), so the bump is at-most-once per Stripe object. The
+ * page can have the tip already (requestBumpFields).
  *
  * Best-effort by contract: the caller must not fail the webhook over a
  * display aggregate. Every hop distrusts its input — the band blob may name

@@ -428,18 +428,22 @@ async function storedRequests(
  * The songs of one set: what the page has counted, with the requests in
  * [stored] that it lacks, and the artist's verdicts from [queue]. Never fewer
  * than before: the page also counts tips that are not in the set yet
- * (set-settle.ts).
+ * (set-settle.ts). `cards` are the card tips of the songs that were taken from
+ * [stored]. Those of the others are still to come, one by one.
  */
-function songsOfSet(counted: Songs, stored: RequestsOfSet | null, queue: Songs): Songs {
+function songsOfSet(counted: Songs, stored: RequestsOfSet | null, queue: Songs): { songs: Songs; cards: string[] } {
   const songs = { ...counted };
-  for (const [id, { t, c }] of Object.entries(stored?.songs ?? {})) {
+  const taken: string[] = [];
+  for (const [id, { t, c, cards }] of Object.entries(stored?.songs ?? {})) {
     const before = songs[id];
-    if (c > (before?.c ?? 0)) songs[id] = { t: Math.max(t, before?.t ?? 0), c, s: before?.s ?? "q" };
+    if (c <= (before?.c ?? 0)) continue;
+    songs[id] = { t: Math.max(t, before?.t ?? 0), c, s: before?.s ?? "q" };
+    taken.push(...cards);
   }
   for (const [id, { s }] of Object.entries(queue)) {
     if (songs[id] !== undefined) songs[id] = { ...songs[id], s };
   }
-  return songs;
+  return { songs, cards: taken };
 }
 
 /** The fields one setJarRequests call changes on [jar]. */
@@ -478,11 +482,13 @@ function requestsUpdate(
     const live = jar.requestsLive;
     // Named before: the page counts this set by itself since.
     const same = resetBy !== undefined && live?.resetBy === resetBy;
-    update["requestsLive.songs"] = same || stored !== null
-      ? songsOfSet(same ? live?.songs ?? {} : {}, stored, queue)
-      : queue;
+    const ofSet = same || stored !== null ? songsOfSet(same ? live?.songs ?? {} : {}, stored, queue) : null;
+    update["requestsLive.songs"] = ofSet?.songs ?? queue;
     if (resetBy !== undefined) update["requestsLive.resetBy"] = resetBy;
-    if (stored !== null) update["requestsLive.counted"] = stored.cardTips;
+    if (ofSet !== null && stored !== null) {
+      update["requestsLive.counted"] = [...new Set([...(same ? live?.counted ?? [] : []), ...ofSet.cards])];
+      if (!same) update["requestsLive.bumped"] = [];
+    }
     update["requestsLive.currency"] = jar.profile.currency;
     update["requestsLive.updatedAtMs"] = now;
     // A queue push while open (or opened by this very call) re-arms the

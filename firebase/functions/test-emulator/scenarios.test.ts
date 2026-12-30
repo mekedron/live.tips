@@ -8,7 +8,7 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore, Timestamp, type DocumentData } from "firebase-admin/firestore";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../src/turnstile", () => ({ verifyTurnstile: async () => true }));
 vi.mock("../src/params", async (original) => ({
@@ -17,7 +17,9 @@ vi.mock("../src/params", async (original) => ({
   TURNSTILE_SECRET: { value: () => "test-secret" },
 }));
 
+import { storeStripeTip } from "../src/stripe-ledger";
 import { tipHandler } from "../src/tip";
+import { bumpJarRequestsForBand } from "../src/tip-destination";
 
 const PROJECT = process.env["GCLOUD_PROJECT"] ?? "demo-livetips";
 const FUNCTIONS = `http://127.0.0.1:${process.env["FUNCTIONS_PORT"] ?? 5001}/${PROJECT}/europe-west1`;
@@ -482,6 +484,66 @@ describe("the votes of a set on the fan page", () => {
       await says({ s1: { t: 300, c: 1, s: "q" } });
       expect((await live())["songs"]).toEqual({ s1: { t: 300, c: 1, s: "q" } });
     }
+  });
+
+  /** Firestore stores a transaction, but its answer does not reach us. The
+   * [before] ones that come first go well. */
+  function loseAnAnswer(before: number, error: Error = Object.assign(new Error("14 UNAVAILABLE"), { code: 14 })) {
+    const firestore = Object.getPrototypeOf(db) as typeof db;
+    const { runTransaction } = firestore;
+    const spy = vi.spyOn(firestore, "runTransaction");
+    for (let i = 0; i < before; i++) spy.mockImplementationOnce(runTransaction);
+    spy.mockImplementationOnce(async function (this: typeof db, ...args) {
+      await runTransaction.apply(this, args);
+      throw error;
+    });
+    return spy;
+  }
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("the answer to a fan's tip gets lost: tip, vote and notification are there once", async () => {
+    await says({}, { open: true });
+    const spy = loseAnAnswer(1); // the first transaction is the quota of the Wi-Fi
+    await tipPage("1", "s1");
+    expect(spy).toHaveBeenCalledTimes(3);
+    expect((await live())["songs"]).toEqual({ s1: { t: 300, c: 1, s: "q" } });
+    expect(await count(`users/${uid}/bands/${A}/sessions/${SET}/tips`)).toBe(1);
+    expect(await count(`users/${uid}/notifications`)).toBe(1);
+    expect(await data(`jars/${page}/private/rate`)).toMatchObject({ minuteCount: 1, hourCount: 1 });
+  });
+
+  it("and on a page without an account the tip waits for the artist, once", async () => {
+    await jar().update({ ownerUid: null, bandId: null, "requestsLive.openUntilMs": Date.now() + 60 * MIN });
+    const spy = loseAnAnswer(1);
+    await tipPage("1", "s1");
+    expect(spy).toHaveBeenCalledTimes(3);
+    expect(await count(`jars/${page}/pendingTips`)).toBe(1);
+    expect((await jar().get()).get("tipsTotal")).toBe(1);
+  });
+
+  it("the answer to the vote of a card tip gets lost: it counts once", async () => {
+    await says({}, { open: true });
+    const spy = loseAnAnswer(0);
+    await bumpJarRequestsForBand(db, uid, A, "s1", 500, Date.now(), "cs_lost");
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(await live()).toMatchObject({ songs: { s1: { t: 500, c: 1, s: "q" } }, bumped: ["cs_lost"] });
+  });
+
+  it("the answer to a stored card tip gets lost: tip, vote and notification are there once", async () => {
+    await says({}, { open: true });
+    const hook = await connect(A);
+    const spy = loseAnAnswer(0, new Error("3 INVALID_ARGUMENT: Transaction is invalid or closed."));
+    const tip = {
+      tsMs: NOW - MIN, amountMinor: 500, currency: "eur", name: "", message: "", livemode: false,
+      paymentIntentId: null, inPerson: false, songId: "s1", songTitle: "Hey",
+    };
+    const store = () => storeStripeTip(db, hook.id, { id: "cs_lost", tip, paidAtMs: NOW - MIN }, Date.now());
+    expect(await store()).toBe("stored");
+    expect(spy).toHaveBeenCalledTimes(3); // the tip, its repeat and the vote
+    expect(await store()).toBe("duplicate");
+    expect((await live())["songs"]).toEqual({ s1: { t: 500, c: 1, s: "q" } });
+    expect(await copiesOf("cs_lost")).toEqual([`${A}/${SET}`]);
+    expect(await count(`users/${uid}/notifications`)).toBe(1);
   });
 
   it("card tips, fans' tips and messages at the same moment: every request counts once", async () => {

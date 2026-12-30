@@ -87,6 +87,10 @@ const INLINE_SCRIPT = `(function () {
   var votes = 1;
   var sent = null;       // the tip or song the fan has not been thanked for yet
   var spent = false;     // the verification went out with it: it is good for one
+  var thankedFor;        // the song that the thank-you is for
+  var afterThanks = '';  // what to tell the fan after 'Done'
+  var opened = 0;        // how many forms the fan has opened
+  var sending = null;    // the form that waits for its answer: { form, isReq }
   var paintSuccessQueue, applyRequests; // setUpRequests() sets them
   var told = false;      // the fan sees a message from tell()
   var toldAt = 0;
@@ -453,6 +457,24 @@ const INLINE_SCRIPT = `(function () {
     spent = false;
     if (window.turnstile && window.turnstile.reset) window.turnstile.reset();
   }
+  // One form at a time: the verification is good for one, and the next one is
+  // there only after the answer.
+  function paintSubmit() {
+    submitEl.disabled = !!sending;
+    submitEl.textContent = sending && sending.form !== opened
+      ? 'Your ' + (sending.isReq ? 'song request' : 'tip') + ' is still being sent…'
+      : 'Open ' + appLabel + ' →';
+  }
+  // Where the step that the fan is on shows its messages.
+  function errorHere() {
+    return { 's-tip': tipErrEl, 's-songs': id('songs-error'), 's-votes': id('req-error'), 's-details': errEl }[STEPS[flow][stepIdx]];
+  }
+  // Says it on that step, next to what stands there already.
+  function tellMore(text) {
+    var el = errorHere();
+    var before = el === tipErrEl ? changes.note : visible(el) && el.textContent;
+    tell(el, (before ? before + ' ' : '') + text);
+  }
   function openDetails(title, label) {
     // The fan sent something, stayed on the page and goes on.
     if (spent) renewVerification();
@@ -460,8 +482,8 @@ const INLINE_SCRIPT = `(function () {
     hide(errEl);
     hide(fallbackEl);
     titleEl.textContent = title;
-    submitEl.textContent = 'Open ' + appLabel + ' →';
-    submitEl.disabled = false;
+    opened += 1;
+    paintSubmit();
     goStep('s-details');
   }
 
@@ -503,7 +525,7 @@ const INLINE_SCRIPT = `(function () {
     });
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
-      if (unread()) return;
+      if (unread() || sending) return;
       hide(errEl);
       var name = id('f-name').value.trim();
       if (name.indexOf(':') !== -1) {
@@ -528,8 +550,18 @@ const INLINE_SCRIPT = `(function () {
       var token = tokenEl ? tokenEl.value : '';
       if (!token) { errEl.textContent = 'Please complete the verification above.'; show(errEl); return; }
       body.turnstileToken = token;
-      submitEl.disabled = true;
+      // The fan can open another form before the answer comes.
+      var isReq = mode === 'request';
+      var app = appLabel;
+      var mine = opened;
+      sending = { form: mine, isReq: isReq };
+      paintSubmit();
       var number = ++asked;
+      // After 30 seconds the form counts as failed, and its answer comes too late:
+      // the fan may be in another form by then.
+      var over = false;
+      var timer = setTimeout(function () { failed(); }, 30000);
+      function end() { over = true; clearTimeout(timer); }
       fetch(location.pathname.replace(/\\/+$/, '') + '/tips', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -538,40 +570,66 @@ const INLINE_SCRIPT = `(function () {
         if (res.ok) return res.json();
         return res.json().catch(function () { return {}; }).then(function (refusal) {
           var e = new Error('http ' + res.status);
+          e.status = res.status;
           e.refusal = refusal;
           throw e;
         });
       }).then(function (data) {
-        sent = { isReq: body.songId !== undefined, app: appLabel };
+        if (over) return;
+        var redirectUrl = data.redirectUrl;
+        end();
+        sent = { isReq: isReq, app: app, songId: body.songId };
+        sending = null;
         spent = true; // renewed later: this page is about to be left
-        location.href = data.redirectUrl;
-      }).catch(function (e) {
-        submitEl.disabled = false;
+        if (opened !== mine) { renewVerification(); paintSubmit(); } // the next form waits for it
+        location.href = redirectUrl;
+      }).catch(failed);
+      function failed(e) {
+        if (over) return;
+        end();
+        sending = null;
+        paintSubmit();
+        // The thank-you for an earlier form covers the steps, or will when the fan
+        // is back.
+        var covered = visible(successEl) || (!!sent && document.visibilityState !== 'visible');
+        var stayed = opened === mine && visible(detailsEl) && !covered;
         var refusal = (e && e.refusal) || {};
+        // Only a refusal says that nothing was stored. 'verification failed' does
+        // not: a browser that lost the answer sends the form again by itself, and
+        // the first one has used the verification.
+        var refused = !!e && e.status >= 400 && e.status < 500 && refusal.error !== 'verification failed';
         told = false;
         if (refusal.error === 'requests_closed') closeRequests();
         // A refusal brings the current offer along.
-        else if (refusal.offer && !apply(refusal, number)) tell(errEl, BROKEN);
+        else if (refusal.offer && !apply(refusal, number)) tell(stayed ? errEl : errorHere(), BROKEN);
+        if (!stayed) {
+          var text = 'Your ' + (isReq ? 'song request' : 'tip') + ' with ' + app +
+            (refused ? ' was not sent.' : ' may not have been sent.');
+          if (covered) afterThanks = text;
+          else tellMore(text);
+        }
         // Refused before the verification was looked at: it is still good.
         if (refusal.error === 'price_changed') return;
-        if (!told) {
+        if (stayed && !told) {
           errEl.textContent = 'Something went wrong sending your message. You can still pay directly:';
           show(errEl);
-          if (mode !== 'request') show(fallbackEl);
+          if (!isReq) show(fallbackEl);
         }
         renewVerification();
-      });
+      }
     });
   }
 
   function showSuccess() {
     var isReq = sent.isReq;
+    var songId = sent.songId;
     id('success-app').textContent = sent.app || 'the app';
     sent = null;
     id('success-title').textContent = isReq ? 'Request sent!' : 'You tipped!';
     id('success-icon').textContent = isReq ? '♪' : '✓';
     var q = id('success-queue');
-    if (q) { if (isReq && req) { paintSuccessQueue(q); show(q); } else hide(q); }
+    thankedFor = songId;
+    if (q) { if (isReq && req) { show(q); paintSuccessQueue(q); } else hide(q); }
     ALL.forEach(function (x) { hide(id(x)); });
     hide(progressEl);
     hide(tabsEl);
@@ -588,6 +646,8 @@ const INLINE_SCRIPT = `(function () {
       if (req) show(tabsEl);
       stepIdx = 0;
       renderStep();
+      if (afterThanks) tellMore(afterThanks);
+      afterThanks = '';
     });
   }
 
@@ -609,6 +669,7 @@ const INLINE_SCRIPT = `(function () {
     var rankEl = id('r-rank');
     var reqMethodListEl = id('req-method-list');
     var reqContinueEl = id('req-continue');
+    var quantityEl = id('req-quantity');
     var reqErrEl = id('req-error');
     var searchEl = id('req-search');
     var groupUp = id('grp-up');
@@ -750,6 +811,8 @@ const INLINE_SCRIPT = `(function () {
       });
       if (groupUpTitle) (anyUp ? show : hide)(groupUpTitle);
       if (groupRestTitle) (anyRest ? show : hide)(groupRestTitle);
+      // The thank-you comes before the queue that has the fan's own request.
+      if (visible(id('success-queue'))) paintSuccessQueue(id('success-queue'));
     }
     each(reqSection.querySelectorAll('button.song'), function (cardEl) {
       cardEl.addEventListener('click', function () { chooseSong(cardEl); });
@@ -778,9 +841,14 @@ const INLINE_SCRIPT = `(function () {
       updateRank();
     }
     function updateReqContinue() {
+      // Stripe opens with a quantity of 1, and a payment link cannot change that.
+      // So the button names a sum only for one vote.
+      var byHand = reqKey() === 'stripe' && votes > 1;
+      quantityEl.textContent = byHand ? 'On the next page, set the quantity to ' + votes + '.' : '';
+      (byHand ? show : hide)(quantityEl);
       if (!reqChoice) { reqContinueEl.textContent = 'Continue'; return; }
-      reqContinueEl.textContent = reqChoice.getAttribute('data-reqmethod') === 'stripe'
-        ? 'Pay ' + money(songTotal(), req) + ' with card →'
+      reqContinueEl.textContent = byHand ? 'Pay with card →'
+        : reqKey() === 'stripe' ? 'Pay ' + money(songTotal(), req) + ' with card →'
         : 'Continue with ' + (reqChoice.getAttribute('data-label') || '') + ' →';
     }
     function setVotes(n) {
@@ -870,7 +938,7 @@ const INLINE_SCRIPT = `(function () {
       rankedUp().slice(0, 3).forEach(function (s, i) {
         var e = byId[s.id];
         var row = document.createElement('div');
-        row.className = 'sq-row' + (s === reqSong ? ' mine' : '');
+        row.className = 'sq-row' + (s.id === thankedFor ? ' mine' : '');
         var rank = document.createElement('span');
         rank.className = 'sq-rank';
         rank.textContent = String(i + 1);
@@ -1061,6 +1129,7 @@ button.song.done { opacity: 0.5; cursor: default; }
 .stepper button { width: 46px; height: 46px; border-radius: 13px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font-size: 22px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
 .stepper button:active { background: var(--bg); }
 #r-votes { flex: 1; text-align: center; font-size: 20px; font-weight: 800; }
+.req-quantity { margin-top: 14px; text-align: center; font-size: 15px; font-weight: 700; }
 #r-total { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 10px; }
 .rank-pill { display: flex; align-items: center; justify-content: center; gap: 7px; text-align: center; margin-bottom: 16px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 800; transition: background 0.15s, color 0.15s; }
 .rank-pill.top { background: var(--accent); color: #fff; }
@@ -1251,6 +1320,7 @@ function methodRow(attr: "data-method" | "data-reqmethod", row: MethodRow, hidde
 }
 
 const CARD_LABEL = "Card · Apple Pay · Google Pay";
+const CARD_SUB = "Opens the secure Stripe payment page";
 
 /** One way to send a tip: its price rules, its row and its link. */
 type MethodOffer = Pricing & Omit<MethodRow, "key"> & { href: string; cardRange?: [number, number] | null };
@@ -1304,7 +1374,7 @@ export function tipOffer(
       cardRange: cardRange(profile, context.stripeLink),
       name: "Card",
       label: CARD_LABEL,
-      sub: "Opens the secure Stripe payment page",
+      sub: CARD_SUB,
       href: profile.methods.stripeUrl,
     };
   }
@@ -1327,7 +1397,7 @@ export function tipOffer(
       key: "stripe",
       name: "Card",
       label: CARD_LABEL,
-      sub: "On the payment page, set the quantity to your number of votes.",
+      sub: CARD_SUB,
     });
   }
   return {
@@ -1487,6 +1557,7 @@ export function renderTipPage(
     <div class="methods" id="req-method-list" role="radiogroup" aria-label="Payment method">
       ${reqMethodRows}
     </div>
+    <p class="req-quantity" id="req-quantity" aria-live="polite" hidden></p>
     <button type="button" class="cta" id="req-continue">Continue</button>
     <p class="tip-error" id="req-error" role="alert" hidden></p>
   </section>`;
