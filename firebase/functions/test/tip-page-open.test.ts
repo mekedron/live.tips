@@ -68,7 +68,7 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
     asked: 0,
     tabs: [] as { opener: unknown }[],
     network: "up" as "up" | "down" | "silent",
-    timers: [] as (() => void)[],
+    timers: [] as ((() => void) & { ms: number })[],
     /** How many times the page began to ask every 15 seconds. */
     intervals: 0,
     turnstileResets: 0,
@@ -77,6 +77,8 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
     clock: 10_000,
     /** Answers arrive, but the page trips over what is in them. */
     garble: false,
+    /** What the next forms get instead of the server's answer. 0: the connection breaks. */
+    reply: undefined as { status: number; error: string } | undefined,
     /** What a garbled refusal says. */
     refused: undefined as object | undefined,
     /** What the page reported to the browser's console. */
@@ -114,13 +116,19 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
       },
     },
     setInterval: (fn: () => void) => { poll = fn; world.intervals += 1; },
-    setTimeout: (fn: () => void) => world.timers.push(fn), clearTimeout() {},
+    setTimeout: (fn: () => void, ms: number) => world.timers.push(Object.assign(fn, { ms })), clearTimeout() {},
     fetch: (url: string, init?: { method?: string; body?: string }) => {
       if (init?.body) world.sent.push(JSON.parse(init.body) as Record<string, unknown>);
       else world.asked += 1;
       if (world.network === "down") return Promise.reject(new Error("offline"));
       if (world.network === "silent") return new Promise(() => {});
-      const { hold } = world;
+      const { hold, reply } = world;
+      if (init?.body && reply) {
+        return Promise.resolve(hold).then(() => {
+          if (!reply.status) throw new Error("connection lost");
+          return { ok: false, status: reply.status, json: async () => ({ error: reply.error }) as unknown };
+        });
+      }
       return ask(url, init).then(async ({ status, body }) => {
         await hold;
         return { ok: status >= 200 && status < 300, status, json: async () =>
@@ -860,7 +868,7 @@ describe("a second form while the first one is on its way", () => {
     await p.submit();
     await openForm(p, "monzo");
     await answer();
-    expect([p.text("f-error"), p.text("f-fallback")]).toEqual(["Your tip with Revolut was not sent.", null]);
+    expect([p.text("f-error"), p.text("f-fallback")]).toEqual(["Your tip with Revolut may not have been sent.", null]);
     expect(button(p)).toEqual(["Open Monzo →", false]);
     await p.submit();
     expect(p.went).toEqual([expect.stringContaining("monzo.me/ana")]);
@@ -874,7 +882,7 @@ describe("a second form while the first one is on its way", () => {
     await p.submit();
     await openSongForm(p);
     await answer();
-    expect([p.text("f-error"), p.text("f-fallback")]).toEqual(["Your tip with Revolut was not sent.", null]);
+    expect([p.text("f-error"), p.text("f-fallback")]).toEqual(["Your tip with Revolut may not have been sent.", null]);
   });
 
   it("the first one fails and the page trips over the answer: the fan reads both", async () => {
@@ -906,6 +914,67 @@ describe("a second form while the first one is on its way", () => {
     expect(p.world.sent.at(-1)).toMatchObject({ songId: "s2" });
   });
 
+  it("without an answer counts as failed after 30 seconds, and an answer after that opens no app", async () => {
+    const p = await openPage();
+    await openForm(p, "revolut");
+    const answer = p.holdAnswers();
+    await p.submit();
+    await openForm(p, "monzo");
+    p.world.timers.find((t) => t.ms === 30_000)!();
+    expect(p.text("f-error")).toBe("Your tip with Revolut may not have been sent.");
+    expect(button(p)).toEqual(["Open Monzo →", false]);
+    expect(p.world.turnstileResets).toBe(1);
+
+    await answer();
+    expect(p.went).toEqual([]);
+    expect(p.world.turnstileResets).toBe(1);
+    await p.comeBack();
+    expect([p.text("success-title"), p.text("f-title")]).toEqual([null, "Tip £5 with Monzo"]);
+    await p.submit();
+    expect(p.went).toEqual([expect.stringContaining("monzo.me/ana")]);
+  });
+
+  it("without an answer, on its own form: the error and the direct links, like without a connection", async () => {
+    const p = await openPage();
+    await openForm(p, "revolut");
+    p.world.network = "silent";
+    await p.submit();
+    p.world.timers.find((t) => t.ms === 30_000)!();
+    expect(p.text("f-error")).toBe("Something went wrong sending your message. You can still pay directly:");
+    expect(p.text("f-fallback")).toContain("Open Revolut");
+    expect(button(p)).toEqual(["Open Revolut →", false]);
+  });
+
+  it("the 30 seconds are over after an answer", async () => {
+    const p = await openPage();
+    await openForm(p, "revolut");
+    await p.submit();
+    await openForm(p, "monzo");
+    p.world.timers.find((t) => t.ms === 30_000)!();
+    expect([p.text("f-error"), p.went.length]).toEqual([null, 1]);
+    await p.comeBack();
+    expect(p.text("success-app")).toBe("Revolut");
+  });
+
+  it.each([
+    ["the connection broke", 0, "", "may not have been sent."],
+    ["the verification was used, maybe by the browser's own repeat", 403, "verification failed", "may not have been sent."],
+    ["the server failed on the way", 500, "", "may not have been sent."],
+    ["a foreign page", 403, "forbidden", "was not sent."],
+    ["too many tips", 429, "too many tips right now", "was not sent."],
+    ["the method is gone", 422, "method not available", "was not sent."],
+  ])("%s: says only what the page can know", async (_, status, error, end) => {
+    const p = await openPage();
+    await openForm(p, "revolut");
+    p.world.reply = { status, error };
+    const answer = p.holdAnswers();
+    await p.submit();
+    p.world.reply = undefined;
+    await openForm(p, "monzo");
+    await answer();
+    expect(p.text("f-error")).toBe(`Your tip with Revolut ${end}`);
+  });
+
   it.each([
     ["the amount", "tip-error", (p: Page) => p.click(p.id("prog-back"))],
     ["the songs", "songs-error", (p: Page) => p.click(p.id("tab-requests"))],
@@ -918,7 +987,7 @@ describe("a second form while the first one is on its way", () => {
     await p.submit();
     go(p);
     await answer();
-    expect(p.text(where)).toBe("Your tip with Revolut was not sent.");
+    expect(p.text(where)).toBe("Your tip with Revolut may not have been sent.");
   });
 });
 

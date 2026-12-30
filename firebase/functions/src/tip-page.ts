@@ -549,6 +549,11 @@ const INLINE_SCRIPT = `(function () {
       sending = { form: mine, isReq: isReq };
       paintSubmit();
       var number = ++asked;
+      // After 30 seconds the form counts as failed, and its answer comes too late:
+      // the fan may be in another form by then.
+      var over = false;
+      var timer = setTimeout(function () { failed(); }, 30000);
+      function end() { over = true; clearTimeout(timer); }
       fetch(location.pathname.replace(/\\/+$/, '') + '/tips', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -557,20 +562,31 @@ const INLINE_SCRIPT = `(function () {
         if (res.ok) return res.json();
         return res.json().catch(function () { return {}; }).then(function (refusal) {
           var e = new Error('http ' + res.status);
+          e.status = res.status;
           e.refusal = refusal;
           throw e;
         });
       }).then(function (data) {
+        if (over) return;
+        var redirectUrl = data.redirectUrl;
+        end();
         sent = { isReq: isReq, app: app, songId: body.songId };
         sending = null;
         spent = true; // renewed later: this page is about to be left
         if (opened !== mine) { renewVerification(); paintSubmit(); } // the next form waits for it
-        location.href = data.redirectUrl;
-      }).catch(function (e) {
+        location.href = redirectUrl;
+      }).catch(failed);
+      function failed(e) {
+        if (over) return;
+        end();
         sending = null;
         paintSubmit();
         var stayed = opened === mine && visible(detailsEl);
         var refusal = (e && e.refusal) || {};
+        // Only a refusal says that nothing was stored. 'verification failed' does
+        // not: a browser that lost the answer sends the form again by itself, and
+        // the first one has used the verification.
+        var refused = !!e && e.status >= 400 && e.status < 500 && refusal.error !== 'verification failed';
         told = false;
         if (refusal.error === 'requests_closed') closeRequests();
         // A refusal brings the current offer along.
@@ -579,7 +595,8 @@ const INLINE_SCRIPT = `(function () {
           var el = errorHere();
           var before = el === tipErrEl ? changes.note : visible(el) && el.textContent;
           tell(el, (before ? before + ' ' : '') +
-            'Your ' + (isReq ? 'song request' : 'tip') + ' with ' + app + ' was not sent.');
+            'Your ' + (isReq ? 'song request' : 'tip') + ' with ' + app +
+            (refused ? ' was not sent.' : ' may not have been sent.'));
         }
         // Refused before the verification was looked at: it is still good.
         if (refusal.error === 'price_changed') return;
@@ -589,7 +606,7 @@ const INLINE_SCRIPT = `(function () {
           if (!isReq) show(fallbackEl);
         }
         renewVerification();
-      });
+      }
     });
   }
 
