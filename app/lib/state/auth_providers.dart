@@ -107,6 +107,9 @@ final pageBroughtBackProvider =
 /// Starts the app anew. A seam like the one above.
 final pageReloaderProvider = Provider<void Function()>((ref) => reloadPage);
 
+/// A seam like the ones above.
+final signInTabProvider = Provider<SignInTab>((ref) => const SignInTab());
+
 /// Mints the custom token a LINK carries to the bridge — the session of account
 /// [uid] itself ([accountFunctionsProvider]), riding along so
 /// `linkWithRedirect` upgrades that uid instead of signing somebody new in. A
@@ -532,6 +535,7 @@ class AuthController extends Notifier<AuthState> {
         startedAtMs: DateTime.now().millisecondsSinceEpoch,
         nonce: nonce,
         termsLanguage: termsLanguage,
+        tabNoted: ref.read(signInTabProvider).note(nonce),
       ));
       await ref.read(bridgeLauncherProvider)(bridgeSignInUri(
         bridgeUrl: authBridgeUrl,
@@ -586,6 +590,8 @@ class AuthController extends Notifier<AuthState> {
       await store.clearPendingRedirect();
       return null;
     }
+    // Another tab is on the sign-in page and needs the record when it is back.
+    if (_isOfOtherTab(record)) return null;
     state = state.copyWith(busy: true, clearError: true);
     _signingIn = true;
     final sessions = ref.read(accountSessionsProvider);
@@ -685,6 +691,15 @@ class AuthController extends Notifier<AuthState> {
       _signingIn = false;
     }
   }
+
+  /// Whether another tab of this browser left with [record] and may still come
+  /// back. An answer in this tab counts wherever the sign-in began.
+  bool _isOfOtherTab(PendingRedirect record) =>
+      record.tabNoted &&
+      ref.read(bridgeResponseProvider) == null &&
+      ref.read(signInTabProvider).noted != record.nonce &&
+      DateTime.now().millisecondsSinceEpoch - record.startedAtMs <
+          const Duration(hours: 1).inMilliseconds;
 
   /// The sign-in of account [uid] on this device, and of nobody else: the
   /// default app may hold another account, or the hidden sign-in for tip pages.
