@@ -459,10 +459,24 @@ describe("the votes of a set on the fan page", () => {
     const hook = await connect(A);
     const cards = Array.from({ length: 6 }, (_, i) => `cs_song${i}`);
     const fans = Array.from({ length: 6 }, (_, i) => `${i}`);
+    // With this many at once the emulator sometimes closes a transaction that
+    // waited too long, and the library does not repeat that. Nothing is written
+    // then, and the app and the fan try again.
+    const again = async (send: () => Promise<unknown>) => {
+      for (let i = 0; i < 2; i++) {
+        try {
+          return await send();
+        } catch {
+          // Once more.
+        }
+      }
+      return send();
+    };
     await Promise.all([
       ...cards.map((id) => deliver(hook, checkout(id, NOW - MIN, SONG))),
-      ...fans.map((id) => fanPays(id, "s1")),
-      ...Array.from({ length: 6 }, (_, i) => says({ s1: { t: 1, c: 2 * i, s: "q" } }, i % 2 === 0 ? { open: true } : {})),
+      ...fans.map((id) => again(() => fanPays(id, "s1"))),
+      ...Array.from({ length: 6 }, (_, i) =>
+        again(() => says({ s1: { t: 1, c: 2 * i, s: "q" } }, i % 2 === 0 ? { open: true } : {}))),
     ]);
     await says({ s1: { t: 1, c: 12, s: "p" } });
     expect((await live())["songs"]).toEqual({ s1: { t: 6 * 500 + 6 * 300, c: 12, s: "p" } });
