@@ -1790,6 +1790,11 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// is the one that is open now, whichever is open when Stripe or the server
   /// has answered.
   ///
+  /// What is null the artist has not changed. It stays as it is stored, which
+  /// another device can have changed, and goes everywhere all the same: an
+  /// earlier save can have broken off. A band without a thank-you message gets
+  /// [usualThanks].
+  ///
   /// Another currency switches the song requests off ([_withoutSongs]), and
   /// takes another tip link. The old one is switched off once the band and its
   /// fan page have the new one; when the band cannot take it, the new one is
@@ -1803,23 +1808,57 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   ///
   /// [using] is told the key it works with at Stripe.
   Future<DetailsSave> saveDetails({
-    required String name,
-    required String currency,
-    required String thankYouMessage,
+    String? name,
+    String? currency,
+    String? thankYouMessage,
     String? country,
+    String usualThanks = '',
     StripeKeyUsed? using,
   }) {
     final data = ref.read(accountDataRepositoryProvider);
     final notifier = ref.read(appStateProvider.notifier);
-    final app = ref.read(appStateProvider);
+    final bandId = ref.read(appStateProvider).accountId;
+    // Closed in its turn when there is nothing to do at Stripe.
+    final asked = ref.read(stripeRequestsFactoryProvider)();
+    return _inTurn(() {
+      if (!_signedIn(data) || !notifier.hasBand(data, bandId)) {
+        asked?.close();
+        throw _signedIn(data) ? const BandGone() : const DetailsNotSaved();
+      }
+      final now = notifier.asStored(data, bandId);
+      return _saveDetails(
+        data,
+        now,
+        name: name ?? now.displayName,
+        currency: currency ?? now.currency,
+        thankYouMessage: thankYouMessage ?? now.thankYouMessage ?? usualThanks,
+        country: country,
+        asked: asked,
+        using: using,
+      );
+    });
+  }
+
+  /// [saveDetails] in its turn, for the open band of [app], which is as [data]
+  /// has it.
+  Future<DetailsSave> _saveDetails(
+    AccountDataRepository data,
+    AppState app, {
+    required String name,
+    required String currency,
+    required String thankYouMessage,
+    required String? country,
+    required StripeRequests? asked,
+    required StripeKeyUsed? using,
+  }) async {
+    final notifier = ref.read(appStateProvider.notifier);
     final AppState(accountId: bandId, tipJar: jar) = app;
     final atStripe =
         app.detailsAtStripeChange(name, currency, thankYouMessage);
     final songLinks = app.songCurrency != currency &&
         app.band.songRequests.stripeLinkTargets.isNotEmpty;
-    var requests = atStripe || songLinks
-        ? ref.read(stripeRequestsFactoryProvider)()
-        : null;
+    var requests = atStripe || songLinks ? asked : null;
+    if (requests == null) asked?.close();
 
     void mustStand() {
       if (!_signedIn(data) || !notifier.hasBand(data, bandId)) {
@@ -1861,95 +1900,93 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       );
     }
 
-    return _inTurn(() async {
-      ({TipJar jar, Future<void> saved})? link;
-      ({List<String> links, Future<void> saved})? off;
-      var shown = false;
+    ({TipJar jar, Future<void> saved})? link;
+    ({List<String> links, Future<void> saved})? off;
+    var shown = false;
 
-      Future<DetailsSave> change(_SongsOff? songs) async {
+    Future<DetailsSave> change(_SongsOff? songs) async {
+      mustStand();
+      if (requests != null) {
+        requests = await _requestsNow(requests!, data, bandId, using: using);
+        if (requests == null) throw const DetailsNotSaved();
+      }
+      if (atStripe && jar!.currency != currency) {
+        final stripe = requests;
+        if (stripe == null) {
+          throw const DetailsNotSaved();
+        }
+        link = await replaceLink(stripe);
+      } else if (atStripe) {
+        // Name and message only: edited in place, the link lives.
+        await requests?.updateTipJarDetails(
+          productId: jar!.productId,
+          paymentLinkId: jar.paymentLinkId,
+          displayName: name,
+          thankYouMessage: thankYouMessage,
+        );
         mustStand();
-        if (requests != null) {
-          requests = await _requestsNow(requests!, data, bandId, using: using);
-          if (requests == null) throw const DetailsNotSaved();
-        }
-        if (atStripe && jar!.currency != currency) {
-          final stripe = requests;
-          if (stripe == null) {
-            throw const DetailsNotSaved();
-          }
-          link = await replaceLink(stripe);
-        } else if (atStripe) {
-          // Name and message only: edited in place, the link lives.
-          await requests?.updateTipJarDetails(
-            productId: jar!.productId,
-            paymentLinkId: jar.paymentLinkId,
-            displayName: name,
-            thankYouMessage: thankYouMessage,
-          );
-          mustStand();
-          write(notifier.setTipJar(
-              data,
-              bandId,
-              jar!.copyWith(
-                  displayName: name, thankYouMessage: thankYouMessage),
-              takesItsName: false));
-        }
+        write(notifier.setTipJar(
+            data,
+            bandId,
+            jar!.copyWith(
+                displayName: name, thankYouMessage: thankYouMessage),
+            takesItsName: false));
+      }
 
-        RelayJar? page() => data.readRelayJar(bandId)?.copyWith(
-            artistName: name, currency: currency, message: thankYouMessage);
-        if (page() case final updated?) {
-          if (await _pageSecret(data, bandId) case final secret?) {
-            await pageClient(data, bandId).updateJar(
-              jar: updated,
-              secret: secret,
-              artistName: name,
-              message: thankYouMessage,
-              stripeLink: data.readTipJar(bandId),
-            );
-            shown = true;
-          }
-        } else {
+      RelayJar? page() => data.readRelayJar(bandId)?.copyWith(
+          artistName: name, currency: currency, message: thankYouMessage);
+      if (page() case final updated?) {
+        if (await _pageSecret(data, bandId) case final secret?) {
+          await pageClient(data, bandId).updateJar(
+            jar: updated,
+            secret: secret,
+            artistName: name,
+            message: thankYouMessage,
+            stripeLink: data.readTipJar(bandId),
+          );
           shown = true;
         }
-        // Together with the currency, or the other way round a song could be
-        // sold for the old number.
-        off = songs?.now();
-        if (off case final off?) write(off.saved);
-        // Read again: its other methods can have changed meanwhile.
-        if (page() case final now?) {
-          write(notifier.updateRelayJarLocal(data, bandId, now));
-        }
-        if (!notifier.hasBand(data, bandId)) mustStand();
-        // The switcher's label, and both jars' names once more.
-        write(notifier.renameBand(data, bandId, name,
-            country: country,
-            currency: currency,
-            thankYouMessage: thankYouMessage));
-        return (confirmed: Future.wait(writes)..ignore());
+      } else {
+        shown = true;
       }
+      // Together with the currency, or the other way round a song could be
+      // sold for the old number.
+      off = songs?.now();
+      if (off case final off?) write(off.saved);
+      // Read again: its other methods can have changed meanwhile.
+      if (page() case final now?) {
+        write(notifier.updateRelayJarLocal(data, bandId, now));
+      }
+      if (!notifier.hasBand(data, bandId)) mustStand();
+      // The switcher's label, and both jars' names once more.
+      write(notifier.renameBand(data, bandId, name,
+          country: country,
+          currency: currency,
+          thankYouMessage: thankYouMessage));
+      return (confirmed: Future.wait(writes)..ignore());
+    }
 
-      try {
-        if (atStripe && jar!.currency != currency) {
-          await keepTipLink(data, bandId);
-        }
-        return await _withoutSongs(data, bandId, currency, change,
-            ownLink: atStripe, turnsPage: true);
-      } finally {
-        final stripe = requests;
-        unawaited((link?.saved ?? Future<void>.value())
-            .then((_) => true, onError: (_) => false)
-            .then((confirmed) => _retireReplacedLinks(data, bandId,
-                offPage: shown && confirmed && link != null
-                    ? [jar!.paymentLinkId]
-                    : null)));
-        unawaited(Future.wait([
-          if (off case final off? when stripe != null)
-            _retireSongLinksOf(stripe, data, bandId,
-                links: off.links,
-                saved: Future.wait([off.saved, ?link?.saved])),
-        ]).whenComplete(() => stripe?.close()));
+    try {
+      if (atStripe && jar!.currency != currency) {
+        await keepTipLink(data, bandId);
       }
-    });
+      return await _withoutSongs(data, bandId, currency, change,
+          ownLink: atStripe, turnsPage: true);
+    } finally {
+      final stripe = requests;
+      unawaited((link?.saved ?? Future<void>.value())
+          .then((_) => true, onError: (_) => false)
+          .then((confirmed) => _retireReplacedLinks(data, bandId,
+              offPage: shown && confirmed && link != null
+                  ? [jar!.paymentLinkId]
+                  : null)));
+      unawaited(Future.wait([
+        if (off case final off? when stripe != null)
+          _retireSongLinksOf(stripe, data, bandId,
+              links: off.links,
+              saved: Future.wait([off.saved, ?link?.saved])),
+      ]).whenComplete(() => stripe?.close()));
+    }
   }
 
   // --- Checking ---
