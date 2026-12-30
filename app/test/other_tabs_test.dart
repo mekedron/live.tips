@@ -1,0 +1,420 @@
+import 'dart:async';
+
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/core/other_tabs.dart';
+import 'package:live_tips/data/firebase/account_service.dart';
+import 'package:live_tips/data/firebase/account_sessions.dart';
+import 'package:live_tips/data/firebase/device_registry.dart';
+import 'package:live_tips/data/firebase/stored_copy.dart';
+import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/features/account/device_session_guard.dart';
+import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/device_providers.dart';
+import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/set_settler.dart';
+import 'package:live_tips/state/venue_providers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers.dart';
+
+/// live.tips open in two tabs of one browser: they share the storage, and each
+/// keeps in memory what it read at its start.
+
+const _uid = 'uid_1';
+const _other = 'uid_2';
+
+/// The browser: its storage, and the one lock.
+class _Browser {
+  _Browser(this.prefs);
+
+  final SharedPreferences prefs;
+  final tabs = <_Tab>[];
+  _Tab? leaving;
+  Completer<void>? _over;
+
+  void begin(_Tab tab) {
+    leaving = tab;
+    _over = Completer();
+  }
+
+  void end(_Tab tab) {
+    if (leaving != tab) return;
+    leaving = null;
+    _over!.complete();
+  }
+}
+
+class _Tab implements OtherTabs {
+  _Tab(this.browser) {
+    browser.tabs.add(this);
+  }
+
+  final _Browser browser;
+  final _news = StreamController<void>.broadcast();
+
+  /// The browser has put this tab to sleep: nothing reaches it.
+  bool asleep = false;
+
+  void wake() {
+    asleep = false;
+    _news.add(null);
+  }
+
+  @override
+  bool get possible => true;
+
+  @override
+  Stream<void> get news => _news.stream;
+
+  @override
+  String? stored(String key) => browser.prefs.getString(key);
+
+  @override
+  Future<void Function()> startLeaving() async {
+    browser.begin(this);
+    return () => browser.end(this);
+  }
+
+  @override
+  Future<T?> unlessLeaving<T>(Future<T> Function() work) async =>
+      browser.leaving == null ? work() : null;
+
+  @override
+  Future<bool> leavingOver() async {
+    if (browser.leaving != null) await browser._over!.future;
+    return true;
+  }
+}
+
+/// The server has every change once [through] completes.
+class _Copy extends Fake implements StoredCopy {
+  _Copy(this.through);
+
+  final Future<void> Function() through;
+
+  @override
+  bool get hasFiles => false;
+  @override
+  Future<void> flush() => through();
+  @override
+  Future<void> stop() async {}
+  @override
+  Future<void> clear() async {}
+  @override
+  Future<void>? get underWay => null;
+}
+
+/// The sign-out fails before the session has ended.
+class _BrokenStore extends LocalStore {
+  _BrokenStore(super.prefs, {super.tabs});
+
+  @override
+  Future<void> forgetStoppedSets(String uid, {bool leaveNotes = false}) =>
+      Future.error(StateError('storage'));
+}
+
+/// One open tab.
+class _App {
+  _App(this.tab, this.container, this.widget);
+
+  final _Tab tab;
+  final ProviderContainer container;
+  final Widget widget;
+}
+
+void main() {
+  late FakeFirebaseFirestore server;
+  late _Browser browser;
+
+  /// What a sign-out waits for: nothing, until a test says so.
+  Completer<void>? sent;
+
+  setUp(() async {
+    server = FakeFirebaseFirestore();
+    final store =
+        await seededStore(values: {LocalStore.kDeviceKind: 'performer'});
+    browser = _Browser(store.prefs);
+    sent = null;
+    store.deviceId();
+  });
+
+  String device() => LocalStore(browser.prefs).deviceId();
+  Future<Map<String, dynamic>?> entry(String id) async =>
+      (await server.doc('users/$_uid/devices/$id').get()).data();
+
+  Future<void> signedIn(Map<String, String> slots, {String? open}) async {
+    final local = LocalStore(browser.prefs);
+    await local.saveAccountSessionSlots(slots);
+    await local.saveAccountsDirectory(AccountsDirectory(
+      accounts: [
+        AppAccount.localProfile(),
+        for (final uid in slots.keys)
+          AppAccount(id: uid, name: uid, kind: AccountKind.google),
+      ],
+      activeAccountId: open ?? slots.keys.firstOrNull ?? kLocalAccountId,
+    ));
+  }
+
+  Future<_App> start({bool broken = false}) async {
+    final tab = _Tab(browser);
+    final local = broken
+        ? _BrokenStore(browser.prefs, tabs: tab)
+        : LocalStore(browser.prefs, tabs: tab);
+    final at = {
+      for (final MapEntry(:key, :value)
+          in local.readAccountSessionSlots().entries)
+        value: key,
+    };
+    final sessions = AccountSessions(
+      readSlots: local.readAccountSessionSlots,
+      saveSlots: local.saveAccountSessionSlots,
+      openApp: (name) async => SessionHandles(
+        auth: MockFirebaseAuth(
+            mockUser: MockUser(uid: at[name] ?? _uid),
+            signedIn: at.containsKey(name)),
+        firestore: server,
+        storedCopy: _Copy(() async => sent?.future),
+      ),
+      closeApp: (_) async {},
+    );
+    await sessions.restore();
+    final container = ProviderContainer(overrides: [
+      localStoreProvider.overrideWithValue(local),
+      secureStoreProvider.overrideWithValue(FakeSecureStore()),
+      initialApiKeyProvider.overrideWithValue(null),
+      accountSessionsProvider.overrideWithValue(sessions),
+      otherTabsProvider.overrideWithValue(tab),
+      accountStandingProvider
+          .overrideWithValue((_) async => AccountStanding.stands),
+      describeDeviceProvider.overrideWithValue(() async =>
+          const DeviceDescription(name: 'Chrome', platform: 'web')),
+      askFirestoreProvider
+          .overrideWithValue((_) async => throw StateError('no answer')),
+    ]);
+    addTearDown(container.dispose);
+    container.read(accountsDirectoryProvider);
+    final app = _App(
+      tab,
+      container,
+      UncontrolledProviderScope(
+        key: UniqueKey(),
+        container: container,
+        child: MaterialApp(
+          localizationsDelegates: kTestL10nDelegates,
+          locale: const Locale('en'),
+          home: const DeviceSessionGuard(child: Scaffold(body: SizedBox())),
+        ),
+      ),
+    );
+    return app;
+  }
+
+  Future<void> show(WidgetTester tester, List<_App> apps) async {
+    await tester.pumpWidget(Directionality(
+      textDirection: TextDirection.ltr,
+      child: Column(children: [
+        for (final app in apps) Expanded(child: app.widget),
+      ]),
+    ));
+    await tester.pumpAndSettle();
+  }
+
+  /// Everybody who is awake hears that the storage changed, or comes to the
+  /// front.
+  Future<void> news(WidgetTester tester) async {
+    for (final tab in browser.tabs) {
+      if (!tab.asleep) tab._news.add(null);
+    }
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> pass(WidgetTester tester, int seconds) async {
+    for (var i = 0; i < seconds; i++) {
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+    }
+  }
+
+  Future<void> end(WidgetTester tester) => tester.pumpWidget(const SizedBox());
+
+  /// Signs out in [app] and stops in the middle of it, until [sent] completes.
+  Future<({Future<void> through})> signOutSlowly(WidgetTester tester, _App app) async {
+    sent = Completer();
+    final done = app.container.read(signOutProvider)();
+    await tester.pumpAndSettle();
+    expect((await entry(device()))!['signedOut'], isTrue);
+    return (through: done);
+  }
+
+  group('a sign-out in one tab', () {
+    testWidgets('keeps the device out of the list when the other one comes to '
+        'the front', (tester) async {
+      await signedIn({_uid: 'acct_slot_0'});
+      final first = await start();
+      final second = await start();
+      await show(tester, [first, second]);
+
+      final done = await signOutSlowly(tester, first);
+      await news(tester);
+      expect((await entry(device()))!['signedOut'], isTrue);
+
+      sent!.complete();
+      await pass(tester, 1);
+      await done.through;
+      await news(tester);
+      await pass(tester, 60);
+      expect((await entry(device()))!['signedOut'], isTrue);
+      await end(tester);
+    });
+
+    testWidgets('keeps the notifications off when a tab opens during it',
+        (tester) async {
+      await signedIn({_uid: 'acct_slot_0'});
+      final first = await start();
+      await show(tester, [first]);
+      await server
+          .doc('users/$_uid/devices/${device()}')
+          .update({'pushEnabled': true});
+
+      final done = await signOutSlowly(tester, first);
+      final second = await start();
+      await show(tester, [first, second]);
+      await pass(tester, 2);
+      expect((await entry(device()))!['pushEnabled'], isFalse);
+
+      sent!.complete();
+      await pass(tester, 2);
+      await done.through;
+      await news(tester);
+      await pass(tester, 60);
+      expect((await entry(device()))!['pushEnabled'], isFalse);
+      expect((await entry(device()))!['pushAfterSignIn'], isTrue);
+      expect((await entry(device()))!['signedOut'], isTrue);
+      await end(tester);
+    });
+
+    testWidgets('that fails brings the device back',
+        (tester) async {
+      await signedIn({_uid: 'acct_slot_0'});
+      final first = await start(broken: true);
+      final second = await start();
+      await show(tester, [first, second]);
+      unawaited(
+          first.container.read(signOutProvider)().catchError((Object _) {}));
+      await pass(tester, 1);
+      await news(tester);
+      expect(await entry(device()), isNot(contains('signedOut')));
+      await end(tester);
+    });
+
+    testWidgets('that ends with its tab does so, too', (tester) async {
+      await signedIn({_uid: 'acct_slot_0'});
+      final first = await start();
+      final second = await start();
+      await show(tester, [first, second]);
+      unawaited(await signOutSlowly(tester, first)
+          .then((done) => done.through.catchError((Object _) {})));
+
+      // The browser frees the lock with the page.
+      browser.end(first.tab);
+      await show(tester, [second]);
+      await news(tester);
+      expect(await entry(device()), isNot(contains('signedOut')));
+      await pass(tester, 10);
+      await end(tester);
+    });
+
+    testWidgets('is found out by one that slept, before it writes anything',
+        (tester) async {
+      await signedIn({_uid: 'acct_slot_0'});
+      final first = await start();
+      final second = await start();
+      await show(tester, [first, second]);
+      second.tab.asleep = true;
+      unawaited(first.container.read(signOutProvider)());
+      await pass(tester, 1);
+      // Its timers run a moment before it hears anything.
+      await pass(tester, 600);
+      expect(
+          await second.container
+              .read(accountRegistryProvider)(_uid)
+              .register(_uid),
+          DeviceEntry.refused);
+      expect((await entry(device()))!['signedOut'], isTrue);
+      second.tab.wake();
+      await tester.pumpAndSettle();
+      await end(tester);
+    });
+  });
+
+  testWidgets('a wipe in one tab: the old entry stays out of the list', (tester) async {
+    await signedIn({_uid: 'acct_slot_0'});
+    final old = device();
+    final first = await start();
+    final second = await start();
+    await show(tester, [first, second]);
+    sent = Completer();
+    final done =
+        first.container.read(deviceKindProvider.notifier).wipeDevice();
+    await tester.pumpAndSettle();
+    await news(tester);
+    expect((await entry(old))!['signedOut'], isTrue);
+
+    sent!.complete();
+    await pass(tester, 1);
+    await done;
+    await news(tester);
+    // Signed in again under a new id and in the slot from before: all that the
+    // other tab could see of it is the id.
+    await signedIn({_uid: 'acct_slot_0'});
+    expect(device(), isNot(old));
+    expect(
+        await second.container
+            .read(accountRegistryProvider)(_uid)
+            .register(_uid),
+        DeviceEntry.refused);
+    expect((await entry(old))!['signedOut'], isTrue);
+    await end(tester);
+  });
+
+  test('a browser that stores nothing is not taken for a wiped one', () async {
+    final local = LocalStore(browser.prefs, tabs: _EmptyTab(browser));
+    expect(local.lostDeviceId(local.deviceId()), isFalse);
+  });
+
+  test('a session that is gone takes only its own slot away', () async {
+    // Between the two, another tab has signed in.
+    var slots = {_uid: 'acct_slot_0'};
+    final sessions = AccountSessions(
+      readSlots: () => slots,
+      saveSlots: (next) async => slots = Map.of(next),
+      openApp: (name) async {
+        slots = {...slots, _other: 'acct_slot_1'};
+        return SessionHandles(auth: MockFirebaseAuth());
+      },
+      closeApp: (_) async {},
+    );
+    await sessions.restore();
+    expect(slots, {_other: 'acct_slot_1'});
+    expect(sessions.anyBegunElsewhere, isTrue);
+    expect(sessions.anyEndedElsewhere, isFalse);
+  });
+}
+
+class _EmptyTab extends _Tab {
+  _EmptyTab(super.browser);
+
+  @override
+  String? stored(String key) => null;
+}

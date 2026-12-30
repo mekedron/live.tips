@@ -143,6 +143,10 @@ class AccountSessions {
 
   final Map<String, AccountSession> _sessions = {};
 
+  /// The slots as this copy of the app left them. [_readSlots] also has what
+  /// another tab of this browser did since.
+  final Map<String, String> _known = {};
+
   /// App names closed during THIS run. A deleted FirebaseApp is not gone from
   /// the SDK's registry: `Firebase.app(name)` hands the dead instance straight
   /// back, and the first query on its Firestore throws
@@ -184,6 +188,20 @@ class AccountSessions {
   /// Whether [uid] was signed in here at the last start: [isAlive], or its
   /// session failed to open this time.
   bool hasSlot(String uid) => isAlive(uid) || _readSlots().containsKey(uid);
+
+  /// Whether another tab of this browser has ended the session [uid] had here,
+  /// or put another one in its place.
+  bool endedElsewhere(String uid) =>
+      _known.containsKey(uid) && _readSlots()[uid] != _known[uid];
+
+  /// Whether another tab has ended any session of this one.
+  bool get anyEndedElsewhere => _known.keys.any(endedElsewhere);
+
+  /// Whether another tab has signed in to an account that this one does not
+  /// have.
+  bool get anyBegunElsewhere =>
+      _readSlots().keys.any((uid) => !_known.containsKey(uid));
+
   List<String> get liveUids => List.unmodifiable(_sessions.keys);
 
   /// Which [FirebaseApp] holds [uid]'s session, if any — what a redirect
@@ -385,9 +403,8 @@ class AccountSessions {
   /// about its session: it stays, and the next start tries again.
   Future<void> restore() async {
     if (!available) return;
-    final slots = Map<String, String>.from(_readSlots());
-    var changed = false;
-    for (final entry in slots.entries.toList()) {
+    _known.addAll(_readSlots());
+    for (final entry in _known.entries.toList()) {
       try {
         final handles = await _open(entry.value);
         final user = await handles.auth.authStateChanges().first;
@@ -398,14 +415,12 @@ class AccountSessions {
           if (user != null) await handles.auth.signOut();
           await _clear(entry.value, handles.storedCopy);
           await _close(entry.value, handles.storedCopy);
-          slots.remove(entry.key);
-          changed = true;
+          await _forgetSlot(entry.key, entry.value);
         }
       } catch (e) {
         debugPrint('session restore failed for ${entry.key}: $e');
       }
     }
-    if (changed) await _saveSlots(slots);
   }
 
   /// Adopts the DEFAULT app's already-signed-in user as a session — the
@@ -427,12 +442,16 @@ class AccountSessions {
   Future<void> _saveSlot(String uid, String appName, StoredCopy? copy) async {
     final slots = Map<String, String>.from(_readSlots());
     final before = slots[uid];
-    if (before == appName) return;
+    if (before == appName) {
+      _known[uid] = appName;
+      return;
+    }
     if (before != null && (copy?.hasFiles ?? false)) {
       await _noteUncleared(before);
     }
     slots[uid] = appName;
     await _saveSlots(slots);
+    _known[uid] = appName;
   }
 
   /// Opens a fresh slot for a sign-in. Throws [AccountLimitException] at the
@@ -601,6 +620,7 @@ class AccountSessions {
 
   /// Not when [uid] has signed in again meanwhile, in another slot.
   Future<void> _forgetSlot(String uid, String appName) async {
+    if (_known[uid] == appName) _known.remove(uid);
     final slots = Map<String, String>.from(_readSlots());
     if (slots[uid] != appName) return;
     slots.remove(uid);

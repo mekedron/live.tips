@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 
 import '../core/countries.dart';
 import '../core/one_tab.dart';
+import '../core/other_tabs.dart';
 import '../data/tip_source.dart';
 import '../data/firebase/callables.dart';
 import '../data/firebase/firestore_redialer.dart';
@@ -2299,6 +2300,9 @@ final deviceIdProvider =
 /// Tells the tabs of a browser apart, which [deviceIdProvider] cannot. A seam: a
 /// test has no browser.
 final oneTabProvider = Provider<OneTab Function(String name)>((ref) => oneTab);
+
+/// The other tabs of this browser. A seam, too.
+final otherTabsProvider = Provider<OtherTabs>((ref) => otherTabs);
 
 /// Builds the coordination/transport layer for one session — a seam
 /// mirroring [tipSourceFactoryProvider] so tests can hand in a fake. The
