@@ -171,6 +171,22 @@ class CloudSessionCoordinator implements SessionCoordinator {
         : {'$_watchers.$deviceId': until};
   }
 
+  /// Opens or closes the requests of the set that band [bandId] runs in the
+  /// account, from a device that is not in it. The devices in the set hear of it
+  /// as of a press on one of them, and its leader tells the tip page.
+  static Future<void> setRequestsOpen(
+      FirebaseFirestore db, String uid, String bandId, bool open) {
+    final live = db.doc('users/$uid/live/current');
+    return transact<void>(db, [live], (tx, docs) {
+      final current = docs.single.data();
+      if (current?['active'] != true || current?['bandId'] != bandId) return;
+      tx.update(live, {
+        'requests.open': open,
+        'requests.updatedAtMs': _nowMs,
+      });
+    }, attempts: 5);
+  }
+
   /// In `live/current`: the set was not stopped but discarded.
   static const discardedField = 'discarded';
 

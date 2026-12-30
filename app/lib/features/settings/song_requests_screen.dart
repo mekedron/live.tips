@@ -176,16 +176,16 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
       await _container
           .read(appStateProvider.notifier)
           .saveSongRequests(repo, app.storageId, next);
-      // Flipping the MASTER switch while a set runs on this device must reach
-      // tonight's session too: the config publish below tells the fan page
+      // Flipping the MASTER switch while a set runs, here or on another device,
+      // must reach tonight's session too: the config publish below tells the fan page
       // what's on the menu, but only an armed open window lets fans order —
       // and the session is what arms it. Without this, a set that went live
       // before the feature was enabled could never take a request until it
       // was stopped and restarted (the owner's night, issue #68). Only the
       // enabled TRANSITION speaks: library edits with the feature already on
       // must not overrule the artist's go-live choice or a mid-set pause.
-      // (Profile switching is refused during a set, so a running session is
-      // always the open band's.)
+      // (Profile switching is refused during a set, so a session running here
+      // is always the open band's.)
       final on = next.enabled && next.pricedIn(app.songCurrency);
       if (app.takesSongRequests != on && _isOpen(app)) {
         _container.read(liveSessionProvider.notifier).setRequestsOpen(on);

@@ -15,6 +15,8 @@ import '../domain/rollover_math.dart';
 import '../domain/stage_settings.dart';
 import '../domain/stopped_set.dart';
 import '../domain/vessel_count.dart';
+import 'auth_providers.dart';
+import 'cloud_session_coordinator.dart';
 import 'jar_requests_publisher.dart';
 import 'providers.dart';
 import 'session_coordinator.dart';
@@ -767,14 +769,27 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// (or close) tonight's requests too, or a set that went live before the
   /// feature existed can never honestly take a request until it is stopped
   /// and restarted. Equal state is a no-op, so settings echoes cost no
-  /// relay call. No session, no-op — the go-live default handles the rest.
+  /// relay call. No session here: then the one that the band runs on another
+  /// device, if any. The go-live default handles the rest.
   void setRequestsOpen(bool open) {
     final current = state;
-    if (current == null || current.session.requestsOpen == open) return;
+    if (current == null) return _setRequestsOpenElsewhere(open);
+    if (current.session.requestsOpen == open) return;
     current.session.requestsOpen = open;
     state = current.copyWith(session: current.session);
     _coordinator?.onRequestsEdited(current.session);
     _publishOpen();
+  }
+
+  void _setRequestsOpenElsewhere(bool open) {
+    final app = ref.read(appStateProvider);
+    final repo = ref.read(accountDataRepositoryProvider);
+    final db = ref.read(firestoreProvider);
+    if (app.demo || repo is! FirestoreRepository || db == null) return;
+    unawaited(CloudSessionCoordinator.setRequestsOpen(
+            db, repo.uid, app.storageId, open)
+        .catchError((Object e) =>
+            debugPrint('requests of the running set: ${e.runtimeType}')));
   }
 
   /// Marks a request played/skipped ([LiveSession.statusPlayed]/

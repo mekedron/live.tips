@@ -9,6 +9,7 @@ import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/features/requests/requests_screen.dart';
+import 'package:live_tips/features/settings/song_requests_screen.dart';
 import 'package:live_tips/features/shell/app_shell.dart';
 import 'package:live_tips/state/cloud_session_coordinator.dart';
 import 'package:live_tips/state/providers.dart';
@@ -202,6 +203,74 @@ void main() {
     expect((settings['songRequests'] as Map)['enabled'], isTrue);
     await w.tester.pumpWidget(const SizedBox());
   }, requests: false, follow: true);
+
+  group('the switch in the settings of a device that is not in the set', () {
+    /// A plays the set, and the settings of B are on the screen.
+    Future<(Device, Device)> settingsOnB(OfflineWorld w) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final b = await w.device('dev_b');
+      await w.tester.binding.setSurfaceSize(const Size(600, 1600));
+      addTearDown(() => w.tester.binding.setSurfaceSize(null));
+      await w.tester.pumpWidget(UncontrolledProviderScope(
+        container: b.container,
+        child: MaterialApp(
+          theme: buildLightTheme(),
+          locale: const Locale('en'),
+          localizationsDelegates: kTestL10nDelegates,
+          home: const SongRequestsScreen(),
+        ),
+      ));
+      await w.wait();
+      return (a, b);
+    }
+
+    Future<void> flip(OfflineWorld w) async {
+      await w.tester.tap(find.byType(Switch).first);
+      await w.wait(OfflineWorld.second);
+    }
+
+    accountTest('opens and closes the requests of the running set', (w, p)
+        async {
+      final (a, b) = await settingsOnB(w);
+      a.controller.setSongStatus('sng_1', 'p');
+      await w.wait();
+      await flip(w);
+      expect(a.stage!.session.requestsOpen, isFalse);
+      expect(p.open['jar_1'], isFalse);
+
+      await flip(w);
+      expect(b.stage, isNull);
+      expect(a.stage!.session.requestsOpen, isTrue);
+      expect(p.open['jar_1'], isTrue);
+      expect(a.stage!.session.songStatuses, {'sng_1': 'p'});
+      await w.tester.pumpWidget(const SizedBox());
+    });
+
+    accountTest('a pause in the set stays when a song is deleted there',
+        (w, p) async {
+      final (a, _) = await settingsOnB(w);
+      a.controller.setRequestsOpen(false);
+      await w.wait();
+      await w.tester.tap(find.byTooltip('Delete song'));
+      await w.wait(OfflineWorld.second);
+      final doc = await w.db.doc('users/$uid/bands/$band').get();
+      final settings = doc.data()!['bandSettings'] as Map;
+      expect((settings['songRequests'] as Map)['songs'], isEmpty);
+      expect(a.stage!.session.requestsOpen, isFalse);
+      expect(p.open['jar_1'], isFalse);
+      await w.tester.pumpWidget(const SizedBox());
+    });
+
+    accountTest('leaves the set of another band alone', (w, p) async {
+      final (a, _) = await settingsOnB(w);
+      await w.live.update({'bandId': 'band_2'});
+      await flip(w);
+      expect(a.stage!.session.requestsOpen, isTrue);
+      expect(((await w.liveData())['requests'] as Map)['open'], isTrue);
+      await w.tester.pumpWidget(const SizedBox());
+    });
+  });
 
   for (final revoked in [true, false]) {
     accountTest(
