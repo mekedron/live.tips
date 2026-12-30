@@ -146,11 +146,16 @@ void main() {
   Finder text(String part) => find.textContaining(part, findRichText: true);
 
   group('Settings', () {
-    testWidgets('lists what is set, and one row to add more', (tester) async {
+    testWidgets('has one row for the tip page', (tester) async {
       await show(tester, const SettingsScreen());
-      expect(find.text('@foxy'), findsOneWidget);
       expect(find.text('Name, country, currency and thank-you message'),
           findsOneWidget);
+      expect(find.text('@foxy'), findsNothing);
+      expect(find.text('Suggested amounts'), findsNothing);
+      expect(find.text('Song requests'), findsNothing);
+      await tester.tap(find.text('Your tip page'));
+      await tester.pumpAndSettle();
+      expect(find.text('@foxy'), findsOneWidget);
       expect(find.text('MobilePay'), findsNothing);
       await tester.tap(find.text('Add a way to get tipped'));
       await tester.pumpAndSettle();
@@ -168,27 +173,23 @@ void main() {
   });
 
   group('Settings without anything to show', () {
-    testWidgets('has no empty box where no way works', (tester) async {
+    testWidgets('has no row where no way works', (tester) async {
       await show(tester, const SettingsScreen(), revolut: false, country: 'TR');
+      expect(find.text('Your tip page'), findsNothing);
       expect(find.text('PAYMENT METHODS'), findsNothing);
-      expect(find.text('Payment methods'), findsNothing);
-      expect(find.text('Suggested amounts'), findsNothing);
-      expect(find.text('Add a way to get tipped'), findsNothing);
     });
-    testWidgets('has no amounts before a way is set', (tester) async {
-      await show(tester, const SettingsScreen(), revolut: false, country: 'FI');
-      expect(find.text('Add a way to get tipped'), findsOneWidget);
-      expect(find.text('Suggested amounts'), findsNothing);
-    });
-    testWidgets('has them always with the switch off', (tester) async {
+    testWidgets('has the amounts always with the switch off', (tester) async {
       await show(tester, const SettingsScreen(),
           revolut: false, release: NewFlow.off);
       expect(find.text('Suggested amounts'), findsOneWidget);
     });
     testWidgets('keeps what is set there', (tester) async {
       await show(tester, const SettingsScreen(), country: 'TR');
+      await tester.tap(find.text('Your tip page'));
+      await tester.pumpAndSettle();
       expect(find.text('@foxy'), findsOneWidget);
       expect(find.text('Suggested amounts'), findsOneWidget);
+      expect(find.text('Add a way to get tipped'), findsNothing);
     });
   });
 
@@ -380,6 +381,10 @@ void main() {
             SuggestedAmounts(
                 currency: 'huf', amounts: const [100000, 300000, 500000]));
         await tester.pumpAndSettle();
+        if (release == NewFlow.everyone) {
+          await tester.tap(find.text('Your tip page'));
+          await tester.pumpAndSettle();
+        }
         await tester.tap(find.text('Suggested amounts'));
         await tester.pumpAndSettle();
         await tester.tap(find.textContaining('Go back to the usual amounts'));

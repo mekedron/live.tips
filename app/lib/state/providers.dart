@@ -378,6 +378,10 @@ class AppState {
   bool get takesSongRequests =>
       band.songRequests.enabled && band.songRequests.pricedIn(songCurrency);
 
+  /// [takesSongRequests] with a page to show the songs on. Stripe's own page
+  /// has none.
+  bool get offersSongs => takesSongRequests && effectiveRelayJar != null;
+
   /// What the prices of the songs are in. Null when nobody can say: an app that
   /// did not note it has forgotten the tip link and the tip page.
   String? get knownSongCurrency =>

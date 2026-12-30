@@ -26,7 +26,6 @@ import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../widgets/sign_in_sheet.dart';
 import '../account/signed_out.dart';
-import '../first_start/choose_way_screen.dart';
 import '../first_start/start_flow.dart';
 import '../news/news_screen.dart';
 import '../news/news_widgets.dart';
@@ -34,6 +33,7 @@ import '../save/home_screen_step.dart';
 import '../save/save_cards.dart';
 import '../save/save_profile.dart';
 import '../shell/app_shell.dart';
+import '../tip_page/tip_page_screen.dart';
 import 'account_details_screen.dart';
 import 'add_device_screen.dart';
 import 'cloud_account_screen.dart';
@@ -41,7 +41,6 @@ import 'notification_settings_screen.dart';
 import 'relay_method_screen.dart';
 import 'security_screen.dart';
 import 'song_requests_screen.dart';
-import '../stripe/card_tips.dart';
 import '../stripe/stripe_leaving.dart';
 import 'stripe_key_screen.dart';
 import 'suggested_amounts_screen.dart';
@@ -85,10 +84,6 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  /// Box ids are unreadable uuids — show enough to recognize, no more.
-  String _shortBoxId(String id) =>
-      id.length <= 12 ? id : '${id.substring(0, 8)}…';
-
   /// Changing what this device is wipes it — the dialog says exactly that,
   /// because there is no half-way: data written under one trust model must
   /// not be inherited by another.
@@ -363,127 +358,77 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ],
         ),
-      // ----------------------------------------------- payment methods ---
+      // ------------------------------------------------------ tip page ---
       // Nothing to show where no way works, as in Turkey.
-      if (!app.demo && hasProfile && (!newFlow || waysOf(app).isNotEmpty))
+      if (newFlow && !app.demo && hasProfile && waysOf(app).isNotEmpty)
+        LtRowGroup(
+          children: [
+            LtRow(
+              icon: Icons.qr_code_2_rounded,
+              title: s.t('home.tip_page_title'),
+              subtitle: s.t('tip_page.row_body'),
+              chevron: true,
+              onTap: () => openTipPage(context),
+            ),
+          ],
+        ),
+      // ----------------------------------------------- payment methods ---
+      if (!newFlow && !app.demo && hasProfile)
         LtRowGroup(
           header: s.t('settings.main.payment_methods_header'),
           children: [
-            if (!newFlow || app.hasStripe)
-              LtRow(
-                leading: _MethodStatusDot(
-                  icon: Icons.credit_card_rounded,
-                  connected: newFlow
-                      ? CardTips.of(app) == CardTips.arrive
-                      : app.hasStripe,
-                ),
-                title: app.hasStripe ? 'Stripe' : s.t('settings.main.add_stripe'),
-                subtitle: newFlow
-                    ? s.t(CardTips.of(app).title)
-                    : app.hasStripe
-                    ? s.t('settings.main.stripe_connected_subtitle', {
-                        'key': app.maskedStripeKey,
-                      })
-                    : s.t('settings.main.stripe_add_subtitle'),
-                trailing: app.hasStripe
-                    ? StatusPill(
-                        status: app.isTestMode
-                            ? LtKeyStatus.test
-                            : LtKeyStatus.live,
-                        compact: true,
-                      )
-                    : null,
-                chevron: true,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const StripeKeyScreen()),
-                ),
+            LtRow(
+              connected: app.hasStripe,
+              icon: Icons.credit_card_rounded,
+              title: app.hasStripe ? 'Stripe' : s.t('settings.main.add_stripe'),
+              subtitle: app.hasStripe
+                  ? s.t('settings.main.stripe_connected_subtitle', {
+                      'key': app.maskedStripeKey,
+                    })
+                  : s.t('settings.main.stripe_add_subtitle'),
+              trailing: app.hasStripe
+                  ? StatusPill(
+                      status: app.isTestMode
+                          ? LtKeyStatus.test
+                          : LtKeyStatus.live,
+                      compact: true,
+                    )
+                  : null,
+              chevron: true,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const StripeKeyScreen()),
               ),
-            if (!newFlow || (app.relayJar?.hasRevolut ?? false))
+            ),
+            for (final way in TipMethod.relayMethods)
               LtRow(
-                leading: _MethodStatusDot(
-                  icon: TipMethod.revolut.icon,
-                  connected: app.relayJar?.hasRevolut ?? false,
-                ),
-                title: 'Revolut',
-                subtitle: (app.relayJar?.hasRevolut ?? false)
-                    ? '@${app.relayJar!.revolutUsername}'
-                    : s.t('settings.main.not_set'),
+                connected: hasWay(app, way),
+                icon: way.icon,
+                title: way.label,
+                subtitle: wayValue(context, app, way) ??
+                    s.t('settings.main.not_set'),
                 chevron: true,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) =>
-                        const RelayMethodScreen(method: TipMethod.revolut),
+                    builder: (_) => RelayMethodScreen(method: way),
                   ),
                 ),
               ),
-            if (!newFlow || (app.relayJar?.hasMobilePay ?? false))
-              LtRow(
-                leading: _MethodStatusDot(
-                  icon: TipMethod.mobilepay.icon,
-                  connected: app.relayJar?.hasMobilePay ?? false,
-                ),
-                title: 'MobilePay',
-                subtitle: (app.relayJar?.hasMobilePay ?? false)
-                    ? s.t('settings.main.box', {
-                        'id': _shortBoxId(app.relayJar!.mobilepayBoxId!),
-                      })
-                    : s.t('settings.main.not_set'),
-                chevron: true,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        const RelayMethodScreen(method: TipMethod.mobilepay),
-                  ),
+            LtRow(
+              // In line with the icons above, which have a dot before them.
+              leading: Padding(
+                padding: const EdgeInsets.only(left: 21),
+                child: Icon(Icons.sell_rounded, size: 22,
+                    color: c.textSecondary),
+              ),
+              title: s.t('settings.amounts.title'),
+              subtitle: formatSuggestedAmounts(shownAmounts(app)),
+              chevron: true,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const SuggestedAmountsScreen(),
                 ),
               ),
-            if (!newFlow || (app.relayJar?.hasMonzo ?? false))
-              LtRow(
-                leading: _MethodStatusDot(
-                  icon: TipMethod.monzo.icon,
-                  connected: app.relayJar?.hasMonzo ?? false,
-                ),
-                title: 'Monzo',
-                subtitle: (app.relayJar?.hasMonzo ?? false)
-                    ? '@${app.relayJar!.monzoUsername}'
-                    : s.t('settings.main.not_set'),
-                chevron: true,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        const RelayMethodScreen(method: TipMethod.monzo),
-                  ),
-                ),
-              ),
-            // What is not set is behind one row, with only the ways that work
-            // in the artist's country.
-            if (newFlow && waysOf(app).any((way) => !hasWay(app, way)))
-              LtRow(
-                icon: Icons.add_rounded,
-                title: s.t('start.add.title'),
-                chevron: true,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AddWayScreen()),
-                ),
-              ),
-            // Only beside a way that fans can use. Artists of today always have
-            // the row.
-            if (!newFlow || TipMethod.values.any((way) => hasWay(app, way)))
-              LtRow(
-                // In line with the icons above, which have a dot before them.
-                leading: Padding(
-                  padding: const EdgeInsets.only(left: 21),
-                  child: Icon(Icons.sell_rounded, size: 22,
-                      color: c.textSecondary),
-                ),
-                title: s.t('settings.amounts.title'),
-                subtitle: formatSuggestedAmounts(shownAmounts(app)),
-                chevron: true,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const SuggestedAmountsScreen(),
-                  ),
-                ),
-              ),
+            ),
           ],
         ),
       // -------------------------------------------------- notifications ---
@@ -558,8 +503,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         header: s.t('settings.main.live_session_header'),
         children: [
           // Song requests belong to a band — demo has no jar of its own to
-          // publish a library to, and no band doc to keep it on.
-          if (!app.demo && hasProfile)
+          // publish a library to, and no band doc to keep it on. The new flow
+          // has them on the tip page.
+          if (!newFlow && !app.demo && hasProfile)
             LtRow(
               icon: Icons.queue_music_rounded,
               title: s.t('settings.requests.row_title'),
@@ -759,39 +705,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// A payment-method row's leading cluster: a small status dot (green when the
-/// method is connected/configured, a hollow ring when not) followed by the
-/// method's icon — the at-a-glance "is this hooked up?" indicator.
-class _MethodStatusDot extends StatelessWidget {
-  const _MethodStatusDot({required this.icon, required this.connected});
-
-  final IconData icon;
-  final bool connected;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.lt;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 9,
-          height: 9,
-          decoration: BoxDecoration(
-            color: connected ? c.success : Colors.transparent,
-            shape: BoxShape.circle,
-            border: connected
-                ? null
-                : Border.all(color: c.textFaint, width: 1.5),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Icon(icon, size: 22, color: c.textSecondary),
-      ],
     );
   }
 }
