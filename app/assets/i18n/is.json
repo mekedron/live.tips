@@ -179,6 +179,7 @@
   "live.live_badge": "Í BEINNI",
   "live.lock": "Læsa sviðsskjá",
   "live.locked_hold": "Læst · haltu inni til að aflæsa",
+  "live.older_plays_on_body": "Fyrra settið þitt er enn í gangi í öðru tæki eða í öðrum flipa. Ýttu á „{join}“ efst til að fara aftur í það.",
   "live.relay_down_banner": "Næ ekki í live.tips — aðdáendur geta enn borgað, þjórfé birtist ekki hér fyrr en tengt er á ný. Reyni aftur…",
   "live.session_done": "Setti lokið",
   "live.session_running": "Sett í gangi",

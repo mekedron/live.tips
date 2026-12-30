@@ -179,6 +179,7 @@
   "live.live_badge": "LIVE",
   "live.lock": "Lås scenskjermen",
   "live.locked_hold": "Låst · hold for å låse opp",
+  "live.older_plays_on_body": "Det tidligere settet ditt går fortsatt på en annen enhet eller i en annen fane. Trykk på «{join}» øverst for å gå tilbake til det.",
   "live.relay_down_banner": "Får ikke kontakt med live.tips — fansen kan fortsatt betale, men tipsene vises ikke her før tilkoblingen er tilbake. Prøver igjen…",
   "live.session_done": "Økt ferdig",
   "live.session_running": "Økt pågår",

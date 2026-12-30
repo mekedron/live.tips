@@ -179,6 +179,7 @@
   "live.live_badge": "LIVE",
   "live.lock": "Bühnenbildschirm sperren",
   "live.locked_hold": "Gesperrt · halten zum Entsperren",
+  "live.older_plays_on_body": "Dein früheres Set läuft noch auf einem anderen Gerät oder in einem anderen Tab. Tippe oben auf „{join}“, um dorthin zurückzukehren.",
   "live.relay_down_banner": "live.tips nicht erreichbar — Fans können weiter zahlen, Trinkgelder erscheinen hier erst nach erneuter Verbindung. Erneuter Versuch…",
   "live.session_done": "Session beendet",
   "live.session_running": "Session läuft",

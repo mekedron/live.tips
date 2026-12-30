@@ -179,6 +179,7 @@
   "live.live_badge": "LIVE",
   "live.lock": "Lås scenskärmen",
   "live.locked_hold": "Låst · håll för att låsa upp",
+  "live.older_plays_on_body": "Ditt tidigare set pågår fortfarande på en annan enhet eller i en annan flik. Tryck på ”{join}” högst upp för att gå tillbaka till det.",
   "live.relay_down_banner": "Når inte live.tips — fansen kan fortfarande betala, men dricksen visas inte här förrän anslutningen är tillbaka. Försöker igen…",
   "live.session_done": "Sessionen klar",
   "live.session_running": "Sessionen körs",

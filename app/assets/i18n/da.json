@@ -179,6 +179,7 @@
   "live.live_badge": "LIVE",
   "live.lock": "Lås sceneskærmen",
   "live.locked_hold": "Låst · hold for at låse op",
+  "live.older_plays_on_body": "Dit tidligere sæt kører stadig på en anden enhed eller i en anden fane. Tryk på \"{join}\" øverst for at vende tilbage til det.",
   "live.relay_down_banner": "Kan ikke nå live.tips — fans kan stadig betale, drikkepenge vises ikke her, før forbindelsen er genoprettet. Prøver igen…",
   "live.session_done": "Session færdig",
   "live.session_running": "Session kører",

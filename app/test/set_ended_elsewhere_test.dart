@@ -15,6 +15,7 @@ import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/session_coordinator.dart';
 import 'package:live_tips/state/set_settler.dart';
+import 'package:live_tips/widgets/live_session_banner.dart';
 
 import 'helpers.dart';
 import 'offline_world.dart';
@@ -30,6 +31,9 @@ void _mockWakelock() {
 }
 
 final _message = find.text('It was ended on another device.');
+final _playsOn = find.text(
+    'Your earlier set is still running on another device or in another tab. '
+    'Tap “Join” at the top to go back to it.');
 final _openStage = find.byKey(const Key('open-stage'));
 
 extension on Device {
@@ -44,13 +48,17 @@ extension on Device {
         locale: const Locale('en'),
         home: Builder(
           builder: (context) => Scaffold(
-            body: Center(
-              child: TextButton(
-                key: const Key('open-stage'),
-                onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(builder: (_) => const LiveScreen())),
-                child: const Text('Return to session'),
-              ),
+            body: Column(
+              children: [
+                const LiveSessionBanner(),
+                TextButton(
+                  key: const Key('open-stage'),
+                  onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                          builder: (_) => const LiveScreen())),
+                  child: const Text('Return to session'),
+                ),
+              ],
             ),
           ),
         ),
@@ -97,6 +105,7 @@ extension on Device {
 }
 
 void _expectHomeAlone() {
+  expect(_playsOn, findsNothing);
   expect(_message, findsNothing);
   expect(find.byType(LiveScreen), findsNothing);
   expect(_openStage.hitTestable(), findsOneWidget, reason: 'never a blank app');
@@ -199,6 +208,50 @@ void main() {
           .setActive(kLocalAccountId);
       await tablet.routes();
       _expectHomeAlone();
+    });
+  });
+
+  group('a set that began without internet and must give way to one that plays '
+      'on elsewhere: Home says so and offers "Join"', () {
+    Future<void> expectSaid(Device d) async {
+      await d.routes();
+      expect(d.stage, isNull);
+      expect(find.byType(LiveScreen), findsNothing);
+      expect(find.text('This set is over'), findsOneWidget);
+      expect(_playsOn, findsOneWidget);
+      expect(_message, findsNothing);
+      await d.tap(find.text('OK'));
+      _expectHomeAlone();
+      await d.tap(find.text('Join'));
+      expect(find.byType(LiveScreen), findsOneWidget);
+      await d.tap(find.byIcon(Icons.arrow_back_rounded));
+    }
+
+    offlineTest('after "Stop" and "Go live" on a device that had joined it',
+        (w) async {
+      final (phone, tablet) = await twoDevices(w);
+      final old = phone.stage!.session.id;
+      tablet.firestore.offline();
+      await tablet.stop();
+      await tablet.goLive();
+      await tablet.openStage();
+      tablet.firestore.online();
+      await w.wait(const Duration(seconds: 30));
+      await expectSaid(tablet);
+      expect(tablet.stage!.session.id, old);
+    });
+
+    offlineTest('on a device that did not know of it', (w) async {
+      final phone = await w.device('dev_phone');
+      await phone.goLive();
+      final tablet = await w.device('dev_tablet', offline: true);
+      await tablet.goLive();
+      await tablet.show();
+      await tablet.openStage();
+      tablet.firestore.online();
+      await w.wait(const Duration(seconds: 10));
+      await expectSaid(tablet);
+      expect(tablet.stage!.session.id, phone.stage!.session.id);
     });
   });
 
@@ -324,9 +377,11 @@ void main() {
       return tablet;
     }
 
-    offlineTest('and an older one still runs: no message', (w) async {
+    offlineTest('and an older one still runs: Home says that, and not that this '
+        'one was ended elsewhere', (w) async {
       await refused(w, older: true);
-      _expectHomeAlone();
+      expect(_playsOn, findsOneWidget);
+      expect(_message, findsNothing);
     });
 
     offlineTest('and a newer one runs: Home says so', (w) async {

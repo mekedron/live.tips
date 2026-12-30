@@ -857,7 +857,7 @@ class AppStateNotifier extends Notifier<AppState> {
 
   /// The session just ended on this device: run the reload a live set held
   /// back (see [_reloadForProfile]), if any. Called by the session
-  /// controller from stop() and _onRemoteEnded — the same push it already
+  /// controller from stop() and _abandon — the same push it already
   /// gives the stored-session and recent-tips providers, and for the same
   /// reason: listening to the session from here would be a circular
   /// dependency (the controller reads this notifier). The directory

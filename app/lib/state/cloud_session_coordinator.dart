@@ -581,11 +581,15 @@ class CloudSessionCoordinator implements SessionCoordinator {
           await _giveUp(session, startedAtMs, seen: seen);
           // An older set that still runs did not end one that the account has
           // never seen.
-          newer || seen ? _events.onRemoteEnded() : _events.onRefused();
+          newer || seen
+              ? _events.onRemoteEnded()
+              : _events.onRefused(playsOn: true);
         case _Superseded(:final endedAtMs, :final seen, :final elsewhere):
           _teardown();
           await _giveUp(session, endedAtMs, seen: seen);
-          elsewhere ? _events.onRemoteEnded() : _events.onRefused();
+          elsewhere
+              ? _events.onRemoteEnded()
+              : _events.onRefused(playsOn: false);
         case _Won(:final leads):
           _claimed = true;
           _listen();
@@ -607,7 +611,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
       debugPrint('cloud session: claim refused: ${e.runtimeType}');
       _teardown();
       await _repo.clearActiveSession(_bandId);
-      _events.onRefused();
+      _events.onRefused(playsOn: false);
     } finally {
       _claiming = false;
     }

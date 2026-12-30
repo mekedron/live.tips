@@ -178,6 +178,7 @@
   "live.live_badge": "EN DIRECT",
   "live.lock": "Verrouiller l'écran de scène",
   "live.locked_hold": "Verrouillé · maintenez pour déverrouiller",
+  "live.older_plays_on_body": "Votre set précédent est toujours en cours sur un autre appareil ou dans un autre onglet. Touchez « {join} » en haut pour y revenir.",
   "live.relay_down_banner": "Impossible de joindre live.tips — les fans peuvent toujours payer, mais les pourboires n'apparaîtront ici qu'une fois reconnecté. Nouvelle tentative…",
   "live.session_done": "Session terminée",
   "live.session_running": "Session en cours",

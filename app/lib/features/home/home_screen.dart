@@ -142,7 +142,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return;
     } on SessionSupersededException {
       if (navigator.mounted && container.read(account) == artist) {
-        await sayEndedElsewhere(navigator, container);
+        await sayWhyEnded(navigator, container, SetEnd.elsewhere);
       }
       return;
     } catch (e) {

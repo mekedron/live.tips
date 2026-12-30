@@ -87,6 +87,16 @@ class LiveState {
       );
 }
 
+/// Why a set ended that was not stopped on this device.
+enum SetEnd {
+  /// Another device ended it.
+  elsewhere,
+
+  /// It began without internet, and the account has an older set that still
+  /// runs.
+  olderPlaysOn,
+}
+
 /// The end of [session] by a stop on this device.
 class _Ending {
   _Ending(this.session, this.coordinator);
@@ -124,7 +134,7 @@ class LiveSessionController extends Notifier<LiveState?> {
 
   /// The stop that runs, or the last one that did.
   _Ending? _ending;
-  LiveSession? _endedElsewhere;
+  ({LiveSession session, SetEnd why})? _ended;
 
   /// The account the running set belongs to. The switcher can move meanwhile.
   String? _accountUid;
@@ -332,8 +342,9 @@ class LiveSessionController extends Notifier<LiveState?> {
         onRemoteCapacity: _applyRemoteCapacity,
         onRemoteRequests: _applyRemoteRequests,
         onTipsUpdated: _applyUpdatedTips,
-        onRemoteEnded: _onRemoteEnded,
-        onRefused: _abandon,
+        onRemoteEnded: () => _endedBy(SetEnd.elsewhere),
+        onRefused: ({required playsOn}) =>
+            _endedBy(playsOn ? SetEnd.olderPlaysOn : null),
         onLeadershipTaken: _onLeadershipTaken,
       ),
     );
@@ -1029,18 +1040,22 @@ class LiveSessionController extends Notifier<LiveState?> {
     }
   }
 
-  /// Whether another device ended [session], and not a Stop, a sign-out or the
-  /// end of the account here.
-  bool endedElsewhere(LiveSession session) =>
-      identical(session, _endedElsewhere);
+  /// What the artist has to hear about the end of [session]. Null after a Stop,
+  /// a sign-out or the end of the account here.
+  SetEnd? whyEnded(LiveSession session) =>
+      identical(session, _ended?.session) ? _ended?.why : null;
 
-  /// The session was stopped on another device: tear down to "no session"
+  /// The session ended without a Stop here: tear down to "no session"
   /// WITHOUT the summary — only the stopping device gets the return value,
   /// and the archive is already its doing.
-  void _onRemoteEnded() {
+  void _endedBy(SetEnd? why) {
     final session = state?.session;
     // Not when the artist has pressed Stop here meanwhile.
-    if (!identical(session, _ending?.session)) _endedElsewhere = session;
+    if (session != null &&
+        why != null &&
+        !identical(session, _ending?.session)) {
+      _ended = (session: session, why: why);
+    }
     _abandon();
   }
 

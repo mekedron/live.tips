@@ -179,6 +179,7 @@
   "live.live_badge": "EN DIRECTO",
   "live.lock": "Bloquear pantalla del escenario",
   "live.locked_hold": "Bloqueada · mantén pulsado para desbloquear",
+  "live.older_plays_on_body": "Tu set anterior sigue en marcha en otro dispositivo o en otra pestaña. Toca «{join}» arriba para volver a él.",
   "live.relay_down_banner": "No se puede conectar con live.tips: el público aún puede pagar, pero las propinas no se mostrarán aquí hasta que se reconecte. Reintentando…",
   "live.session_done": "Sesión terminada",
   "live.session_running": "Sesión en marcha",

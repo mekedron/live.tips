@@ -179,6 +179,7 @@
   "live.live_badge": "CANLI",
   "live.lock": "Sahne ekranını kilitle",
   "live.locked_hold": "Kilitli · açmak için basılı tut",
+  "live.older_plays_on_body": "Önceki setin başka bir cihazda ya da başka bir sekmede hâlâ sürüyor. Ona dönmek için yukarıdaki “{join}” düğmesine dokun.",
   "live.relay_down_banner": "live.tips'e ulaşılamıyor — hayranlar yine de ödeyebilir, ancak yeniden bağlanana dek bahşişler burada görünmez. Yeniden deneniyor…",
   "live.session_done": "Oturum bitti",
   "live.session_running": "Oturum çalışıyor",
