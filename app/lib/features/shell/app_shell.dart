@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -390,6 +391,33 @@ class _BottomTabBar extends StatelessWidget {
   final Set<ShellTab> dotted;
   final ValueChanged<ShellTab> onSelect;
 
+  static const _fontSize = 11.0;
+  static const _wordGap = 2.0;
+
+  static TextStyle _style(Color color, {bool active = true}) => outfitStyle(
+        _fontSize,
+        color,
+        weight: active ? FontWeight.w600 : FontWeight.w500,
+      );
+
+  /// The words follow the text size of the phone, as far as the longest one
+  /// fits a tab that is [width] wide. Normal text is never changed.
+  TextScaler _wordScaler(BuildContext context, double width) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final wanted = scaler.scale(_fontSize);
+    if (wanted <= _fontSize) return scaler;
+    var widest = 0.0;
+    for (final t in tabs) {
+      final word = measureText(
+          context, context.s.t('shell.tab_${t.name}'), _style(context.lt.text));
+      widest = math.max(widest, word.width);
+      word.dispose();
+    }
+    final room = width - 2 * _wordGap;
+    if (widest <= room) return scaler;
+    return TextScaler.linear(wanted / _fontSize * room / widest);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.lt;
@@ -400,54 +428,61 @@ class _BottomTabBar extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: 68,
-          child: Row(
-            children: [
-              for (final t in tabs)
-                Expanded(
-                  child: InkWell(
-                    onTap: () => onSelect(t),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: t == tab ? c.accentSoft : Colors.transparent,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: LtUnreadDot(
-                            unread: dotted.contains(t),
-                            semanticLabel: context.s.t('news.title'),
-                            child: Icon(
-                              t == tab ? t.activeIcon : t.inactiveIcon,
-                              size: 22,
-                              color: t == tab ? c.accent : c.textMuted,
-                            ),
+        child: LayoutBuilder(builder: (context, box) {
+          final scaler = _wordScaler(context, box.maxWidth / tabs.length);
+          return ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 68),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final t in tabs)
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => onSelect(t),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: t == tab
+                                      ? c.accentSoft
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: LtUnreadDot(
+                                  unread: dotted.contains(t),
+                                  semanticLabel: context.s.t('news.title'),
+                                  child: Icon(
+                                    t == tab ? t.activeIcon : t.inactiveIcon,
+                                    size: 22,
+                                    color: t == tab ? c.accent : c.textMuted,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                context.s.t('shell.tab_${t.name}'),
+                                textScaler: scaler,
+                                style: _style(t == tab ? c.accent : c.textMuted,
+                                    active: t == tab),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          context.s.t('shell.tab_${t.name}'),
-                          style: outfitStyle(
-                            11,
-                            t == tab ? c.accent : c.textMuted,
-                            weight: t == tab
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-            ],
-          ),
-        ),
+                ],
+              ),
+            ),
+          );
+        }),
       ),
     );
   }

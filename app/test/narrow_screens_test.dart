@@ -18,6 +18,7 @@ import 'package:live_tips/features/history/history_screen.dart';
 import 'package:live_tips/features/home/home_screen.dart';
 import 'package:live_tips/features/settings/settings_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
+import 'package:live_tips/features/shell/app_shell.dart';
 import 'package:live_tips/features/tip_page/tip_page_screen.dart';
 import 'package:live_tips/l10n/app_locale.dart';
 import 'package:live_tips/l10n/app_localizations.dart';
@@ -429,4 +430,57 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     }
   });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('the words of the bottom bar can be read at $width px',
+        (tester) async {
+      tester.view
+        ..physicalSize = Size(width, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final faults = <String>[];
+      for (final scale in [1.0, 1.3, 2.0]) {
+        for (final locale in kAppLocales) {
+          await show(tester, const AppShell(),
+              language: locale.code, scale: scale);
+          final bar = tester.widget<Scaffold>(find
+              .ancestor(
+                  of: find.byIcon(Icons.settings_outlined),
+                  matching: find.byType(Scaffold))
+              .first);
+          final inBar = find.byWidget(bar.bottomNavigationBar!);
+          final box = tester.getRect(inBar);
+          final where = '${locale.code} $scale';
+          // Its height of always, and the line above it.
+          if (scale == 1 && box.height != 69) faults.add('$where ${box.height}');
+          final words = find.descendant(
+              of: inBar, matching: find.byType(RichText));
+          for (final element in words.evaluate()) {
+            final text = element.renderObject! as RenderParagraph;
+            final word = text.text.toPlainText();
+            if ((element.widget as RichText).text.style?.fontFamily !=
+                kFontOutfit) {
+              continue; // An icon.
+            }
+            final at = text.localToGlobal(Offset.zero) & text.size;
+            final size = text.textScaler.scale(11);
+            if (scale > 1 && !whole(text, word)) {
+              faults.add('$where "$word" breaks');
+            }
+            if (at.top < box.top || at.bottom > box.bottom) {
+              faults.add('$where "$word" is cut off');
+            }
+            // The fonts of the app have no Greek and Cyrillic letters, so a
+            // test measures wide boxes instead.
+            final drawn = !const ['el', 'ru', 'uk'].contains(locale.code);
+            if (scale == 1 ? size != 11 : drawn && size < 11) {
+              faults.add('$where "$word" has size $size');
+            }
+          }
+          await tester.pumpWidget(const SizedBox());
+        }
+      }
+      expect(faults, isEmpty);
+    });
+  }
 }

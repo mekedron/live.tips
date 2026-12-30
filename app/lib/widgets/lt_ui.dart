@@ -61,7 +61,7 @@ class LtSectionLabel extends StatelessWidget {
 }
 
 /// [text] as a [Text] in this place lays it out.
-TextPainter _measureText(BuildContext context, String text, TextStyle style) =>
+TextPainter measureText(BuildContext context, String text, TextStyle style) =>
     TextPainter(
       text: TextSpan(
           text: text,
@@ -103,7 +103,7 @@ class StatusPill extends StatelessWidget implements LtRowSide {
   @override
   double widthIn(BuildContext context) {
     final label =
-        _measureText(context, _label(context), _style(context.lt.text));
+        measureText(context, _label(context), _style(context.lt.text));
     final width = label.width.ceilToDouble();
     label.dispose();
     return 2 * _side + _dotSize + _dotGap + width;
@@ -173,7 +173,7 @@ class LtChoiceChips<T> extends StatelessWidget implements LtRowSide {
     var width = _gap * (values.length - 1);
     for (final value in values) {
       final label =
-          _measureText(context, labelOf(value), _style(context.lt.text));
+          measureText(context, labelOf(value), _style(context.lt.text));
       width += 2 * _side + label.width.ceilToDouble();
       label.dispose();
     }
@@ -642,7 +642,7 @@ class LtRow extends StatelessWidget {
       List<(String, TextStyle)> texts) {
     var word = 0.0;
     for (final (text, style) in texts) {
-      final painter = _measureText(context, text, style);
+      final painter = measureText(context, text, style);
       word = math.max(word, painter.minIntrinsicWidth.ceilToDouble());
       painter.dispose();
     }
@@ -657,7 +657,7 @@ class LtRow extends StatelessWidget {
   /// Whether [value] reads well in [width]: on two lines at most, no word
   /// broken.
   bool _valueFits(BuildContext context, double width) {
-    final value = _measureText(context, this.value!, _valueStyle);
+    final value = measureText(context, this.value!, _valueStyle);
     // Asked before the text has a limit: a word that had to break counts only
     // its longest piece.
     final word = value.minIntrinsicWidth;
@@ -673,7 +673,7 @@ class LtRow extends StatelessWidget {
     final scaler = MediaQuery.textScalerOf(context);
     final size = _valueStyle.fontSize!;
     final scale = scaler.scale(size) / size;
-    final value = _measureText(context, this.value!, _valueStyle);
+    final value = measureText(context, this.value!, _valueStyle);
     final word = value.minIntrinsicWidth;
     value
       ..textScaler = TextScaler.noScaling
