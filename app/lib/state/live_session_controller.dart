@@ -1053,9 +1053,16 @@ class LiveSessionController extends Notifier<LiveState?> {
   }
 
   /// What the artist has to hear about the end of [session]. Null after a Stop,
-  /// a sign-out or the end of the account here.
-  SetEnd? whyEnded(LiveSession session) =>
-      identical(session, _ended?.session) ? _ended?.why : null;
+  /// a sign-out or the end of the account here, and for another artist. Whoever
+  /// asks says it, so it is answered once.
+  SetEnd? takeWhyEnded(LiveSession session) {
+    final ended = _ended;
+    if (!identical(session, ended?.session)) return null;
+    _ended = null;
+    final repo = ref.read(accountDataRepositoryProvider);
+    final uid = repo is FirestoreRepository ? repo.uid : null;
+    return uid == _accountUid ? ended!.why : null;
+  }
 
   /// The session ended without a Stop here: tear down to "no session"
   /// WITHOUT the summary — only the stopping device gets the return value,

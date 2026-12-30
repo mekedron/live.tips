@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/profile_switcher.dart';
+import '../../domain/live_session.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/news.dart';
 import '../../state/providers.dart';
@@ -13,6 +16,7 @@ import '../account/terms_notice_gate.dart';
 import '../history/history_screen.dart';
 import '../home/home_screen.dart';
 import '../home/setup_home_screen.dart';
+import '../live/live_screen.dart';
 import '../news/news_gate.dart';
 import '../notifications/notifications_bell.dart';
 import '../poster/poster_screen.dart';
@@ -133,8 +137,33 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
   }
 
+  /// The set that ended last, until somebody has said why.
+  LiveSession? _over;
+
+  /// A set can have to give way to an older one while its stage is closed. The
+  /// stage says so itself when it is open. From another page the artist first
+  /// comes back here, where "Join" is.
+  void _sayPlaysOn() {
+    final session = _over;
+    if (!mounted || session == null || !ModalRoute.of(context)!.isCurrent) {
+      return;
+    }
+    _over = null;
+    final why =
+        ref.read(liveSessionProvider.notifier).takeWhyEnded(session);
+    if (why != SetEnd.olderPlaysOn) return;
+    unawaited(sayWhyEnded(Navigator.of(context),
+        ProviderScope.containerOf(context, listen: false), why!));
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen<LiveState?>(liveSessionProvider, (previous, next) {
+      setState(() => _over = next == null ? previous?.session : null);
+    });
+    if (_over != null && ModalRoute.of(context)!.isCurrent) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _sayPlaysOn());
+    }
     ref.listen<ShellTab?>(shellTabRequestProvider, (previous, next) {
       if (next != null) {
         _select(next);

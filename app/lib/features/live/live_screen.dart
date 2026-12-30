@@ -358,7 +358,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
         final navigator = Navigator.of(context);
         final stage = ModalRoute.of(context)!;
         final why = stage.isActive
-            ? ref.read(liveSessionProvider.notifier).whyEnded(previous.session)
+            ? ref.read(liveSessionProvider.notifier).takeWhyEnded(previous.session)
             : null;
         unwindToRoot(navigator);
         if (!stage.isFirst) _close(navigator, stage);

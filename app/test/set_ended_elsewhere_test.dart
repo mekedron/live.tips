@@ -11,6 +11,7 @@ import 'package:live_tips/features/live/live_screen.dart';
 import 'package:live_tips/features/live/stage/classic_stage.dart';
 import 'package:live_tips/features/live/stage/web_stage/web_stage.dart';
 import 'package:live_tips/features/settings/stage_preview_screen.dart';
+import 'package:live_tips/features/shell/app_shell.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/session_coordinator.dart';
@@ -76,6 +77,21 @@ extension on Device {
         localizationsDelegates: kTestL10nDelegates,
         locale: const Locale('en'),
         home: const Scaffold(body: HomeScreen()),
+      ),
+    ));
+    await routes();
+  }
+
+  /// The whole app behind the sign-in, with its tabs and the bar above them.
+  Future<void> showApp() async {
+    _mockWakelock();
+    await world.tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        theme: buildLightTheme(),
+        localizationsDelegates: kTestL10nDelegates,
+        locale: const Locale('en'),
+        home: const AppShell(),
       ),
     ));
     await routes();
@@ -345,6 +361,74 @@ void main() {
       await a.tap(find.text('Done'));
       _expectHomeAlone();
       expect(home.read(), isNull);
+    });
+  });
+
+  group('a set that must give way to an older one while its stage is closed', () {
+    /// The tablet plays a new set without internet, while the phone plays on.
+    Future<Device> begun(OfflineWorld w) async {
+      final phone = await w.device('dev_phone');
+      await phone.goLive();
+      final tablet = await w.device('dev_tablet');
+      await tablet.join();
+      tablet.firestore.offline();
+      await tablet.stop();
+      await tablet.goLive();
+      await tablet.showApp();
+      return tablet;
+    }
+
+    Future<void> online(OfflineWorld w, Device tablet) async {
+      tablet.firestore.online();
+      await w.wait(const Duration(seconds: 40));
+      await tablet.routes();
+      expect(tablet.stage, isNull);
+    }
+
+    offlineTest('Home says so once and offers "Join"', (w) async {
+      final tablet = await begun(w);
+      await online(w, tablet);
+      expect(_playsOn, findsOneWidget);
+      await tablet.tap(find.text('OK'));
+      expect(_playsOn, findsNothing);
+      await tablet.tap(find.text('Join'));
+      expect(find.byType(LiveScreen), findsOneWidget);
+      await tablet.tap(find.byIcon(Icons.arrow_back_rounded));
+    });
+
+    offlineTest('also after a visit to the stage', (w) async {
+      final tablet = await begun(w);
+      await tablet.tap(find.textContaining('Return to session'));
+      expect(find.byType(LiveScreen), findsOneWidget);
+      await tablet.tap(find.byIcon(Icons.arrow_back_rounded));
+      expect(find.byType(LiveScreen), findsNothing);
+      await online(w, tablet);
+      expect(_playsOn, findsOneWidget);
+    });
+
+    offlineTest('with the stage open it is said once', (w) async {
+      final tablet = await begun(w);
+      await tablet.tap(find.textContaining('Return to session'));
+      await online(w, tablet);
+      expect(find.byType(LiveScreen), findsNothing);
+      expect(_playsOn, findsOneWidget);
+      await tablet.tap(find.text('OK'));
+      expect(_playsOn, findsNothing);
+    });
+
+    offlineTest('on another page it waits until the artist is back', (w) async {
+      final tablet = await begun(w);
+      final navigator =
+          Navigator.of(w.tester.element(find.byType(AppShell)));
+      unawaited(navigator.push(MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('a page')))));
+      await tablet.routes();
+      await online(w, tablet);
+      expect(find.text('a page'), findsOneWidget);
+      expect(_playsOn, findsNothing);
+      navigator.pop();
+      await tablet.routes();
+      expect(_playsOn, findsOneWidget);
     });
   });
 
