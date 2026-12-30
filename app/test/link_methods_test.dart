@@ -510,7 +510,7 @@ void main() {
           .signIn(SignOutOthersResult(
               uid: _uid,
               service: w.auth,
-              revoked: const RevokedSessions(revokedCount: 1, token: 'new')));
+              revoked: const RevokedSessions(token: 'new')));
       await expectLater(
           w.controller.refreshUser(_uid), throwsA(isA<TimeoutException>()));
       expect((await done)?.signedIn, isTrue);

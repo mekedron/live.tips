@@ -105,6 +105,8 @@ final accountDataRepositoryProvider = Provider<AccountDataRepository>((ref) {
       },
     );
     ref.onDispose(repo.dispose);
+    ref.listen(newSessionsProvider.select((s) => s[activeProfile]),
+        (_, _) => repo.listenAgain());
     return repo;
   }
   return LocalStoreRepository(local, () => ref.read(secureStoreProvider));
@@ -2430,10 +2432,13 @@ final activeSessionProvider = StreamProvider<ActiveSessionInfo?>((ref) {
   if (profileId == kLocalAccountId || db == null || uid != profileId) {
     return Stream<ActiveSessionInfo?>.value(null);
   }
-  return db
-      .doc('users/$profileId/live/current')
-      .snapshots()
-      .map((snap) => ActiveSessionInfo.fromData(snap.data()));
+  return keepListening(
+      ref,
+      profileId,
+      () => db
+          .doc('users/$profileId/live/current')
+          .snapshots()
+          .map((snap) => ActiveSessionInfo.fromData(snap.data())));
 });
 
 /// How long the deletion of an account waits for [setOnServerProvider].

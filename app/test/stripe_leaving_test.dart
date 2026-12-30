@@ -2445,5 +2445,5 @@ class _Unfinished extends LinkCodeService {
   Future<RevokedSessions> revokeAllOtherDevices(String currentDeviceId,
           {List<SignInMethod> keep = const [],
           List<SignInMethod> remove = const []}) async =>
-      const RevokedSessions(revokedCount: 0, token: 'token', unfinished: true);
+      const RevokedSessions(token: 'token', unfinished: true);
 }

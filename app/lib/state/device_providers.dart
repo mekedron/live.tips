@@ -159,7 +159,8 @@ final accountLinkCodesProvider =
 final devicesProvider = StreamProvider<List<DeviceInfo>>((ref) {
   final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
   if (uid == null) return Stream.value(const <DeviceInfo>[]);
-  return ref.watch(deviceRegistryProvider).watchDevices(uid);
+  final registry = ref.watch(deviceRegistryProvider);
+  return keepListening(ref, uid, () => registry.watchDevices(uid));
 });
 
 /// See [DeviceRegistry.watchOwnRevocation]: what [DeviceSessionGuard] acts on.

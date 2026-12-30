@@ -55,7 +55,6 @@ class _Codes extends LinkCodeService {
   /// Thrown by the next call.
   LinkCodeError? error;
   bool unfinished = false;
-  int others = 2;
 
   /// Until this completes the answer waits.
   Completer<void>? gate;
@@ -77,10 +76,7 @@ class _Codes extends LinkCodeService {
     auth.user = auth.withMethods(keep);
     methods.list = {for (final m in keep) m.kind: m.id};
     return RevokedSessions(
-        revokedCount: others,
-        token: kOwnToken,
-        unfinished: unfinished,
-        removed: gone);
+        token: kOwnToken, unfinished: unfinished, removed: gone);
   }
 }
 
@@ -372,7 +368,7 @@ void main() {
     await w.tap('Sign out others');
     expect(w.codes.calls.single.keep, [_apple, _google]);
     expect(w.codes.calls.single.remove, isEmpty);
-    expect(find.text('Signed out 2 other device(s).'), findsOneWidget);
+    expect(find.text('Only this device is signed in now.'), findsOneWidget);
     expect(w.auth.log, ['sign in again']);
     expect(w.local.readSignOutPress(), isNull);
   });
@@ -396,7 +392,6 @@ void main() {
     expect(find.text('Everyone else is signed out'), findsOneWidget);
     expect(find.text('Google, max@example.com'), findsOneWidget);
     expect(find.text('Apple, casey@example.org'), findsOneWidget);
-    expect(find.text('Other devices signed out'), findsOneWidget);
     await w.tap('OK');
     expect(find.byType(SecurityScreen), findsOneWidget);
   });
@@ -467,7 +462,7 @@ void main() {
     expect(find.text('Keep live.tips open.'), findsOneWidget);
     gate.complete();
     await w.settle();
-    expect(find.text('Signed out 2 other device(s).'), findsOneWidget);
+    expect(find.text('Only this device is signed in now.'), findsOneWidget);
   });
 
   testWidgets('not finished: "Try again" asks again', (tester) async {
@@ -480,14 +475,12 @@ void main() {
     expect(one, findsOneWidget);
   });
 
-  testWidgets('what went at the first try is named after the second, and no '
-      'device is counted when there was none', (tester) async {
+  testWidgets('what went at the first try is named after the second',
+      (tester) async {
     final w = await _World.open(tester, [_apple, _foreign]);
     await w.press();
     await w.tap('Not mine');
-    w.codes
-      ..unfinished = true
-      ..others = 0;
+    w.codes.unfinished = true;
     await w.confirm();
     w.codes.unfinished = false;
     await w.tap('Try again');
@@ -496,7 +489,6 @@ void main() {
     expect(w.codes.calls.last.remove, isEmpty);
     expect(find.text('Everyone else is signed out'), findsOneWidget);
     expect(find.text('Google, max@example.com'), findsOneWidget);
-    expect(find.text('Other devices signed out'), findsNothing);
   });
 
   testWidgets('a guest who opened "Sign-in methods" on a slow connection keeps '
@@ -509,7 +501,7 @@ void main() {
     await tester.pump(const Duration(seconds: 16));
     await w.press();
     await w.tap('Sign out others');
-    expect(find.text('Signed out 2 other device(s).'), findsOneWidget);
+    expect(find.text('Only this device is signed in now.'), findsOneWidget);
     expect(w.auth.redeemedTokens, [kOwnToken]);
     slow.complete('from before');
     await w.settle();
@@ -521,7 +513,7 @@ void main() {
     await w.press();
     await w.tap('Sign out others');
     expect(w.codes.calls.single.keep, isEmpty);
-    expect(find.text('Signed out 2 other device(s).'), findsOneWidget);
+    expect(find.text('Only this device is signed in now.'), findsOneWidget);
   });
 
   testWidgets('a guest who turns out to have an account linked sees the page',

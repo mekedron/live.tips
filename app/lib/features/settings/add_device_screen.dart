@@ -42,6 +42,14 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
 
   /// The server took the code for expired before this device's clock did.
   bool _tooLate = false;
+
+  /// "Sign it in" got no clear answer. The device may be in, so nothing here
+  /// may say that it is not: only the code itself can tell.
+  bool _unsure = false;
+
+  /// The server said yes to "Sign it in". The news of the code itself can come
+  /// much later.
+  bool _confirmed = false;
   Timer? _ticker;
   Duration _remaining = Duration.zero;
 
@@ -64,6 +72,9 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
       _error = null;
       _denied = false;
       _tooLate = false;
+      _unsure = false;
+      _confirmed = false;
+      _confirming = false;
       _code = null;
       _codeStream = null;
     });
@@ -117,20 +128,27 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
       _code != null && (_tooLate || _remaining == Duration.zero);
 
   Future<void> _confirm(String code) async {
+    // The answer may come when the artist has asked for a new code already.
+    bool shown() => mounted && _code?.code == code;
     setState(() => _confirming = true);
     try {
       await ref.read(accountLinkCodesProvider)(_uid).confirmLinkCode(code);
+      if (shown()) _confirmed = true;
     } on LinkCodeError catch (e) {
-      if (!mounted) return;
+      if (!shown()) return;
       setState(() {
-        if (e.kind == LinkCodeErrorKind.failedPrecondition) {
-          _tooLate = true;
-        } else {
-          _error = e.kind;
+        switch (e.kind) {
+          // After an answer that was lost, it can also mean "is in already".
+          case LinkCodeErrorKind.failedPrecondition when !_unsure:
+            _tooLate = true;
+          case LinkCodeErrorKind.unauthenticated:
+            _error = e.kind;
+          default:
+            _unsure = true;
         }
       });
     } finally {
-      if (mounted) setState(() => _confirming = false);
+      if (shown()) setState(() => _confirming = false);
     }
   }
 
@@ -185,8 +203,11 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
           // The server lets nobody in after the time is up, not even a device
           // that was confirmed. That it did just before can be heard late.
           _ when _expired => _expiredCard(context),
-          LinkCodeStatus.claimed => _claimedCard(context, code, state!),
-          LinkCodeStatus.confirmed => _waitingCard(context),
+          LinkCodeStatus.claimed when !_confirmed =>
+            _claimedCard(context, code, state!),
+          LinkCodeStatus.claimed ||
+          LinkCodeStatus.confirmed =>
+            _waitingCard(context),
           LinkCodeStatus.expired => _expiredCard(context),
           _ => _qrCard(context, code),
         };
@@ -314,6 +335,14 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
               ],
             ),
           ),
+          if (_unsure && !_confirming) ...[
+            const SizedBox(height: 14),
+            Text(
+              s.t('sign_in.error.offline'),
+              textAlign: TextAlign.center,
+              style: outfitStyle(13.5, c.text, weight: FontWeight.w700),
+            ),
+          ],
           const SizedBox(height: 18),
           LtPrimaryButton(
             label: s.t('settings.add_device.confirm'),
@@ -321,11 +350,14 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
             busy: _confirming,
             onPressed: () => _confirm(code.code),
           ),
-          const SizedBox(height: 8),
-          TextButton(
-            onPressed: _confirming ? null : _deny,
-            child: Text(s.t('settings.add_device.deny')),
-          ),
+          // "Denied" would be a promise that nobody can give any more.
+          if (!_unsure) ...[
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: _confirming ? null : _deny,
+              child: Text(s.t('settings.add_device.deny')),
+            ),
+          ],
         ],
       ),
     );

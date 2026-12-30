@@ -13,6 +13,7 @@ import '../data/firebase/auth_bridge.dart';
 import '../data/firebase/emulators.dart';
 import '../data/firebase/auth_service.dart';
 import '../data/firebase/device_registry.dart';
+import '../data/firebase/lasting_listeners.dart';
 import '../data/firebase/callables.dart';
 import '../data/firebase/sign_in_methods.dart';
 import '../data/secure_store.dart';
@@ -164,7 +165,8 @@ final keptMethodsProvider = StreamProvider<KeptMethods?>((ref) {
   ref.watch(firestoreProvider);
   return uid == null
       ? Stream.value(null)
-      : ref.read(signInMethodServiceProvider)(uid).watch();
+      : keepListening(
+          ref, uid, ref.read(signInMethodServiceProvider)(uid).watch);
 });
 
 /// Whether [answer], of a server that was asked by a new Google or Apple sign-in,
@@ -343,6 +345,27 @@ class LinkResult {
   final SignInError? error;
 }
 
+/// How often each account has shown a new session here, or news of its session.
+/// The same account stays open meanwhile, so nothing else tells.
+class NewSessions extends Notifier<Map<String, int>> {
+  @override
+  Map<String, int> build() => const {};
+
+  void add(String uid) => state = {...state, uid: (state[uid] ?? 0) + 1};
+}
+
+final newSessionsProvider =
+    NotifierProvider<NewSessions, Map<String, int>>(NewSessions.new);
+
+/// The stream of [listen], which reads from account [uid]. When the server
+/// refused it, it goes on with the next session of the account here.
+Stream<T> keepListening<T>(Ref ref, String uid, Stream<T> Function() listen) {
+  final listeners = LastingListeners();
+  ref.listen(
+      newSessionsProvider.select((s) => s[uid]), (_, _) => listeners.again());
+  return listeners.keep(listen);
+}
+
 /// Owns the Firebase Auth session: sign-in (Apple/Google/anonymous), account
 /// linking, the account name, and sign-out. Mirrors every signed-in user
 /// into the accounts directory so the switcher can list it, and keeps a
@@ -396,7 +419,14 @@ class AuthController extends Notifier<AuthState> {
     ref.onDispose(() => _sub?.cancel());
     final service = ref.watch(authServiceProvider);
     _sub?.cancel();
+    String? heard;
     _sub = service.userChanges().listen((user) {
+      // Another tab of this browser has signed out the other devices: its new
+      // session is this one's, too.
+      if (user != null && user.uid == heard) {
+        ref.read(newSessionsProvider.notifier).add(user.uid);
+      }
+      heard = user?.uid;
       if (_signingIn) return;
       // A profile switch swaps the service out from under this listener:
       // its cancel comes with the REBUILD, but a queued event (the old
@@ -714,6 +744,7 @@ class AuthController extends Notifier<AuthState> {
               ? null
               : await service.signInWithCustomToken(token));
       if (user == null) return false;
+      ref.read(newSessionsProvider.notifier).add(uid);
       // The SDK may have dropped the ended session, and its news of the new
       // one is lost while another sign-in runs.
       if (state.user == null &&

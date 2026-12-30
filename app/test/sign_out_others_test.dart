@@ -42,8 +42,8 @@ class _SlowServer extends LinkCodeService {
 
   Future<void> answer({bool unfinished = false}) async {
     await endSession();
-    _answer.complete(RevokedSessions(
-        revokedCount: 1, token: 'new-session', unfinished: unfinished));
+    _answer.complete(
+        RevokedSessions(token: 'new-session', unfinished: unfinished));
   }
 
   void refuse() =>
@@ -199,7 +199,7 @@ void main() {
       await w.answer(tester);
       w.expectNewSession();
       expect(w.container.read(authControllerProvider).user?.uid, 'ana');
-      expect(find.text('Signed out 1 other device(s).'), findsOneWidget);
+      expect(find.text('Only this device is signed in now.'), findsOneWidget);
     });
 
     testWidgets(
