@@ -48,15 +48,18 @@ class _OwnTipPageRowState extends ConsumerState<OwnTipPageRow> {
   String? _error;
 
   Future<void> _switch(bool on) async {
-    if (_error != null) setState(() => _error = null);
-    if (!await ensureSignedIn(context, ref) || !mounted) return;
     final s = context.s;
     final messenger = ScaffoldMessenger.of(context);
     // Taken now: another band can be open when the server has answered.
     final app = ref.read(appStateProvider);
     final repo = ref.read(accountDataRepositoryProvider);
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
+      // The account could not keep the change.
+      if (!await ensureSignedIn(context, ref, asks: true) || !mounted) return;
       if (!on) {
         await answeredSoon(
           ref

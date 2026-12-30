@@ -9,6 +9,7 @@ import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/relay/relay_client.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/account/signed_out.dart';
@@ -20,6 +21,7 @@ import 'package:live_tips/features/setup/jar_setup_screen.dart';
 import 'package:live_tips/features/stripe/stripe_connected_view.dart';
 import 'package:live_tips/features/stripe/stripe_move_card.dart';
 import 'package:live_tips/features/stripe/stripe_steps_screen.dart';
+import 'package:live_tips/features/tip_page/tip_page_screen.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/notifications_providers.dart';
@@ -86,6 +88,7 @@ void main() {
   Future<_Scene> home(WidgetTester tester,
       {required bool stripe,
       bool guest = false,
+      bool newFlow = false,
       Widget page = const HomeScreen()}) async {
     tester.view.physicalSize = const Size(800, 3000);
     tester.view.devicePixelRatio = 1;
@@ -105,6 +108,8 @@ void main() {
       await w.addBand();
       phone = await w.device(guest: guest, sessions: sessions, also: [
         relayClientProvider.overrideWithValue(fakeRelayClient(pages)),
+        if (newFlow)
+          newFlowReleaseProvider.overrideWithValue(NewFlow.everyone),
         slotAuthServiceFactoryProvider.overrideWith((ref) => _AsBefore.new),
       ]);
       if (stripe) {
@@ -326,6 +331,49 @@ void main() {
     expect(changes(s.w, before), isEmpty);
     await close(tester);
   });
+
+  for (final (what, page, on) in [
+    ('switching the own page on', false, false),
+    ('switching it off', true, true),
+    ('"Delete tip page"', true, false),
+  ]) {
+    testWidgets('it has ended and only the server knows: $what changes nothing',
+        (tester) async {
+      final s = await home(tester,
+          stripe: true, newFlow: true, page: const TipPageScreen());
+      await tester.runAsync(() async {
+        final notifier = s.phone.container.read(appStateProvider.notifier);
+        final repo = s.phone.container.read(accountDataRepositoryProvider);
+        if (page) {
+          await notifier.setRelayJar(
+              repo,
+              StripeWorld.band,
+              const RelayJar(
+                  jarId: 'jar_1',
+                  tipUrl: 'https://tip.live.tips/t/jar_1',
+                  artistName: 'Neon Foxes',
+                  currency: 'eur',
+                  createdAtMs: 1),
+              's1');
+        }
+        if (!on) {
+          await notifier.saveQrMode(repo, StripeWorld.band, QrMode.stripe);
+        }
+      });
+      await settle(tester);
+      final before = s.phone.app;
+      final asked = s.pages.names.length;
+      final delete = what.contains('Delete');
+      if (delete) await tap(tester, find.text('Delete tip page'));
+      endUnheard(s);
+      await tap(tester, delete ? find.text('Delete') : find.byType(Switch));
+      expectPageSaysSo();
+      expect(s.pages.names.skip(asked), isEmpty);
+      expect(s.phone.app.relayJar?.jarId, before.relayJar?.jarId);
+      expect(s.phone.app.band.qrMode, before.band.qrMode);
+      await close(tester);
+    });
+  }
 
   testWidgets('two taps in one instant make one link, and keep it on',
       (tester) async {
