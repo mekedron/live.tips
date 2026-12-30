@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -278,24 +279,29 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           // Long enough to read all of it.
           duration: const Duration(seconds: 10),
         ));
-    void failed({required bool stale}) {
+    /// With [again] an earlier try may have deleted the account.
+    String notSent({required bool again}) => again
+        ? 'settings.sign_in_methods.delete_failed'
+        : 'settings.sign_in_methods.delete_not_sent';
+    void failed(String key) {
       if (mounted) setState(() => _busy = false);
-      tell(stale
-          ? 'settings.sign_in_methods.delete_stale'
-          : 'settings.sign_in_methods.delete_failed');
+      tell(key);
     }
 
+    // An earlier try can end during the wait, and begin only then.
+    final tried = leftovers.triedToDelete(deletion.uid);
     try {
       // After the deletion nobody could say any more which webhook is whose.
       cleanUps = await Future.wait(cleanUps.map(keys.askForWebhook));
     } on Exception catch (e) {
       // The deletion was not asked for. An earlier one may have come through.
-      final again = leftovers.maybeDeleted(deletion.uid);
-      failed(
-          stale: !again &&
-              e is StripeApiException &&
-              e.code == 'unauthenticated');
-      if (again) await keys.settleLeftovers(ask: true);
+      final again = tried || leftovers.triedToDelete(deletion.uid);
+      failed(!again && e is StripeApiException && e.code == 'unauthenticated'
+          ? 'settings.sign_in_methods.delete_stale'
+          : notSent(again: again));
+      if (leftovers.maybeDeleted(deletion.uid)) {
+        await keys.settleLeftovers(ask: true);
+      }
       return;
     }
     final attempt = await leftovers.begin(StripeLeaving.account, cleanUps,
@@ -311,20 +317,20 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
         final block = app.accountActionBlock;
         if (block == null) return true;
         tell(block == AccountActionBlock.switching
-            ? 'settings.sign_in_methods.delete_failed'
+            ? notSent(again: attempt.again)
             : 'settings.sign_in_methods.stop_session_delete');
         return false;
       }
-      if (here) tell('settings.sign_in_methods.delete_failed');
+      if (here) tell(notSent(again: attempt.again));
       return !here;
     }
 
     var go = mayGo();
-    // Allowed, so this set looks over. It may only look so from here. And from
-    // another page nobody can tell.
-    if (go &&
-        (!here || (container.read(activeSessionProvider).value?.active ?? false))) {
-      final refusal = await _setOnServerRefuses(setOnServer, deletion.uid);
+    // Allowed, so no set runs as far as this phone has heard. Only the server
+    // knows.
+    if (go) {
+      final refusal = await _setOnServerRefuses(setOnServer, deletion.uid,
+          noAnswer: notSent(again: attempt.again), again: attempt.again);
       if (refusal != null) tell(refusal);
       // Asked last of all: a set can have started here during the wait.
       go = refusal == null && mayGo();
@@ -344,7 +350,9 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       // error it may be deleting the account, or have done it already. So may
       // an earlier try, which is then why this one is refused.
       final refused = e.kind == AccountCallErrorKind.unauthenticated;
-      failed(stale: refused && !attempt.again);
+      failed(refused && !attempt.again
+          ? 'settings.sign_in_methods.delete_stale'
+          : 'settings.sign_in_methods.delete_failed');
       await (refused ? leftovers.refused(attempt) : leftovers.unclear(attempt));
       return;
     }
@@ -369,10 +377,11 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
   }
 
   /// Why the server's word about the set of account [uid] forbids the deletion,
-  /// or null.
+  /// or null. [noAnswer] when it says nothing. With [again] an earlier try may
+  /// have deleted the account.
   Future<String?> _setOnServerRefuses(
-      Future<ActiveSessionInfo?> Function(String uid) setOnServer,
-      String uid) async {
+      Future<ActiveSessionInfo?> Function(String uid) setOnServer, String uid,
+      {required String noAnswer, required bool again}) async {
     try {
       final set = await setOnServer(uid);
       return liveBandId(set) == null
@@ -380,7 +389,11 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           : 'settings.sign_in_methods.stop_session_delete';
     } catch (e) {
       debugPrint('running set not read: ${e.runtimeType}');
-      return 'settings.sign_in_methods.delete_failed';
+      // The sign-in is too old for the server, as it is for the deletion.
+      final stale = e is FirebaseException && e.code == 'permission-denied';
+      return stale && !again
+          ? 'settings.sign_in_methods.delete_stale'
+          : noAnswer;
     }
   }
 

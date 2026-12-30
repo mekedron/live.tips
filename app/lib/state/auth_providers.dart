@@ -1011,6 +1011,30 @@ Map<String, TipJar?> _settledTipLinks(
 /// it changes, so [endedAccountProvider] is asked again after a removal.
 final leavingAccountsProvider = Provider<Set<String>>((ref) => {});
 
+/// The accounts in which no set may start: the server was asked to delete them
+/// and has not answered yet, or they are leaving this device.
+final closedToSetsProvider =
+    Provider<AccountsUnderWay>((ref) => AccountsUnderWay());
+
+/// The accounts that something is under way with. The same can run twice, for
+/// example when the artist confirms a deletion again: an account stays in here
+/// until the last of it has ended.
+class AccountsUnderWay {
+  final _running = <String, int>{};
+
+  bool contains(String? uid) => _running.containsKey(uid);
+
+  Future<T> during<T>(String uid, Future<T> Function() work) async {
+    _running.update(uid, (n) => n + 1, ifAbsent: () => 1);
+    try {
+      return await work();
+    } finally {
+      final left = _running[uid]! - 1;
+      left == 0 ? _running.remove(uid) : _running[uid] = left;
+    }
+  }
+}
+
 /// The accounts the artist is signing out right now, from the tap to the end.
 /// That can take some seconds without internet, and the screens say so.
 final signingOutProvider =

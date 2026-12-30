@@ -2770,7 +2770,9 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     _leaving.add(uid);
     if (deleted) ref.read(goneAccountsProvider).add(uid);
     try {
-      await _leaveAccount(uid, deleted);
+      await ref
+          .read(closedToSetsProvider)
+          .during(uid, () => _leaveAccount(uid, deleted));
     } finally {
       _leaving.remove(uid);
     }
@@ -2778,6 +2780,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
 
   Future<void> _leaveAccount(String uid, bool deleted) async {
     final local = ref.read(localStoreProvider);
+    // Home stays as it is while a set runs.
+    if (deleted) ref.read(liveSessionProvider.notifier).accountDeleted(uid);
     if (ref.read(accountsDirectoryProvider).activeAccountId == uid) {
       ref.read(accountClosingProvider.notifier).tell();
     }

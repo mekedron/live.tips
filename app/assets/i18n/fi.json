@@ -414,6 +414,7 @@
   "settings.security.intro": "Kaikki tälle tilille kirjautuneet laitteet. Profiilit, tipit ja historia synkronoituvat niihin kaikkiin — joten laatikossa lojuva vanha puhelin kannattaa ottaa pois listalta.",
   "settings.security.reauth_failed_unfinished": "Kaikkia laitteita ei tavoitettu, eikä tämä laite pystynyt kirjautumaan uudelleen. Napauta ”Try again”.",
   "settings.sign_in_methods.delete_failed": "Emme voineet tarkistaa, poistettiinko tilisi. Yhdistä internetiin ja avaa live.tips uudelleen. Jos tilisi on vielä olemassa, poista se uudelleen.",
+  "settings.sign_in_methods.delete_not_sent": "Tiliäsi ei poistettu. Tarkista internetyhteytesi ja yritä uudelleen.",
   "settings.stage.capacity_save": "Tallenna",
   "settings.stage.capacity_sheet_title": "Paljonko yksi astia vetää?",
   "settings.stage.capacity_subtitle": "Näin paljon rahaa täyttää sen",

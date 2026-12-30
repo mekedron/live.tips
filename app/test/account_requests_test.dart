@@ -12,7 +12,6 @@ import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/firebase/link_codes.dart';
 import 'package:live_tips/data/firebase/stored_copy.dart';
-import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/features/settings/security_screen.dart';
@@ -92,15 +91,19 @@ MockFirebaseAuth _signedIn(String uid, {bool hidden = false}) =>
 /// "Security" with uid_A open, on the real session code. uid_B is on the device,
 /// too.
 class _Device {
-  _Device(this.tester, this.store, this.sessions, this.requests, this._copy);
+  _Device(this.tester, this.store, this.sessions, this.requests, this._copy,
+      this.askedAboutSet);
 
   final WidgetTester tester;
-  final LocalStore store;
+  final SlowStore store;
   final AccountSessions sessions;
 
   /// The apps through which requests went out.
   final List<String> requests;
   final _SlowCopy _copy;
+
+  /// The accounts whose running set the server was asked about.
+  final List<String> askedAboutSet;
 
   late final ProviderContainer container =
       ProviderScope.containerOf(tester.element(find.byType(SecurityScreen)));
@@ -115,13 +118,14 @@ class _Device {
     await tester.binding.setSurfaceSize(const Size(600, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await seededStore(bandName: 'The Midnight Foxes');
-    final store = LocalStore(await SharedPreferences.getInstance());
+    final store = SlowStore(await SharedPreferences.getInstance());
     await store.saveAccountsDirectory(AccountsDirectory.initial()
         .withAccount(_account('uid_B'))
         .withAccount(_account('uid_A'))
         .withActive('uid_A'));
     final requests = <String>[];
     final copy = _SlowCopy();
+    final askedAboutSet = <String>[];
     var slots = <String, String>{if (ownSlot) 'uid_A': _slot};
     final own = _signedIn('uid_A');
     final sessions = AccountSessions(
@@ -154,6 +158,11 @@ class _Device {
                   isCurrent: false),
             ])),
         activeSessionProvider.overrideWith((ref) => Stream.value(null)),
+        // Firestore answers that, and this is about who signs a call.
+        setOnServerProvider.overrideWithValue((uid) async {
+          askedAboutSet.add(uid);
+          return null;
+        }),
         if (scannedCode)
           accountLinkCodesProvider.overrideWith((ref) => (uid) => _ScannedCode(
               functions: ref.read(accountFunctionsProvider)(uid))),
@@ -165,7 +174,8 @@ class _Device {
       ),
     ));
     await tester.pumpAndSettle();
-    return _Device(tester, store, sessions, requests, copy)..container;
+    return _Device(tester, store, sessions, requests, copy, askedAboutSet)
+      ..container;
   }
 
   /// Not pumpAndSettle: the page with the code counts down.
@@ -329,6 +339,31 @@ void main() {
                 find.widgetWithText(OutlinedButton, 'Delete account'))
             .onPressed,
         isNotNull);
+    await device.close();
+  });
+
+  testWidgets(
+      'deleting the account: another account that opens right before the server '
+      'is asked is not deleted instead', (tester) async {
+    final device =
+        await _Device.open(tester, inDefaultApp: _signedIn('uid_B'));
+    await acts.first.before!(device);
+    final gate = device.store.gate = Completer<void>();
+    await device.tap(acts.first.last());
+    expect(device.store.waiting, isTrue);
+    unawaited(device.container
+        .read(accountsDirectoryProvider.notifier)
+        .setActive('uid_B'));
+    await device.settle();
+    expect(device.container.read(authControllerProvider).user?.uid, 'uid_B');
+    expect(device.sessions.isAlive('uid_A'), isTrue);
+    expect(device.sessions.isAlive('uid_B'), isTrue);
+    expect(device.requests, isEmpty);
+    gate.complete();
+    await device.settle();
+    // The one that the artist confirmed, asked for and signed as itself.
+    expect(device.askedAboutSet, ['uid_A']);
+    expect(device.requests, [_slot]);
     await device.close();
   });
 

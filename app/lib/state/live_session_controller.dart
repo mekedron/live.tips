@@ -13,6 +13,7 @@ import '../domain/live_session.dart';
 import '../domain/rollover_math.dart';
 import '../domain/stage_settings.dart';
 import '../domain/vessel_count.dart';
+import 'auth_providers.dart';
 import 'jar_requests_publisher.dart';
 import 'providers.dart';
 import 'session_coordinator.dart';
@@ -147,7 +148,8 @@ class LiveSessionController extends Notifier<LiveState?> {
 
   /// Starts a brand-new session. Throws [SessionAlreadyActiveException]
   /// when the account already runs one on another device (cloud profiles) —
-  /// the caller points the artist at the Join banner.
+  /// the caller points the artist at the Join banner. Like every way into a
+  /// set it throws [AccountClosingException] while the account is being deleted.
   /// [requestsOpen] is the Go-live toggle's word on taking song requests
   /// tonight; null falls back to the band's master switch — a band that
   /// enabled the feature starts open, everyone else starts (and stays) shut.
@@ -216,11 +218,15 @@ class LiveSessionController extends Notifier<LiveState?> {
 
   Future<bool> _begin(LiveSession session,
       {String? resumeCursor, required SessionStartMode mode}) async {
-    _teardown();
     final app = ref.read(appStateProvider);
-    _accountId = app.storageId;
     final repo = ref.read(accountDataRepositoryProvider);
-    _accountUid = repo is FirestoreRepository && !app.demo ? repo.uid : null;
+    final uid = repo is FirestoreRepository && !app.demo ? repo.uid : null;
+    if (ref.read(closedToSetsProvider).contains(uid)) {
+      throw const AccountClosingException();
+    }
+    _teardown();
+    _accountId = app.storageId;
+    _accountUid = uid;
     // Rates for the goal bar when a set mixes currencies (a £5 Monzo tip in a
     // EUR session). Whatever is cached right now — the stage never waits on the
     // network — and the listener below swaps in a fresher table if one lands
@@ -290,18 +296,14 @@ class LiveSessionController extends Notifier<LiveState?> {
       final sayWhy = e.elsewhere &&
           identical(state?.session, session) &&
           !identical(session, _ending?.session);
-      _teardown();
-      state = null;
-      ref.read(storedSessionProvider.notifier).refresh();
+      _notStarted();
       if (sayWhy) rethrow;
       return false;
     } catch (_) {
       // Already running in another band or on another device, which the caller
       // shows, or refused. A set without its transports would stay at
       // "Connecting…" for ever.
-      _teardown();
-      state = null;
-      ref.read(storedSessionProvider.notifier).refresh();
+      _notStarted();
       rethrow;
     }
     ref.read(storedSessionProvider.notifier).refresh();
@@ -339,6 +341,14 @@ class LiveSessionController extends Notifier<LiveState?> {
       }
     }
     return true;
+  }
+
+  void _notStarted() {
+    _teardown();
+    state = null;
+    ref.read(storedSessionProvider.notifier).refresh();
+    // The account may have changed while the set was starting.
+    ref.read(appStateProvider.notifier).onSessionEnded();
   }
 
   /// Applies freshly arrived tips — from the Stripe poll, the relay

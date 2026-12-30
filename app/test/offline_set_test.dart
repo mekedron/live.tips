@@ -515,6 +515,26 @@ void main() {
       expect(await ask(), SetInAccount.ledElsewhere);
     });
 
+    offlineTest(
+        'over a dead connection nobody can say that no set runs in the account',
+        (w) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      // Stopped, as this phone heard last.
+      await w.live.update({'active': false});
+      await a.firestore.hear(fromCache: false);
+      await w.wait();
+      a.firestore.silence = Completer<void>();
+      // Another device goes live.
+      await w.live.update({'active': true, 'leaderDeviceId': 'dev_b'});
+      Object? answer;
+      unawaited(a.container.read(setOnServerProvider)(uid).then(
+          (set) => answer = 'active: ${set?.active}',
+          onError: (Object e) => answer = e));
+      await w.wait(kSetOnServerPatience + const Duration(seconds: 1));
+      expect(answer, isA<TimeoutException>());
+    });
+
     offlineTest('a former leader does not renew the lease of the new one',
         (w) async {
       final a = await cutOff(w);
