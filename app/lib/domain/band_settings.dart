@@ -123,19 +123,6 @@ class BandSettings {
     return changes;
   }
 
-  /// These settings with what the artist changed [from] one state [to] another,
-  /// but for the song requests: they stay.
-  BandSettings withChange(
-      {required BandSettings from, required BandSettings to}) {
-    final now = toJson();
-    final changes = to.changesFrom(from);
-    return BandSettings.fromJson({
-      ...now,
-      ...changes,
-      'poster': {...now['poster'] as Map, ...?changes['poster'] as Map?},
-    }).copyWith(songRequests: songRequests);
-  }
-
   static Map<String, dynamic> _changes(
           Map<String, dynamic> before, Map<String, dynamic> now) =>
       {

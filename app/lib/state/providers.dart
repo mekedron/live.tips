@@ -1464,31 +1464,27 @@ class AppStateNotifier extends Notifier<AppState> {
   /// demo's, not the band the demo happens to be standing in front of (#52).
   /// The screen follows at once: without internet no save is confirmed.
   ///
-  /// Only what differs in [band] from the open band is saved: during a set
+  /// Applies [change] to what is stored, not to the open band: during a set
   /// another device can have changed the rest, and the open band still has it
-  /// as it was. The song requests stay as they are stored, whatever [band] says
-  /// of them: [saveSongRequests] changes them. Only while the account is still
-  /// loading nobody knows what is stored: then all of [band] is saved, with the
-  /// songs of the open band, and to save none would erase them.
-  Future<void> updateBand(BandSettings band) async {
+  /// as it was. The open band takes over the [change] alone. The song requests
+  /// stay as they are, whatever [change] does to them: [saveSongRequests]
+  /// changes them. Only while the account is still loading nobody knows what is
+  /// stored: then all of the open band is saved, and to save none of its songs
+  /// would erase them.
+  Future<void> updateBand(BandSettings Function(BandSettings) change) async {
     final repo = ref.read(
         state.demo ? _demoRepositoryProvider : accountDataRepositoryProvider);
     final storageId = state.storageId;
-    BandSettings priced(BandSettings next) =>
-        state.demo ? next : _priced(repo, storageId, next);
+    BandSettings changed(BandSettings band) {
+      final next = change(band).copyWith(songRequests: band.songRequests);
+      return state.demo ? next : _priced(repo, storageId, next);
+    }
 
-    final before = state.band;
-    final next =
-        priced(band.copyWith(songRequests: before.songRequests));
+    final shown = changed(state.band);
     final loaded = repo.listBands().any((known) => known.id == storageId);
-    final saved = repo.saveBandSettings(
-        storageId,
-        loaded
-            ? priced(repo
-                .readBandSettings(storageId)
-                .withChange(from: before, to: band))
-            : next);
-    state = state.copyWith(band: next);
+    final saved = repo.saveBandSettings(storageId,
+        loaded ? changed(repo.readBandSettings(storageId)) : shown);
+    state = state.copyWith(band: shown);
     await saved;
   }
 

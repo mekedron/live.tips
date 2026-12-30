@@ -454,7 +454,7 @@ void main() {
       } else {
         await s.phone.container
             .read(appStateProvider.notifier)
-            .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
+            .updateBand((band) => band.copyWith(lastGoalMinor: 20000));
       }
       final late = (await s.w.bandData())['bandSettings'] as Map;
       await s.w.bandDoc().set(before);
@@ -496,7 +496,7 @@ void main() {
 
     await s.phone.container
         .read(appStateProvider.notifier)
-        .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
+        .updateBand((band) => band.copyWith(lastGoalMinor: 20000));
     await pumpEventQueue();
     await s.phone.stripe.publishSongs(s.repo, band);
     await pumpEventQueue();
@@ -526,7 +526,7 @@ void main() {
 
       await s.phone.container
           .read(appStateProvider.notifier)
-          .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
+          .updateBand((band) => band.copyWith(lastGoalMinor: 20000));
       await pumpEventQueue(times: 100);
       final saved = (await s.w.bandData())['bandSettings'] as Map;
       expect(saved['lastGoalMinor'], 20000);
@@ -558,7 +558,7 @@ void main() {
 
     await s.phone.container
         .read(appStateProvider.notifier)
-        .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
+        .updateBand((band) => band.copyWith(lastGoalMinor: 20000));
     await pumpEventQueue();
     final songs = s.repo.readBandSettings(band).songRequests;
     expect((songs.defaultPriceMinor, songs.currency), (5000, 'nok'));

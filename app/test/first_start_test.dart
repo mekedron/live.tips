@@ -377,10 +377,7 @@ void main() {
 
     // A goal of the artist's own stays.
     final notifier = container.read(appStateProvider.notifier);
-    await notifier.updateBand(container
-        .read(appStateProvider)
-        .band
-        .copyWith(lastGoalMinor: 12300));
+    await notifier.updateBand((band) => band.copyWith(lastGoalMinor: 12300));
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));
     await tester.pumpAndSettle();
     await tap(tester, 'Continue');

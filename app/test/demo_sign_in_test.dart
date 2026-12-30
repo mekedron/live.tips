@@ -11,7 +11,6 @@ import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/tip_source.dart';
 import 'package:live_tips/domain/app_account.dart';
-import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/device_kind.dart';
 import 'package:live_tips/domain/pending_redirect.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
@@ -364,7 +363,7 @@ void main() {
     final set = container.read(liveSessionProvider.notifier);
     await set.start(goalMinor: 5000);
     await pumpEventQueue();
-    await notifier.updateBand(const BandSettings(lastGoalMinor: 7000));
+    await notifier.updateBand((band) => band.copyWith(lastGoalMinor: 7000));
     await notifier.saveSongRequests(
         container.read(accountDataRepositoryProvider),
         LocalStore.kDemoAccountId,

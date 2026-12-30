@@ -263,7 +263,7 @@ void main() {
         if (offline) here.firestore.offline();
         final notifier = here.container.read(appStateProvider.notifier);
         await notifier
-            .updateBand(app().band.copyWith(qrMode: QrMode.stripe));
+            .updateBand((band) => band.copyWith(qrMode: QrMode.stripe));
         here.controller.editGoal(8000000);
         await w.wait(const Duration(seconds: 5));
         unawaited(end(here, there));

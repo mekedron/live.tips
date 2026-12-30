@@ -222,7 +222,7 @@ void main() {
 
     final fresh = await notifier.createFirstBand();
     // The user got as far as saving a goal — that's data.
-    await notifier.updateBand(const BandSettings(lastGoalMinor: 123));
+    await notifier.updateBand((band) => band.copyWith(lastGoalMinor: 123));
     await notifier.switchAccount('acc_a');
     expect(
         container
@@ -405,7 +405,7 @@ void main() {
     // Fire the band-settings write and the switch "simultaneously" — the
     // write must land in acc_a's slot and must not leak into the new state.
     final write =
-        notifier.updateBand(const BandSettings(lastGoalMinor: 999));
+        notifier.updateBand((band) => band.copyWith(lastGoalMinor: 999));
     final switched = notifier.switchAccount('acc_b');
     await Future.wait([write, switched]);
 

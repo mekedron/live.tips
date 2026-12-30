@@ -84,11 +84,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _setGoal(int minor) {
     if (minor <= 0) return;
     // Persist so the next night starts from tonight's number.
-    final app = ref.read(appStateProvider);
-    ref
-        .read(appStateProvider.notifier)
-        .updateBand(app.band
-            .copyWith(lastGoalMinor: minor, lastGoalCurrency: app.currency));
+    final currency = ref.read(appStateProvider).currency;
+    ref.read(appStateProvider.notifier).updateBand((band) =>
+        band.copyWith(lastGoalMinor: minor, lastGoalCurrency: currency));
   }
 
   Future<void> _editGoal(String currency) async {

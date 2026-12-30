@@ -204,7 +204,8 @@ void main() {
         final world = await _pump(tester, signedIn: signedIn);
         await _startIn(tester, world, 'Hungary');
         AppState state() => world.container.read(appStateProvider);
-        await world.app.updateBand(state().band.copyWith(lastGoalMinor: 10000));
+        await world.app
+            .updateBand((band) => band.copyWith(lastGoalMinor: 10000));
         await tester.pumpAndSettle();
         expect(state().goalMinor, 4000000,
             reason: '100 forint count as no goal, but as a saved setting');

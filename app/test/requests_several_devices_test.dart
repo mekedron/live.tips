@@ -179,8 +179,7 @@ void main() {
 
     phoneTest('changes the look of the poster: the tablet\'s words stay on it',
         (phone, app) async {
-      final band = shown(phone);
-      await app.updateBand(band.copyWith(
+      await app.updateBand((band) => band.copyWith(
           poster: band.poster.copyWith(theme: PosterTheme.goldOnBlack)));
     }, (stored) {
       expect(stored.poster.theme, PosterTheme.goldOnBlack);
@@ -191,7 +190,7 @@ void main() {
 
     phoneTest('changes what the QR code opens: the rest stays',
         (phone, app) =>
-            app.updateBand(shown(phone).copyWith(qrMode: QrMode.stripe)),
+            app.updateBand((band) => band.copyWith(qrMode: QrMode.stripe)),
         (stored) {
       expect(stored.qrMode, QrMode.stripe);
       expect(stored.suggestedAmounts, amounts);
@@ -204,9 +203,8 @@ void main() {
 
     phoneTest('clears the amounts and the words of the poster: they stay '
         'cleared', (phone, app) async {
-      final band = shown(phone);
-      expect(band.suggestedAmounts, isNotNull);
-      await app.updateBand(band.copyWith(
+      expect(shown(phone).suggestedAmounts, isNotNull);
+      await app.updateBand((band) => band.copyWith(
           suggestedAmounts: null, poster: band.poster.copyWith(headline: '')));
       phone.controller.editGoal(20000);
     }, (stored) {
@@ -220,7 +218,62 @@ void main() {
                 SuggestedAmounts(currency: 'usd', amounts: [200, 500, 900]),
             poster: const PosterSettings(headline: 'Our first words')),
         theirs: {'bandSettings.poster.footer': 'See you soon'});
+
+    phoneTest('sets the QR code back to what it was before the set: that is '
+        'saved', (phone, app) async {
+      expect(shown(phone).qrMode, QrMode.connected);
+      await app.updateBand((band) => band.copyWith(qrMode: QrMode.connected));
+    }, (stored) {
+      expect(stored.qrMode, QrMode.connected);
+      expect(stored.suggestedAmounts, amounts);
+    }, before: const BandSettings(qrMode: QrMode.connected));
+
+    phoneTest('sets the poster back to what it was before the set: that is '
+        'saved', (phone, app) async {
+      await app.updateBand((band) => band.copyWith(
+          poster: band.poster.copyWith(
+              headline: 'Our first words', theme: PosterTheme.goldOnBlack)));
+    }, (stored) {
+      expect(stored.poster.headline, 'Our first words');
+      expect(stored.poster.theme, PosterTheme.goldOnBlack);
+      expect(stored.poster.footer, 'See you soon');
+      expect(stored.qrMode, QrMode.stripe);
+    },
+        before: const BandSettings(
+            poster: PosterSettings(
+                headline: 'Our first words', theme: PosterTheme.goldOnBlack)),
+        theirs: {
+          'bandSettings.poster.theme': PosterTheme.values
+              .firstWhere((theme) => theme != PosterTheme.goldOnBlack)
+              .wire,
+          'bandSettings.poster.footer': 'See you soon',
+        });
   });
+
+  accountTest(
+      'the tablet raises the goal of the set, and the phone sets it back: the '
+      'next set starts from that', (w, p) async {
+    final phone = await w.device('dev_a');
+    final tablet = await w.device('dev_b');
+    AppState app() => phone.container.read(appStateProvider);
+    phone.container.listen(appStateProvider, (_, _) {});
+    await phone.goLive(goal: 6000);
+    await tablet.join();
+    tablet.controller.editGoal(8000);
+    await w.wait();
+    expect(phone.stage!.session.goalMinor, 8000);
+
+    phone.controller.editGoal(6000);
+    await w.wait();
+    expect(phone.stage!.session.goalMinor, 6000);
+    final doc = (await w.db.doc('users/$uid/bands/$band').get()).data()!;
+    expect((doc['bandSettings'] as Map)['lastGoalMinor'], 6000);
+
+    unawaited(phone.controller.stop());
+    await w.wait(const Duration(seconds: 60));
+    expect(phone.stage, isNull);
+    expect(app().goalMinor, 6000);
+  }, follow: true);
 
   accountTest(
       'the first message of a set fails and the lead is lost: a press from '
