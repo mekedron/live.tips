@@ -19,6 +19,7 @@ import '../../widgets/profile_switcher.dart';
 ///
 /// A page can show something else as soon as the sign-in has ended, without the
 /// button that asked. The dialog belongs to the page, and comes all the same.
+/// When another account was opened meanwhile, nothing comes and nothing goes on.
 Future<bool> ensureSignedIn(BuildContext context, WidgetRef ref,
     {bool asks = false}) async {
   if (ref.read(appStateProvider).demo) return true;
@@ -29,9 +30,13 @@ Future<bool> ensureSignedIn(BuildContext context, WidgetRef ref,
   var ended = ref.read(endedAccountProvider);
   if (ended == null && asks && !ref.read(venueModeActiveProvider)) {
     final open = ref.read(accountsDirectoryProvider).active;
-    if (!open.isLocal &&
-        await ref.read(accountSessionsProvider).isOver(open.id)) {
-      ended = open;
+    if (!open.isLocal) {
+      final over = await ref.read(accountSessionsProvider).isOver(open.id);
+      if (container.read(accountsDirectoryProvider).activeAccountId !=
+          open.id) {
+        return false;
+      }
+      if (over) ended = open;
     }
   }
   if (ended == null) return true;

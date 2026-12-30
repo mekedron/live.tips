@@ -451,6 +451,30 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('"Finish disconnecting" is silent when another account was '
+        'opened meanwhile', (tester) async {
+      final s = await home(tester,
+          stripe: true, page: const Center(child: StripeHomeCard()));
+      await tester.runAsync(() async {
+        s.w.liveTips.unreachable = 'stripeDisconnect';
+        await expectLater(s.phone.stripe.disconnect(StripeWorld.band),
+            throwsA(isA<StripeTipLinkOff>()));
+      });
+      await settle(tester);
+      endUnheard(s);
+      final before = s.w.stripe.requests.length;
+      await tester.tap(find.text('Finish disconnecting'));
+      await tester.pump();
+      expect(signedOut, findsNothing);
+      await tester.runAsync(() => s.phone.container
+          .read(accountsDirectoryProvider.notifier)
+          .setActive(kLocalAccountId));
+      await settle(tester);
+      expect(signedOut, findsNothing);
+      expect(s.w.stripe.requests.skip(before), isEmpty);
+      await close(tester);
+    });
+
     testWidgets('without an answer from the account the work goes on',
         (tester) async {
       final s = await home(tester, stripe: true, page: const StripeKeyScreen());
