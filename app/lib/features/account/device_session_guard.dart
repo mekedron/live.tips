@@ -299,7 +299,9 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
               child: Text(MaterialLocalizations.of(context).closeButtonLabel),
             ),
           ),
-          if (platformSupportsCloudAccounts &&
+          // On a venue device the artist signs in from their own phone.
+          if (ref.read(deviceKindProvider) != DeviceKind.venue &&
+              platformSupportsCloudAccounts &&
               ref.read(authControllerProvider.notifier).available)
             Builder(
               builder: (context) => TextButton(

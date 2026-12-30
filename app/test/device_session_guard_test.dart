@@ -26,6 +26,7 @@ import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
 import 'package:live_tips/state/set_settler.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
+import 'package:live_tips/state/stripe_leftovers.dart';
 import 'package:live_tips/state/venue_providers.dart';
 
 import 'helpers.dart';
@@ -420,6 +421,21 @@ void main() {
       expect(container.read(authControllerProvider).user?.uid, uid);
       expect(notice, findsNothing);
       expect(find.text('a page'), findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('on a venue device it has no button to sign in',
+        (tester) async {
+      await signedOut(tester);
+      expect(find.text('Sign in'), findsOneWidget);
+      // The session of the artist there has ended by now.
+      await container.read(deviceKindProvider.notifier).choose(DeviceKind.venue);
+      expect(container.read(venueModeActiveProvider), isFalse);
+      container.read(signedOutHereProvider.notifier).tell();
+      await tester.pumpAndSettle();
+      expect(notice, findsOneWidget);
+      expect(find.text('Close'), findsOneWidget);
+      expect(find.text('Sign in'), findsNothing);
       await unmount(tester);
     });
 
