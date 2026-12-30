@@ -611,6 +611,104 @@ void main() {
     });
   });
 
+  group('another device changed a price while this one had no network', () {
+    /// The price of the songs, as the page was told it.
+    List<Object?> prices(_World w) => [
+          for (final call in w.told)
+            if (call.name == 'setJarRequests')
+              (call.args['config'] as Map)['defaultPriceMinor'],
+        ];
+
+    /// The day's refresh was done an hour ago.
+    Future<_World> world(WidgetTester tester) async {
+      final w = _World();
+      await w.start({'band_a': _band('jar_a')});
+      await w.open(tester);
+      await w.store.writeRelaySeenAt(
+          'band_a',
+          DateTime.now()
+              .subtract(const Duration(hours: 1))
+              .millisecondsSinceEpoch);
+      w.backend.calls.clear();
+      return w;
+    }
+
+    Future<void> theirs(_World w) => w.band('band_a').update(
+        {'bandSettings.songRequests.defaultPriceMinor': 900});
+
+    testWidgets('and the news of it comes before the songs are sent: once is '
+        'enough', (tester) async {
+      final w = await world(tester);
+      await theirs(w);
+      await tester.pumpAndSettle();
+      await w.keys.publishSongs(w.repo, 'band_a');
+      await tester.pumpAndSettle();
+      expect(prices(w), [900]);
+    });
+
+    testWidgets('and the news of it comes while the songs are sent: the page '
+        'does not keep the old price', (tester) async {
+      final w = await world(tester);
+      w.routes['setJarRequests'] = (_) {
+        if (prices(w).length == 1) unawaited(theirs(w));
+        return const {};
+      };
+      await w.keys.publishSongs(w.repo, 'band_a');
+      await tester.pumpAndSettle();
+      expect(prices(w), [700, 900]);
+      expect(w.store.readRelaySeenAt('band_a'), isNotNull);
+
+      // It is not told again and again.
+      await w.band('band_a').set({'updatedAtMs': 3}, SetOptions(merge: true));
+      await w.comeBack(tester);
+      expect(prices(w), [700, 900]);
+    });
+
+    testWidgets('and the news of it comes long after the songs were sent: the '
+        'account is asked', (tester) async {
+      final w = await world(tester);
+      // Only the server has it.
+      final late = w.db.doc('users/late/bands/band_a');
+      await late.set((await w.band('band_a').get()).data()!);
+      await late.update({'bandSettings.songRequests.defaultPriceMinor': 900});
+      w.repo.serverDocOverride =
+          (doc) => doc.path == w.band('band_a').path ? late.get() : doc.get();
+      await w.keys.publishSongs(w.repo, 'band_a');
+      await tester.pumpAndSettle();
+      expect(prices(w), [700, 900]);
+      expect(w.repo.readBandSettings('band_a').songRequests.defaultPriceMinor,
+          700);
+
+      w.repo.serverDocOverride = null;
+      await theirs(w);
+      await tester.pumpAndSettle();
+      expect(prices(w), [700, 900]);
+    });
+
+    testWidgets('and the account does not answer: the page gets it when the '
+        'app is opened the next time', (tester) async {
+      final w = await world(tester);
+      w.repo.serverDocOverride = (_) async =>
+          throw FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
+      await w.keys.publishSongs(w.repo, 'band_a');
+      await tester.pumpAndSettle();
+      expect(prices(w), [700]);
+      expect(w.store.readRelaySeenAt('band_a'), isNull);
+
+      await theirs(w);
+      w.repo.serverDocOverride = null;
+      await w.comeBack(tester);
+      expect(prices(w), [700, 900]);
+    });
+
+    testWidgets('nobody did: the songs are sent once', (tester) async {
+      final w = await world(tester);
+      await w.keys.publishSongs(w.repo, 'band_a');
+      await tester.pumpAndSettle();
+      expect(prices(w), [700]);
+    });
+  });
+
   testWidgets('a save of the artist waits for one page at most, and for no '
       'songs', (tester) async {
     final w = _World();

@@ -325,7 +325,8 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
 
   /// False when [repo] is not open any more.
   Future<bool> _refreshBand(AccountDataRepository repo, String bandId) async {
-    if (_overtaken(repo, bandId)) {
+    if (ref.read(pagesToTellProvider.notifier).take(bandId) ||
+        _overtaken(repo, bandId)) {
       _tried.remove(bandId);
       await _local.clearRelaySeenAt(bandId);
       if (!_isOpen(repo)) return false;
@@ -494,6 +495,9 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
       _emptyOldPages();
     });
     ref.listen(repoRevisionProvider, (previous, next) => _onNews());
+    ref.listen(pagesToTellProvider, (previous, next) {
+      if (next.isNotEmpty) _refreshPages();
+    });
     ref.listen(appStateProvider.select((s) => s.relayJar?.jarId),
         (previous, next) => _connectPages());
     return widget.child;

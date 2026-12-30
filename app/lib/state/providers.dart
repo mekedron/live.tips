@@ -75,6 +75,25 @@ class RepoRevisionNotifier extends Notifier<int> {
 final repoRevisionProvider =
     NotifierProvider<RepoRevisionNotifier, int>(RepoRevisionNotifier.new);
 
+/// The bands whose tip page has to be told again now, although its daily
+/// refresh may be done (`RelayKeepalive` does it).
+class PagesToTell extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void add(String bandId) => state = {...state, bandId};
+
+  /// Whether [bandId] was among them. It is not any more.
+  bool take(String bandId) {
+    if (!state.contains(bandId)) return false;
+    state = {...state}..remove(bandId);
+    return true;
+  }
+}
+
+final pagesToTellProvider =
+    NotifierProvider<PagesToTell, Set<String>>(PagesToTell.new);
+
 /// The active profile's data home: the local profile reads the prefs +
 /// keychain stores; a signed-in profile reads its Firestore subtree —
 /// but only while the signed-in Firebase user IS that profile (a signed-out

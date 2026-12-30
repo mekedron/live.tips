@@ -1162,6 +1162,18 @@ class FirestoreRepository implements AccountDataRepository {
     );
   }
 
+  /// Completes when the server has answered every change this device has made so
+  /// far, which can take until there is a network.
+  Future<void> changesAnswered() async {
+    try {
+      await _db.waitForPendingWrites();
+    } on UnimplementedError {
+      // A platform stub without it has no offline queue.
+    } on NoSuchMethodError {
+      // fake_cloud_firestore: nothing waits there.
+    }
+  }
+
   /// Band [bandId] gets [page] in place of page [gone]. False, with nothing
   /// changed, when the server has another one for it by now, or none. After an
   /// error nobody knows which page it has.

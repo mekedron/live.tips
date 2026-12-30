@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1046,6 +1047,44 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   Future<void> _pageLacksNews(String bandId) =>
       ref.read(localStoreProvider).clearRelaySeenAt(bandId);
 
+  /// The tip page of band [bandId] gets everything once more, as the account's
+  /// database has it then. That changes nothing in the account, so no other
+  /// device answers it.
+  Future<void> _tellPageAgain(String bandId) async {
+    if (!ref.mounted) return;
+    // First: the app can be closed before the page has it.
+    await _pageLacksNews(bandId);
+    if (ref.mounted) ref.read(pagesToTellProvider.notifier).add(bandId);
+  }
+
+  /// The tip page of band [bandId] of [data] was told the songs in [sent]. This
+  /// device can have been without a network, and not know yet what another one
+  /// has changed meanwhile. Then the page is told again.
+  Future<void> _checkSongs(
+      AccountDataRepository data, String bandId, String sent) async {
+    if (data is! FirestoreRepository) return;
+    try {
+      // A change that is still under way is part of what the band has.
+      await data.changesAnswered();
+      final band = await data.fetchTipPage(bandId);
+      final page = band.page;
+      if (page == null ||
+          _songsSent(page, band.link,
+                  requestsConfigWire(band.settings.songRequests, page: page)) ==
+              sent) {
+        return;
+      }
+    } catch (e) {
+      // Nobody knows: the refresh asks again.
+      debugPrint('songs on the page: ${e.runtimeType}');
+    }
+    await _tellPageAgain(bandId);
+  }
+
+  static String _songsSent(
+          RelayJar page, TipJar? link, Map<String, dynamic> config) =>
+      jsonEncode([page.toJson(), link?.toJson(), config]);
+
   // --- The songs ---
 
   static String _songCurrency(AccountDataRepository data, String bandId) =>
@@ -1122,6 +1161,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     await client.setJarRequests(
         jar: page, secret: access.secret, config: config);
     if (none) return null;
+    unawaited(_checkSongs(data, bandId, _songsSent(page, link, config)));
     final off = client is SharedTipPageClient ? client.offPage(gone) : gone;
     if (retires) {
       unawaited(_retireReplacedLinks(data, bandId, offPage: off));
