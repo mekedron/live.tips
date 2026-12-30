@@ -184,7 +184,7 @@ const NONCE = "n".repeat(22);
 function signedIn(
   uid: string,
   data: Record<string, unknown>,
-  provider = "password",
+  provider = "google.com",
 ): never {
   return {
     auth: {

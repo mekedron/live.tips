@@ -109,10 +109,36 @@ export function requireNonAnonymousUid(request: CallableRequest): string {
   return uid;
 }
 
+/** The providers of a sign-in at Firebase itself. Such a session has no token of ours. */
+const DIRECT_PROVIDERS: readonly unknown[] = ["google.com", "apple.com", "anonymous"];
+
 /**
- * The callable-side twin of the rules' notRevoked(): a token minted before
- * the account's sessionsValidAfterMs watermark may not drive the device
- * surface either — otherwise a stolen (revoked) session could confirm its
+ * Whether a session may use the account, by the account's private/security and
+ * the session's ID token. The twin of sessionHolds() in firestore.rules: both
+ * have to give the same answer.
+ *
+ *  - Without a sessionsValidAfterMs every session holds.
+ *  - auth_time must not be older than it.
+ *  - seenValidAfterMs (see mintToken) must not be older either. A session without
+ *    it holds when it comes straight from Google, Apple or a guest's sign-in, or
+ *    when seenRequiredAfterMs is not equal to sessionsValidAfterMs: then the
+ *    account has tokens that were made without the field.
+ */
+function sessionHolds(security: DocumentSnapshot, token: DecodedIdToken | undefined): boolean {
+  const watermark = security.get("sessionsValidAfterMs") as number | undefined;
+  if (watermark === undefined) return true; // never revoked — no penalty
+  const authTime = token?.auth_time; // seconds
+  if (typeof authTime !== "number" || authTime * 1000 < watermark) return false;
+  const seen = token?.["seenValidAfterMs"] as unknown;
+  if (seen !== undefined) return typeof seen === "number" && seen >= watermark;
+  return DIRECT_PROVIDERS.includes(token?.firebase?.sign_in_provider)
+    || security.get("seenRequiredAfterMs") !== watermark;
+}
+
+/**
+ * The callable-side twin of the rules' notRevoked(): a session that does not
+ * hold against the account's watermark may not drive the device surface either —
+ * otherwise a stolen (revoked) session could confirm its
  * own link code and mint a fresh custom token, outliving the revocation.
  * Exported: the cloud-Stripe callables enforce the same watermark (a revoked
  * session must not read tip history or re-point a webhook).
@@ -125,13 +151,10 @@ export async function requireFreshSession(
   request: CallableRequest,
 ): Promise<number> {
   const snap = await securityRef(firestore, uid).get();
-  const watermark = snap.get("sessionsValidAfterMs") as number | undefined;
-  if (watermark === undefined) return 0; // never revoked — no penalty
-  const authTime = request.auth?.token.auth_time; // seconds
-  if (typeof authTime !== "number" || authTime * 1000 < watermark) {
+  if (!sessionHolds(snap, request.auth?.token)) {
     throw new HttpsError("unauthenticated", "session revoked — sign in again");
   }
-  return watermark;
+  return (snap.get("sessionsValidAfterMs") as number | undefined) ?? 0;
 }
 
 function requireLinkCode(data: Record<string, unknown>): string {
@@ -562,7 +585,7 @@ export async function readmitDeviceHandler(
     const validAfterMs = (security!.get("sessionsValidAfterMs") as number | undefined) ?? 0;
     // A session that was ended stays out, marked or not: "Add device" may have
     // cleared the mark for the next session, and this one cannot read anything.
-    if (typeof token.auth_time !== "number" || token.auth_time * 1000 < validAfterMs) {
+    if (typeof token.auth_time !== "number" || !sessionHolds(security!, token)) {
       return { signedOut: true };
     }
     if (device!.get("revoked") !== true) return { signedOut: false };
@@ -601,9 +624,9 @@ export async function readmitDeviceHandler(
  *
  * The caller is caught by 1 and 4 like everyone else — that is what makes the
  * switch real — so move 5 is how it comes back: signInWithCustomToken, same
- * uid, auth_time of NOW, which is exactly what the watermark stamped in move 1
- * demands. The order is the point: nothing is minted before the revoke, so
- * nothing survives it (#34). And nothing in between may stop it. From the
+ * uid, auth_time of NOW and the watermark stamped in move 1 inside, which is
+ * exactly what sessionHolds demands. The order is the point: nothing is minted
+ * before the revoke, so nothing survives it (#34). And nothing in between may stop it. From the
  * watermark on the caller cannot even ask again, and a guest has no other way
  * back. So a step that fails or hangs is left behind, `unfinished` says so, and
  * the caller pulls the switch once more with its new session. The client used to re-run an INTERACTIVE Apple/Google
@@ -674,8 +697,8 @@ export async function revokeAllOtherDevicesHandler(
   await Promise.all([
     // Move 2: the grant sweep. It rides the same (uid ASC, expiresAt ASC)
     // composite index as createLinkCode, status filtered in-memory. A 'used'
-    // code keeps its history: it already handed its token over, and the token
-    // is what the watermark kills.
+    // code keeps its history: it already handed its token over. That token carries
+    // the watermark of its time, and sessionHolds compares it.
     step("link codes", async () => {
       const ownedCodes = await inTime(firestore
         .collection("linkCodes")

@@ -125,6 +125,12 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
   `revokeAllOtherDevices`, all through `mintToken` (`src/devices.ts`). Each carries
   `seenValidAfterMs`: the account's `sessionsValidAfterMs` that the server saw when it
   made the token, 0 when there was none.
+- Every callable that works for an account asks `requireFreshSession`. What a caller
+  may do with a jar's secret alone does not ask it. After a `revokeAllOtherDevices`
+  a session needs an `auth_time` and a `seenValidAfterMs` that are not older. Sessions
+  straight from Google, Apple or a guest's sign-in have no `seenValidAfterMs` and need
+  none, and neither does any session while `seenRequiredAfterMs` is not equal to
+  `sessionsValidAfterMs`.
 - `accountExists {uid, deviceId}` (no auth, IP-limited) → `{exists, signedOut}`.
   `signedOut` is true only when the account's entry of that device says
   `revoked: true`: a device whose session was ended cannot read it itself, and
