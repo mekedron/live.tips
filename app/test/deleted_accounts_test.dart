@@ -643,6 +643,47 @@ void main() {
         await expectOut(w, phone);
       });
 
+      for (final again in [false, true]) {
+        testWidgets(
+            'marked again before the app saw the mark go: it is asked once '
+            'more, and ${again ? 'stays' : 'leaves'}', (tester) async {
+          late StripeWorld world;
+          final (w, phone) = await connected(tester,
+              through: (w) => session = EndableSession(w.db),
+              also: (w) => [
+                    mayStayProvider.overrideWithValue((uid) async {
+                      asked.add(uid);
+                      final first = asked.length == 1;
+                      if (!first && !again) return false;
+                      session.deaf = first;
+                      await world.db
+                          .doc('users/$uid/devices/phone')
+                          .update({'revoked': false});
+                      await pumpEventQueue();
+                      session.deaf = false;
+                      if (first) await mark(world);
+                      return true;
+                    }),
+                  ]);
+          world = w;
+          await start(tester, phone);
+          await tester.runAsync(() => mark(w));
+          await settle(tester);
+          expect(asked, [uid, uid]);
+          await tester.pump(const Duration(minutes: 20));
+          await settle(tester);
+          expect(asked, [uid, uid], reason: 'it does not go on asking');
+          if (again) {
+            expect(notice, findsNothing);
+            expect(known(phone), isTrue);
+            expect(phone.secure.values, isEmpty);
+          } else {
+            expect(notice, findsOneWidget);
+            await expectOut(w, phone);
+          }
+        });
+      }
+
       testWidgets('it stays when only the hourly question finds it',
           (tester) async {
         final (w, phone) = await signedInAgain(tester);

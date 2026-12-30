@@ -229,6 +229,9 @@ class DeletedAccounts {
   /// keys, which it tells the others. Its entry gets back what the mark kept from
   /// it: see [DeviceRegistry.register].
   Future<void> _stay(String uid) async {
+    // If the artist signs this device out once more before the app has seen the
+    // mark go, the watch says the same twice, and nobody hears it.
+    _ref.invalidate(ownDeviceRevokedProvider);
     final sessions = _ref.read(accountSessionsProvider);
     final registry = sessions.isAlive(uid)
         ? _ref.read(accountRegistryProvider)(uid)

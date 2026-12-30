@@ -868,6 +868,10 @@ class EndableSession extends QueuedFirestore {
   /// The server does not answer a transaction before [answered]
   /// completes.
   bool silent = false;
+
+  /// What changes meanwhile in the entry of a device reaches it only with the
+  /// next change.
+  bool deaf = false;
   final answered = Completer<void>();
 
   @override
@@ -931,7 +935,9 @@ class _EndableEntry extends Fake
         if (session.failing) return refuse(null);
         subs
           ..add(session._end.stream.listen(refuse))
-          ..add(inner.snapshots().listen(out.add));
+          ..add(inner.snapshots().listen((entry) {
+            if (!session.deaf) out.add(entry);
+          }));
       },
       onCancel: () {
         for (final sub in subs) {
