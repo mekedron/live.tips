@@ -1,4 +1,5 @@
 {
+  "account.profile_upload.elsewhere": "På den andre kontoen din: {profiles}. En tidligere flytting dit ble ferdig først.",
   "account.profile_upload.kept_revoked_many": "Profilene dine er fortsatt på denne enheten. Du kan flytte dem etterpå.",
   "account.profile_upload.kept_revoked_one": "Profilen din er fortsatt på denne enheten. Du kan flytte den etterpå.",
   "account.profile_upload.kept_signed_out_many": "Profilene dine er fortsatt på denne enheten. Logg inn igjen for å flytte dem.",

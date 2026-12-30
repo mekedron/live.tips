@@ -1,4 +1,5 @@
 {
+  "account.profile_upload.elsewhere": "In deinem anderen Konto: {profiles}. Eine frühere Übertragung dorthin war zuerst fertig.",
   "account.profile_upload.kept_revoked_many": "Deine Profile sind noch auf diesem Gerät. Danach kannst du sie übertragen.",
   "account.profile_upload.kept_revoked_one": "Dein Profil ist noch auf diesem Gerät. Danach kannst du es übertragen.",
   "account.profile_upload.kept_signed_out_many": "Deine Profile sind noch auf diesem Gerät. Melde dich wieder an, um sie zu übertragen.",

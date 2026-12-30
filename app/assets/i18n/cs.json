@@ -1,4 +1,5 @@
 {
+  "account.profile_upload.elsewhere": "V tvém druhém účtu: {profiles}. Dřívější přesun tam skončil jako první.",
   "account.profile_upload.kept_revoked_many": "Tvé profily jsou stále v tomto zařízení. Potom je můžeš přesunout.",
   "account.profile_upload.kept_revoked_one": "Tvůj profil je stále v tomto zařízení. Potom ho můžeš přesunout.",
   "account.profile_upload.kept_signed_out_many": "Tvé profily jsou stále v tomto zařízení. Přesuneš je, když se znovu přihlásíš.",

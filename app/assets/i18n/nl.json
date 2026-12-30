@@ -1,4 +1,5 @@
 {
+  "account.profile_upload.elsewhere": "In je andere account: {profiles}. Een eerdere verplaatsing daarheen was eerst klaar.",
   "account.profile_upload.kept_revoked_many": "Je profielen staan nog op dit apparaat. Daarna kun je ze verplaatsen.",
   "account.profile_upload.kept_revoked_one": "Je profiel staat nog op dit apparaat. Daarna kun je het verplaatsen.",
   "account.profile_upload.kept_signed_out_many": "Je profielen staan nog op dit apparaat. Log opnieuw in om ze te verplaatsen.",

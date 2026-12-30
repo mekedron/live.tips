@@ -12,6 +12,7 @@ const Map<String, String> kEnStrings = {
   "account.profile_upload.body": "The profiles on this device can move into your account, with their payment methods, settings and tip history. You then have them on every device you sign in on.",
   "account.profile_upload.decline": "Not now",
   "account.profile_upload.done": "Your profiles are in your account now.",
+  "account.profile_upload.elsewhere": "In your other account: {profiles}. An earlier move there finished first.",
   "account.profile_upload.failed": "We couldn't move your profiles. They are still on this device.",
   "account.profile_upload.failed_offline": "The move couldn't finish — you may be offline. It will resume when you're back.",
   "account.profile_upload.kept_local": "You see the profiles of your account now. The others stayed on this device. You can move them any time in Settings.",

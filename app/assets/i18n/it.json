@@ -1,4 +1,5 @@
 {
+  "account.profile_upload.elsewhere": "Nel tuo altro account: {profiles}. Uno spostamento precedente è finito prima.",
   "account.profile_upload.kept_revoked_many": "I tuoi profili sono ancora su questo dispositivo. Dopo potrai spostarli.",
   "account.profile_upload.kept_revoked_one": "Il tuo profilo è ancora su questo dispositivo. Dopo potrai spostarlo.",
   "account.profile_upload.kept_signed_out_many": "I tuoi profili sono ancora su questo dispositivo. Accedi di nuovo per spostarli.",

@@ -1,4 +1,5 @@
 {
+  "account.profile_upload.elsewhere": "Í hinum reikningnum þínum: {profiles}. Fyrri flutningur þangað kláraðist fyrst.",
   "account.profile_upload.kept_revoked_many": "Prófílarnir þínir eru enn í þessu tæki. Þú getur flutt þá að því loknu.",
   "account.profile_upload.kept_revoked_one": "Prófíllinn þinn er enn í þessu tæki. Þú getur flutt hann að því loknu.",
   "account.profile_upload.kept_signed_out_many": "Prófílarnir þínir eru enn í þessu tæki. Skráðu þig aftur inn til að flytja þá.",

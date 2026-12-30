@@ -1,4 +1,5 @@
 {
+  "account.profile_upload.elsewhere": "A másik fiókodban: {profiles}. Egy korábbi áthelyezés oda előbb fejeződött be.",
   "account.profile_upload.kept_revoked_many": "A profiljaid még ezen a készüléken vannak. Utána áthelyezheted őket.",
   "account.profile_upload.kept_revoked_one": "A profilod még ezen a készüléken van. Utána áthelyezheted.",
   "account.profile_upload.kept_signed_out_many": "A profiljaid még ezen a készüléken vannak. Jelentkezz be újra az áthelyezésükhöz.",

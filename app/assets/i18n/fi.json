@@ -1,4 +1,5 @@
 {
+  "account.profile_upload.elsewhere": "Toisella tililläsi: {profiles}. Aiempi siirto sinne valmistui ensin.",
   "account.profile_upload.kept_revoked_many": "Profiilisi ovat yhä tällä laitteella. Voit siirtää ne, kun laite on lisätty takaisin.",
   "account.profile_upload.kept_revoked_one": "Profiilisi on yhä tällä laitteella. Voit siirtää sen, kun laite on lisätty takaisin.",
   "account.profile_upload.kept_signed_out_many": "Profiilisi ovat yhä tällä laitteella. Siirrä ne kirjautumalla uudelleen sisään.",

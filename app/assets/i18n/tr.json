@@ -1,4 +1,5 @@
 {
+  "account.profile_upload.elsewhere": "Diğer hesabında: {profiles}. Oraya daha önce başlayan taşıma önce bitti.",
   "account.profile_upload.kept_revoked_many": "Profillerin hâlâ bu cihazda. Bundan sonra taşıyabilirsin.",
   "account.profile_upload.kept_revoked_one": "Profilin hâlâ bu cihazda. Bundan sonra taşıyabilirsin.",
   "account.profile_upload.kept_signed_out_many": "Profillerin hâlâ bu cihazda. Taşımak için yeniden oturum aç.",

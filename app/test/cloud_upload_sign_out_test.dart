@@ -870,6 +870,29 @@ void main() {
       p.expectFirstScreen();
     });
 
+    testWidgets('a new move into another account waits for it: the message '
+        'names what went into the first one', (tester) async {
+      final p = await onThisDevice(tester);
+      await p.addSecond();
+      final first = p.connections.last;
+      p.holdAt = null;
+      await p.signIn(_ben);
+      await p.tap('Move 2 profiles');
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      first.holdAt = null;
+      first.held!.complete();
+      await p.settle();
+      expect(await p.bandsOf(_ana), [_first]);
+      expect(await p.bandsOf(_ben), [_second]);
+      expect(p.here, isEmpty);
+      expect(find.text(_moved), findsNothing);
+      expect(
+          find.text('In your other account: Solo Act. An earlier move there '
+              'finished first.'),
+          findsOneWidget);
+    });
+
     testWidgets('without a session it ends, and the next sign-in asks again',
         (tester) async {
       final p = await restart(tester, slot: false);

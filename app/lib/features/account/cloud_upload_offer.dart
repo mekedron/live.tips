@@ -362,9 +362,20 @@ Future<void> runCloudUpload(
   final progress = ValueNotifier<String>('');
   CloudUploadException? failure;
   String? migratedBandId;
+  // What an older move took into another account while this one waited for it.
+  final elsewhere = <String>[];
   Future<void> run() async {
     try {
+      final before = local.readCloudUploadPending();
+      final bands = _bandsOf(local, move.bandIds);
       await moves.resumed;
+      if (before != null && before.uid != uid) {
+        elsewhere.addAll([
+          for (final band in bands)
+            if (before.bandIds.contains(band.id) && !local.hasBand(band.id))
+              _nameOf(s, band),
+        ]);
+      }
       if (left.isCompleted) return;
       final older = local.readCloudUploadPending();
       if (older != null) {
@@ -413,9 +424,9 @@ Future<void> runCloudUpload(
   // transient failure keeps the pending flag, so only it may promise a resume
   // — a permanent one says what broke and leaves the profiles where they are.
   messenger?.showSnackBar(SnackBar(
-    duration: Duration(seconds: failure == null && stayed.isEmpty ? 4 : 10),
+    duration: Duration(seconds: failure == null && stayed.isEmpty && elsewhere.isEmpty ? 4 : 10),
     content: Text(switch (failure) {
-      null => _movedText(s, stayed),
+      null => _movedText(s, stayed, elsewhere: elsewhere),
       final f when f.transient => s.t('account.profile_upload.failed_offline'),
       _ => s.t('account.profile_upload.failed'),
     }),
@@ -425,22 +436,34 @@ Future<void> runCloudUpload(
   }
 }
 
-/// The names of the profiles of a move that are still on this device.
-List<String> _stayed(AppLocalizations s, LocalStore local, Set<String> moved) =>
-    [
+List<BandAccount> _bandsOf(LocalStore local, Set<String> ids) => [
       for (final band
           in local.readAccountsRegistry()?.accounts ?? const <BandAccount>[])
-        if (moved.contains(band.id))
-          band.name.trim().isEmpty
-              ? s.t('widgets.profile_switcher.unnamed')
-              : band.name,
+        if (ids.contains(band.id)) band,
     ];
 
+String _nameOf(AppLocalizations s, BandAccount band) =>
+    band.name.trim().isEmpty
+        ? s.t('widgets.profile_switcher.unnamed')
+        : band.name;
+
+/// The names of the profiles of a move that are still on this device.
+List<String> _stayed(AppLocalizations s, LocalStore local, Set<String> moved) =>
+    [for (final band in _bandsOf(local, moved)) _nameOf(s, band)];
+
 /// What a move that is through did. It says that the profiles live in the
-/// account only when all of them do.
-String _movedText(AppLocalizations s, List<String> stayed) => stayed.isEmpty
-    ? s.t('account.profile_upload.done')
-    : s.t('account.profile_upload.stayed', {'profiles': stayed.join(', ')});
+/// account only when all of them do. Those in [elsewhere] went into another one.
+String _movedText(AppLocalizations s, List<String> stayed,
+        {List<String> elsewhere = const []}) =>
+    [
+      if (elsewhere.isNotEmpty)
+        s.t('account.profile_upload.elsewhere',
+            {'profiles': elsewhere.join(', ')}),
+      if (stayed.isNotEmpty)
+        s.t('account.profile_upload.stayed', {'profiles': stayed.join(', ')}),
+      if (elsewhere.isEmpty && stayed.isEmpty)
+        s.t('account.profile_upload.done'),
+    ].join('\n\n');
 
 /// Changes when somebody tells the artist that an account is gone.
 (int, int) _told(ProviderContainer container) => (
