@@ -467,6 +467,7 @@
   "settings.stage.preview_subtitle": "Echa propinas de mentira: no hace falta una sesión",
   "settings.stage.preview_title": "Previsualizar el escenario",
   "settings.stage.quality_subtitle": "El modo automático reduce los efectos si el dispositivo no mantiene una tasa de fotogramas fluida",
+  "settings.stage.quality_slow": "Elige «{low}» en un dispositivo lento",
   "settings.stage.quality_title": "Calidad de renderizado",
   "settings.stage.scene_title": "Escena",
   "settings.stage.style_picker_title": "Estilo del escenario",

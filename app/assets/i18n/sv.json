@@ -467,6 +467,7 @@
   "settings.stage.preview_subtitle": "Häll i låtsasdricks — ingen session behövs",
   "settings.stage.preview_title": "Förhandsvisa scenen",
   "settings.stage.quality_subtitle": "Auto sänker effekterna om enheten inte klarar en jämn bildfrekvens",
+  "settings.stage.quality_slow": "Välj ”{low}” på en långsam enhet",
   "settings.stage.quality_title": "Renderingskvalitet",
   "settings.stage.scene_title": "Scen",
   "settings.stage.style_picker_title": "Scenstil",

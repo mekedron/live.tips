@@ -467,6 +467,7 @@
   "settings.stage.preview_subtitle": "Sahte bahşiş dök — oturum gerekmez",
   "settings.stage.preview_title": "Sahneyi önizle",
   "settings.stage.quality_subtitle": "Cihaz akıcı bir kare hızını koruyamazsa Otomatik, efektleri düşürür",
+  "settings.stage.quality_slow": "Yavaş bir cihazda “{low}” seç",
   "settings.stage.quality_title": "Görüntü kalitesi",
   "settings.stage.scene_title": "Sahne",
   "settings.stage.style_picker_title": "Sahne stili",

@@ -467,6 +467,7 @@
   "settings.stage.preview_subtitle": "Fiktive Trinkgelder einwerfen — keine Session nötig",
   "settings.stage.preview_title": "Bühnenvorschau",
   "settings.stage.quality_subtitle": "Auto reduziert Effekte, wenn das Gerät keine flüssige Bildrate halten kann",
+  "settings.stage.quality_slow": "Wähle „{low}“ auf einem langsamen Gerät",
   "settings.stage.quality_title": "Renderqualität",
   "settings.stage.scene_title": "Szene",
   "settings.stage.style_picker_title": "Bühnenstil",

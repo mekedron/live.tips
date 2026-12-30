@@ -467,6 +467,7 @@
   "settings.stage.preview_subtitle": "Насипте вигаданих чайових — сесія не потрібна",
   "settings.stage.preview_title": "Перегляд сцени",
   "settings.stage.quality_subtitle": "Авто вимикає ефекти, якщо пристрій не тримає плавну частоту кадрів",
+  "settings.stage.quality_slow": "На повільному пристрої виберіть «{low}»",
   "settings.stage.quality_title": "Якість рендерингу",
   "settings.stage.scene_title": "Сцена",
   "settings.stage.style_picker_title": "Стиль сцени",

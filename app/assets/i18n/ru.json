@@ -467,6 +467,7 @@
   "settings.stage.preview_subtitle": "Насыпьте выдуманные чаевые — сессия не нужна",
   "settings.stage.preview_title": "Предпросмотр сцены",
   "settings.stage.quality_subtitle": "Авто отключает эффекты, если устройство не держит плавную частоту кадров",
+  "settings.stage.quality_slow": "На медленном устройстве выберите «{low}»",
   "settings.stage.quality_title": "Качество рендеринга",
   "settings.stage.scene_title": "Сцена",
   "settings.stage.style_picker_title": "Стиль сцены",

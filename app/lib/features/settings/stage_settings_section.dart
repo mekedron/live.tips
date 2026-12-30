@@ -7,6 +7,7 @@ import '../../domain/stage_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
 import '../../state/live_session_controller.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../widgets/goal_editor.dart';
 import '../../widgets/lt_ui.dart';
@@ -51,14 +52,18 @@ Future<void> showStageLookSheet(BuildContext context) {
 }
 
 /// The "Stage look" rows: style, vessel, scene, theme, notes, sounds,
-/// quality, preview — every stage preference the performer owns. Renders as
-/// a plain divided column; wrap it in a card (settings) or sheet (live).
+/// quality — every stage preference the performer owns. Renders as a plain
+/// divided column for a sheet, or as [cards] for a page of its own. The sheet
+/// of today has the preview, too; the new flow has it on [StageLookScreen].
 class StageSettingsSection extends ConsumerWidget {
-  const StageSettingsSection({super.key});
+  const StageSettingsSection({super.key, this.cards = false});
+
+  final bool cards;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.lt;
+    final newFlow = ref.watch(newFlowProvider);
     final stage = ref.watch(appStateProvider).settings.stage;
     final webViewSupported = ref.watch(stageCapabilityProvider);
     final is3d = stage.style == StageStyle.jar3d;
@@ -104,9 +109,12 @@ class StageSettingsSection extends ConsumerWidget {
     String vesselValue(JarVessel v) => v == JarVessel.auto
         ? '${v.l10nLabel(context)} · '
             '${v.resolveForGoal(goalMinor, currency).l10nLabel(context)}'
-        : '${v.l10nLabel(context)} · ~${formatAmount(resolvedCapacity, currency)}';
+        : newFlow
+            // The amount stands in the row below.
+            ? v.l10nLabel(context)
+            : '${v.l10nLabel(context)} · ~${formatAmount(resolvedCapacity, currency)}';
 
-    final rows = <Widget>[
+    final style = [
       LtRow(
         icon: Icons.theater_comedy_rounded,
         title: context.s.t('settings.stage.style_title'),
@@ -126,6 +134,8 @@ class StageSettingsSection extends ConsumerWidget {
           if (picked != null) update((s) => s.copyWith(style: picked));
         },
       ),
+    ];
+    final vessel = [
       if (is3d)
         LtRow(
           icon: Icons.local_drink_rounded,
@@ -160,6 +170,8 @@ class StageSettingsSection extends ConsumerWidget {
             }
           },
         ),
+    ];
+    final drink = [
       if (is3d && stage.vessel.kind == VesselKind.beer)
         LtRow(
           icon: Icons.sports_bar_rounded,
@@ -177,13 +189,16 @@ class StageSettingsSection extends ConsumerWidget {
             if (picked != null) update((s) => s.copyWith(drink: picked));
           },
         ),
+    ];
+    final capacity = [
       if (is3d && stage.vessel != JarVessel.auto)
         LtRow(
           icon: Icons.price_change_rounded,
           title: context.s.t(stage.vessel.kind == VesselKind.beer
               ? 'settings.stage.capacity_title_drink'
               : 'settings.stage.capacity_title'),
-          subtitle: context.s.t('settings.stage.capacity_subtitle'),
+          subtitle:
+              newFlow ? null : context.s.t('settings.stage.capacity_subtitle'),
           value: formatAmount(resolvedCapacity, currency),
           chevron: true,
           onTap: () async {
@@ -200,6 +215,8 @@ class StageSettingsSection extends ConsumerWidget {
             }
           },
         ),
+    ];
+    final scene = [
       if (is3d)
         LtRow(
           icon: Icons.landscape_rounded,
@@ -217,6 +234,8 @@ class StageSettingsSection extends ConsumerWidget {
             if (picked != null) update((s) => s.copyWith(scene: picked));
           },
         ),
+    ];
+    final theme = [
       if (isJar)
         LtRow(
           icon: Icons.palette_rounded,
@@ -234,55 +253,72 @@ class StageSettingsSection extends ConsumerWidget {
             if (picked != null) update((s) => s.copyWith(theme: picked));
           },
         ),
+    ];
+    final gold = [
       // A glass holds beer, so the money is not on stage there.
       if (is3d && stage.vessel.kind != VesselKind.beer)
         LtRow(
           icon: Icons.paid_rounded,
           title: context.s.t('settings.stage.gold_title'),
-          subtitle: context.s.t('settings.stage.gold_subtitle'),
+          subtitle:
+              newFlow ? null : context.s.t('settings.stage.gold_subtitle'),
           trailing: Switch(
             value: stage.money == StageMoney.gold,
             onChanged: (v) => update((s) => s.copyWith(
                 money: v ? StageMoney.gold : StageMoney.auto)),
           ),
         ),
+    ];
+    final notes = [
       if (isJar &&
           (!is3d ||
               stage.notesApply(currency: currency, goalMinor: goalMinor)))
         LtRow(
           icon: Icons.payments_rounded,
           title: context.s.t('settings.stage.notes_title'),
-          subtitle: context.s.t('settings.stage.notes_subtitle'),
+          subtitle:
+              newFlow ? null : context.s.t('settings.stage.notes_subtitle'),
           trailing: Switch(
             value: stage.showNotes,
             onChanged: (v) => update((s) => s.copyWith(showNotes: v)),
           ),
         ),
+    ];
+    final sound = [
       if (isJar)
         LtRow(
           icon: Icons.volume_up_rounded,
           title: context.s.t('settings.stage.coin_sounds_title'),
-          subtitle: context.s.t('settings.stage.coin_sounds_subtitle'),
+          subtitle:
+              newFlow ? null : context.s.t('settings.stage.coin_sounds_subtitle'),
           trailing: Switch(
             value: stage.soundEnabled,
             onChanged: (v) => update((s) => s.copyWith(soundEnabled: v)),
           ),
         ),
+    ];
+    final fanfare = [
       if (isJar)
         LtRow(
           icon: Icons.notifications_active_rounded,
           title: context.s.t('settings.stage.tip_fanfare_title'),
-          subtitle: context.s.t('settings.stage.tip_fanfare_subtitle'),
+          subtitle:
+              newFlow ? null : context.s.t('settings.stage.tip_fanfare_subtitle'),
           trailing: Switch(
             value: stage.tipSoundEnabled,
             onChanged: (v) => update((s) => s.copyWith(tipSoundEnabled: v)),
           ),
         ),
+    ];
+    final quality = [
       if (is3d)
         LtRow(
           icon: Icons.auto_awesome_rounded,
           title: context.s.t('settings.stage.quality_title'),
-          subtitle: context.s.t('settings.stage.quality_subtitle'),
+          subtitle: newFlow
+              ? context.s.t('settings.stage.quality_slow',
+                  {'low': StageQuality.low.l10nLabel(context)})
+              : context.s.t('settings.stage.quality_subtitle'),
           value: stage.quality.l10nLabel(context),
           chevron: true,
           onTap: () async {
@@ -296,6 +332,9 @@ class StageSettingsSection extends ConsumerWidget {
             if (picked != null) update((s) => s.copyWith(quality: picked));
           },
         ),
+    ];
+
+    final preview = [
       if (isJar)
         LtRow(
           icon: Icons.play_circle_outline_rounded,
@@ -308,6 +347,41 @@ class StageSettingsSection extends ConsumerWidget {
         ),
     ];
 
+    final List<List<Widget>> groups = newFlow
+        ? [
+            [...scene, ...vessel, ...drink, ...capacity, ...theme],
+            [...gold, ...notes, ...sound, ...fanfare],
+            [...style, ...quality],
+          ]
+        : [
+            [
+              ...style,
+              ...vessel,
+              ...drink,
+              ...capacity,
+              ...scene,
+              ...theme,
+              ...gold,
+              ...notes,
+              ...sound,
+              ...fanfare,
+              ...quality,
+              ...preview,
+            ],
+          ];
+    if (cards) {
+      final shown = groups.where((group) => group.isNotEmpty);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, group) in shown.indexed) ...[
+            if (i > 0) const SizedBox(height: 14),
+            LtRowGroup(children: group),
+          ],
+        ],
+      );
+    }
+    final rows = [for (final group in groups) ...group];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

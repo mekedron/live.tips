@@ -467,6 +467,7 @@
   "settings.stage.preview_subtitle": "Helltu inn uppgerðu þjórfé — ekkert sett þarf",
   "settings.stage.preview_title": "Forskoða sviðið",
   "settings.stage.quality_subtitle": "Sjálfvirkt fellir niður brellur ef tækið heldur ekki jöfnum rammahraða",
+  "settings.stage.quality_slow": "Veldu „{low}“ í hægu tæki",
   "settings.stage.quality_title": "Myndgæði",
   "settings.stage.scene_title": "Sviðsmynd",
   "settings.stage.style_picker_title": "Sviðsstíll",

@@ -467,6 +467,7 @@
   "settings.stage.preview_subtitle": "Wrzucaj udawane napiwki — bez sesji",
   "settings.stage.preview_title": "Podgląd sceny",
   "settings.stage.quality_subtitle": "Auto wyłącza efekty, gdy urządzenie nie utrzyma płynnej liczby klatek",
+  "settings.stage.quality_slow": "Na wolnym urządzeniu wybierz „{low}”",
   "settings.stage.quality_title": "Jakość renderowania",
   "settings.stage.scene_title": "Scena",
   "settings.stage.style_picker_title": "Styl sceny",

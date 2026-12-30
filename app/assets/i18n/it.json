@@ -442,6 +442,7 @@
   "settings.stage.preview_subtitle": "Versa mance finte — non serve una sessione",
   "settings.stage.preview_title": "Anteprima del palco",
   "settings.stage.quality_subtitle": "Auto riduce gli effetti se il dispositivo non regge un frame rate fluido",
+  "settings.stage.quality_slow": "Scegli «{low}» su un dispositivo lento",
   "settings.stage.quality_title": "Qualità di rendering",
   "settings.stage.scene_title": "Scena",
   "settings.stage.style_picker_title": "Stile del palco",

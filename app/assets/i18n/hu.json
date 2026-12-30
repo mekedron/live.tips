@@ -442,6 +442,7 @@
   "settings.stage.preview_subtitle": "Önts képzeletbeli borravalókat — nincs szükség munkamenetre",
   "settings.stage.preview_title": "Színpad előnézete",
   "settings.stage.quality_subtitle": "Az Automatikus elhagyja az effekteket, ha a készülék nem tud stabil képfrissítést tartani",
+  "settings.stage.quality_slow": "Lassú készüléken válaszd ezt: „{low}”",
   "settings.stage.quality_title": "Megjelenítési minőség",
   "settings.stage.scene_title": "Színtér",
   "settings.stage.style_picker_title": "Színpadstílus",

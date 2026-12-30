@@ -442,6 +442,7 @@
   "settings.stage.preview_subtitle": "Versez de faux pourboires — sans session",
   "settings.stage.preview_title": "Aperçu de la scène",
   "settings.stage.quality_subtitle": "Le mode auto réduit les effets si l'appareil ne tient pas une fréquence d'images fluide",
+  "settings.stage.quality_slow": "Choisissez « {low} » sur un appareil lent",
   "settings.stage.quality_title": "Qualité de rendu",
   "settings.stage.scene_title": "Décor",
   "settings.stage.style_picker_title": "Style de scène",

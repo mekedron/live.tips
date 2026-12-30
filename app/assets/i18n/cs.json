@@ -467,6 +467,7 @@
   "settings.stage.preview_subtitle": "Naházej smyšlené spropitné — vystoupení není potřeba",
   "settings.stage.preview_title": "Náhled pódia",
   "settings.stage.quality_subtitle": "Auto vypne efekty, pokud zařízení neudrží plynulé snímkování",
+  "settings.stage.quality_slow": "Na pomalém zařízení zvol „{low}“",
   "settings.stage.quality_title": "Kvalita vykreslování",
   "settings.stage.scene_title": "Scéna",
   "settings.stage.style_picker_title": "Styl pódia",

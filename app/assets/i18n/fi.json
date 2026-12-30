@@ -442,6 +442,7 @@
   "settings.stage.preview_subtitle": "Kaada kuvitteellisia tippejä — sessiota ei tarvita",
   "settings.stage.preview_title": "Esikatsele lavaa",
   "settings.stage.quality_subtitle": "Automaatti pudottaa tehosteita, jos laite ei pysty pitämään sulavaa kuvataajuutta",
+  "settings.stage.quality_slow": "Valitse ”{low}” hitaalla laitteella",
   "settings.stage.quality_title": "Renderöinnin laatu",
   "settings.stage.scene_title": "Miljöö",
   "settings.stage.style_picker_title": "Lavan tyyli",

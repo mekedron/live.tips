@@ -781,6 +781,7 @@ const Map<String, String> kEnStrings = {
   "settings.stage.notes_title": "Banknotes",
   "settings.stage.preview_subtitle": "Pour pretend tips, no set needed",
   "settings.stage.preview_title": "Preview the stage",
+  "settings.stage.quality_slow": "Choose {low} on a slow device",
   "settings.stage.quality_subtitle": "High adds a richer glow; Low is lighter on the device",
   "settings.stage.quality_title": "Picture quality",
   "settings.stage.scene_title": "Scene",

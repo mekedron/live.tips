@@ -442,6 +442,7 @@
   "settings.stage.preview_subtitle": "Ρίξε εικονικά φιλοδωρήματα — δεν χρειάζεται συνεδρία",
   "settings.stage.preview_title": "Προεπισκόπηση της σκηνής",
   "settings.stage.quality_subtitle": "Το «Αυτόματο» μειώνει τα εφέ αν η συσκευή δεν κρατά ομαλό ρυθμό καρέ",
+  "settings.stage.quality_slow": "Διάλεξε «{low}» σε αργή συσκευή",
   "settings.stage.quality_title": "Ποιότητα απόδοσης",
   "settings.stage.scene_title": "Σκηνικό",
   "settings.stage.style_picker_title": "Στιλ σκηνής",

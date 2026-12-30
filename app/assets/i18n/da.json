@@ -467,6 +467,7 @@
   "settings.stage.preview_subtitle": "Hæld lade-som-om-drikkepenge i — ingen session nødvendig",
   "settings.stage.preview_title": "Se scenen",
   "settings.stage.quality_subtitle": "Auto dropper effekter, hvis enheden ikke kan holde en jævn billedhastighed",
+  "settings.stage.quality_slow": "Vælg “{low}” på en langsom enhed",
   "settings.stage.quality_title": "Renderkvalitet",
   "settings.stage.scene_title": "Scene",
   "settings.stage.style_picker_title": "Scenestil",

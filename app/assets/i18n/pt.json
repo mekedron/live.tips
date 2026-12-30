@@ -467,6 +467,7 @@
   "settings.stage.preview_subtitle": "Deita gorjetas fictícias — não precisas de sessão",
   "settings.stage.preview_title": "Pré-visualizar o palco",
   "settings.stage.quality_subtitle": "O modo auto reduz efeitos se o dispositivo não conseguir manter uma taxa de fotogramas suave",
+  "settings.stage.quality_slow": "Escolhe «{low}» num dispositivo lento",
   "settings.stage.quality_title": "Qualidade de renderização",
   "settings.stage.scene_title": "Cena",
   "settings.stage.style_picker_title": "Estilo do palco",

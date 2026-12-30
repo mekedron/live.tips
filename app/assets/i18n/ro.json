@@ -442,6 +442,7 @@
   "settings.stage.preview_subtitle": "Toarnă bacșișuri imaginare — fără sesiune",
   "settings.stage.preview_title": "Previzualizează scena",
   "settings.stage.quality_subtitle": "Automat renunță la efecte dacă dispozitivul nu poate menține o rată de cadre fluidă",
+  "settings.stage.quality_slow": "Alege „{low}” pe un dispozitiv lent",
   "settings.stage.quality_title": "Calitatea randării",
   "settings.stage.scene_title": "Decor",
   "settings.stage.style_picker_title": "Stilul scenei",

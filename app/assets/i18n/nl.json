@@ -467,6 +467,7 @@
   "settings.stage.preview_subtitle": "Giet nepfooien — geen sessie nodig",
   "settings.stage.preview_title": "Podium bekijken",
   "settings.stage.quality_subtitle": "Automatisch laat effecten vallen als het apparaat geen soepele framerate haalt",
+  "settings.stage.quality_slow": "Kies ‘{low}’ op een traag apparaat",
   "settings.stage.quality_title": "Renderkwaliteit",
   "settings.stage.scene_title": "Decor",
   "settings.stage.style_picker_title": "Podiumstijl",
