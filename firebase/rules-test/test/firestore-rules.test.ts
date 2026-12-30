@@ -530,6 +530,70 @@ describe("the session's own fields against the account's watermark", () => {
     });
   }
 
+  describe("on an account with a list of sign-in methods", () => {
+    const listed = (signInMethods: object, seenRequiredAfterMs = PRESSED) =>
+      seed(A_PRIVATE_SECURITY, { sessionsValidAfterMs: PRESSED, seenRequiredAfterMs, signInMethods });
+    const by = (provider: string, identities?: object, claims = {}) =>
+      session({ firebase: { sign_in_provider: provider, ...(identities && { identities }) }, ...claims });
+    const GOOGLE = { "google.com": ["g-1"] };
+    const APPLE = { "apple.com": ["a-1"] };
+
+    beforeEach(() => listed({ google: { id: "g-1", sinceMs: NEW_SEC * 1000 } }));
+
+    it("allows the kept account from the second it was kept", () => allowed(by("google.com", GOOGLE)));
+    it("allows a kept Apple account", async () => {
+      await listed({ apple: { id: "a-1", sinceMs: PRESSED } });
+      await allowed(by("apple.com", APPLE));
+    });
+    it("allows a session of our server, whatever is linked, also with an empty list", async () => {
+      await allowed(by("custom", { "google.com": ["g-2"] }, { seenValidAfterMs: PRESSED }));
+    });
+    it("allows a session of our server with an empty list", async () => {
+      await listed({});
+      await allowed(by("custom", undefined, { seenValidAfterMs: PRESSED }));
+    });
+
+    for (const [name, provider, identities, claims] of [
+      ["another id", "google.com", { "google.com": ["g-2"] }, {}],
+      ["no id of its kind", "google.com", APPLE, {}],
+      ["an empty list of ids", "google.com", { "google.com": [] }, {}],
+      ["no ids", "google.com", undefined, {}],
+      ["a kind that is not on the list", "apple.com", { ...GOOGLE, ...APPLE }, {}],
+      ["the kept id, signed in before it was kept", "google.com", GOOGLE, { auth_time: NEW_SEC - 1 }],
+      ["a guest", "anonymous", {}, {}],
+      ["a password", "password", {}, {}],
+      ["a password with the kept id", "password", GOOGLE, {}],
+    ] as const) {
+      it(`denies ${name}`, async () => {
+        await listed({ google: { id: "g-1", sinceMs: NEW_SEC * 1000 } }, 0);
+        await refused(by(provider, identities, claims));
+      });
+    }
+
+    for (const [name, methods] of [
+      ["only Apple", { apple: { id: "a-1", sinceMs: PRESSED } }],
+      ["another Google", { google: { id: "g-1", sinceMs: PRESSED } }],
+      ["Apple and another Google", { apple: { id: "a-1", sinceMs: PRESSED }, google: { id: "g-1", sinceMs: PRESSED } }],
+    ] as const) {
+      it(`denies a new sign-in with a Google account that is not on the list: it has ${name}`, async () => {
+        await listed(methods);
+        await refused(by("google.com", { "google.com": ["g-2"], ...APPLE }, { auth_time: NEW_SEC + 60 }));
+      });
+    }
+    it("allows the same sign-in on an account without a list", async () => {
+      await seed(A_PRIVATE_SECURITY, { sessionsValidAfterMs: PRESSED, seenRequiredAfterMs: PRESSED });
+      await allowed(by("google.com", { "google.com": ["g-2"], ...APPLE }, { auth_time: NEW_SEC + 60 }));
+    });
+
+    it("denies every Google and Apple account when the list is empty", async () => {
+      await listed({});
+      await refused(by("google.com", GOOGLE));
+      await refused(by("apple.com", APPLE));
+    });
+    it("still asks a session of our server for its number", () =>
+      refused(by("custom", GOOGLE, { seenValidAfterMs: PRESSED - 1 })));
+  });
+
   it("asks no account for a reader of a tip page: a page without an owner, or of somebody else", async () => {
     for (const page of [{ ownerUid: null }, {}, { ownerUid: UID_B }]) {
       await seed(JAR, { ...page, readerUids: [UID_A] });

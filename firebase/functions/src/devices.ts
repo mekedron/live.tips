@@ -30,7 +30,7 @@
 /// device holding a nonce that never appeared in the QR — see linkcodes.ts for
 /// why a photographed QR is useless.
 
-import { getAuth, type DecodedIdToken } from "firebase-admin/auth";
+import { getAuth, type DecodedIdToken, type UserInfo, type UserRecord } from "firebase-admin/auth";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { ipQuotaKey, sha256Hex, verifySecret } from "./auth";
@@ -55,6 +55,24 @@ import {
 } from "./linkcodes";
 import { IP_HASH_SALT } from "./params";
 import {
+  idInToken,
+  keptMethods,
+  keptSince,
+  kindOf,
+  linkedMethods,
+  methodHolds,
+  opens,
+  providerOf,
+  refusal,
+  requireChoice,
+  requireKind,
+  requireMethodId,
+  type KeptMethods,
+  type LinkedMethod,
+  type Method,
+  type MethodKind,
+} from "./sign-in-methods";
+import {
   bumpQuota,
   db,
   devicesCol,
@@ -73,6 +91,7 @@ import type {
   DocumentSnapshot,
   Firestore,
   Transaction,
+  WithFieldValue,
 } from "firebase-admin/firestore";
 
 // ---------------------------------------------------------------------------
@@ -135,9 +154,18 @@ function sessionHolds(security: DocumentSnapshot, token: DecodedIdToken | undefi
     || security.get("seenRequiredAfterMs") !== watermark;
 }
 
+/** Refuses a session that may not use the account whose private/security is [security]. */
+function requireSession(security: DocumentSnapshot, token: DecodedIdToken | undefined): void {
+  if (!sessionHolds(security, token)) {
+    throw new HttpsError("unauthenticated", "session revoked — sign in again");
+  }
+  if (!methodHolds(security, token)) throw refusal("method-off");
+}
+
 /**
  * The callable-side twin of the rules' notRevoked(): a session that does not
- * hold against the account's watermark may not drive the device surface either —
+ * hold against the account's watermark, or that signed in with a method the
+ * account does not take, may not drive the device surface either —
  * otherwise a stolen (revoked) session could confirm its
  * own link code and mint a fresh custom token, outliving the revocation.
  * Exported: the cloud-Stripe callables enforce the same watermark (a revoked
@@ -151,9 +179,7 @@ export async function requireFreshSession(
   request: CallableRequest,
 ): Promise<number> {
   const snap = await securityRef(firestore, uid).get();
-  if (!sessionHolds(snap, request.auth?.token)) {
-    throw new HttpsError("unauthenticated", "session revoked — sign in again");
-  }
+  requireSession(snap, request.auth?.token);
   return (snap.get("sessionsValidAfterMs") as number | undefined) ?? 0;
 }
 
@@ -483,7 +509,7 @@ function revocation(atMs: number) {
 
 /**
  * How long revokeAllOtherDevices waits for any one answer. In the worst case it
- * waits seven times in a row and a second more, which is well below the
+ * waits twelve times in a row and a second more, which is well below the
  * function's own limit (60 s) and the app's (70 s, callables.dart).
  */
 const STEP_PATIENCE_MS = 3000;
@@ -585,7 +611,11 @@ export async function readmitDeviceHandler(
     const validAfterMs = (security!.get("sessionsValidAfterMs") as number | undefined) ?? 0;
     // A session that was ended stays out, marked or not: "Add device" may have
     // cleared the mark for the next session, and this one cannot read anything.
-    if (typeof token.auth_time !== "number" || !sessionHolds(security!, token)) {
+    if (
+      typeof token.auth_time !== "number"
+      || !sessionHolds(security!, token)
+      || !methodHolds(security!, token)
+    ) {
       return { signedOut: true };
     }
     if (device!.get("revoked") !== true) return { signedOut: false };
@@ -600,6 +630,76 @@ export async function readmitDeviceHandler(
     tx.update(ref, { revoked: false, revokedAtMs: FieldValue.delete() });
     return { signedOut: false };
   });
+}
+
+/** What revokeAllOtherDevices does with the artist's choice. */
+interface SettledMethods {
+  /** The new list, from the time of the sign-out. Undefined leaves it as it is. */
+  list?: (nowMs: number) => KeptMethods | FieldValue;
+  /** Everything else that is linked, whatever its kind. */
+  remove: UserInfo[];
+  /** The emails of what is kept, the first choice first. */
+  emails: string[];
+  user: UserRecord;
+}
+
+/** Everything linked to [user] that is not in [keep]: a password or a phone, too. */
+const notKept = (user: UserRecord, keep: Method[]): UserInfo[] =>
+  user.providerData.filter((info) => {
+    const kind = kindOf(info.providerId);
+    return !keep.some((k) => k.kind === kind && k.id === info.uid);
+  });
+
+/**
+ * Compares what the artist keeps with what is linked at Firebase now, before
+ * anything is written. Each kept account has to be linked as the artist saw it.
+ * Anything else goes, also what the artist did not see.
+ *
+ * One has to be kept: a sign-out that leaves no way in would lose the account
+ * together with this answer. Only a guest keeps none. An account with a list or
+ * an email had a way in, and gets one first.
+ */
+async function settleMethods(
+  firestore: Firestore,
+  uid: string,
+  token: DecodedIdToken,
+  keep: Method[],
+): Promise<SettledMethods> {
+  let user: UserRecord;
+  try {
+    user = await inTime(getAuth().getUser(uid));
+  } catch (e) {
+    logUnfinished("linked accounts", e);
+    throw new HttpsError("unavailable", "not known right now");
+  }
+  const linked = linkedMethods(user);
+  const kept = linked.filter((m) => keep.some((k) => k.kind === m.kind && k.id === m.id));
+  if (kept.length !== keep.length) throw refusal("methods-changed");
+  const remove = notKept(user, keep);
+  if (kept.length === 0) {
+    const security = await securityRef(firestore, uid).get();
+    if (linked.length > 0 || user.email || keptMethods(security) !== undefined) {
+      throw refusal("no-method-left");
+    }
+    return { remove, emails: [], user };
+  }
+
+  const inToken = kept.map((m) => ({ ...m, seen: idInToken(token, m.kind) }));
+  if (inToken.some((m) => m.seen !== undefined && m.seen !== m.id)) throw refusal("methods-changed");
+  // An id that no token carries could never pass the check: a list with it would
+  // shut the artist out, and so would an older list.
+  const unseen = inToken.filter((m) => m.seen === undefined);
+  for (const { kind } of unseen) console.warn(`revokeAllOtherDevices: no list, a token has no id for ${kind}`);
+
+  const emails = kept.sort((a, b) => b.kind.localeCompare(a.kind)).flatMap((m) => m.email ?? []);
+  return {
+    list: (nowMs) => unseen.length > 0
+      ? FieldValue.delete()
+      : Object.fromEntries(kept.map((m) => [m.kind, keptSince(m.id, nowMs)])),
+    remove,
+    emails,
+    user,
+  };
 }
 
 /**
@@ -633,6 +733,14 @@ export async function readmitDeviceHandler(
  * sign-in here, at the one moment the account's credentials were down — and
  * signed the artist out when that round-trip did not come back.
  *
+ * With `methods`, the artist's answer about each linked Google and Apple
+ * account, move 1 also writes the list of the kept ones (sign-in-methods.ts), and
+ * before move 5 everything else that is linked is removed, whatever its kind, the
+ * account gets the email of a kept one, and after either the sessions are ended
+ * once more, so that the new session is the only one. `removed` names what went.
+ * Without `methods`, from an installed app, the list and the linked accounts stay
+ * as they are.
+ *
  * ANY signed-in account may call it, guests included: a server-minted token
  * needs no provider to redeem, which was the only reason anonymous callers
  * were ever turned away. requireFreshSession still guards the door, and the
@@ -642,12 +750,21 @@ export async function readmitDeviceHandler(
  */
 export async function revokeAllOtherDevicesHandler(
   request: CallableRequest,
-): Promise<{ ok: true; revokedCount: number; token: string; unfinished: boolean }> {
+): Promise<{
+  ok: true;
+  revokedCount: number;
+  token: string;
+  unfinished: boolean;
+  /** What was linked and not kept. `other` is a password, a phone or the like. */
+  removed: { kind: MethodKind | "other"; email?: string }[];
+}> {
   const uid = requireUid(request);
   const data = dataObject(request);
   const currentDeviceId = requireDeviceId(data["currentDeviceId"]);
+  const choice = requireChoice(data["methods"]);
   const firestore = db();
   await requireFreshSession(firestore, uid, request);
+  const methods = choice && await settleMethods(firestore, uid, request.auth!.token, choice.keep);
 
   // Moves 1 and 3 in one write, so that a device whose session just ended
   // finds itself marked when it asks why (account-exists.ts). When the devices
@@ -664,7 +781,36 @@ export async function revokeAllOtherDevicesHandler(
   // the second one, and must not set the watermark back.
   const now = Date.now();
   // seenRequiredAfterMs says that the tokens made from here on carry this time.
-  const watermark: SecurityDoc = { sessionsValidAfterMs: now, seenRequiredAfterMs: now };
+  const watermark: WithFieldValue<SecurityDoc> = {
+    sessionsValidAfterMs: now,
+    seenRequiredAfterMs: now,
+    ...(methods?.list && { signInMethods: methods.list(now) }),
+  };
+  // Named, not merged: a merge would leave a removed method in the map.
+  const fields = { mergeFields: Object.keys(watermark) };
+  /**
+   * The watermark, with the marks of [first] devices. With the artist's choice
+   * the session is asked again in the same transaction: of two devices that
+   * choose at the same moment, the second one is signed out and changes nothing.
+   */
+  const cut = async (first: DocumentReference[]): Promise<void> => {
+    const ref = securityRef(firestore, uid);
+    if (methods === undefined) {
+      const batch = firestore.batch();
+      batch.set(ref, watermark, fields);
+      for (const device of first) batch.update(device, revocation(now));
+      await inTime(batch.commit());
+      return;
+    }
+    await inTime(firestore.runTransaction(async (tx) => {
+      const security = await tx.get(ref);
+      // An earlier try that took too long has landed.
+      if (security.get("sessionsValidAfterMs") === now) return;
+      requireSession(security, request.auth!.token);
+      tx.set(ref, watermark, fields);
+      for (const device of first) tx.update(device, revocation(now));
+    }));
+  };
   let revokedCount = 0;
   let unfinished = false;
   /** Runs [work], which may fail: the caller's way back in must still come. */
@@ -672,25 +818,26 @@ export async function revokeAllOtherDevicesHandler(
     try {
       await work();
     } catch (e) {
+      // Another device was faster: this session is signed out.
+      if (e instanceof HttpsError) throw e;
       unfinished = true;
       logUnfinished(name, e);
     }
   };
   try {
-    const batch = firestore.batch();
-    batch.set(securityRef(firestore, uid), watermark, { merge: true });
-    // A batch holds 500 writes. Nobody has that many devices, and the loop
+    // One write holds 500 documents. Nobody has that many devices, and the loop
     // below takes the rest.
     const first = others.slice(0, 400);
-    for (const ref of first) batch.update(ref, revocation(now));
-    await inTime(batch.commit());
+    await cut(first);
     revokedCount = first.length;
   } catch (e) {
+    if (e instanceof HttpsError) throw e;
     logUnfinished("first marks", e);
     // Not the end of the function either: the write above may have landed, or
     // may still land.
     await step("watermark", async () => {
-      await inTime(securityRef(firestore, uid).set(watermark, { merge: true }));
+      if (methods === undefined) await inTime(securityRef(firestore, uid).set(watermark, fields));
+      else await cut([]);
     });
   }
 
@@ -731,6 +878,44 @@ export async function revokeAllOtherDevicesHandler(
     // it writes is the time of this call.
     step("refresh tokens", () => inTime(getAuth().revokeRefreshTokens(uid))),
   ]);
+  /** The last time the sessions were ended. */
+  let endedAtMs = now;
+  // Before the token is made, so that nothing here can end the caller's new
+  // session.
+  if (choice !== undefined && methods !== undefined) {
+    const { remove, emails } = methods;
+    let user = methods.user;
+    if (remove.length > 0) {
+      await step("unlinking", async () => {
+        user = await inTime(getAuth().updateUser(uid, { providersToUnlink: remove.map((info) => info.providerId) }));
+      });
+    }
+    // The account's email is always one of a kept account. Firebase may have taken
+    // it away together with a password.
+    const current = user.email?.toLowerCase();
+    const email = emails.some((e) => e.toLowerCase() === current) ? undefined : emails[0];
+    if (email !== undefined) {
+      await step("email", async () => {
+        try {
+          // Google or Apple have verified it.
+          await inTime(getAuth().updateUser(uid, { email, emailVerified: true }));
+        } catch (e) {
+          // Trying again cannot help. The list still keeps the other one out.
+          if ((e as { code?: unknown }).code !== "auth/email-already-exists") throw e;
+          console.warn("revokeAllOtherDevices: the email belongs to another account");
+        }
+      });
+    }
+    if (remove.length > 0 || email !== undefined) {
+      await step("refresh tokens again", () => inTime(getAuth().revokeRefreshTokens(uid)));
+      endedAtMs = Date.now();
+    }
+    await step("last look", async () => {
+      if (notKept(await inTime(getAuth().getUser(uid)), choice.keep).length > 0) {
+        throw new Error("something that was not kept is linked");
+      }
+    });
+  }
 
   // auth_time has SECOND resolution, and notRevoked() (rules) and
   // requireFreshSession (here) both compare auth_time * 1000 against a
@@ -738,10 +923,11 @@ export async function revokeAllOtherDevicesHandler(
   // the stamp therefore reads as older than it — and auth_time never moves, so
   // that session would be locked out of users/** for its whole life. That is
   // the very session we are about to hand the caller. So: do not mint until
-  // the second the watermark sits in has run out. Whenever the client redeems
+  // the second of the last sign-out has run out: Firebase compares the same way
+  // with the time of revokeRefreshTokens. Whenever the client redeems
   // the token after that, its auth_time clears the mark. Costs up to a second,
   // on a deliberate, once-in-a-while action.
-  const nextSecond = Math.floor(now / 1000) * 1000 + 1000;
+  const nextSecond = Math.floor(endedAtMs / 1000) * 1000 + 1000;
   const wait = nextSecond - Date.now();
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
 
@@ -753,5 +939,106 @@ export async function revokeAllOtherDevicesHandler(
     logUnfinished("first token", e);
     return mint();
   });
-  return { ok: true, revokedCount, token, unfinished };
+  const removed = (methods?.remove ?? []).map((info) => ({
+    kind: kindOf(info.providerId) ?? "other" as const,
+    ...(info.email && { email: info.email }),
+  }));
+  return { ok: true, revokedCount, token, unfinished, removed };
+}
+
+// ---------------------------------------------------------------------------
+// The list of sign-in methods
+
+/** Refuses the kind the calling session itself signed in with: it would end with this call. */
+function refuseOwnKind(token: DecodedIdToken, kind: MethodKind): void {
+  if (kindOf(token.firebase?.sign_in_provider) === kind) throw refusal("own-session");
+}
+
+/** Refuses a Google or Apple account that already opens another account. */
+async function refuseInUse(uid: string, kind: MethodKind, id: string): Promise<void> {
+  let user: UserRecord;
+  try {
+    user = await getAuth().getUserByProviderUid(providerOf(kind), id);
+  } catch (e) {
+    if ((e as { code?: unknown }).code === "auth/user-not-found") return;
+    throw new HttpsError("unavailable", "not known right now");
+  }
+  if (user.uid !== uid) throw refusal("in-use");
+}
+
+/**
+ * Puts the Google or Apple account [id] on the account's list, before or after
+ * the app links it. [id] comes from the artist's own sign-in there and is never
+ * looked up here.
+ *
+ * Another one of the same kind goes off the list and is unlinked. An account
+ * without a list gets none, and nothing is unlinked: `listed` says so.
+ */
+export async function keepSignInMethodHandler(
+  request: CallableRequest,
+): Promise<{ listed: boolean }> {
+  const uid = requireUid(request);
+  const data = dataObject(request);
+  const kind = requireKind(data["kind"]);
+  const id = requireMethodId(data["id"]);
+  const token = request.auth!.token;
+  const firestore = db();
+  await requireFreshSession(firestore, uid, request);
+  await refuseInUse(uid, kind, id);
+  const others = async () => linkedMethods(await getAuth().getUser(uid))
+    .filter((m) => m.kind === kind && m.id !== id);
+  if ((await others()).length > 0) refuseOwnKind(token, kind);
+
+  const listed = await firestore.runTransaction(async (tx) => {
+    const ref = securityRef(firestore, uid);
+    const security = await tx.get(ref);
+    requireSession(security, token);
+    if (keptMethods(security) === undefined) return false;
+    tx.update(ref, { [`signInMethods.${kind}`]: keptSince(id, Date.now()) });
+    return true;
+  });
+  if (listed && (await others()).length > 0) {
+    await getAuth().updateUser(uid, { providersToUnlink: [providerOf(kind)] });
+  }
+  return { listed };
+}
+
+/**
+ * Takes a Google or Apple account off the account's list and unlinks it. The last
+ * one that opens the account stays, except `forReplacement`: then the app links
+ * another one of the same kind right away. With `newId` that one is checked first.
+ */
+export async function removeSignInMethodHandler(
+  request: CallableRequest,
+): Promise<{ ok: true }> {
+  const uid = requireUid(request);
+  const data = dataObject(request);
+  const kind = requireKind(data["kind"]);
+  const forReplacement = data["forReplacement"] === true;
+  const newId = data["newId"] === undefined ? undefined : requireMethodId(data["newId"]);
+  const token = request.auth!.token;
+  const firestore = db();
+  await requireFreshSession(firestore, uid, request);
+  refuseOwnKind(token, kind);
+  if (newId !== undefined) await refuseInUse(uid, kind, newId);
+  const linked = linkedMethods(await getAuth().getUser(uid));
+  const own = linked.find((m) => m.kind === kind);
+
+  await firestore.runTransaction(async (tx) => {
+    const ref = securityRef(firestore, uid);
+    const security = await tx.get(ref);
+    requireSession(security, token);
+    const kept = keptMethods(security);
+    const isLast = own !== undefined
+      && opens(own, kept)
+      && !linked.some((m) => m.kind !== kind && opens(m, kept));
+    if (isLast && !forReplacement) throw refusal("no-method-left");
+    if (kept?.[kind] !== undefined) {
+      tx.update(ref, { [`signInMethods.${kind}`]: FieldValue.delete() });
+    }
+  });
+  if (own !== undefined) {
+    await getAuth().updateUser(uid, { providersToUnlink: [providerOf(kind)] });
+  }
+  return { ok: true };
 }

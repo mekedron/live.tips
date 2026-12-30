@@ -12,6 +12,8 @@ __pycache__/
 !firebase/functions/.env
 # …and the address the emulator tests hand out, which leads nowhere.
 !firebase/functions/.env.demo-livetips-test
+# …and the secrets that the Functions emulator reads.
+firebase/functions/.secret.local
 
 # LinkedIn kit working files (final assets live in marketing/linkedin/)
 .li-post-tmp/

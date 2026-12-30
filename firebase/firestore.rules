@@ -36,11 +36,29 @@ service cloud.firestore {
     function sessionHolds(security) {
       let token = request.auth.token;
       let validAfterMs = security.sessionsValidAfterMs;
-      return token.auth_time * 1000 >= validAfterMs
+      return methodHolds(security)
+        && token.auth_time * 1000 >= validAfterMs
         && ('seenValidAfterMs' in token
             ? token.seenValidAfterMs is number && token.seenValidAfterMs >= validAfterMs
             : (token.firebase.get('sign_in_provider', null) in ['google.com', 'apple.com', 'anonymous']
                || security.get('seenRequiredAfterMs', null) != validAfterMs));
+    }
+
+    // The twin of methodHolds() in functions/src/sign-in-methods.ts: both have to
+    // give the same answer. An account with a list of sign-in methods takes a
+    // session from Google or Apple only with the listed id, and only when it
+    // signed in after the entry was made. A session from a token of our server is
+    // judged by sessionHolds alone, and any other kind is refused.
+    function methodHolds(security) {
+      let firebase = request.auth.token.firebase;
+      let provider = firebase.get('sign_in_provider', null);
+      let kind = provider == 'google.com' ? 'google' : (provider == 'apple.com' ? 'apple' : 'none');
+      let entry = security.get('signInMethods', {}).get(kind, null);
+      return !('signInMethods' in security)
+        || provider == 'custom'
+        || (entry != null
+            && firebase.get('identities', {}).get(provider, [null])[0] == entry.id
+            && request.auth.token.auth_time * 1000 >= entry.sinceMs);
     }
 
     // A new or changed document. An ID token outlives its account by up to an
