@@ -1363,8 +1363,16 @@ class LocalStore {
         ),
       });
     }
+    // The page here was sent, nobody heard whether it arrived, and the account
+    // has one this device never had: another device has replaced it. The secret
+    // in the keychain is that of the new one ([SecureStore]).
+    final mine = readRelayJar(bandId)?.jarId;
+    final replaced = page != null &&
+        !{...?before?.uses, ...?before?.maybe}.contains(page) &&
+        (before?.maybe.contains(mine) ?? false);
     // First: when the app ends in between, the next look does it again.
-    await _stopUsing(bandId, {...?before?.uses}.difference(now));
+    await _stopUsing(
+        bandId, {...?before?.uses, if (replaced) ?mine}.difference(now));
     await _saveAccountCopies(bandId, {
       ..._accountCopies(bandId),
       uid: _AccountCopy(

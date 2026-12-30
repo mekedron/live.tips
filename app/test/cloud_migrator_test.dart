@@ -650,6 +650,40 @@ void main() {
       });
     }
 
+    for (final heard in [true, false]) {
+      test('another account gets no page with the secret of another one'
+          '${heard ? '' : ', also when the first never answered'}', () async {
+        final (local, secure, db) = await cutOff();
+        if (!heard) {
+          // The upload arrived, and the app was closed before the answer.
+          await local.forgetInAccount(_uid, 'acc_b');
+          await local.noteSending(_uid, 'acc_b');
+          // Another phone was faster than the next start here.
+          await newPage(db);
+        }
+        final repo = FirestoreRepository(
+            uid: _uid, db: db, local: local, resolveSecure: () => secure);
+        addTearDown(repo.dispose);
+        await pumpEventQueue();
+        repo.accountHasData('acc_b');
+        await pumpEventQueue();
+        if (heard) await newPage(db);
+        await pumpEventQueue();
+        expect(await secure.readRelaySecret('acc_b'), 'jar_secret_2');
+
+        await CloudMigrator(local: local, secure: secure, db: db)
+            .uploadLocalBands('uid_2');
+        final band = (await db.doc('users/uid_2/bands/acc_b').get()).data()!;
+        final secrets =
+            (await db.doc('users/uid_2/bands/acc_b/secrets/v1').get()).data();
+        expect((band['relayJar'] as Map?)?['jarId'], isNull);
+        expect(secrets?['relaySecret'], isNull);
+        final ana = await account(db);
+        expect((ana['relayJar'] as Map)['jarId'], 'jar_2');
+        expect(ana['relaySecret'], 'jar_secret_2');
+      });
+    }
+
     test('a tip page removed here takes none from the account', () async {
       final (local, secure, db) = await cutOff();
       await newPage(db);
