@@ -312,6 +312,84 @@ describe("an open page follows the artist", () => {
   });
 });
 
+describe("an open page when the methods of the artist go", () => {
+  const RELOAD = "This page could not load the latest prices. Please reload it.";
+  const cardsOnly = () => { jar!.profile.methods = { stripeUrl: LINK }; };
+
+  it("cards alone: goes on with cards when Revolut arrives", async () => {
+    plain();
+    cardsOnly();
+    const p = await openPage();
+    jar!.profile.methods.revolutUsername = "ana";
+    await p.comeBack();
+    expect(p.method("revolut")).toBeNull();
+    expect(p.text("tip-error")).toBeNull();
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${LINK}?prefilled_amount=500`]);
+    expect(p.world.errors).toEqual([]);
+  });
+
+  it.each([
+    ["nothing is left", {}],
+    ["only Revolut is left, which needs the form", { revolutUsername: "ana" }],
+  ])("cards alone: asks for a reload when %s, and pays again when cards are back", async (_, left) => {
+    plain();
+    cardsOnly();
+    const p = await openPage();
+    jar!.profile.methods = left;
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([]);
+    expect(p.text("tip-error")).toBe(RELOAD);
+    // Still so after the next tap, and when the fan only comes back.
+    await p.pay("tip-cta");
+    p.type("f-amount", "8");
+    await p.comeBack();
+    expect(p.went).toEqual([]);
+    expect(p.text("tip-error")).toBe(RELOAD);
+    cardsOnly();
+    await p.comeBack();
+    expect(p.text("tip-error")).toBeNull();
+    await p.pay("tip-cta");
+    expect(p.went).toEqual([`same tab: ${LINK}?prefilled_amount=800`]);
+    expect(p.world.errors).toEqual([]);
+  });
+
+  it("cards alone, with songs: no song is paid with a link that went", async () => {
+    cardsOnly();
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1");
+    jar!.profile.methods = {};
+    await p.pay("req-continue");
+    expect(p.went).toEqual([]);
+    expect(p.text("req-error")).toBe(RELOAD);
+    expect(p.world.errors).toEqual([]);
+  });
+
+  it("with the form: says so on the amount and on the details", async () => {
+    plain();
+    jar!.profile.methods = { revolutUsername: "ana" };
+    const p = await openPage();
+    jar!.profile.methods = {};
+    await p.comeBack();
+    expect(p.text("tip-error")).toBe(RELOAD);
+    await p.pay("tip-cta");
+    await p.submit();
+    expect(p.went).toEqual([]);
+    expect(p.text("f-error")).toBe(RELOAD);
+    expect(p.world.errors).toEqual([]);
+  });
+
+  it("one that was opened without any method is one line and asks nothing", async () => {
+    jar!.profile.methods = {};
+    const p = await openPage();
+    await p.comeBack();
+    expect(p.step()).toBe("s-tip");
+    expect(p.id("s-tip").textContent!.trim()).toBe("You can't tip here right now.");
+    expect([p.world.asked, p.polls(), p.world.errors]).toEqual([0, false, []]);
+  });
+});
+
 describe("a fan never sees one price and pays another", () => {
   it("card tip: a new link is used without a word", async () => {
     plain();

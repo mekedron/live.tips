@@ -331,6 +331,31 @@ describe("the currency of the card link lives beside the profile, with its addre
   });
 });
 
+describe("a page without any payment method", () => {
+  const nothing = { ...PROFILE, methods: {} };
+  const link = { ...PROFILE, methods: { stripeUrl: "https://buy.stripe.com/one" } };
+
+  it("is not made", async () => {
+    const before = docs.size;
+    await expect(createJarHandler(signedIn(OWNER, { profile: nothing }, nowSec())))
+      .rejects.toMatchObject({ code: "invalid-argument", message: "at least one payment method is required" });
+    expect(docs.size).toBe(before);
+    expect(bumpQuota).not.toHaveBeenCalled();
+  });
+
+  it("is what is left when the last method goes, and gets one back later", async () => {
+    seedOwnedJar();
+    const update = (profile: object) =>
+      updateJarProfileHandler(signedIn(OWNER, { jarId: JAR_ID, profile }, nowSec()));
+    const stored = () => docs.get(`jars/${JAR_ID}`)!["profile"] as { methods: object };
+    await update(link);
+    await update(nothing);
+    expect(stored().methods).toEqual({});
+    await update(link);
+    expect(stored().methods).toEqual(link.methods);
+  });
+});
+
 describe("createJar and a deleted account", () => {
   it("makes no page while the note of the deletion stands", async () => {
     docs.set(`accountDeletions/${OWNER}`, { uid: OWNER, completedAtMs: Date.now() });

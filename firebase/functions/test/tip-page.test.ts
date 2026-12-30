@@ -391,6 +391,58 @@ describe("the suggested amounts", () => {
   });
 });
 
+describe("a page with cards alone", () => {
+  const LINK = "https://buy.stripe.com/abc123";
+  const cards: JarProfile = { ...profile, methods: { stripeUrl: LINK } };
+  const html = (over: Partial<TipPageContext> = {}) =>
+    renderTipPage(cards, "k", undefined, undefined, { routed: true, url: PAGE_URL, ...over });
+
+  it("offers the artist's amounts and hands the chosen one to Stripe", async () => {
+    const p = openPage(html({
+      suggestedAmounts: { currency: "eur", amounts: [200, 700, 1500] }, stripeLink: { url: LINK, currency: "eur" },
+    }));
+    expect(p.chips()).toEqual(["2\u00a0€", "7\u00a0€", "15\u00a0€", "Other"]);
+    p.tap("15\u00a0€");
+    expect(p.cta.textContent).toBe("Pay 15\u00a0€ with card →");
+    await p.pay();
+    expect(p.opened).toEqual([`${LINK}?prefilled_amount=1500`]);
+  });
+
+  it("offers the usual amounts to an artist who chose none, and names none for a link of unknown currency", async () => {
+    const p = openPage(html());
+    expect(p.chips()).toEqual(["2\u00a0€", "5\u00a0€", "10\u00a0€", "Other"]);
+    expect(p.cta.textContent).toBe("Pay with card →");
+    await p.pay();
+    expect(p.opened).toEqual([LINK]);
+  });
+
+  it("asks for no name and loads nothing from Cloudflare", () => {
+    expect(html()).not.toContain('id="s-details"');
+    expect(html()).not.toContain('src="https://challenges.cloudflare.com');
+  });
+});
+
+describe("a page without any payment method", () => {
+  // The songs still have their card links: the artist disconnected Stripe.
+  const html = renderTipPage({ ...profile, methods: {} }, "k", hostileConfig, openLive()).split("<script>")[0]!;
+
+  it("is one line, without amounts, buttons, songs or a word about what happens to a tip", () => {
+    expect(html).toContain(">You can't tip here right now.</p>");
+    for (const gone of ['id="f-amount"', 'id="tip-cta"', 'class="tabs"', 'id="requests"', "data-requests", "Your tip ", "optional"]) {
+      expect(html, gone).not.toContain(gone);
+    }
+    for (const kept of ["Ada &lt;script&gt;", ">Privacy</a>", ">Terms</a>", ">Report this page</a>"]) {
+      expect(html, kept).toContain(kept);
+    }
+  });
+
+  it("is not what a page with a method says", () => {
+    for (const methods of [{ stripeUrl: "https://buy.stripe.com/abc123" }, { revolutUsername: "ada" }]) {
+      expect(renderTipPage({ ...profile, methods }, "k")).not.toContain("You can't tip here");
+    }
+  });
+});
+
 describe("the tab icon", () => {
   const LINK = '<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">';
   const HOSTING = fileURLToPath(new URL("../../hosting-public/", import.meta.url));
@@ -437,6 +489,16 @@ describe("what the page tells a fan about their data", () => {
   it("no page claims that live.tips keeps no history", () => {
     for (const context of [routed, undefined]) {
       expect(renderTipPage(profile, "k", undefined, undefined, context)).not.toContain("keeps no tip history");
+    }
+  });
+
+  it("a page with cards alone says nothing of a tip that waits with us, connected or not", () => {
+    const cards = { ...profile, methods: { stripeUrl: "https://buy.stripe.com/abc123" } };
+    for (const context of [undefined, routed]) {
+      const footer = footerOf(renderTipPage(cards, "k", undefined, undefined, context));
+      expect(footer).not.toContain("hour");
+      expect(footer).toContain("optional and may be shown on screen in front of the audience");
+      expect(footer).toContain("Card payments are handled by Stripe");
     }
   });
 
