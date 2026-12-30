@@ -139,6 +139,9 @@ class _World {
   final pages = {'jar_1'};
   final queues = <String, Object?>{};
 
+  /// The pages that take requests now.
+  final takes = <String>{};
+
   /// Holds back the answer to a call.
   final slow = <String, Completer<void>>{};
 
@@ -171,6 +174,9 @@ class _World {
       throw FakeFunctionsException('unauthenticated');
     }
     if (args['queue'] case final Object queue) queues[jarId!] = queue;
+    if (args['open'] case final bool open) {
+      open ? takes.add(jarId!) : takes.remove(jarId);
+    }
     if (name == 'deleteJar') {
       pages.remove(jarId);
       final waiting = await db.collection('jars/$jarId/pendingTips').get();
@@ -614,6 +620,56 @@ void main() {
       await w.close(tester);
     });
 
+    testWidgets('after "Stop" the old page takes no requests either',
+        (tester) async {
+      final w = await shared(tester);
+      expect(w.takes, {'jar_1'});
+      await w.newLink(tester);
+      expect(w.takes, {'jar_2'});
+      await w.set.stop();
+      await w.settle(tester);
+      expect(w.takes, isEmpty);
+      expect(w.pages, {'jar_1', 'jar_2'});
+      await w.close(tester);
+    });
+
+    testWidgets('the old page cannot be reached at "Stop": it is closed later',
+        (tester) async {
+      final w = await shared(tester);
+      w.down.add('setJarRequests jar_1');
+      await w.newLink(tester);
+      await w.set.stop();
+      await w.settle(tester);
+      expect(w.takes, {'jar_1'});
+      w.down.clear();
+      await tester.pump(const Duration(minutes: 5));
+      await w.settle(tester);
+      expect(w.takes, isEmpty);
+      expect(w.store.readOldTipPages(), isEmpty);
+      await w.close(tester);
+    });
+
+    testWidgets('a word that opens them is still on its way: they are closed '
+        'after it, too', (tester) async {
+      final w = await shared(tester);
+      w.set.setRequestsOpen(false);
+      await w.settle(tester);
+      final late = w.slow['setJarRequests jar_1'] = Completer<void>();
+      w.set.setRequestsOpen(true);
+      await w.settle(tester);
+      w.slow.clear();
+      await w.newLink(tester);
+      expect(w.takes, {'jar_2'});
+      late.complete();
+      await w.settle(tester);
+      expect(w.takes, {'jar_1', 'jar_2'});
+      await tester.pump(const Duration(minutes: 1));
+      await w.settle(tester);
+      expect(w.takes, {'jar_2'});
+      await w.set.stop();
+      await w.close(tester);
+    });
+
     testWidgets('the same for a set that waits to be resumed', (tester) async {
       final w = await shared(tester);
       await w.close(tester);
@@ -631,8 +687,10 @@ void main() {
       w.down.add('claimJar jar_1');
       await w.newLink(tester);
       await w.set.stop();
+      w.takes.add('jar_1');
       await w.app.read(appStateProvider.notifier).removeAccount(kTestAccountId);
       expect(w.pages, {'jar_1'});
+      expect(w.takes, isEmpty);
       expect(w.store.readOldTipPages(), isEmpty);
       await w.close(tester);
     });

@@ -12,12 +12,14 @@ import '../data/secure_store.dart';
 import 'auth_providers.dart';
 import 'live_session_controller.dart';
 import 'providers.dart';
+import 'tip_page_closer.dart';
 
 /// The tip pages that a band without an account got a new link for during a
 /// set. Tips can still wait on such a page, and they are nowhere else. So it is
 /// read once more, its tips go into the set, and only then it is deleted. While
 /// that fails, it stays, also after the set and after a restart. A page that the
-/// account's copy of the band uses is never deleted.
+/// account's copy of the band uses is never deleted, but it takes no requests for
+/// this set any more.
 ///
 /// An account needs none of this: the server writes its tips into the set.
 class OldTipPages {
@@ -72,7 +74,9 @@ class OldTipPages {
       if (page.bandId != bandId) continue;
       try {
         final secret = await _secure.readRelaySecret(page.jarId);
-        if (secret != null && !_staysOnline(page)) {
+        if (secret != null && _staysOnline(page)) {
+          await _closeRequests(page, secret);
+        } else if (secret != null) {
           await _ref
               .read(relayClientProvider)
               .deleteJar(jarId: page.jarId, secret: secret);
@@ -82,6 +86,25 @@ class OldTipPages {
       }
       await forget(page.jarId);
     }
+  }
+
+  /// [page] takes no more requests: nobody would hear of them, and the set can
+  /// stop before its tips are read. False when a message that opens them again
+  /// can still arrive.
+  Future<bool> _closeRequests(OldTipPage page, String secret) async {
+    final jar = _local.readRelayJar(page.bandId);
+    if (jar == null) return true;
+    final line = _ref.read(jarRequestsLinesProvider)(page.jarId);
+    final openMayFollow = line.mayStillOpen;
+    final call = _ref.read(relayClientProvider).setJarRequests(
+        jar: jar.copyWith(jarId: page.jarId),
+        secret: secret,
+        open: false,
+        // The account may play a newer set there.
+        closeOf: page.sessionId);
+    line.track(call, closes: true);
+    await call.timeout(TipPageCloser.patience);
+    return !openMayFollow;
   }
 
   /// Empties and deletes what can be reached now. The rest is tried again
@@ -134,6 +157,10 @@ class OldTipPages {
     try {
       final secret = await _secure.readRelaySecret(page.jarId);
       if (secret != null) {
+        if (_staysOnline(page) && !await _closeRequests(page, secret)) {
+          return false;
+        }
+        if (!isHere()) return false;
         final tips = await readPendingTips(
           db: db,
           auth: _ref.read(relayAuthProvider),
