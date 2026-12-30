@@ -22,6 +22,7 @@ import '../../widgets/tip_tile.dart';
 import '../../widgets/goal_editor.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/qr_card.dart';
+import '../account/signed_out_dialog.dart';
 import '../live/live_screen.dart';
 import '../live/stage/web_stage/stage_files.dart';
 import '../notifications/notifications_bell.dart';
@@ -1214,6 +1215,8 @@ class _NewTipLinkButton extends ConsumerWidget {
         // codes stop working. The old link is only retired once the new one
         // is created. Connected mode confirms, then swaps the relay jar.
         onPressed: busy ? null : () async {
+          // The account could not keep the new link.
+          if (!await ensureSignedIn(context, ref) || !context.mounted) return;
           if (connected) return confirmAndRegenerateRelayJar(context, ref);
           if (!await ensureStripeKey(context, ref) || !context.mounted) return;
           await Navigator.of(context).push(

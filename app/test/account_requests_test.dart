@@ -230,8 +230,8 @@ void main() {
         await device.tester.enterText(find.byType(TextField), 'DELETE');
         await device.settle();
       },
-      refusal: 'This session is too old to delete an account. '
-          'Sign in again, then try.',
+      refusal: 'Your account was not deleted, because you signed in too long ago. '
+          'Sign in again, then delete it.',
     ),
     _Act(
       'signing out all other devices',

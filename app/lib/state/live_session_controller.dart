@@ -93,6 +93,9 @@ class _Ending {
   final SessionCoordinator? coordinator;
   late final Future<void> stop;
 
+  /// Ends when the tip page is closed, or left to [SetSettler]. Never throws.
+  late final Future<void> page;
+
   /// Ends when the set is safely in its account, or with the error.
   Future<void>? saved;
 }
@@ -112,7 +115,6 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// The tip page [_publisher] talks to.
   String? _publisherPage;
   ProviderSubscription<FxRates?>? _fxSub;
-  bool _resetQueueLater = false;
 
   /// The set was resumed or joined with an old copy of the settings, and its
   /// size is compared with the vessel once the server has confirmed them.
@@ -314,20 +316,12 @@ class LiveSessionController extends Notifier<LiveState?> {
     // device speaks (local: this one; cloud: the leader — a joining
     // follower stays quiet). Bands that never enabled the feature skip the
     // relay round-trip entirely: their fan page shows no request UI anyway.
-    // A FRESH start (never resume or join — their sets already have
-    // standings the server owns, #71 Phase 3) also wholesale-clears the
-    // previous night's leftover map on a routed jar.
+    // On a routed jar it also names the set, and the previous night's leftover
+    // map goes.
     if ((session.requestsOpen || app.takesSongRequests) &&
         coordinator.publishesRequests) {
-      _publisher?.onOpenChanged(session,
-          resetQueue: mode == SessionStartMode.fresh);
+      _publisher?.onOpenChanged(session, resetQueue: true);
     }
-    // Started without internet, or without requests: its first opening message
-    // does that then, and names the set. Without its name the page could take a
-    // close for the wrong set.
-    _resetQueueLater = mode == SessionStartMode.fresh &&
-        !(coordinator.publishesRequests &&
-            (session.requestsOpen || app.takesSongRequests));
     // While no device was in the set, nobody sent the size of a new vessel.
     // An old copy of the settings must not have a say in it.
     final now = ref.read(accountDataRepositoryProvider);
@@ -455,11 +449,9 @@ class LiveSessionController extends Notifier<LiveState?> {
   void _publishOpen() {
     final current = state;
     if (current == null || !_speaks(pressed: true)) return;
-    // A page takes the whole queue of a set only once, and a former leader may
-    // have missed tips.
-    final reset = _resetQueueLater && _speaks(pressed: false);
-    _publisher?.onOpenChanged(current.session, resetQueue: reset);
-    if (reset) _resetQueueLater = false;
+    // A former leader may have missed tips.
+    _publisher?.onOpenChanged(current.session,
+        resetQueue: _speaks(pressed: false));
   }
 
   void _makePublisher(SessionCoordinator coordinator) {
@@ -489,7 +481,6 @@ class LiveSessionController extends Notifier<LiveState?> {
     // Not [JarRequestsPublisher.onStop]: the old page is deleted.
     _publisher?.dispose();
     _makePublisher(coordinator);
-    _resetQueueLater = true;
     if (coordinator.publishesRequests &&
         (current.session.requestsOpen || app.takesSongRequests)) {
       _publisher?.onNewPage(current.session);
@@ -568,8 +559,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     if (current == null || !(_coordinator?.publishesRequests ?? false)) return;
     if (current.session.requestsOpen ||
         ref.read(appStateProvider).takesSongRequests) {
-      _publisher?.onOpenChanged(current.session, resetQueue: _resetQueueLater);
-      _resetQueueLater = false;
+      _publisher?.onOpenChanged(current.session, resetQueue: true);
     }
   }
 
@@ -802,7 +792,8 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// Stop leaves it false and stays instant — see [SessionCoordinator.stop].
   ///
   /// A second stop of the same set waits for the first. A [durable] one then
-  /// makes sure that the set is saved.
+  /// makes sure that the set is saved. It also waits for the word to the tip
+  /// page: its caller ends the session that this needs.
   Future<LiveSession?> stop({bool durable = false}) async {
     final session = state?.session;
     if (session == null) return null;
@@ -812,7 +803,11 @@ class LiveSessionController extends Notifier<LiveState?> {
       final stop = ending.stop = _stop(ending, durable: durable);
       if (durable) ending.saved = stop;
     }
-    await (durable ? ending.saved ??= _save(ending) : ending.stop);
+    try {
+      await (durable ? ending.saved ??= _save(ending) : ending.stop);
+    } finally {
+      if (durable) await ending.page;
+    }
     return session;
   }
 
@@ -834,7 +829,8 @@ class LiveSessionController extends Notifier<LiveState?> {
     final publisher = _publisher;
     _publisher = null;
     final stopped = Completer<void>();
-    unawaited(_closePage(publisher, session, stopped.future));
+    ending.page = _closePage(publisher, ending, stopped.future)
+        .catchError((Object e) => debugPrint('tip page: ${e.runtimeType}'));
     _fxSub?.close();
     _fxSub = null;
     try {
@@ -864,9 +860,17 @@ class LiveSessionController extends Notifier<LiveState?> {
   /// Tells the tip page that [session] is over. What does not get through is
   /// kept, and [SetSettler] tries again, but not before the account has heard of
   /// the end ([stopped]) or could not: until then it says that the set runs.
-  Future<void> _closePage(JarRequestsPublisher? publisher, LiveSession session,
+  ///
+  /// A device that does not lead the set first waits until the account has its
+  /// end. When that did not get there, the set goes on elsewhere, with its
+  /// requests. Then the page is left to [SetSettler], which asks the account.
+  Future<void> _closePage(JarRequestsPublisher? publisher, _Ending ending,
       Future<void> stopped) async {
     if (publisher == null) return;
+    final session = ending.session;
+    final coordinator = ending.coordinator;
+    // Asked before the stop, which takes the lead away.
+    final leads = coordinator == null || coordinator.passesOnTips;
     if (!publisher.hasPage) {
       await publisher.onStop(session);
       return;
@@ -881,9 +885,15 @@ class LiveSessionController extends Notifier<LiveState?> {
     // Kept first, because the app may be closed next. Not waited for: a slow
     // storage must not hold up the close.
     unawaited(settler.holdPage(page));
-    final closed = await publisher
-        .onStop(session)
-        .timeout(TipPageCloser.patience, onTimeout: () => false);
+    // Not for the whole stop, which goes on with the last tips.
+    final ended = leads ||
+        await Future.any(
+            [coordinator.endReached, stopped.then((_) => false)]);
+    if (!ended) publisher.dispose();
+    final closed = ended &&
+        await publisher
+            .onStop(session)
+            .timeout(TipPageCloser.patience, onTimeout: () => false);
     if (closed) {
       await settler.closed(page);
     } else {

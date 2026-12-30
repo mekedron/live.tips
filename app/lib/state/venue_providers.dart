@@ -82,12 +82,24 @@ class DeviceKindNotifier extends Notifier<DeviceKind?> {
   /// out, every local profile and cached secret wiped, the kind itself
   /// cleared — the device returns to onboarding and chooses again. It also
   /// leaves the device list of every account that was signed in here.
+  ///
+  /// The other tabs of the browser keep out of it, and follow when it is through
+  /// ([OtherTabsGuard]).
   Future<void> wipeDevice() async {
-    await _wipeOnce();
+    final alone = ref.read(otherTabsProvider).startLeaving();
+    try {
+      await _wipeDevice(alone);
+    } finally {
+      (await alone)();
+    }
+  }
+
+  Future<void> _wipeDevice(Future<void> alone) async {
+    await _wipeOnce(alone);
     // A sign-in that was under way may have come through meanwhile. It goes
     // like the others, with all it has stored.
     if (ref.read(accountSessionsProvider).liveUids.isNotEmpty) {
-      await _wipeOnce();
+      await _wipeOnce(alone);
     }
     // The id went with the rest. Under the old one the next sign-in would find
     // the entry from before, and what it remembers ([DeviceRegistry.leave]).
@@ -96,7 +108,8 @@ class DeviceKindNotifier extends Notifier<DeviceKind?> {
     ref.invalidate(authControllerProvider);
   }
 
-  Future<void> _wipeOnce() async {
+  /// Writes to the accounts' device lists once [alone] is there.
+  Future<void> _wipeOnce(Future<void> alone) async {
     final sessions = ref.read(accountSessionsProvider);
     final uids = sessions.liveUids;
     // Until the end nothing may register this device again.
@@ -105,6 +118,7 @@ class DeviceKindNotifier extends Notifier<DeviceKind?> {
       // Changes the server does not have yet, before the mark becomes one of
       // them: without internet the two waits must not add up.
       final sent = Future.wait(uids.map(sessions.flush));
+      await alone;
       await ref.read(leaveDeviceListsProvider)(uids);
       await sent;
       await _wipe();

@@ -104,6 +104,9 @@ DeviceRegistry Function(FirebaseFirestore? db) _registries(Ref ref) {
   final describe = ref.watch(describeDeviceProvider);
   final leaving = ref.watch(leavingAccountsProvider);
   final returning = ref.watch(returningAccountsProvider);
+  final sessions = ref.watch(accountSessionsProvider);
+  final local = ref.watch(localStoreProvider);
+  final tabs = ref.watch(otherTabsProvider);
   // Read now, not in the callback: a registration can end after this provider
   // was rebuilt for another connection.
   final push = ref.read(pushRegistrationProvider);
@@ -119,6 +122,10 @@ DeviceRegistry Function(FirebaseFirestore? db) _registries(Ref ref) {
           final standing => standing != AccountStanding.gone,
         },
         leaving: leaving.contains,
+        unlessLeftElsewhere: (uid, work) => tabs.unlessLeaving(() async =>
+            sessions.endedElsewhere(uid) || local.lostDeviceId(deviceId)
+                ? DeviceEntry.refused
+                : await work()),
         returning: returning,
         onPushRestored: (uid) => unawaited(push.restored(uid)),
       );

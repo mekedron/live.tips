@@ -1349,9 +1349,11 @@ void main() {
         });
       }
 
-      // The gap that is left. It cannot tell this from a start after a
-      // sign-out that was cut short, which has to bring them back.
-      testWidgets('one that starts during the sign-out brings them back',
+      // In a browser, `other_tabs_test.dart` shows that it does not. Alone, the
+      // registration cannot tell this from a start after a sign-out that was
+      // cut short, which has to bring them back.
+      testWidgets('one that starts during the sign-out and knows nothing of '
+          'other tabs brings them back',
           (tester) async {
         await had(on);
         final (first, _) = await start(tester);

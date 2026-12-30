@@ -9,7 +9,9 @@
 
 It has to be --debug and localhost: anywhere else firebase_auth restores a
 session from production before the emulator is set, and signs you out at every
-reload. A new tab starts signed out too.
+reload. index.html is served with the emulator's address for every account slot:
+firebase_auth keeps it per tab, and a tab without it would ask production about
+the account and so sign out all the others.
 
 /signin stands in for firebase/hosting-public/signin.html: it signs in made-up
 Google or Apple accounts at the auth emulator. Another port on the command
@@ -61,14 +63,25 @@ if (!req) document.body.append('Open the app and choose a sign-in there.');
 """
 
 
+EMULATOR = b"""<head><script>
+for (const app of ['[DEFAULT]', ...Array.from({length: 50}, (_, k) => `acct_slot_${k}`)])
+  sessionStorage.setItem(`${app}-firebaseEmulatorOrigin`, 'http://127.0.0.1:9099');
+</script>"""
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path.split('?')[0] != '/signin':
+        path = self.path.split('?')[0]
+        if path == '/signin':
+            page = SIGNIN
+        elif path in ('/', '/index.html'):
+            page = (WEB / 'index.html').read_bytes().replace(b'<head>', EMULATOR, 1)
+        else:
             return super().do_GET()
         self.send_response(200)
         self.send_header('Content-Type', 'text/html')
         self.end_headers()
-        self.wfile.write(SIGNIN)
+        self.wfile.write(page)
 
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store')

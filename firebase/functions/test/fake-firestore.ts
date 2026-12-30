@@ -114,9 +114,12 @@ const ops = {
   set(path: string, data: Data, opts?: { merge?: boolean }) {
     docs.set(path, merged(opts?.merge ? docs.get(path) ?? {} : {}, data));
   },
-  update(path: string, data: Data) {
+  update(path: string, data: Data, precondition?: { lastUpdateTime?: unknown }) {
     const existing = docs.get(path);
     if (existing === undefined) throw Object.assign(new Error(`update on missing ${path}`), { code: 5 });
+    if (precondition !== undefined && precondition.lastUpdateTime !== existing) {
+      throw Object.assign(new Error(`${path} changed since it was read`), { code: 9 });
+    }
     // A dotted key is a path into a map; any other value replaces the field.
     const next = copy(existing) as Data;
     for (const [key, value] of Object.entries(data)) {
@@ -183,6 +186,7 @@ export function duringNextTransaction(work: () => Promise<unknown>): void {
 export const fakeDb = {
   collection: col,
   doc: ref,
+  getAll: async (...refs: Ref[]) => refs.map((r) => snap(r.path)),
   collectionGroup: (name: string) =>
     query({ ...everything, match: (p) => parentOf(p).slice(parentOf(p).lastIndexOf("/") + 1) === name }),
   recursiveDelete: async (r: { path: string }) => {
@@ -236,12 +240,20 @@ export const fakeDb = {
           getAll: async (...refs: Ref[]) => readDocs(refs),
           create: (r: Ref, d: Data) => writes.push(() => ops.create(r.path, d)),
           set: (r: Ref, d: Data, o?: { merge?: boolean }) => writes.push(() => ops.set(r.path, d, o)),
-          update: (r: Ref, d: Data) => writes.push(() => ops.update(r.path, d)),
+          update: (r: Ref, d: Data, p?: { lastUpdateTime?: unknown }) => writes.push(() => ops.update(r.path, d, p)),
           delete: (r: Ref) => writes.push(() => ops.delete(r.path)),
         });
         // Every write puts a new object in the map, see updateTime.
         if ([...seen].some(([path, data]) => docs.get(path) !== data)) continue;
-        for (const write of writes) write();
+        const before = new Map(docs);
+        try {
+          for (const write of writes) write();
+        } catch (e) {
+          // All of them or none.
+          docs.clear();
+          for (const [path, data] of before) docs.set(path, data);
+          throw e;
+        }
         return result;
       }
       throw Object.assign(new Error("too much contention"), { code: 10 });

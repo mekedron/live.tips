@@ -12,6 +12,7 @@ import '../../state/providers.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/language_switcher.dart';
 import '../../widgets/lt_ui.dart';
+import '../first_start/start_widgets.dart';
 import '../stripe/stripe_clean_up_list.dart';
 import '../venue/venue_intro_screen.dart';
 import 'account_step_screen.dart';
@@ -126,30 +127,33 @@ class WelcomeScreen extends ConsumerWidget {
                           const StripeCleanUpCard(
                               padding: EdgeInsets.only(bottom: 28)),
                           const Spacer(flex: 6),
-                          Center(
-                            child: Container(
-                              width: 72,
-                              height: 72,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: c.accent,
-                                borderRadius: BorderRadius.circular(22),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: c.accent.withValues(alpha: 0.25),
-                                    blurRadius: 24,
-                                    offset: const Offset(0, 8),
-                                  ),
-                                ],
-                              ),
-                              child: Icon(
-                                Icons.volunteer_activism,
-                                size: 38,
-                                color: c.onAccent,
+                          if (StartPage.roomForLogo(
+                              constraints.maxHeight)) ...[
+                            Center(
+                              child: Container(
+                                width: 72,
+                                height: 72,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: c.accent,
+                                  borderRadius: BorderRadius.circular(22),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: c.accent.withValues(alpha: 0.25),
+                                      blurRadius: 24,
+                                      offset: const Offset(0, 8),
+                                    ),
+                                  ],
+                                ),
+                                child: Icon(
+                                  Icons.volunteer_activism,
+                                  size: 38,
+                                  color: c.onAccent,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 16),
+                            const SizedBox(height: 16),
+                          ],
                           Text(
                             'live.tips',
                             textAlign: TextAlign.center,

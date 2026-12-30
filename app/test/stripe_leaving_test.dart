@@ -1239,7 +1239,7 @@ void main() {
           await moved(tester, withKey: false, account: account);
       await open(tester, tablet, const SecurityScreen());
       await deleteAccount(tester);
-      expect(find.textContaining('This session is too old'), findsOneWidget);
+      expect(find.textContaining('you signed in too long ago'), findsOneWidget);
       expect(saved(tablet), isNull);
 
       account.fails = AccountCallErrorKind.network;

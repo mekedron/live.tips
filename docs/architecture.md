@@ -582,15 +582,25 @@ watches its row (`PushTokenGuard`): when that comes to say "on" without a token,
 app asks for one, whatever brought the row there. It does not when the server has just
 removed a dead token, because the phone may hand out the same one again. That waits
 for the next start or return to the front, and so does a token that could not be
-stored after three more tries. A tab that was open all the time does not put the choice back (`ReturningAccounts`): it cannot
-know that another tab is signing out. Neither does a device that was signed out from
+stored after three more tries. A tab that was open all the time does not put
+the choice back (`ReturningAccounts`). Neither does a device that was signed out from
 another one (`revoked`). The switch in Settings removes the field, too. An entry from
 before `pushEnabled` counts as on when it has a token. A venue device remembers no
 choice, brings none back and never gets a token. A wipe (`DeviceKindNotifier.wipeDevice`)
 gives the device a new id at once, so the next sign-in makes a new row and the old one,
-with the choice in it, is never used again. One gap is left: a tab that starts and registers while
-another tab is in the middle of a sign-out counts as started after an interrupted one,
-and switches the notifications on again.
+with the choice in it, is never used again.
+
+The tabs of a browser share the storage, but each keeps in memory what it read at its start
+(`OtherTabs`). A tab that signs out or wipes the device holds a browser lock until it is through.
+Meanwhile no other tab writes the device entry, and one that is just starting waits, 10 seconds at
+most. The browser frees the lock when the tab is closed or crashes, so a sign-out that was cut short
+still brings the device back. Afterwards the other tabs load the page again (`OtherTabsGuard`), one
+that slept as soon as it wakes up. A tab that has another account open, or none, waits until no set
+runs, no page is open on top and the first page is not the setup of the tip link: a form or the
+summary of a set would be lost. Until then it writes no entry for the account that is signed out. A
+tab without an account follows a sign-in in the same way. In a browser without such locks, a tab
+that starts during a sign-out still switches the notifications on again. The phone apps have no
+tabs.
 
 Revocation comes in two strengths, and it is worth being clear which is which:
 
