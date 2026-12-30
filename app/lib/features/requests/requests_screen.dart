@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../domain/live_session.dart';
 import '../../domain/request_queue.dart';
 import '../../domain/song_request_settings.dart';
+import '../../domain/tip.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
@@ -79,14 +80,19 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
                     context.s.t('requests.title'),
                     style: outfitStyle(20, c.text, weight: FontWeight.w700),
                   ),
-                  const Spacer(),
                   // The mid-set pause lever, right where the queue lives.
                   if (live != null) ...[
-                    Text(
-                      context.s.t(live.session.requestsOpen
-                          ? 'requests.taking'
-                          : 'requests.paused_pill'),
-                      style: outfitStyle(12.5, c.textSecondary),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        context.s.t(live.session.requestsOpen
+                            ? 'requests.taking'
+                            : 'requests.paused_pill'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: outfitStyle(12.5, c.textSecondary),
+                      ),
                     ),
                     const SizedBox(width: 6),
                     Switch(
@@ -376,24 +382,7 @@ class _RequestCard extends StatelessWidget {
             const SizedBox(height: 4),
             Divider(height: 1, color: c.divider),
             for (final tip in entry.tips)
-              Row(
-                children: [
-                  Expanded(child: TipTile(tip: tip)),
-                  if (!tip.verified) ...[
-                    const SizedBox(width: 6),
-                    TextButton(
-                      onPressed: () => onMarkVerified(tip.id),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: Text(context.s.t('requests.mark_verified')),
-                    ),
-                  ],
-                ],
-              ),
+              _RequestTip(tip: tip, onMarkVerified: onMarkVerified),
             const SizedBox(height: 6),
             Row(
               children: [
@@ -427,6 +416,46 @@ class _RequestCard extends StatelessWidget {
     );
     // Played/skipped songs stay legible but visibly out of the running.
     return sunk ? Opacity(opacity: 0.55, child: card) : card;
+  }
+}
+
+/// One tip for the song, and the button that vouches for it: next to the tip
+/// where there is room, below it on a phone.
+class _RequestTip extends StatelessWidget {
+  const _RequestTip({required this.tip, required this.onMarkVerified});
+
+  final Tip tip;
+  final ValueChanged<String> onMarkVerified;
+
+  static const _roomy = 480;
+
+  @override
+  Widget build(BuildContext context) {
+    final tile = TipTile(tip: tip);
+    if (tip.verified) return tile;
+    final verify = TextButton(
+      onPressed: () => onMarkVerified(tip.id),
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        minimumSize: Size.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      child: Text(context.s.t('requests.mark_verified')),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.maxWidth >= _roomy
+          ? Row(
+              children: [
+                Expanded(child: tile),
+                const SizedBox(width: 6),
+                verify,
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [tile, verify],
+            ),
+    );
   }
 }
 
