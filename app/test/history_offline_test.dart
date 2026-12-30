@@ -20,6 +20,14 @@ String _t(String key) => kEnStrings[key]!;
 
 const _other = 'acc_other';
 
+/// An hour before [now], or a little more: all the tips of a test, which come
+/// within the next minutes, belong to one day.
+DateTime _anHourBefore(DateTime now) {
+  final start = now.subtract(const Duration(hours: 1));
+  const tips = Duration(minutes: 5);
+  return start.day == start.add(tips).day ? start : start.subtract(tips);
+}
+
 /// An artist with an account whose key is on this phone. Tips outside a set
 /// reach the band through the server.
 class _Case {
@@ -28,7 +36,7 @@ class _Case {
   late StripeDevice device;
 
   /// An hour ago, in seconds.
-  final first = DateTime.now().millisecondsSinceEpoch ~/ 1000 - 3600;
+  final first = _anHourBefore(DateTime.now()).millisecondsSinceEpoch ~/ 1000;
 
   /// The tab of the shell: the bell on Home, or History.
   final tab = ValueNotifier(0);
@@ -193,6 +201,14 @@ List<String?> _shown(WidgetTester tester) => [
 void main() {
   late _Case c;
   setUp(() => c = _Case());
+
+  test('the tips of a test belong to one day, whenever it runs', () {
+    for (var minute = 0; minute < 24 * 60; minute++) {
+      final first = _anHourBefore(DateTime(2026, 6, 15, 0, minute));
+      expect(first.add(const Duration(seconds: 151)).day, first.day,
+          reason: 'minute $minute');
+    }
+  });
 
   testWidgets('the bell loads the tips it counts, of every band, before '
       'History asks for them', (tester) async {

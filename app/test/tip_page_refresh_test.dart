@@ -42,6 +42,8 @@ const _songs = SongRequestSettings(
   currency: 'eur',
 );
 
+final _dollars = _songs.copyWith(currency: 'usd');
+
 Map<String, dynamic> _page(String jarId, {String currency = 'eur'}) => {
       'jarId': jarId,
       'tipUrl': 'https://tip.live.tips/t/$jarId',
@@ -71,6 +73,12 @@ class _Db extends FakeFirebaseFirestore {
   /// Runs when a transaction is saved, before the app hears of it.
   Future<void> Function()? saved;
 
+  /// Holds back the server's answer to what the app has written.
+  Completer<void>? answer;
+
+  @override
+  Future<void> waitForPendingWrites() async => answer?.future;
+
   @override
   Future<T> runTransaction<T>(TransactionHandler<T> transactionHandler,
       {Duration timeout = const Duration(seconds: 30),
@@ -83,7 +91,10 @@ class _Db extends FakeFirebaseFirestore {
 }
 
 class _World {
-  final db = _Db();
+  /// With [db] it is another device of the same account.
+  _World([_Db? db]) : db = db ?? _Db();
+
+  final _Db db;
   final secrets = <String, String>{};
   final auth = FakeAuthService(user: _maya);
   final Map<String, Map<String, dynamic> Function(Map<String, dynamic>)>
@@ -339,6 +350,29 @@ void main() {
       });
     }
 
+    testWidgets('it waits for a change once, and not for long', (tester) async {
+      final w = _World();
+      await w.start({'band_a': _band('jar_a')});
+      var asked = 0;
+      w.repo.serverDocOverride = (doc) async {
+        if (doc.id == 'band_a') asked++;
+        return _Unsent(await doc.get());
+      };
+      w.db.answer = Completer<void>();
+      await w.open(tester);
+      expect(asked, 1);
+      var turn = false;
+      unawaited(w.keys
+          .changeTipPage(w.repo, 'band_a', (_, _, _) async => turn = true));
+      await tester.pump(const Duration(seconds: 4));
+      expect(turn, isFalse);
+      await tester.pump(const Duration(seconds: 2));
+      expect(turn, isTrue);
+      expect(asked, 1);
+      expect(w.told, isEmpty);
+      expect(w.store.readRelaySeenAt('band_a'), isNull);
+    });
+
     testWidgets('nothing without an answer', (tester) async {
       final w = _World();
       await w.start({'band_a': _band('jar_a')});
@@ -521,6 +555,13 @@ void main() {
   });
 
   group('another device changes the band meanwhile', () {
+    /// The currencies the page was told, one after the other.
+    List<Object?> currencies(_World w) => [
+          for (final call in w.told)
+            if (call.name == 'updateJarProfile')
+              (call.args['profile'] as Map)['currency'],
+        ];
+
     String linkOf(RelayCall call) => ((call.args['profile'] as Map)['methods']
         as Map)['stripeUrl'] as String;
 
@@ -547,6 +588,44 @@ void main() {
       expect(w.store.readRelaySeenAt('band_a'), isNotNull);
     });
 
+    testWidgets('and its band arrives after the refresh was done: the page '
+        'does not stay in the old currency', (tester) async {
+      final w = _World();
+      await w.start({'band_a': _band('jar_a', currency: 'usd', songs: _dollars)});
+      // The other device has told the page the kroner already. The band
+      // follows, because no song may be sold for the old number in between.
+      await w.open(tester);
+      expect(currencies(w), ['usd']);
+      expect(w.store.readRelaySeenAt('band_a'), isNotNull);
+
+      await w.band('band_a').set(_band('jar_a',
+          currency: 'nok', songs: _dollars.copyWith(enabled: false)));
+      await tester.pumpAndSettle();
+      expect(currencies(w), ['usd', 'nok']);
+      expect(w.told.last.name, 'setJarRequests');
+      expect(w.told.last.args['config'], kNoSongsWire);
+
+      // Once is enough, whatever else happens to the band.
+      await w.band('band_a').set({'updatedAtMs': 3}, SetOptions(merge: true));
+      await tester.pumpAndSettle();
+      expect(currencies(w), ['usd', 'nok']);
+    });
+
+    testWidgets('long after the refresh: that device has told the page',
+        (tester) async {
+      final w = _World();
+      await w.start({'band_a': _band('jar_a', currency: 'usd', songs: _dollars)});
+      await w.open(tester);
+      await w.store.writeRelaySeenAt(
+          'band_a',
+          DateTime.now()
+              .subtract(const Duration(hours: 1))
+              .millisecondsSinceEpoch);
+      await w.band('band_a').set(_band('jar_a', currency: 'nok'));
+      await tester.pumpAndSettle();
+      expect(currencies(w), ['usd']);
+    });
+
     testWidgets('again and again: it gives up for now, and the day does not '
         'count', (tester) async {
       final w = _World();
@@ -561,6 +640,195 @@ void main() {
       await w.open(tester);
       expect(n, inInclusiveRange(2, 5));
       expect(w.store.readRelaySeenAt('band_a'), isNull);
+    });
+  });
+
+  group('this device gives the band another currency:', () {
+    Object? currency(RelayCall call) =>
+        (call.args['profile'] as Map)['currency'];
+    List<Object?> currencies(_World w) => [
+          for (final call in w.told)
+            if (call.name == 'updateJarProfile') currency(call),
+        ];
+    Future<void> kroner(_World w) => w.keys.saveDetails(
+        name: 'Maya', currency: 'nok', thankYouMessage: 'Thanks');
+    Map<String, dynamic> dollars(SongRequestSettings songs) =>
+        _band('jar_a', currency: 'usd', songs: songs)..remove('tipJar');
+
+    for (final (what, songs) in [
+      ('with songs', _dollars),
+      ('without songs', const SongRequestSettings()),
+    ]) {
+      testWidgets('$what: the page is told again once the account has it',
+          (tester) async {
+        final w = _World();
+        await w.start({'band_a': dollars(songs)});
+        await w.open(tester);
+        w.backend.calls.clear();
+
+        final answer = w.db.answer = Completer<void>();
+        await kroner(w);
+        await tester.pumpAndSettle();
+        final before = currencies(w).length;
+        expect(w.store.readRelaySeenAt('band_a'), isNull,
+            reason: 'the app can be closed before the account answers');
+
+        answer.complete();
+        await tester.pumpAndSettle();
+        expect(currencies(w).skip(before), ['nok']);
+        expect(w.told.last.args['config'], kNoSongsWire);
+        expect(w.store.readRelaySeenAt('band_a'), isNotNull);
+      });
+    }
+
+    testWidgets('another one refreshes the page meanwhile: it ends in the new '
+        'currency, and the two are done with it', (tester) async {
+      final phone = _World();
+      final tablet = _World(phone.db);
+      Object? page;
+      for (final w in [phone, tablet]) {
+        w.routes['updateJarProfile'] = (args) {
+          page = (args['profile'] as Map)['currency'];
+          return const {};
+        };
+        await w.start({'band_a': dollars(_dollars)});
+      }
+      await phone.open(tester);
+      final old = (await phone.band('band_a').get()).data()!;
+      final server = phone.db.doc('users/before/bands/band_a');
+      await server.set(old);
+
+      // The tablet hears nothing of the change until the account has it.
+      tablet.repo.serverDocOverride =
+          (doc) => doc.path == phone.band('band_a').path
+              ? server.get()
+              : doc.get();
+      final answer = phone.db.answer = Completer<void>();
+      await kroner(phone);
+      await tester.pumpAndSettle();
+      expect(page, 'nok');
+      final band = await tablet.repo.fetchTipPage('band_a');
+      await tablet.container.read(relayClientProvider).updateJar(
+          jar: band.page!,
+          secret: 'sec_jar_a',
+          artistName: 'Maya',
+          message: null);
+      expect(page, 'usd');
+
+      answer.complete();
+      await tester.pumpAndSettle();
+      expect(page, 'nok');
+
+      // The tablet hears of it now.
+      tablet.repo.serverDocOverride = null;
+      await tablet.open(tester);
+      expect(page, 'nok');
+      final said = (phone.told.length, tablet.told.length);
+      for (var i = 0; i < 5; i++) {
+        await phone.band('band_a').set({'updatedAtMs': i},
+            SetOptions(merge: true));
+        await tester.pump(const Duration(minutes: 1));
+        await tester.pumpAndSettle();
+      }
+      expect((phone.told.length, tablet.told.length), said);
+    });
+  });
+
+  group('another device changed a price while this one had no network', () {
+    /// The price of the songs, as the page was told it.
+    List<Object?> prices(_World w) => [
+          for (final call in w.told)
+            if (call.name == 'setJarRequests')
+              (call.args['config'] as Map)['defaultPriceMinor'],
+        ];
+
+    /// The day's refresh was done an hour ago.
+    Future<_World> world(WidgetTester tester) async {
+      final w = _World();
+      await w.start({'band_a': _band('jar_a')});
+      await w.open(tester);
+      await w.store.writeRelaySeenAt(
+          'band_a',
+          DateTime.now()
+              .subtract(const Duration(hours: 1))
+              .millisecondsSinceEpoch);
+      w.backend.calls.clear();
+      return w;
+    }
+
+    Future<void> theirs(_World w) => w.band('band_a').update(
+        {'bandSettings.songRequests.defaultPriceMinor': 900});
+
+    testWidgets('and the news of it comes before the songs are sent: once is '
+        'enough', (tester) async {
+      final w = await world(tester);
+      await theirs(w);
+      await tester.pumpAndSettle();
+      await w.keys.publishSongs(w.repo, 'band_a');
+      await tester.pumpAndSettle();
+      expect(prices(w), [900]);
+    });
+
+    testWidgets('and the news of it comes while the songs are sent: the page '
+        'does not keep the old price', (tester) async {
+      final w = await world(tester);
+      w.routes['setJarRequests'] = (_) {
+        if (prices(w).length == 1) unawaited(theirs(w));
+        return const {};
+      };
+      await w.keys.publishSongs(w.repo, 'band_a');
+      await tester.pumpAndSettle();
+      expect(prices(w), [700, 900]);
+      expect(w.store.readRelaySeenAt('band_a'), isNotNull);
+
+      // It is not told again and again.
+      await w.band('band_a').set({'updatedAtMs': 3}, SetOptions(merge: true));
+      await w.comeBack(tester);
+      expect(prices(w), [700, 900]);
+    });
+
+    testWidgets('and the news of it comes long after the songs were sent: the '
+        'account is asked', (tester) async {
+      final w = await world(tester);
+      // Only the server has it.
+      final late = w.db.doc('users/late/bands/band_a');
+      await late.set((await w.band('band_a').get()).data()!);
+      await late.update({'bandSettings.songRequests.defaultPriceMinor': 900});
+      w.repo.serverDocOverride =
+          (doc) => doc.path == w.band('band_a').path ? late.get() : doc.get();
+      await w.keys.publishSongs(w.repo, 'band_a');
+      await tester.pumpAndSettle();
+      expect(prices(w), [700, 900]);
+      expect(w.repo.readBandSettings('band_a').songRequests.defaultPriceMinor,
+          700);
+
+      w.repo.serverDocOverride = null;
+      await theirs(w);
+      await tester.pumpAndSettle();
+      expect(prices(w), [700, 900]);
+    });
+
+    testWidgets('and the account does not answer: the page gets it when the '
+        'app is opened the next time', (tester) async {
+      final w = await world(tester);
+      w.repo.serverDocOverride = (_) async =>
+          throw FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
+      await w.keys.publishSongs(w.repo, 'band_a');
+      await tester.pumpAndSettle();
+      expect(prices(w), [700]);
+      expect(w.store.readRelaySeenAt('band_a'), isNull);
+
+      await theirs(w);
+      w.repo.serverDocOverride = null;
+      await w.comeBack(tester);
+      expect(prices(w), [700, 900]);
+    });
+
+    testWidgets('nobody did: the songs are sent once', (tester) async {
+      final w = await world(tester);
+      await w.keys.publishSongs(w.repo, 'band_a');
+      await tester.pumpAndSettle();
+      expect(prices(w), [700]);
     });
   });
 

@@ -1123,7 +1123,8 @@ class LocalStore {
     final settings = _readMap(key);
     final rest = settings?['lastGoalMinor'] == null
         ? _getString(key)
-        : jsonEncode({...settings!, 'lastGoalMinor': null});
+        : jsonEncode(
+            {...settings!, 'lastGoalMinor': null}..remove('lastGoalIn'));
     return rest == _noSettings ? null : rest;
   }
 

@@ -75,6 +75,25 @@ class RepoRevisionNotifier extends Notifier<int> {
 final repoRevisionProvider =
     NotifierProvider<RepoRevisionNotifier, int>(RepoRevisionNotifier.new);
 
+/// The bands whose tip page has to be told again now, although its daily
+/// refresh may be done (`RelayKeepalive` does it).
+class PagesToTell extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void add(String bandId) => state = {...state, bandId};
+
+  /// Whether [bandId] was among them. It is not any more.
+  bool take(String bandId) {
+    if (!state.contains(bandId)) return false;
+    state = {...state}..remove(bandId);
+    return true;
+  }
+}
+
+final pagesToTellProvider =
+    NotifierProvider<PagesToTell, Set<String>>(PagesToTell.new);
+
 /// The active profile's data home: the local profile reads the prefs +
 /// keychain stores; a signed-in profile reads its Firestore subtree —
 /// but only while the signed-in Firebase user IS that profile (a signed-out
@@ -385,7 +404,9 @@ class AppState {
       };
 
   /// The goal of the next set: the last one the band used, else the usual one.
-  int get goalMinor => nextGoal(band.lastGoalMinor, currency);
+  int get goalMinor => nextGoal(
+      band.lastGoalMinor, currency,
+      savedIn: band.lastGoalCurrency);
 
   /// What fans pay for the band's songs in: the tip page shows them.
   String get songCurrency => relayJar?.currency ?? currency;
@@ -929,16 +950,28 @@ class AppStateNotifier extends Notifier<AppState> {
   /// landed mid-session left the skipped reload skipped forever, and the
   /// app rendered the departed account until a restart.
   ///
-  /// Without a held reload it takes over the settings that stayed as they were
-  /// during the set.
+  /// Without a held reload it takes over what stayed as it was during the set:
+  /// the settings, and the bands of the account.
   void onSessionEnded() {
     // A microtask: the controller's stop() is still mid-flight here.
     unawaited(
-        Future.microtask(_reloadHeld ? _reloadForProfile : _refreshSettings));
+        Future.microtask(_reloadHeld ? _reloadForProfile : _afterSet));
+  }
+
+  void _afterSet() {
+    if (!ref.mounted || ref.read(liveSessionProvider) != null) return;
+    _refreshSettings();
+    // The demo has its own band. On the way out of an account the reload to
+    // come decides which one opens.
+    if (state.demo ||
+        _pickerAfterExit ||
+        ref.read(accountDataRepositoryProvider) is! FirestoreRepository) {
+      return;
+    }
+    _onRemoteChange();
   }
 
   void _refreshSettings() {
-    if (!ref.mounted || ref.read(liveSessionProvider) != null) return;
     final repo = ref.read(accountDataRepositoryProvider);
     final settings =
         repo is FirestoreRepository ? repo.accountSettings : null;
@@ -962,8 +995,7 @@ class AppStateNotifier extends Notifier<AppState> {
     // The device that picked the vessel may not be in the set, and then nobody
     // else sends its size. Only a new vessel is answered, never a size that
     // came from another device: two devices would answer each other for ever.
-    if (stage.vessel != before.vessel ||
-        stage.capacityOverrideMinor != before.capacityOverrideMinor) {
+    if (!stage.hasVesselOf(before)) {
       live.followVessel();
     }
   }
@@ -1432,27 +1464,27 @@ class AppStateNotifier extends Notifier<AppState> {
   /// demo's, not the band the demo happens to be standing in front of (#52).
   /// The screen follows at once: without internet no save is confirmed.
   ///
-  /// The song requests stay as they are stored, whatever [band] says of them:
-  /// during a set another device can have changed the prices, and the open band
-  /// still has the old ones. [saveSongRequests] changes them. Only while the
-  /// account is still loading nobody knows what is stored: then the open band
-  /// has the songs, and to save none would erase them.
-  Future<void> updateBand(BandSettings band) async {
+  /// Applies [change] to what is stored, not to the open band: during a set
+  /// another device can have changed the rest, and the open band still has it
+  /// as it was. The open band takes over the [change] alone. The song requests
+  /// stay as they are, whatever [change] does to them: [saveSongRequests]
+  /// changes them. Only while the account is still loading nobody knows what is
+  /// stored: then all of the open band is saved, and to save none of its songs
+  /// would erase them.
+  Future<void> updateBand(BandSettings Function(BandSettings) change) async {
     final repo = ref.read(
         state.demo ? _demoRepositoryProvider : accountDataRepositoryProvider);
     final storageId = state.storageId;
-    BandSettings withSongs(SongRequestSettings songs) {
-      final next = band.copyWith(songRequests: songs);
+    BandSettings changed(BandSettings band) {
+      final next = change(band).copyWith(songRequests: band.songRequests);
       return state.demo ? next : _priced(repo, storageId, next);
     }
 
-    final shown = state.band.songRequests;
+    final shown = changed(state.band);
     final loaded = repo.listBands().any((known) => known.id == storageId);
-    final saved = repo.saveBandSettings(
-        storageId,
-        withSongs(
-            loaded ? repo.readBandSettings(storageId).songRequests : shown));
-    state = state.copyWith(band: withSongs(shown));
+    final saved = repo.saveBandSettings(storageId,
+        loaded ? changed(repo.readBandSettings(storageId)) : shown);
+    state = state.copyWith(band: shown);
     await saved;
   }
 
@@ -1465,7 +1497,13 @@ class AppStateNotifier extends Notifier<AppState> {
     } else if (!hasBand(repo, storageId)) {
       return;
     }
-    var band = repo.readBandSettings(storageId).copyWith(songRequests: requests);
+    final before = repo.readBandSettings(storageId);
+    final currency = before.songRequests.currency ??
+        (state.storageId == storageId
+            ? state.songCurrency
+            : songCurrencyOf(repo, storageId));
+    var band = before.copyWith(
+        songRequests: requests.pausedAfter(before.songRequests, currency));
     if (storageId != LocalStore.kDemoAccountId) {
       band = _priced(repo, storageId, band);
     }

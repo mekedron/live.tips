@@ -15,10 +15,12 @@ import '../../domain/tip.dart';
 import '../../domain/live_session.dart';
 import '../../domain/rollover_math.dart';
 import '../../domain/stage_settings.dart';
+import '../../domain/suggested_amounts.dart';
 import '../../domain/tip_jar.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
+import '../../widgets/amount_range_error.dart';
 import '../../widgets/goal_editor.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/qr_card.dart';
@@ -640,8 +642,7 @@ Future<PretendTip?> showPretendTipSheet(BuildContext context, String currency) {
   final amountCtrl = TextEditingController();
   final nameCtrl = TextEditingController();
   final messageCtrl = TextEditingController();
-  final zeroDecimal = minorUnitsPerMajor(currency) == 1;
-  final presets = zeroDecimal ? [500, 1000, 2000, 5000] : [5, 10, 20, 50];
+  final presets = likeEachOf(const [5, 10, 20, 50], currency);
 
   return showModalBottomSheet<PretendTip>(
     context: context,
@@ -653,13 +654,9 @@ Future<PretendTip?> showPretendTipSheet(BuildContext context, String currency) {
       return StatefulBuilder(
         builder: (context, setSheet) {
           void submit() {
-            final minor = parseMajorToMinor(amountCtrl.text, currency);
+            final minor = SuggestedAmounts.parse(amountCtrl.text, currency);
             if (minor == null) {
-              setSheet(
-                () => amountError = context.s.t(
-                  'settings.stage_preview.amount_error',
-                ),
-              );
+              setSheet(() => amountError = amountRangeError(context, currency));
               return;
             }
             final name = nameCtrl.text.trim();
@@ -707,6 +704,7 @@ Future<PretendTip?> showPretendTipSheet(BuildContext context, String currency) {
                     ),
                     hintText: '0',
                     errorText: amountError,
+                    errorMaxLines: 3,
                     suffixText: currency.toUpperCase(),
                     suffixStyle: outfitStyle(14, c.textSecondary),
                   ),
@@ -718,9 +716,11 @@ Future<PretendTip?> showPretendTipSheet(BuildContext context, String currency) {
                   onSubmitted: (_) => submit(),
                 ),
                 const SizedBox(height: 12),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    for (final p in presets) ...[
+                    for (final p in presets)
                       _AmountChip(
                         label: formatAmount(
                           p * minorUnitsPerMajor(currency),
@@ -731,8 +731,6 @@ Future<PretendTip?> showPretendTipSheet(BuildContext context, String currency) {
                           amountError = null;
                         }),
                       ),
-                      const SizedBox(width: 8),
-                    ],
                   ],
                 ),
                 const SizedBox(height: 16),

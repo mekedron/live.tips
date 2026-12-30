@@ -84,10 +84,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _setGoal(int minor) {
     if (minor <= 0) return;
     // Persist so the next night starts from tonight's number.
-    final app = ref.read(appStateProvider);
-    ref
-        .read(appStateProvider.notifier)
-        .updateBand(app.band.copyWith(lastGoalMinor: minor));
+    final currency = ref.read(appStateProvider).currency;
+    ref.read(appStateProvider.notifier).updateBand((band) =>
+        band.copyWith(lastGoalMinor: minor, lastGoalCurrency: currency));
   }
 
   Future<void> _editGoal(String currency) async {
@@ -650,7 +649,7 @@ class _BumpChips extends StatelessWidget {
       runSpacing: 6,
       children: [
         for (final bump in likeEachOf(const [50, 100], currency))
-          chip('+$bump', () => goalMinor + bump * perMajor),
+          chip(formatStep(bump), () => goalMinor + bump * perMajor),
         chip('×2', () => goalMinor * 2),
       ],
     );

@@ -86,11 +86,7 @@ class StageSettingsSection extends ConsumerWidget {
       final before = [stage, app.newestSettings.stage];
       update(change);
       final now = app.newestSettings.stage;
-      if (before.every((s) =>
-          s.vessel == now.vessel &&
-          s.capacityOverrideMinor == now.capacityOverrideMinor)) {
-        return;
-      }
+      if (before.every(now.hasVesselOf)) return;
       ref.read(liveSessionProvider.notifier).fitVessel();
     }
 
@@ -211,7 +207,8 @@ class StageSettingsSection extends ConsumerWidget {
               bumps: const [1, 5, 10],
             );
             if (minor != null && minor > 0) {
-              updateVessel((s) => s.copyWith(capacityOverrideMinor: minor));
+              updateVessel((s) => s.copyWith(
+                  capacityOverrideMinor: minor, capacityCurrency: currency));
             }
           },
         ),

@@ -186,6 +186,13 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
   /// front. News from the account must not repeat what has just failed.
   final _tried = <String>{};
 
+  /// What the page of each band of the open account got with its last refresh.
+  final _told = <String, String>{};
+
+  /// How long after its refresh a page is told again when news of its band
+  /// arrives ([_overtaken]).
+  static const _newsTakes = Duration(minutes: 10);
+
   /// Whose pages are being refreshed now, and whether there was news meanwhile.
   AccountDataRepository? _refreshing;
   bool _newsMeanwhile = false;
@@ -318,6 +325,12 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
 
   /// False when [repo] is not open any more.
   Future<bool> _refreshBand(AccountDataRepository repo, String bandId) async {
+    if (ref.read(pagesToTellProvider.notifier).take(bandId) ||
+        _overtaken(repo, bandId)) {
+      _tried.remove(bandId);
+      await _local.clearRelaySeenAt(bandId);
+      if (!_isOpen(repo)) return false;
+    }
     if (repo.readRelayJar(bandId) == null ||
         !_service.isDue(store: _local, accountId: bandId) ||
         !_tried.add(bandId)) {
@@ -334,6 +347,30 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
       // and the next launch/resume tries again.
     }
     return _isOpen(repo);
+  }
+
+  /// Whether the refresh put something older on the page of [bandId] than the
+  /// band has. Another device that changes the currency tells the page first and
+  /// the band after that. A refresh in between finds the old currency in the
+  /// account, before and after it, and brings it back. The news of the band
+  /// comes a moment later.
+  bool _overtaken(AccountDataRepository repo, String bandId) {
+    final told = _told[bandId];
+    final seenAt = _local.readRelaySeenAt(bandId);
+    if (told == null ||
+        seenAt == null ||
+        repo is! FirestoreRepository ||
+        DateTime.now().millisecondsSinceEpoch - seenAt >
+            _newsTakes.inMilliseconds) {
+      return false;
+    }
+    return told !=
+        _whatFansSee((
+          page: repo.readRelayJar(bandId),
+          secret: null,
+          link: repo.readTipJar(bandId),
+          settings: repo.readBandSettings(bandId),
+        ));
   }
 
   /// The profiles that are only on this phone while account [open] is open: they
@@ -407,6 +444,7 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
           final before = _whatFansSee(shown);
           shown = await now();
           changed = _whatFansSee(shown) != before;
+          if (!changed) _told[bandId] = before;
           return !changed;
         },
         // An account's page refuses a session that has ended, or a secret that
@@ -452,10 +490,14 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
     ref.listen(accountDataRepositoryProvider, (previous, next) {
       _dropClaimers();
       _tried.clear();
+      _told.clear();
       _onNews();
       _emptyOldPages();
     });
     ref.listen(repoRevisionProvider, (previous, next) => _onNews());
+    ref.listen(pagesToTellProvider, (previous, next) {
+      if (next.isNotEmpty) _refreshPages();
+    });
     ref.listen(appStateProvider.select((s) => s.relayJar?.jarId),
         (previous, next) => _connectPages());
     return widget.child;

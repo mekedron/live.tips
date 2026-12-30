@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/currencies.dart';
+import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/stage_settings.dart';
 import 'package:live_tips/domain/suggested_amounts.dart';
@@ -60,15 +63,48 @@ void main() {
       }
     });
 
-    test('an amount the artist typed stays, and so does the goal under Auto',
-        () {
-      const typed = StageSettings(capacityOverrideMinor: 12300);
+    int sizeOf(StageSettings s, String currency) =>
+        s.resolvedCapacityMinor(goalMinor: 777, currency: currency);
+
+    test('is the goal under Auto', () {
       const auto = StageSettings(vessel: JarVessel.auto);
       for (final currency in ['huf', 'jpy', 'eur']) {
-        expect(typed.resolvedCapacityMinor(goalMinor: 1, currency: currency),
-            12300);
-        expect(auto.resolvedCapacityMinor(goalMinor: 777, currency: currency),
-            777);
+        expect(sizeOf(auto, currency), 777);
+      }
+    });
+
+    test('that the artist chose counts only where the number means as much',
+        () {
+      const euros = StageSettings(
+          capacityOverrideMinor: 11000, capacityCurrency: 'eur');
+      for (final currency in ['eur', 'EUR', 'usd', 'gbp']) {
+        expect(sizeOf(euros, currency), 11000, reason: currency);
+      }
+      expect(sizeOf(euros, 'huf'), 40000 * 100);
+      expect(sizeOf(euros, 'sek'), 1000 * 100);
+
+      const forint = StageSettings(
+          capacityOverrideMinor: 100000 * 100, capacityCurrency: 'huf');
+      expect(sizeOf(forint, 'huf'), 100000 * 100);
+      expect(sizeOf(forint, 'eur'), 10000);
+      const small = StageSettings(
+          capacityOverrideMinor: 1500 * 100, capacityCurrency: 'huf');
+      expect(sizeOf(small, 'huf'), 1500 * 100, reason: 'chosen in forint');
+    });
+
+    test('that an older app saved without a currency stays, unless one small '
+        'tip fills it', () {
+      const hundredTen = StageSettings(capacityOverrideMinor: 11000);
+      expect(sizeOf(hundredTen, 'huf'), 40000 * 100);
+      const large = StageSettings(capacityOverrideMinor: 100000 * 100);
+      expect(sizeOf(large, 'huf'), 100000 * 100);
+      // A beer for 5, or for less.
+      for (final minor in [500, 450]) {
+        final beer = StageSettings(
+            vessel: JarVessel.pint, capacityOverrideMinor: minor);
+        for (final currency in ['eur', 'usd', 'gbp']) {
+          expect(sizeOf(beer, currency), minor, reason: currency);
+        }
       }
     });
   });
@@ -87,7 +123,14 @@ void main() {
       }
     }
     expect(
-        older(const StageSettings(capacityOverrideMinor: 10000), 10000, 'huf'),
+        older(const StageSettings(capacityOverrideMinor: 11000), 11000, 'huf'),
+        isTrue,
+        reason: 'an older app gives a vessel in forint the 110 euros');
+    expect(
+        older(const StageSettings(capacityOverrideMinor: 11000), 10000, 'huf'),
+        isFalse);
+    expect(
+        older(const StageSettings(capacityOverrideMinor: 11000), 11000, 'eur'),
         isFalse);
     expect(older(const StageSettings(vessel: JarVessel.auto), 0, 'huf'),
         isFalse);
@@ -144,6 +187,101 @@ void main() {
       expect(a.stage!.session.goalMinor, 10000);
       expect((await w.liveData())['goalMinor'], 10000);
     });
+
+    offlineTest(
+        'keeps its goal when the band changes to euro, and a goal saved then is '
+        'still one in forint', follow: true, (w) async {
+      final doc = w.db.doc('users/$uid/bands/$band');
+      final a = await device(w, 'dev_a');
+      AppState app() => a.container.read(appStateProvider);
+      a.container.listen(appStateProvider, (_, _) {});
+      await a.goLive(goal: 6000000);
+
+      await doc.update({'currency': 'eur'});
+      await w.wait();
+      expect(a.stage!.session.goalMinor, 6000000);
+      a.controller.editGoal(8000000);
+      await w.wait();
+      expect(a.stage!.session.goalMinor, 8000000);
+      expect((await w.liveData())['goalMinor'], 8000000);
+      await a.controller.stop();
+      await w.wait(const Duration(seconds: 5));
+
+      expect((app().currency, app().goalMinor), ('eur', 10000));
+      await doc.update({'currency': 'huf'});
+      await w.wait();
+      expect((app().currency, app().goalMinor), ('huf', 8000000));
+    });
+
+    for (final (how, end, :joins, :offline) in <(
+      String,
+      Future<void> Function(Device here, Device there), {
+      bool joins,
+      bool offline,
+    })>[
+      (
+        'here',
+        (here, _) => here.controller.stop(),
+        joins: false,
+        offline: false,
+      ),
+      (
+        'on the other device',
+        (_, there) => there.controller.stop(),
+        joins: false,
+        offline: false,
+      ),
+      (
+        // No other news comes with the end.
+        'on the other device, and its record comes later',
+        (here, _) => here.world.live.update({'active': false}),
+        joins: true,
+        offline: false,
+      ),
+      (
+        'here without a connection',
+        (here, _) => here.controller.stop(),
+        joins: false,
+        offline: true,
+      ),
+    ]) {
+      offlineTest(
+          'ends $how, after the other device changed the band to euro: the next '
+          'one is in euro, and what was changed here stays', follow: true,
+          (w) async {
+        final doc = w.db.doc('users/$uid/bands/$band');
+        final here = await device(w, 'dev_a');
+        final there = await w.device('dev_b');
+        AppState app() => here.container.read(appStateProvider);
+        here.container.listen(appStateProvider, (_, _) {});
+        final (first, second) = joins ? (there, here) : (here, there);
+        await first.goLive(goal: 6000000);
+        await second.join();
+
+        await doc.update({'currency': 'eur', 'name': 'Duna Duo'});
+        await w.wait();
+        if (offline) here.firestore.offline();
+        final notifier = here.container.read(appStateProvider.notifier);
+        await notifier
+            .updateBand((band) => band.copyWith(qrMode: QrMode.stripe));
+        here.controller.editGoal(8000000);
+        await w.wait(const Duration(seconds: 5));
+        unawaited(end(here, there));
+        await w.wait(const Duration(seconds: 60));
+
+        expect(here.stage, isNull);
+        expect((app().currency, app().goalMinor), ('eur', 10000));
+        expect(app().activeAccount!.name, 'Duna Duo');
+        expect(app().band.qrMode, QrMode.stripe);
+        expect(app().band.lastGoalMinor, 8000000);
+
+        here.firestore.online();
+        await w.wait(const Duration(seconds: 30));
+        await here.goLive(goal: app().goalMinor);
+        expect(here.stage!.session.currency, 'eur');
+        expect(here.stage!.session.goalMinor, 10000);
+      });
+    }
 
     Future<void> tip(OfflineWorld w, String set, String id, int forint) async {
       await w.setDoc(set).collection('tips').doc(id).set({
@@ -208,6 +346,34 @@ void main() {
       await unchanged('resumed');
       await look(a, (s) => s.copyWith(theme: JarTheme.rosePulse));
       await unchanged('other colours after that');
+    });
+
+    offlineTest(
+        'has the usual size after 110 euros were chosen for another profile, '
+        'and one that runs with 110 forint keeps its count', (w) async {
+      final a = await device(w, 'dev_a');
+      await look(
+          a,
+          (s) => s.copyWith(
+              capacityOverrideMinor: 11000, capacityCurrency: 'eur'));
+      await a.goLive(goal: 4000000);
+      expect((await w.liveData())['capacityMinor'], 4000000);
+
+      // The set of an app that did not know better.
+      final id = a.stage!.session.id;
+      await w.live.update({'capacityMinor': 11000});
+      await w.wait();
+      await tip(w, id, 'relay_1', 2000);
+      final set = a.stage!.session;
+      expect((set.capacityMinor, set.bankedJars), (11000, 18));
+      await look(a, (s) => s.copyWith(theme: JarTheme.nordSky));
+      await w.wait(const Duration(seconds: 5));
+      final b = await a.restart('dev_a');
+      expect(await b.controller.resumeStored(), isTrue);
+      await w.wait(const Duration(seconds: 5));
+      final back = b.stage!.session;
+      expect((back.capacityMinor, back.bankedJars), (11000, 18));
+      expect((await w.liveData())['capacityMinor'], 11000);
     });
 
     offlineTest('that this app starts has the same full jars in an older app',

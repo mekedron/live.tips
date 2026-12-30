@@ -2,7 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart'
-    show FieldValue, SetOptions;
+    show
+        DocumentSnapshot,
+        FieldValue,
+        SetOptions,
+        SnapshotMetadata;
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +15,7 @@ import 'package:http/http.dart' as http;
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/relay/relay_client.dart';
 import 'package:live_tips/data/repository/account_data_repository.dart';
+import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
 import 'package:live_tips/data/stripe/stripe_connector.dart';
 import 'package:live_tips/data/stripe/stripe_requests.dart';
@@ -32,6 +38,7 @@ import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/onboarding_draft.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/seen_ping.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
 import 'package:live_tips/widgets/lt_ui.dart';
 
@@ -52,8 +59,9 @@ void main() {
       {String currency = 'usd',
       int price = 500,
       bool card = true,
-      bool password = true}) async {
-    final w = StripeWorld()..stripe.allow(key);
+      bool password = true,
+      StripeWorld? world}) async {
+    final w = (world ?? StripeWorld())..stripe.allow(key);
     await w.addBand();
     final page = _Page();
     final phone = await w.device(also: [
@@ -446,7 +454,7 @@ void main() {
       } else {
         await s.phone.container
             .read(appStateProvider.notifier)
-            .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
+            .updateBand((band) => band.copyWith(lastGoalMinor: 20000));
       }
       final late = (await s.w.bandData())['bandSettings'] as Map;
       await s.w.bandDoc().set(before);
@@ -488,7 +496,7 @@ void main() {
 
     await s.phone.container
         .read(appStateProvider.notifier)
-        .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
+        .updateBand((band) => band.copyWith(lastGoalMinor: 20000));
     await pumpEventQueue();
     await s.phone.stripe.publishSongs(s.repo, band);
     await pumpEventQueue();
@@ -518,7 +526,7 @@ void main() {
 
       await s.phone.container
           .read(appStateProvider.notifier)
-          .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
+          .updateBand((band) => band.copyWith(lastGoalMinor: 20000));
       await pumpEventQueue(times: 100);
       final saved = (await s.w.bandData())['bandSettings'] as Map;
       expect(saved['lastGoalMinor'], 20000);
@@ -550,7 +558,7 @@ void main() {
 
     await s.phone.container
         .read(appStateProvider.notifier)
-        .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
+        .updateBand((band) => band.copyWith(lastGoalMinor: 20000));
     await pumpEventQueue();
     final songs = s.repo.readBandSettings(band).songRequests;
     expect((songs.defaultPriceMinor, songs.currency), (5000, 'nok'));
@@ -942,6 +950,46 @@ void main() {
     });
   });
 
+  testWidgets('the account has not confirmed yet that a song link is off: the '
+      'page is told the new currency all the same', (tester) async {
+    Future<void> turns() async {
+      for (var i = 0; i < 8; i++) {
+        await tester.runAsync(() => pumpEventQueue(times: 40));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    final w = _SlowWorld();
+    final s = (await tester.runAsync(() => scene(world: w)))!;
+    final repo = s.repo as FirestoreRepository;
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: s.phone.container,
+        child: const RelayKeepalive(child: SizedBox())));
+    await turns();
+
+    var unsent = 0;
+    repo.serverDocOverride = (doc) async {
+      final snap = await doc.get();
+      if (doc.path != w.bandDoc().path || !await w.db.waits()) return snap;
+      unsent++;
+      // Another device brings the old currency back meanwhile.
+      s.page.profile = {...s.page.profile, 'currency': 'usd'};
+      return _Unsent(snap);
+    };
+    w.db.held = Completer<void>();
+    await tester.runAsync(() => s.save('nok'));
+    await turns();
+    expect(unsent, 1, reason: 'the refresh came while the save was on its way');
+    expect(s.page.profile['currency'], 'usd');
+
+    w.db.held!.complete();
+    await turns();
+    expect(s.page.profile['currency'], 'nok');
+    expect(s.phone.local.readRelaySeenAt(band), isNotNull);
+    expectSongsOff(s, 'nok');
+    await tester.pumpWidget(const SizedBox());
+  });
+
   group('on the screen:', () {
     Future<void> turns(WidgetTester tester) async {
       for (var i = 0; i < 8; i++) {
@@ -1259,14 +1307,15 @@ void main() {
       final s = (await tester.runAsync(() async {
         final s = await scene();
         await s.save('nok');
-        s.w.stripe.lowestPrice = 600;
+        // Between its own price and the usual one of the other song.
+        s.w.stripe.lowestPrice = 800;
         return s;
       }))!;
       await open(tester, s.phone.container, const SongRequestsScreen());
       await tester.tap(find.byType(Switch));
       await turns(tester);
       expect(
-          find.text('Too low for card payments: Blackbird. '
+          find.text('Too low for card payments: Yesterday. '
               'Set a higher price.'),
           findsOneWidget);
       expect(s.requests.stripeLinkTargets, hasLength(1));
@@ -1411,6 +1460,51 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   });
+}
+
+/// An account that is slow to confirm a save that takes the link from a song.
+class _SlowWorld extends StripeWorld {
+  final _slow = _SlowDb();
+
+  @override
+  _SlowDb get db => _slow;
+}
+
+class _SlowDb extends FakeFirebaseFirestore {
+  Completer<void>? held;
+
+  Future<bool> waits() async {
+    if (held == null || held!.isCompleted) return false;
+    final band = await doc('users/${StripeWorld.uid}/bands/${StripeWorld.band}')
+        .get();
+    final songs = SongRequestSettings.fromJson(Map<String, dynamic>.from(
+        (band.data()!['bandSettings'] as Map)['songRequests'] as Map));
+    return songs.songs.any((song) => song.stripe == null);
+  }
+
+  @override
+  Future<void> waitForPendingWrites() async {
+    if (await waits()) await held!.future;
+  }
+}
+
+// Implementing the sealed class is deliberate, like fake_cloud_firestore's own
+// fakes.
+// ignore: subtype_of_sealed_class
+class _Unsent extends Fake implements DocumentSnapshot<Map<String, dynamic>> {
+  _Unsent(this._inner);
+  final DocumentSnapshot<Map<String, dynamic>> _inner;
+
+  @override
+  Map<String, dynamic>? data() => _inner.data();
+
+  @override
+  SnapshotMetadata get metadata => _Pending();
+}
+
+class _Pending extends Fake implements SnapshotMetadata {
+  @override
+  bool get hasPendingWrites => true;
 }
 
 class _Scene {

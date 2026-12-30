@@ -297,7 +297,7 @@ void main() {
 
       // Changed in a set: Home shows that one, not the one typed here.
       await notifier
-          .updateBand(app(tester).band.copyWith(lastGoalMinor: 70000));
+          .updateBand((band) => band.copyWith(lastGoalMinor: 70000));
       await tester.pumpAndSettle();
       expect(shows(70000), findsOneWidget);
       // The sheet lets go of its field a second after it closed.
@@ -358,7 +358,7 @@ void main() {
     Future<void> setOwn(WidgetTester tester, SuggestedAmounts amounts) =>
         ProviderScope.containerOf(tester.element(find.byType(Scaffold).first))
             .read(appStateProvider.notifier)
-            .updateBand(app(tester).band.copyWith(suggestedAmounts: amounts));
+            .updateBand((band) => band.copyWith(suggestedAmounts: amounts));
 
     testWidgets('go to the page that "Add a way" makes', (tester) async {
       await show(tester,

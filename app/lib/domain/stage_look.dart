@@ -1,7 +1,7 @@
 import 'stage_settings.dart';
 
-/// The stage choices an older app does not know: new scenes, new vessels and
-/// the look of the money.
+/// The stage choices an older app does not know: new scenes, new vessels, the
+/// look of the money and the currency of the amount that fills the vessel.
 ///
 /// An older app replaces the whole settings document on every save, so a name
 /// it cannot decode would be lost the first time it saves anything. That
@@ -12,13 +12,16 @@ import 'stage_settings.dart';
 ///
 /// Each new name is stored with the stand-in that was written next to it. The
 /// name counts only while the settings still show that stand-in. When they show
-/// something else, an older app picked another look on purpose.
+/// something else, an older app picked another look on purpose. The currency is
+/// stored with its amount in the same way.
 class StageLook {
   const StageLook([this.json = const {}]);
 
   static const _scene = 'scene';
   static const _vessel = 'vessel';
   static const _money = 'money';
+  static const _capacity = 'capacityOverrideMinor';
+  static const _currency = 'capacityCurrency';
   static const _standIn = 'StandIn';
 
   /// The stored fields as they are. Names and fields of a later version are
@@ -33,6 +36,11 @@ class StageLook {
         vessel: _known(_vessel, stage.vessel.standInWire, JarVessel.values,
             (v) => v.wire),
         money: StageMoney.fromWire(_string(_money)),
+        capacityOverrideMinor: stage.capacityOverrideMinor,
+        capacityCurrency:
+            stage.capacityOverrideMinor == json[_capacity]
+                ? _string(_currency)
+                : null,
       );
 
   /// This look after the artist's settings moved to [to]. [from] is what the
@@ -67,6 +75,23 @@ class StageLook {
     }
     if (shown.money != to.money) {
       put(_money, to.money == StageMoney.auto ? null : to.money.wire, null);
+    }
+    // Also when an older app saved an amount of its own meanwhile: the old
+    // currency must not come back with the old number.
+    if ((from != null &&
+            from.capacityOverrideMinor != to.capacityOverrideMinor) ||
+        shown.capacityCurrency != to.capacityCurrency) {
+      final currency = to.capacityCurrency;
+      if (currency != null || json.containsKey(_currency)) {
+        changed = true;
+        next
+          ..remove(_capacity)
+          ..remove(_currency);
+        if (currency != null) {
+          next[_capacity] = to.capacityOverrideMinor;
+          next[_currency] = currency;
+        }
+      }
     }
     return changed ? StageLook(next) : this;
   }

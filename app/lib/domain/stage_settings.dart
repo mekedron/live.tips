@@ -248,6 +248,7 @@ class StageSettings {
     this.theme = JarTheme.goldenHour,
     this.drink = StageDrink.lager,
     this.capacityOverrideMinor,
+    this.capacityCurrency,
     this.money = StageMoney.auto,
     this.showNotes = false,
     this.soundEnabled = false,
@@ -273,8 +274,15 @@ class StageSettings {
   /// bar's 8€ pint against the enum's 10€ default. Null means "use
   /// [JarVessel.capacityIn]". Tied to the current vessel: the picker
   /// clears it on a vessel switch ([copyWith] `clearCapacityOverride`).
-  /// Meaningless under [JarVessel.auto], where capacity follows the goal.
+  /// Meaningless under [JarVessel.auto], where capacity follows the goal, and
+  /// in a currency it was not chosen for ([_chosenFor]).
   final int? capacityOverrideMinor;
+
+  /// The currency [capacityOverrideMinor] was chosen in, in lower case. One
+  /// device has profiles in several. Null for an amount that an older app saved.
+  /// Those do not know it, so it is stored in `StageLook` and is missing in
+  /// [toJson].
+  final String? capacityCurrency;
 
   /// 3D only — the look of the money. Older apps do not know it, so it is
   /// stored in `StageLook` and is missing in [toJson].
@@ -309,6 +317,7 @@ class StageSettings {
     JarTheme? theme,
     StageDrink? drink,
     int? capacityOverrideMinor,
+    String? capacityCurrency,
     bool clearCapacityOverride = false,
     StageMoney? money,
     bool? showNotes,
@@ -326,6 +335,12 @@ class StageSettings {
         capacityOverrideMinor: clearCapacityOverride
             ? null
             : (capacityOverrideMinor ?? this.capacityOverrideMinor),
+        // The amount and its currency move together.
+        capacityCurrency: clearCapacityOverride
+            ? null
+            : capacityOverrideMinor != null
+                ? capacityCurrency?.toLowerCase()
+                : this.capacityCurrency,
         money: money ?? this.money,
         showNotes: showNotes ?? this.showNotes,
         soundEnabled: soundEnabled ?? this.soundEnabled,
@@ -352,6 +367,7 @@ class StageSettings {
         // The capacity belongs to the vessel.
         vessel: other.vessel,
         capacityOverrideMinor: other.capacityOverrideMinor,
+        capacityCurrency: other.capacityCurrency,
         clearCapacityOverride: other.capacityOverrideMinor == null,
         drink: other.drink,
         theme: other.theme,
@@ -359,18 +375,24 @@ class StageSettings {
         showNotes: other.showNotes,
       );
 
+  /// Whether [other] has the same vessel with the same amount.
+  bool hasVesselOf(StageSettings other) =>
+      vessel == other.vessel &&
+      capacityOverrideMinor == other.capacityOverrideMinor &&
+      capacityCurrency == other.capacityCurrency;
+
   /// These settings with only what changed between [from] and [to] taken over.
   /// The rest stays, so a device with old settings on its screen does not undo
   /// a choice made on another one.
   StageSettings withChanges(StageSettings from, StageSettings to) {
     // The capacity belongs to the vessel: they move together or not at all.
-    final vesselMoved = from.vessel != to.vessel ||
-        from.capacityOverrideMinor != to.capacityOverrideMinor;
+    final vesselMoved = !from.hasVesselOf(to);
     T? moved<T>(T a, T b) => a == b ? null : b;
     return copyWith(
       style: moved(from.style, to.style),
       vessel: vesselMoved ? to.vessel : null,
       capacityOverrideMinor: vesselMoved ? to.capacityOverrideMinor : null,
+      capacityCurrency: vesselMoved ? to.capacityCurrency : null,
       clearCapacityOverride: vesselMoved && to.capacityOverrideMinor == null,
       scene: moved(from.scene, to.scene),
       theme: moved(from.theme, to.theme),
@@ -431,15 +453,33 @@ class StageSettings {
   }) =>
       vessel == JarVessel.auto
           ? goalMinor
-          : (capacityOverrideMinor ?? vessel.capacityIn(currency));
+          : (_chosenFor(currency) ?? vessel.capacityIn(currency));
 
-  /// Whether [capacityMinor] is what an app before TIP-105 gave this vessel: the
-  /// same number in every currency. Never where that number is still the right
-  /// one, as in euros: there it says nothing about the app.
+  /// [capacityOverrideMinor] when it is an amount in [currency] ([countsIn]).
+  ///
+  /// Nobody knows the currency of an amount that an older app saved. It counts,
+  /// unless one [smallTip] fills the vessel. Where that is the same number as in
+  /// euros it says nothing: a beer can cost €5.
+  int? _chosenFor(String currency) {
+    final amount = capacityOverrideMinor;
+    if (amount == null) return null;
+    final tip = smallTip(currency);
+    final counts = switch (capacityCurrency) {
+      null => amount > tip || tip == smallTip('eur'),
+      final own => countsIn(own, currency),
+    };
+    return counts ? amount : null;
+  }
+
+  /// Whether [capacityMinor] is what an older app gave this vessel: the same
+  /// number in every currency. Never where that number is still the right one,
+  /// as in euros: there it says nothing about the app.
   bool isOlderSize(int capacityMinor, String currency) =>
       vessel != JarVessel.auto &&
-      capacityOverrideMinor == null &&
-      capacityMinor == vessel.capacityEuros * minorUnitsPerMajor(currency) &&
+      _chosenFor(currency) == null &&
+      capacityMinor ==
+          (capacityOverrideMinor ??
+              vessel.capacityEuros * minorUnitsPerMajor(currency)) &&
       capacityMinor != vessel.capacityIn(currency);
 
   @override
@@ -451,6 +491,7 @@ class StageSettings {
       other.theme == theme &&
       other.drink == drink &&
       other.capacityOverrideMinor == capacityOverrideMinor &&
+      other.capacityCurrency == capacityCurrency &&
       other.money == money &&
       other.showNotes == showNotes &&
       other.soundEnabled == soundEnabled &&
@@ -460,6 +501,6 @@ class StageSettings {
 
   @override
   int get hashCode => Object.hash(style, vessel, scene, theme, drink,
-      capacityOverrideMinor, money, showNotes, soundEnabled, tipSoundEnabled,
+      capacityOverrideMinor, capacityCurrency, money, showNotes, soundEnabled, tipSoundEnabled,
       quality, railWidth);
 }

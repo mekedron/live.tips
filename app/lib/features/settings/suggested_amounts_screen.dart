@@ -13,6 +13,7 @@ import '../../l10n/enum_labels.dart';
 import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
+import '../../widgets/amount_range_error.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/page_task.dart';
 import '../account/signed_out.dart';
@@ -33,30 +34,6 @@ SuggestedAmounts shownAmounts(AppState app) {
 String formatSuggestedAmounts(SuggestedAmounts amounts) => [
       for (final a in amounts.amounts) formatAmount(a, amounts.currency),
     ].join(' · ');
-
-/// The smallest and the largest amount in [currency], as the texts name them.
-Map<String, String> _limits(String currency) {
-  final (:min, :max) = SuggestedAmounts.limits(currency);
-  // "€10,000" reads like ten euros where a comma marks the cents.
-  String plain(int amount) =>
-      formatAmount(amount, currency).replaceAll(',', '');
-  return {'min': plain(min), 'max': plain(max)};
-}
-
-/// An amount that is usual in [currency]: 2.50 euro, 1000 forint.
-String _example(AppLocalizations s, String currency) {
-  final half = formatMajorPlain(smallTip(currency) ~/ 2, currency);
-  return s.locale.languageCode == 'en' ? half : half.replaceAll('.', ',');
-}
-
-/// What an artist reads who typed an amount that [SuggestedAmounts.parse]
-/// refuses.
-String amountRangeError(BuildContext context, String currency) => context.s.t(
-      minorUnitsPerMajor(currency) == 1
-          ? 'settings.amounts.error_whole'
-          : 'settings.amounts.error_range',
-      {..._limits(currency), 'example': _example(context.s, currency)},
-    );
 
 /// The three amounts fans can tap on the tip page of the open band.
 ///
@@ -301,7 +278,7 @@ class _SuggestedAmountsScreenState
                       const SizedBox(height: 14),
                     ],
                     Text(
-                      s.t('settings.amounts.limits', _limits(_currency)),
+                      s.t('settings.amounts.limits', amountLimits(_currency)),
                       style: muted,
                     ),
                     if (_error case final error?) ...[

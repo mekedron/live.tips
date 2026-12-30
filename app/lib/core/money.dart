@@ -38,6 +38,10 @@ String formatAmount(int amountMinor, String currency,
   return approximate ? '≈ $formatted' : formatted;
 }
 
+/// What a button adds to an amount, without symbol: "+20,000". [major] is in
+/// whole units of the currency, with the separators of [formatAmount].
+String formatStep(int major) => '+${NumberFormat.decimalPattern().format(major)}';
+
 /// Bare number without symbol, for text fields ("50" / "12.50").
 String formatMajorPlain(int amountMinor, String currency) {
   final perMajor = minorUnitsPerMajor(currency);

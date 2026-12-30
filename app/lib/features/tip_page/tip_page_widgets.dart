@@ -33,7 +33,6 @@ class QrModeToggle extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final band = ref.watch(appStateProvider.select((s) => s.band));
     final mode = ref.watch(appStateProvider.select((s) => s.effectiveQrMode));
     return LtSegmented<QrMode>(
       values: QrMode.values,
@@ -41,7 +40,7 @@ class QrModeToggle extends ConsumerWidget {
       labelOf: (m) => m.l10nLabel(context),
       onChanged: (m) => ref
           .read(appStateProvider.notifier)
-          .updateBand(band.copyWith(qrMode: m)),
+          .updateBand((band) => band.copyWith(qrMode: m)),
     );
   }
 }

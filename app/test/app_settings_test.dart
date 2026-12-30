@@ -77,6 +77,34 @@ void main() {
       expect(restored.poster.theme, PosterTheme.goldOnBlack);
     });
 
+    test('a goal keeps its currency, until an older app saves another number',
+        () {
+      final band = const BandSettings()
+          .copyWith(lastGoalMinor: 4000000, lastGoalCurrency: 'HUF');
+      final json = band.toJson();
+      expect(BandSettings.fromJson(json).lastGoalCurrency, 'huf');
+      expect(band.copyWith(qrMode: QrMode.stripe).lastGoalCurrency, 'huf');
+      expect(band.copyWith(lastGoalMinor: 5000).lastGoalCurrency, isNull);
+
+      final older = BandSettings.fromJson({...json, 'lastGoalMinor': 5000});
+      expect((older.lastGoalMinor, older.lastGoalCurrency), (5000, null));
+      // The number comes back, now in euros. The currency goes with it.
+      final now =
+          older.copyWith(lastGoalMinor: 4000000, lastGoalCurrency: 'eur');
+      expect(BandSettings.fromJson(now.toJson()).lastGoalCurrency, 'eur');
+      // Also when only the currency is new.
+      expect(now.changesFrom(band), {
+        'lastGoalMinor': 4000000,
+        'lastGoalIn': {'amount': 4000000, 'currency': 'eur'},
+      });
+      for (final broken in ['huf', 3, {}, {'amount': 4000000}]) {
+        expect(
+            BandSettings.fromJson({...json, 'lastGoalIn': broken})
+                .lastGoalCurrency,
+            isNull);
+      }
+    });
+
     test('json without qrMode falls back to connected', () {
       final restored = BandSettings.fromJson({'lastGoalMinor': 5000});
       expect(restored.qrMode, QrMode.connected);

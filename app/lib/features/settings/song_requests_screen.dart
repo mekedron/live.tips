@@ -16,11 +16,11 @@ import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
+import '../../widgets/amount_range_error.dart';
 import '../../widgets/goal_editor.dart';
 import '../../widgets/lt_ui.dart';
 import '../account/signed_out.dart';
 import '../stripe/stripe_key_sheet.dart';
-import 'suggested_amounts_screen.dart';
 
 /// How many saves of song requests are under way, and may be making song links.
 /// Not the screen's own: the artist can leave it and come back meanwhile.
@@ -161,7 +161,17 @@ class _SongRequestsScreenState extends ConsumerState<_SongRequestsPage> {
     final storageId = _container.read(appStateProvider).storageId;
     SongRequestSettings edited() {
       final app = _container.read(appStateProvider);
-      final next = edit(app.band.songRequests);
+      final stored = app.band.songRequests;
+      final shown = stored.startingIn(app.songCurrency);
+      var next = edit(shown);
+      // The usual price is saved with the first song on offer. Before that the
+      // band can still get another currency. A price of the artist's own is
+      // saved at once.
+      if (!next.offersIn(app.songCurrency) &&
+          next.defaultPriceMinor == shown.defaultPriceMinor &&
+          next.defaultPriceCurrency == stored.defaultPriceCurrency) {
+        next = next.copyWith(defaultPriceMinor: stored.defaultPriceMinor);
+      }
       return shownIn == null || shownIn == app.songCurrency
           ? next
           : next.copyWith(enabled: false);
@@ -346,12 +356,12 @@ class _SongRequestsScreenState extends ConsumerState<_SongRequestsPage> {
       title: context.s.t('settings.requests.default_price_sheet_title'),
       saveLabel: context.s.t('settings.requests.save_price'),
       bumps: const [1, 5, 10],
-      problemOf: (text) => SuggestedAmounts.parse(text, currency) == null
-          ? amountRangeError(context, currency)
-          : null,
+      most: SuggestedAmounts.limits(currency).max,
     );
     if (picked == null) return;
-    await _apply((now) => now.copyWith(defaultPriceMinor: picked),
+    await _apply(
+        (now) => now.copyWith(
+            defaultPriceMinor: picked, defaultPriceCurrency: currency),
         shownIn: currency);
   }
 
@@ -425,10 +435,9 @@ class _SongRequestsScreenState extends ConsumerState<_SongRequestsPage> {
   Widget build(BuildContext context) {
     final c = context.lt;
     final s = context.s;
-    final requests =
-        ref.watch(appStateProvider.select((state) => state.band.songRequests));
     final app = ref.watch(appStateProvider);
     final currency = app.songCurrency;
+    final requests = app.band.songRequests.startingIn(currency);
     final offered = _offered(app);
     // Ticked, offered, currency-eligible relay methods — the set the fan
     // page will really show, and the trigger for the unverified warning.

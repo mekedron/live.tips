@@ -236,6 +236,20 @@ void main() {
     expect(nextGoal(null, 'pln'), 40000);
   });
 
+  test('a goal counts only in the currency it was saved in, and in one with '
+      'the same amounts', () {
+    int next(int saved, String savedIn, String currency) =>
+        nextGoal(saved, currency, savedIn: savedIn);
+    expect(next(4000000, 'huf', 'huf'), 4000000);
+    expect(next(4000000, 'huf', 'HUF'), 4000000);
+    expect(next(4000000, 'huf', 'eur'), 10000);
+    expect(next(15000, 'eur', 'huf'), 4000000);
+    for (final currency in ['eur', 'usd', 'gbp']) {
+      expect(next(15000, 'eur', currency), 15000, reason: currency);
+    }
+    expect(next(10000, 'huf', 'huf'), 10000, reason: 'the artist chose it');
+  });
+
   test('what +50 and +100 are next to a goal', () {
     for (final currency in ['eur', 'usd', 'gbp']) {
       expect(likeEachOf(const [50, 100], currency), [50, 100],
@@ -267,7 +281,7 @@ void main() {
         (tester) async {
       final t = await _pump(tester, page: _page(), link: _link);
       expect([for (var i = 0; i < 3; i++) _field(tester, i)], ['2', '5', '10']);
-      expect(find.text('Each amount can be from €1 to €10000.'),
+      expect(find.text('Each amount can be from €1 to €10,000.'),
           findsOneWidget);
 
       await _type(tester, ['15', '2,50', '7']);
@@ -301,7 +315,7 @@ void main() {
       await _type(tester, ['0.50', '7', '7']);
       expect(
           find.text(
-              'Enter an amount from €1 to €10000, for example 2.50.'),
+              'Enter an amount from €1 to €10,000, for example 2.50.'),
           findsOneWidget);
       expect(find.text('Choose three different amounts.'), findsOneWidget);
       expect(t.backend.calls, isEmpty);
@@ -313,7 +327,7 @@ void main() {
       final t = await _pump(tester, page: _page(currency: 'jpy'));
       await _type(tester, ['300', '2.5', '900']);
       expect(
-          find.text('Enter a whole number from ¥1 to ¥1000000, without a comma '
+          find.text('Enter a whole number from ¥1 to ¥1,000,000, without a comma '
               'or a point.'),
           findsOneWidget);
       expect(t.backend.calls, isEmpty);

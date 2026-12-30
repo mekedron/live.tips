@@ -955,12 +955,13 @@ class FirestoreRepository implements AccountDataRepository {
 
   @override
   Future<void> saveBandSettings(String accountId, BandSettings band) {
-    _mirrorFor(accountId).bandSettings = band;
-    // BandSettings serializes every key unconditionally, so a nested merge
-    // IS a wholesale replace here — no deletion bookkeeping needed. Only the
-    // currency of the song prices is left out when it is not known, and stays.
+    final mirror = _mirrorFor(accountId);
+    final changes = band.changesFrom(mirror.bandSettings);
+    mirror.bandSettings = band;
+    // A nested merge: what is left out stays as the account has it. This device
+    // may not have heard of the newest change of another one.
     return _bandDoc(accountId).set({
-      'bandSettings': band.toJson(),
+      if (changes.isNotEmpty) 'bandSettings': changes,
       'updatedAtMs': _nowMs,
     }, SetOptions(merge: true));
   }
@@ -1138,13 +1139,21 @@ class FirestoreRepository implements AccountDataRepository {
         TipJar? link,
         BandSettings settings,
       })> fetchTipPage(String bandId) async {
+    Future<void>? answered;
     Future<Map<String, dynamic>?> read(
         DocumentReference<Map<String, dynamic>> ref) async {
-      final get = serverDocOverride;
-      final doc = await (get != null
-              ? get(ref)
-              : ref.get(const GetOptions(source: Source.server)))
-          .timeout(kTransactionPatience);
+      Future<DocumentSnapshot<Map<String, dynamic>>> ask() =>
+          (serverDocOverride?.call(ref) ??
+                  ref.get(const GetOptions(source: Source.server)))
+              .timeout(kTransactionPatience);
+
+      var doc = await ask();
+      if (doc.metadata.hasPendingWrites) {
+        // This device has just changed the band. Once, and no longer than for
+        // the band itself.
+        await (answered ??= changesAnswered().timeout(kTransactionPatience));
+        doc = await ask();
+      }
       if (doc.metadata.hasPendingWrites) throw StateError('not confirmed');
       return doc.data();
     }
@@ -1159,6 +1168,18 @@ class FirestoreRepository implements AccountDataRepository {
       link: band?.tipJar,
       settings: band?.bandSettings ?? const BandSettings(),
     );
+  }
+
+  /// Completes when the server has answered every change this device has made so
+  /// far, which can take until there is a network.
+  Future<void> changesAnswered() async {
+    try {
+      await _db.waitForPendingWrites();
+    } on UnimplementedError {
+      // A platform stub without it has no offline queue.
+    } on NoSuchMethodError {
+      // fake_cloud_firestore: nothing waits there.
+    }
   }
 
   /// Band [bandId] gets [page] in place of page [gone]. False, with nothing

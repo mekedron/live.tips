@@ -221,6 +221,29 @@ void main() {
     expect(_noMethod, findsOneWidget);
   });
 
+  testWidgets('the only ticked method left the tip page: the page offers no '
+      'songs, and the artist reads what to do', (tester) async {
+    const songs = SongRequestSettings(
+        enabled: true, methods: ['monzo'], songs: [_song]);
+    expect(requestsConfigWire(songs, page: _relayJar)['songs'], isEmpty);
+    await _pump(tester, songs: songs);
+    expect(_noMethod, findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester,
+        songs: songs,
+        jar: const RelayJar(
+          jarId: 'jar_1',
+          tipUrl: 'https://live.tips/t/jar_1',
+          artistName: 'The Midnight Foxes',
+          currency: 'eur',
+          createdAtMs: 1,
+        ));
+    expect(_noMethod, findsNothing);
+    expect(find.textContaining('Add a way to get tipped first.'),
+        findsOneWidget);
+  });
+
   testWidgets('a page that really cannot be told: the artist reads it, also '
       'without a song', (tester) async {
     for (final songs in [
@@ -261,19 +284,142 @@ void main() {
     expect((args['config'] as Map)['enabled'], isTrue);
   });
 
+  group('the default price in forint', () {
+    final jar = _relayJar.copyWith(currency: 'huf');
+    SongRequestSettings saved(LocalStore store) =>
+        store.readBandSettings(kTestAccountId).songRequests;
+
+    testWidgets('is a usual amount, and the first song goes out for it',
+        (tester) async {
+      final (store: store, backend: backend) = await _pump(tester, jar: jar);
+      expect(find.text('Ft2,000'), findsOneWidget);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(find.text('Ft2,000'), findsOneWidget);
+      expect(saved(store).defaultPriceMinor, 500,
+          reason: 'the band can still get another currency');
+
+      await tester.tap(find.text('Add a song'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Ft2,000'), findsNWidgets(2));
+      await tester.enterText(
+          find.widgetWithText(TextField, 'Song title'), 'Wonderwall');
+      await tester.tap(find.text('Save song'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      expect(saved(store).defaultPriceMinor, 200000);
+      expect(_lastSongs(backend)['enabled'], isTrue);
+      expect(_lastSongs(backend)['defaultPriceMinor'], 200000);
+    });
+
+    testWidgets('of songs that are switched on again is the one on the screen',
+        (tester) async {
+      final (store: store, backend: backend) = await _pump(tester,
+          jar: jar,
+          songs: const SongRequestSettings(
+              methods: ['revolut'], songs: [_song], currency: 'huf'));
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(saved(store).defaultPriceMinor, 200000);
+      expect(_lastSongs(backend)['defaultPriceMinor'], 200000);
+    });
+
+    testWidgets('of 5 that songs were on offer for is still 5 after a pause',
+        (tester) async {
+      final (store: store, backend: backend) = await _pump(tester,
+          jar: jar,
+          songs: const SongRequestSettings(
+              enabled: true,
+              methods: ['revolut'],
+              songs: [_song],
+              currency: 'huf'));
+      for (final on in [false, true]) {
+        await tester.tap(find.byType(Switch));
+        await tester.pumpAndSettle();
+        expect(saved(store).enabled, on);
+        expect(find.text('Ft5'), findsOneWidget);
+        expect(saved(store).defaultPriceMinor, 500);
+      }
+      expect(_lastSongs(backend)['enabled'], isTrue);
+      expect(_lastSongs(backend)['defaultPriceMinor'], 500);
+    });
+
+    testWidgets('is changed twice while the songs are off', (tester) async {
+      final (store: store, backend: _) = await _pump(tester, jar: jar);
+      for (final (typed, minor) in [('3000', 300000), ('4000', 400000)]) {
+        await tester.tap(find.text('Default price'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), typed);
+        await tester.tap(find.text('Save price'));
+        await tester.pumpAndSettle();
+        expect(saved(store).defaultPriceMinor, minor);
+      }
+      expect(find.text('Ft4,000'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('has the limit of a tip, not the one of a goal',
+        (tester) async {
+      final (store: store, backend: _) = await _pump(tester, jar: jar);
+      final before = saved(store).defaultPriceMinor;
+      await tester.tap(find.text('Default price'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '2000000');
+      await tester.tap(find.text('Save price'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter an amount from Ft1 to Ft1,000,000, for example '
+          '1000.'), findsOneWidget);
+      expect(saved(store).defaultPriceMinor, before);
+    });
+
+    testWidgets('of songs on offer stays until the artist changes it',
+        (tester) async {
+      final (store: store, backend: backend) = await _pump(tester,
+          jar: jar,
+          songs: const SongRequestSettings(
+              enabled: true,
+              methods: ['revolut'],
+              songs: [_song],
+              currency: 'huf'));
+      expect(find.text('Ft5'), findsOneWidget);
+      await tester.tap(find.text('Add a song'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.widgetWithText(TextField, 'Song title'), 'Blackbird');
+      await tester.tap(find.text('Save song'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      expect(saved(store).songs, hasLength(2));
+      expect(saved(store).defaultPriceMinor, 500);
+      expect(_lastSongs(backend)['defaultPriceMinor'], 500);
+    });
+
+    testWidgets('of 5 is kept when the artist types it', (tester) async {
+      final (store: store, backend: _) = await _pump(tester, jar: jar);
+      await tester.tap(find.text('Ft2,000'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '5');
+      await tester.tap(find.text('Save price'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      expect(saved(store).defaultPriceMinor, 500);
+      expect(find.text('Ft5'), findsOneWidget);
+    });
+  });
+
   testWidgets('a song price outside of the limits is not saved, and the artist '
       'reads what is possible', (tester) async {
     for (final (currency, bad, error, good, saved) in [
       ('eur', ['0.50', '10001', 'ten', '-5'],
-          'Enter an amount from €1 to €10000, for example 2.50.', '7.50', 750),
-      ('huf', ['0', '0.5', '1000001', 'ezer'],
-          'Enter an amount from Ft1 to Ft1000000, for example 1000.',
+          'Enter an amount from €1 to €10,000, for example 2.50.', '7.50', 750),
+      ('huf', ['0', '0.5', '1000001', '2000000', 'ezer'],
+          'Enter an amount from Ft1 to Ft1,000,000, for example 1000.',
           '19000', 1900000),
       ('thb', ['200001'],
-          'Enter an amount from ฿1 to ฿200000, for example 50.',
+          'Enter an amount from ฿1 to ฿200,000, for example 50.',
           '200000', 20000000),
       ('jpy', ['0.5', '1000001'],
-          'Enter a whole number from ¥1 to ¥1000000, without a comma or a point.',
+          'Enter a whole number from ¥1 to ¥1,000,000, without a comma or a point.',
           '1000000', 1000000),
     ]) {
       await tester.pumpWidget(const SizedBox());
@@ -325,7 +471,7 @@ void main() {
       expect(problem(), isNull, reason: 'gone while typing');
       await tester.tap(find.text('Save price'));
       await tester.pumpAndSettle();
-      expect(problem(), 'Enter an amount from €1 to €10000, for example 2.50.',
+      expect(problem(), 'Enter an amount from €1 to €10,000, for example 2.50.',
           reason: bad);
     }
     expect(

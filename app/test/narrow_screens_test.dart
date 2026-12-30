@@ -91,6 +91,7 @@ void main() {
     required String language,
     required double scale,
     int goalMinor = 10000,
+    String currency = 'eur',
     List<String> tabs = const [],
     NewFlow release = kNewFlow,
   }) async {
@@ -102,11 +103,12 @@ void main() {
       final w = StripeWorld();
       final key = fakeKey('abcd');
       w.stripe.allow(key);
+      final link = w.jar(w.stripe.addLink());
       final page = RelayJar(
         jarId: 'jar_1',
         tipUrl: 'https://live.tips/t/jar_1',
         artistName: 'The Midnight Foxes',
-        currency: 'eur',
+        currency: currency,
         revolutUsername: 'foxy',
         mobilepayBoxId: '12345',
         createdAtMs: 1,
@@ -115,7 +117,7 @@ void main() {
         bandName: 'The Midnight Foxes of Bremen',
         accountValues: {
           LocalStore.kTipJarBase:
-              jsonEncode(w.jar(w.stripe.addLink()).toJson()),
+              jsonEncode({...link.toJson(), 'currency': currency}),
           LocalStore.kRelayJarBase: jsonEncode(page.toJson()),
           LocalStore.kRelayHistoryBase: jsonEncode([
             tip('r1', name: 'Bartholomew', method: TipMethod.revolut).toJson(),
@@ -215,6 +217,25 @@ void main() {
         }
       }
       expect(errors, isEmpty);
+    });
+
+    testWidgets('the quick steps in forint fit on Home, text $scale',
+        (tester) async {
+      narrow(tester);
+      for (final locale in kAppLocales) {
+        final errors = await show(tester, const HomeScreen(),
+            language: locale.code,
+            scale: scale,
+            goalMinor: 4000000,
+            currency: 'huf');
+        expect(errors, isEmpty, reason: locale.code);
+        for (final step in ['+20,000', '+40,000', '×2']) {
+          final button = tester.getRect(find.text(step));
+          expect((button.left >= 0, button.right <= 320), (true, true),
+              reason: '${locale.code} $step');
+        }
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     for (final goal in [10000, 12345600]) {

@@ -740,12 +740,17 @@ void main() {
       final (local, secure, db) = await cutOff();
       await db.doc(path).update({'name': 'Beta Moon'});
       await local.saveBandSettings(
-          'acc_b', local.readBandSettings('acc_b').copyWith(lastGoalMinor: 900));
+          'acc_b',
+          local
+              .readBandSettings('acc_b')
+              .copyWith(lastGoalMinor: 900, lastGoalCurrency: 'nok'));
       await CloudMigrator(local: local, secure: secure, db: db)
           .uploadLocalBands(_uid);
       final band = await account(db);
       expect(band['name'], 'Beta Moon');
-      expect((band['bandSettings'] as Map)['lastGoalMinor'], 900);
+      final settings =
+          BandSettings.fromJson((band['bandSettings'] as Map).cast());
+      expect((settings.lastGoalMinor, settings.lastGoalCurrency), (900, 'nok'));
       expect(local.hasBand('acc_b'), isFalse);
     });
 
