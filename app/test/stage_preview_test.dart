@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/features/live/stage/stage_resolver.dart';
@@ -110,7 +111,58 @@ void main() {
     // Submit with no amount → error, sheet stays open.
     await tester.tap(find.text('Drop it in the jar'));
     await tester.pump();
-    expect(find.text('Enter an amount greater than 0'), findsOneWidget);
+    expect(find.textContaining('Enter an amount from'), findsOneWidget);
     expect(find.text('Send a pretend tip'), findsOneWidget);
   });
+
+  for (final (currency, amounts, typed) in [
+    ('eur', ['€5', '€10', '€20', '€50'], '50'),
+    ('usd', [r'$5', r'$10', r'$20', r'$50'], '50'),
+    ('gbp', ['£5', '£10', '£20', '£50'], '50'),
+    ('jpy', ['¥500', '¥1,000', '¥2,000', '¥5,000'], '5000'),
+    ('huf', ['Ft2,000', 'Ft4,000', 'Ft8,000', 'Ft20,000'], '20000'),
+  ]) {
+    testWidgets('the pretend tips in $currency are usual ones, and fit on a '
+        'narrow phone', (tester) async {
+      await tester.runAsync(loadAppFonts);
+      tester.view
+        ..physicalSize = const Size(320, 700)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      PretendTip? tip;
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: kTestL10nDelegates,
+        locale: const Locale('en'),
+        theme: buildLightTheme(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async =>
+                  tip = await showPretendTipSheet(context, currency),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      for (final amount in amounts) {
+        expect(find.text(amount), findsOneWidget);
+      }
+
+      await tester.enterText(find.byType(TextField).first, '20,000');
+      await tester.tap(find.text('Drop it in the jar'));
+      await tester.pumpAndSettle();
+      expect(tip, isNull, reason: 'not a tip of 20');
+
+      await tester.tap(find.text(amounts.last));
+      await tester.pumpAndSettle();
+      expect(find.text(typed), findsOneWidget);
+      await tester.tap(find.text('Drop it in the jar'));
+      await tester.pumpAndSettle();
+      expect(tip!.amountMinor,
+          int.parse(typed) * (currency == 'jpy' ? 1 : 100));
+      await tester.pump(const Duration(seconds: 1));
+    });
+  }
 }

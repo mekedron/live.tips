@@ -813,7 +813,6 @@ const Map<String, String> kEnStrings = {
   "settings.stage.vessel_picker_title": "Vessel — any size fills toward your goal",
   "settings.stage.vessel_title": "Vessel",
   "settings.stage_preview.adding_tip": "Adding your tip…",
-  "settings.stage_preview.amount_error": "Enter an amount greater than 0",
   "settings.stage_preview.amount_label": "Amount",
   "settings.stage_preview.back_tooltip": "Back",
   "settings.stage_preview.goal_sheet_title": "Preview goal",
