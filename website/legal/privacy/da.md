@@ -461,7 +461,11 @@ Hvor den fan-skrevne tekst havner, og hvor længe, afhænger af, om kunstneren e
   drikkepengene i den kø i omkring en time**, så de ikke bare går tabt, og går over i det
   øjeblik, skærmen forbinder igen. Forbinder ingen igen, **slettes de uset**, fejet væk
   efter en fast plan. For en kunstner uden konto er **den kø det eneste sted, fan-skrevet
-  tekst gemmes på vores server, og den ryddes inden for cirka 70 minutter.** For at opdage
+  tekst gemmes på vores server, og den ryddes inden for cirka 70 minutter.**
+  Der er én undtagelse: Flytter kunstneren siden ind i en konto i det tidsrum, flytter de
+  ventende drikkepenge med ind i den kontos historik. Der fjernes navne og hilsner efter 24
+  måneder.
+  For at opdage
   dobbelttryk gemmer vi også et envejsfingeraftryk af drikkepengene, indtil de næste drikkepenge
   ankommer, eller siden slettes.
 - **Hører drikkepengesiden til en konto, man er logget ind på**, er der ingen kø. Vores
@@ -613,7 +617,8 @@ Du kan også klage til databeskyttelsesmyndigheden der, hvor du bor. I Finland e
 
 I praksis er det meste allerede i dine egne hænder: en kunstner kan slette en
 drikkepengeside eller et band fra appen når som helst, ikke-leverede drikkepenge fra fans på en
-side uden konto ryddes inden for cirka en time, og bruger du kun Stripe og logger aldrig ind, har
+side uden konto ryddes inden for cirka en time,
+medmindre siden forinden flyttes ind i en konto, og bruger du kun Stripe og logger aldrig ind, har
 vi slet aldrig haft dine drikkepenge.
 
 ## Børn

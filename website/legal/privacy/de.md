@@ -495,7 +495,11 @@ angemeldet ist:
   geht, und geht in dem Moment hinüber, in dem der Bildschirm wieder verbunden ist. Verbindet
   sich niemand mehr, wird es **ungesehen gelöscht**, planmäßig weggeräumt. Für einen Künstler
   ohne Konto ist **diese Warteschlange der einzige Ort, an dem von Fans geschriebener Text auf
-  unserem Server gespeichert wird, und sie wird innerhalb von etwa 70 Minuten geleert.** Um
+  unserem Server gespeichert wird, und sie wird innerhalb von etwa 70 Minuten geleert.**
+  Es gibt eine Ausnahme: Zieht der Künstler die Seite in dieser Zeit in ein Konto um, kommen
+  die wartenden Trinkgelder in den Verlauf dieses Kontos. Dort werden Namen und Nachrichten
+  nach 24 Monaten entfernt.
+  Um
   doppeltes Tippen zu erkennen, behalten wir außerdem einen Einweg-Fingerabdruck eines Trinkgelds,
   bis das nächste Trinkgeld eintrifft oder die Seite gelöscht wird.
 - **Gehört die Trinkgeldseite zu einem angemeldeten Konto**, gibt es keine Warteschlange.
@@ -657,7 +661,8 @@ Finnland ist das das **Büro des Datenschutzbeauftragten** (Office of the Data P
 
 In der Praxis liegt das meiste davon ohnehin schon in deiner Hand: Ein Künstler kann eine
 Trinkgeldseite oder eine Band jederzeit aus der App löschen, nicht zugestellte Trinkgelder von
-Fans auf einer Seite ohne Konto werden innerhalb von etwa einer Stunde gelöscht, und wenn du nur
+Fans auf einer Seite ohne Konto werden innerhalb von etwa einer Stunde gelöscht,
+sofern die Seite nicht vorher in ein Konto umzieht, und wenn du nur
 Stripe nutzt und dich nie anmeldest, hatten wir deine Trinkgelder überhaupt nie.
 
 ## Kinder

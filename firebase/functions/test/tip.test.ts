@@ -530,7 +530,7 @@ describe("GET /t/:jarId: the page tells the fan where THIS jar's tips go", () =>
     for (const over of [{ bandId: null }, { ownerUid: "uid_artist" }, { ownerUid: "uid_artist", bandId: null }, { bandId: "acc_1" }]) {
       const html = await pageOf(over);
       expect(html).toContain("about an hour");
-      expect(html).not.toContain("24 months");
+      expect(html).not.toContain("kept in the performer's tip history");
     }
   });
 });

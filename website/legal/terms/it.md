@@ -1,8 +1,8 @@
 ---
 title: Termini di utilizzo
 description: live.tips è software libero e open source. Non siamo un fornitore di servizi di pagamento, non deteniamo mai il tuo denaro e non facciamo promesse su mance che non possiamo vedere. I dettagli, in parole semplici.
-updated: 2026-12-28
-updated_label: Ultimo aggiornamento 28 dicembre 2026
+updated: 2026-12-30
+updated_label: Ultimo aggiornamento 30 dicembre 2026
 ---
 
 Questi termini riguardano l'app live.tips, questo sito, l'**account** live.tips facoltativo e il
@@ -179,7 +179,11 @@ disponibile, le mance possono subire ritardi o andare perse. Per quanto tempo un
 conservata dipende dal fatto che l'artista abbia effettuato l'accesso: per una **pagina delle mance
 senza un account dietro**, il relay non conserva deliberatamente nulla che consenta a chiunque di
 recuperare una mancia in seguito — una consegnata viene cancellata nell'istante stesso in cui lo
-schermo dell'artista la mostra, e una non consegnata viene cancellata entro circa 70 minuti. Per un
+schermo dell'artista la mostra, e una non consegnata viene cancellata entro circa 70 minuti.
+C'è un'eccezione: se in quel lasso di tempo l'artista sposta la pagina in un account, le
+mance in attesa passano nello storico di quell'account. Lì i nomi e i messaggi vengono
+rimossi dopo 24 mesi.
+Per un
 **account con accesso effettuato**, la mancia viene scritta nello storico di quell'artista e
 conservata quanto la band, salvo i nomi e i messaggi, che vengono rimossi dopo 24 mesi.
 L'Informativa sulla privacy illustra per intero entrambi i casi.

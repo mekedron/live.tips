@@ -475,7 +475,11 @@ não sessão iniciada:
   pura e simplesmente, e passa no momento em que o ecrã se voltar a ligar. Se ninguém se
   voltar a ligar, é **apagada sem ser vista**, varrida de acordo com um horário. Para um
   artista sem conta, **essa fila é o único sítio onde texto escrito por um fã é guardado no nosso
-  servidor, e é limpa no prazo de cerca de 70 minutos.** Para detetar toques duplos, guardamos também
+  servidor, e é limpa no prazo de cerca de 70 minutos.**
+  Há uma exceção: se, nesse período, o artista mover a página para uma conta, as gorjetas em
+  espera passam para o histórico dessa conta. Aí, os nomes e as mensagens são removidos ao fim
+  de 24 meses.
+  Para detetar toques duplos, guardamos também
   uma impressão digital unidirecional de uma gorjeta até chegar a gorjeta seguinte ou a página ser
   apagada.
 - **Se a página de gorjetas pertencer a uma conta com sessão iniciada**, não há fila. O nosso
@@ -629,7 +633,8 @@ P.O. Box 800, 00531 Helsinki, tietosuoja@om.fi.
 
 Na prática, a maior parte disso já está nas suas mãos: um artista pode apagar uma página de
 gorjetas ou uma banda na app a qualquer momento, as gorjetas de fãs não entregues numa página sem
-conta são eliminadas no prazo de cerca de uma hora e, se usar apenas o Stripe e nunca iniciar sessão,
+conta são eliminadas no prazo de cerca de uma hora,
+a não ser que antes a página seja movida para uma conta, e, se usar apenas o Stripe e nunca iniciar sessão,
 nunca chegámos a ter as suas gorjetas.
 
 ## Crianças

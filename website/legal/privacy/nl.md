@@ -466,6 +466,9 @@ ingelogd:
   maakt. Als niemand opnieuw verbinding maakt, wordt hij **ongezien verwijderd**, volgens een vast
   schema opgeruimd. Voor een artiest zonder account is **die wachtrij de enige plek waar door fans
   geschreven tekst op onze server wordt opgeslagen, en die wordt binnen ongeveer 70 minuten geleegd.**
+  Er is één uitzondering: verplaatst de artiest de pagina in die tijd naar een account, dan
+  gaan de wachtende fooien naar de geschiedenis van dat account. Daar worden namen en
+  berichten na 24 maanden verwijderd.
   Om dubbel tikken te herkennen bewaren we ook een eenrichtingsvingerafdruk van een fooi tot de
   volgende fooi binnenkomt of de pagina wordt verwijderd.
 - **Hoort de fooienpagina bij een ingelogd account**, dan is er geen wachtrij. Onze server schrijft
@@ -620,7 +623,8 @@ tietosuoja@om.fi.
 
 In de praktijk heb je het meeste al zelf in handen: een artiest kan een fooienpagina of een band
 op elk moment uit de app verwijderen, niet-afgeleverde fooien van fans op een pagina zonder account
-worden binnen ongeveer een uur gewist, en gebruik je alleen Stripe en log je nooit in, dan hebben wij
+worden binnen ongeveer een uur gewist,
+tenzij de pagina eerst naar een account wordt verplaatst, en gebruik je alleen Stripe en log je nooit in, dan hebben wij
 je fooien nooit gehad.
 
 ## Kinderen

@@ -1,8 +1,8 @@
 ---
 title: Notkunarskilmálar
 description: live.tips er frjáls hugbúnaður með opnum kóða. Við erum ekki greiðsluþjónusta, við geymum peningana þína aldrei og við lofum engu um þjórfé sem við sjáum ekki. Smáatriðin, á mannamáli.
-updated: 2026-12-28
-updated_label: Síðast uppfært 28. desember 2026
+updated: 2026-12-30
+updated_label: Síðast uppfært 30. desember 2026
 ---
 
 Þessir skilmálar ná yfir live.tips-appið, þessa vefsíðu, valfrjálsa live.tips-**aðganginn**
@@ -176,7 +176,10 @@ og ekki meira: hann kann að vera tíðnitakmarkaður, hann kann að vera óaðg
 listamaðurinn er innskráður: fyrir **þjórfjársíðu sem enginn aðgangur stendur að baki**
 geymir milliliðurinn vísvitandi ekkert sem gerði nokkrum kleift að endurheimta þjórfé eftir
 á — afhentu þjórfé er eytt um leið og skjár listamannsins sýnir það, og óafhentu er eytt
-innan um 70 mínútna. Fyrir **innskráðan aðgang** er þjórféð skrifað inn í hans eigin sögu
+innan um 70 mínútna.
+Ein undantekning er á þessu: ef listamaðurinn flytur síðuna inn á aðgang á þeim tíma flyst
+þjórféð sem bíður í sögu þess aðgangs. Þar eru nöfn og skilaboð fjarlægð eftir 24 mánuði.
+Fyrir **innskráðan aðgang** er þjórféð skrifað inn í hans eigin sögu
 listamannsins og geymt svo lengi sem hljómsveitin er til, nema hvað nöfn og skilaboð eru
 fjarlægð eftir 24 mánuði. Persónuverndarstefnan útlistar bæði tilvikin að fullu.
 

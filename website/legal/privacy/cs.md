@@ -454,7 +454,10 @@ přihlášený:
   prostě neztratilo, a přejde ve chvíli, kdy se obrazovka znovu připojí. Pokud se nikdo
   nepřipojí, je **smazáno, aniž by ho kdo viděl**, vymetené podle rozvrhu. U umělce bez účtu
   je **ta fronta jediné místo, kde se text napsaný fanouškem ukládá na našem serveru, a
-  vymaže se přibližně do 70 minut.** Abychom poznali dvojí klepnutí, uchováváme také
+  vymaže se přibližně do 70 minut.**
+  Je tu jedna výjimka: pokud umělec stránku během této doby přesune do účtu, čekající
+  spropitné se přesune do historie toho účtu. Jména a vzkazy se tam odstraňují po 24 měsících.
+  Abychom poznali dvojí klepnutí, uchováváme také
   jednosměrný otisk spropitného, dokud nepřijde další spropitné nebo dokud se stránka
   nesmaže.
 - **Pokud stránka pro spropitné patří přihlášenému účtu**, žádná fronta není. Náš server
@@ -605,7 +608,8 @@ Box 800, 00531 Helsinki, tietosuoja@om.fi.
 
 V praxi je většina z toho už teď ve vašich rukou: umělec může stránku pro spropitné nebo
 kapelu kdykoli smazat z aplikace, nedoručené spropitné od fanoušků na stránce bez účtu se
-vymaže přibližně do hodiny, a pokud používáte jen Stripe a nikdy se nepřihlásíte, vaše
+vymaže přibližně do hodiny,
+pokud se stránka předtím nepřesune do účtu, a pokud používáte jen Stripe a nikdy se nepřihlásíte, vaše
 spropitné jsme nikdy vůbec neměli.
 
 ## Děti
