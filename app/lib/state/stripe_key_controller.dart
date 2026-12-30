@@ -169,6 +169,8 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       // acceptance, and the connector finds that the server lacks it.
       await accepted?.timeout(ref.read(termsWritePatienceProvider),
           onTimeout: () {});
+      // Before the account has the new link: from then on nobody can say it.
+      ref.read(appStateProvider.notifier).noteSongCurrency(repo, bandId);
       final StripeConnectResult result;
       try {
         await _leaveOldLinks(repo, bandId, key.trim());
@@ -414,7 +416,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             jar: page,
             secret: secret,
             config: requestsConfigWire(_withoutLinks(songs, leaving),
-                jarCurrency: page.currency));
+                page: page));
       }
     } catch (e) {
       if (!_refusedByPage(e)) rethrow;
@@ -503,6 +505,14 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         final now = data.readRelayJar(bandId);
         if (now != null && now.jarId != page?.jarId) {
           await _tellNewPageSongs(data, bandId);
+        } else if (now != null &&
+            page != null &&
+            TipMethod.relayMethods
+                .any((m) => now.takes(m.wire) != page.takes(m.wire)) &&
+            data.readBandSettings(bandId).songRequests.enabled) {
+          // With another method there can be songs that nobody could pay for
+          // before, or the other way round.
+          await _tellPageSongs(data, bandId);
         }
         return done;
       }
@@ -750,7 +760,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
               secret: secret,
               config: requestsConfigWire(
                   data.readBandSettings(bandId).songRequests,
-                  jarCurrency: page.currency));
+                  page: page));
         } catch (e) {
           debugPrint('live.tips page: ${e.runtimeType}');
           if (ref.mounted) await _pageLacksNews(bandId);
@@ -843,7 +853,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
     final config = none
         ? kNoSongsWire
         : requestsConfigWire(data.readBandSettings(bandId).songRequests,
-            jarCurrency: page.currency);
+            page: page);
     if (config['enabled'] == true ||
         !none && _replacedLinks(bandId).isNotEmpty) {
       // The page can have another currency than this device knows of, when only

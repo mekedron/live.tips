@@ -428,6 +428,8 @@
   "settings.relay_method.paste_tooltip": "Pegar",
   "settings.relay_method.remove_button": "Quitar {method}",
   "settings.relay_method.save_button": "Guardar",
+  "settings.requests.card_failed": "Tu página de propinas aún no muestra canciones: no se pudo configurar el pago con tarjeta. Desmarca «{card}» y vuelve a marcarla.",
+  "settings.requests.no_method": "Tu página de propinas aún no muestra canciones: marca aquí un método de pago. Si añades uno en {settings}, márcalo también aquí.",
   "settings.security.intro": "Todos los dispositivos con sesión iniciada en esta cuenta. Los perfiles, las propinas y el historial se sincronizan con todos ellos, así que conviene quitar de la lista ese móvil viejo que tienes en un cajón.",
   "settings.security.reauth_failed_unfinished": "No se ha llegado a todos los dispositivos y este no ha podido volver a iniciar sesión. Toca «Try again».",
   "settings.security.revoke": "Quitar",

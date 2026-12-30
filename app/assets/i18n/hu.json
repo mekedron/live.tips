@@ -413,6 +413,8 @@
   "settings.relay_method.paste_tooltip": "Beillesztés",
   "settings.relay_method.remove_button": "{method} eltávolítása",
   "settings.relay_method.save_button": "Mentés",
+  "settings.requests.card_failed": "A borravalóoldalad még nem mutat dalokat: a kártyás fizetést nem sikerült beállítani. Vedd ki a pipát innen: „{card}”, majd tedd vissza.",
+  "settings.requests.no_method": "A borravalóoldalad még nem mutat dalokat: pipálj ki itt egy fizetési módot. Ha itt adsz hozzá egyet: {settings}, azt ezen az oldalon is pipáld ki.",
   "settings.security.intro": "Minden készülék, amely be van jelentkezve ebbe a fiókba. A profilok, a borravalók és az előzmények mindegyikre szinkronizálódnak — ezért egy fiókban heverő régi telefont érdemes levenni a listáról.",
   "settings.security.reauth_failed_unfinished": "Nem sikerült minden készüléket elérni, és ez a készülék nem tudott újra bejelentkezni. Koppints erre: „Try again”.",
   "settings.sign_in_methods.delete_dialog_body": "Véglegesen törlődik:\n• minden profil és a beállításai\n• a borravalóoldalaid — a tip.live.tips-linkek nem működnek tovább\n• a borravaló-előzményeid és a korábbi munkameneteid\n• a nálunk lévő Stripe-kulcs és a Stripe-fiókodhoz általunk hozzáadott webhook\n• minden itt bejelentkezett készülék és maga a fiók\n\nAmi marad: a fizetéseid, a kifizetéseid és az ügyfeleid a SAJÁT Stripe-fiókodban vannak. Ezek a tieid, és ott hagyjuk őket. A törlés technikai bejegyzései néhány napig megmaradnak, az esetleges adatbázis-mentések pedig a lejáratukig.",

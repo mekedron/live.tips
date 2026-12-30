@@ -105,11 +105,12 @@ void main() {
     container.read(appStateProvider.notifier).enterDemo();
     // The feature on, with a library entry so the card can name the artist.
     final app = container.read(appStateProvider);
-    await container.read(appStateProvider.notifier).updateBand(app.band
-        .copyWith(
-            songRequests: const SongRequestSettings(enabled: true, songs: [
-      SongEntry(id: 'sng_1', title: 'Wonderwall', artist: 'Oasis'),
-    ])));
+    await container.read(appStateProvider.notifier).saveSongRequests(
+        container.read(accountDataRepositoryProvider),
+        app.storageId,
+        const SongRequestSettings(enabled: true, songs: [
+          SongEntry(id: 'sng_1', title: 'Wonderwall', artist: 'Oasis'),
+        ]));
 
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,

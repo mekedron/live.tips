@@ -428,6 +428,8 @@
   "settings.relay_method.paste_tooltip": "Вставить",
   "settings.relay_method.remove_button": "Удалить {method}",
   "settings.relay_method.save_button": "Сохранить",
+  "settings.requests.card_failed": "Ваша страница чаевых пока не показывает песни: не удалось настроить оплату картой. Снимите отметку «{card}», а потом поставьте её снова.",
+  "settings.requests.no_method": "Ваша страница чаевых пока не показывает песни: отметьте здесь способ оплаты. Если добавите его в разделе «{settings}», отметьте его и здесь.",
   "settings.security.intro": "Все устройства, на которых вы вошли в этот аккаунт. Профили, чаевые и история синхронизируются на каждое из них — так что старый телефон в ящике стоит убрать из списка.",
   "settings.security.reauth_failed_unfinished": "Не до всех устройств удалось достучаться, и это устройство не смогло снова войти в аккаунт. Нажмите «Try again».",
   "settings.security.revoke": "Удалить",

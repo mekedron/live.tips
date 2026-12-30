@@ -10,6 +10,11 @@ import 'package:http/http.dart' as http;
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/relay/relay_client.dart';
 import 'package:live_tips/data/repository/account_data_repository.dart';
+import 'package:live_tips/data/stripe/stripe_client.dart';
+import 'package:live_tips/data/stripe/stripe_connector.dart';
+import 'package:live_tips/data/stripe/stripe_requests.dart';
+import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
@@ -23,8 +28,11 @@ import 'package:live_tips/features/settings/relay_method_screen.dart';
 import 'package:live_tips/features/settings/song_requests_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/setup/jar_setup_screen.dart';
+import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
+import 'package:live_tips/state/onboarding_draft.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/stripe_key_controller.dart';
 import 'package:live_tips/widgets/lt_ui.dart';
 
 import 'helpers.dart';
@@ -408,6 +416,258 @@ void main() {
       expect(s.page.wrongPrice, isFalse);
     });
   }
+
+  for (final what in ['adds a song', 'changes its goal']) {
+    test('a band from before, and a tablet without a network $what: its old '
+        'prices do not come back as prices in the new currency', () async {
+      final s = await scene();
+      await s.forgetPriceCurrency();
+      final before = await s.w.bandData();
+      // What the tablet will send, made while it knows of no change.
+      if (what == 'adds a song') {
+        await s.phone.container.read(appStateProvider.notifier).saveSongRequests(
+            s.repo,
+            band,
+            s.requests.copyWith(songs: [
+              ...s.requests.songs,
+              const SongEntry(id: 'sng_c', title: 'Help'),
+            ]));
+      } else {
+        await s.phone.container
+            .read(appStateProvider.notifier)
+            .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
+      }
+      final late = (await s.w.bandData())['bandSettings'] as Map;
+      await s.w.bandDoc().set(before);
+      await pumpEventQueue();
+      expect(s.requests.currency, isNull);
+
+      await s.save('nok');
+      await s.sell(s.requests.copyWith(
+          enabled: true, defaultPriceMinor: 5000, songs: [
+        for (final song in s.requests.songs) song.copyWith(priceMinor: 7000),
+      ]));
+      expect(s.page.offers, isTrue);
+
+      await s.w.bandDoc().set({
+        'bandSettings': Map<String, dynamic>.from(late),
+      }, SetOptions(merge: true));
+      await pumpEventQueue();
+      expect(s.requests.defaultPriceMinor, 500);
+      await s.phone.stripe.publishSongs(s.repo, band);
+      expect(s.phone.app.takesSongRequests, isFalse);
+      expect(s.page.offers, isFalse);
+    });
+  }
+
+  test('a goal saved during a set does not bring back the song prices from '
+      'before another device changed them', () async {
+    final s = await scene();
+    final before = (await s.w.bandData())['bandSettings'] as Map;
+    (s.phone.container.read(liveSessionProvider.notifier) as _Set).begin();
+    await s.w.bandDoc().update({
+      'bandSettings.songRequests': {
+        ...before['songRequests'] as Map,
+        'defaultPriceMinor': 900,
+      },
+    });
+    await pumpEventQueue();
+    expect(s.requests.defaultPriceMinor, 500,
+        reason: 'the set keeps what it had');
+
+    await s.phone.container
+        .read(appStateProvider.notifier)
+        .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
+    await pumpEventQueue();
+    await s.phone.stripe.publishSongs(s.repo, band);
+    await pumpEventQueue();
+    final saved = s.repo.readBandSettings(band);
+    expect(saved.lastGoalMinor, 20000);
+    expect(saved.songRequests.defaultPriceMinor, 900);
+    expect(s.page.config!['defaultPriceMinor'], 900);
+    expect(s.page.offers, isTrue);
+  });
+
+  for (final loaded in [false, true]) {
+    test('a goal saved during a set, after the account was left and opened '
+        'again, erases no song${loaded ? '' : ' while it is still loading'}',
+        () async {
+      final s = await scene();
+      (s.phone.container.read(liveSessionProvider.notifier) as _Set).begin();
+      final accounts =
+          s.phone.container.read(accountsDirectoryProvider.notifier);
+      // Reading [_Scene.repo] opens the account that is active by then.
+      await accounts.setActive(kLocalAccountId);
+      expect(s.repo.listBands().map((b) => b.id), isNot(contains(band)));
+      await accounts.setActive(StripeWorld.uid);
+      expect(s.repo.isWarm, isFalse);
+      if (loaded) await pumpEventQueue(times: 100);
+      expect(s.repo.isWarm, loaded);
+      expect(s.phone.app.accountId, band, reason: 'the set keeps its band');
+
+      await s.phone.container
+          .read(appStateProvider.notifier)
+          .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
+      await pumpEventQueue(times: 100);
+      final saved = (await s.w.bandData())['bandSettings'] as Map;
+      expect(saved['lastGoalMinor'], 20000);
+      expect((saved['songRequests'] as Map)['songs'], hasLength(2));
+      expect((saved['songRequests'] as Map)['enabled'], isTrue);
+    });
+  }
+
+  test('a band from before: a goal saved during a set leaves the prices alone '
+      'that another device set in a new currency', () async {
+    final s = await scene();
+    await s.forgetPriceCurrency();
+    final before = (await s.w.bandData())['bandSettings'] as Map;
+    (s.phone.container.read(liveSessionProvider.notifier) as _Set).begin();
+    // Another device does all of it.
+    await s.w.bandDoc().update({
+      'currency': 'nok',
+      'tipJar.currency': 'nok',
+      'relayJar.currency': 'nok',
+      'bandSettings.songRequests': {
+        ...before['songRequests'] as Map,
+        'currency': 'nok',
+        'defaultPriceMinor': 5000,
+      },
+    });
+    await pumpEventQueue();
+    expect(s.repo.readRelayJar(band)!.currency, 'nok');
+    expect(s.requests.currency, isNull, reason: 'the set keeps what it had');
+
+    await s.phone.container
+        .read(appStateProvider.notifier)
+        .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
+    await pumpEventQueue();
+    final songs = s.repo.readBandSettings(band).songRequests;
+    expect((songs.defaultPriceMinor, songs.currency), (5000, 'nok'));
+    // What the open band shows is still of one piece.
+    expect((s.requests.defaultPriceMinor, s.requests.currency), (500, 'usd'));
+  });
+
+  /// The band has neither a tip link nor a page, and an app from before noted
+  /// its currency nowhere.
+  Future<_Scene> nobodyKnows() async {
+    final s = await scene(currency: 'gbp');
+    await s.phone.stripe.disconnect(band);
+    await s.phone.container
+        .read(appStateProvider.notifier)
+        .clearRelayJar(s.repo, band);
+    await pumpEventQueue();
+    await s.forgetPriceCurrency();
+    await s.w.bandDoc().update({'currency': FieldValue.delete()});
+    await pumpEventQueue();
+    expect(s.phone.app.takesSongRequests, isTrue);
+    return s;
+  }
+
+  test('Stripe is connected right away in a band whose old currency nobody '
+      'knows: the songs go off', () async {
+    final s = await nobodyKnows();
+    await s.phone.stripe.connect(key, draft: (
+      currency: s.phone.app.currency,
+      displayName: 'Neon Foxes',
+      thankYouMessage: 'T',
+    ));
+    await pumpEventQueue(times: 200);
+    expect(s.phone.app.takesSongRequests, isFalse);
+    expect(s.linksOn, [s.phone.app.tipJar!.paymentLinkId]);
+  });
+
+  test('a tip page is made right away in a band whose old currency nobody '
+      'knows: the songs go off', () async {
+    final s = await nobodyKnows();
+    s.page.config = null; // A new page knows no songs.
+    await s.phone.stripe.changeTipPage(s.repo, band, (_, _, _) async {
+      await s.phone.container.read(appStateProvider.notifier).setRelayJar(
+          s.repo,
+          band,
+          RelayJar(
+              jarId: 'jar_2',
+              tipUrl: 'https://tip.live.tips/t/2',
+              artistName: 'Neon Foxes',
+              currency: s.phone.app.currency,
+              revolutUsername: 'foxes',
+              createdAtMs: 2),
+          'secret');
+    });
+    await pumpEventQueue(times: 100);
+    expect(s.phone.app.takesSongRequests, isFalse);
+    expect(s.page.offers, isFalse);
+  });
+
+  group('another Stripe account with another currency, and prices an older app '
+      'saved: no song is sold for the old number,', () {
+    final other = fakeKey('wxyz');
+    const songs = SongRequestSettings(
+        enabled: true,
+        methods: ['stripe'],
+        songs: [SongEntry(id: 'sng_a', title: 'Blackbird')]);
+    TipPageDraft draft(String currency) => (
+          currency: currency,
+          displayName: 'Neon Foxes',
+          thankYouMessage: 'T',
+        );
+
+    void expectOff(AppState app) {
+      expect(app.songCurrency, 'usd');
+      expect(app.band.songRequests.currency, 'eur');
+      expect(app.takesSongRequests, isFalse);
+      expect(app.band.songRequests.songs.single.stripe, isNull);
+    }
+
+    test('signed in', () async {
+      final w = StripeWorld()..stripe.allow(key);
+      await w.addBand();
+      final phone = await w.device();
+      await phone.container.read(appStateProvider.notifier).switchAccount(band);
+      await phone.stripe.connect(key, draft: draft('eur'));
+      await phone.saveSongs(songs);
+      await w.bandDoc().update(
+          {'bandSettings.songRequests.currency': FieldValue.delete()});
+      await pumpEventQueue();
+      w.stripe.allow(other, account: 'B');
+      await phone.stripe
+          .connect(other, draft: draft('usd'), changeAccount: true);
+      await pumpEventQueue(times: 200);
+      expectOff(phone.app);
+    });
+
+    test('without an account', () async {
+      final w = StripeWorld()
+        ..stripe.allow(key)
+        ..stripe.allow(other, account: 'B');
+      final container = ProviderContainer(overrides: [
+        localStoreProvider.overrideWithValue(
+            await seededStore(accountId: 'acc_a', bandName: 'A')),
+        secureStoreProvider.overrideWithValue(FakeSecureStore()),
+        initialApiKeyProvider.overrideWithValue(null),
+        initialRelaySecretProvider.overrideWithValue(null),
+        stripeHttpClientProvider.overrideWithValue(w.stripe.client),
+      ]);
+      addTearDown(container.dispose);
+      container.listen(appStateProvider, (_, _) {});
+      final repo = container.read(accountDataRepositoryProvider);
+      Future<void> connect(String key, String currency) async {
+        final requests =
+            StripeRequests(StripeClient(key, httpClient: w.stripe.client()));
+        await container.read(stripeKeyProvider.notifier).connectWithoutAccount(
+            requests, repo, 'acc_a', key,
+            draft: draft(currency));
+        requests.close();
+        await pumpEventQueue(times: 200);
+      }
+
+      await connect(key, 'eur');
+      await repo.saveBandSettings(
+          'acc_a', const BandSettings(songRequests: songs));
+      await connect(other, 'usd');
+      expectOff(container.read(appStateProvider).copyWith(
+          band: repo.readBandSettings('acc_a')));
+    });
+  });
 
   test('songs in another currency than the page are neither offered nor linked',
       () async {
@@ -909,6 +1169,38 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    for (final country in ['FI', null]) {
+      testWidgets('the new first start does not change the currency of a band '
+          'without songs, ${country == null ? 'which has no country yet' : 'whose country has another one'}',
+          (tester) async {
+        final s = (await tester.runAsync(() async {
+          final s = await scene(currency: 'gbp');
+          await s.phone.saveSongs(const SongRequestSettings());
+          await s.phone.stripe.disconnect(band);
+          await s.phone.container
+              .read(appStateProvider.notifier)
+              .clearRelayJar(s.repo, band);
+          await s.w.bandDoc().update({'country': ?country});
+          await pumpEventQueue();
+          return s;
+        }))!;
+        expect(s.phone.app.currency, 'gbp');
+        tester.platformDispatcher.localesTestValue = const [Locale('fi', 'FI')];
+        addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+        await open(tester, s.phone.container,
+            const StartNameScreen(createsProfile: false, practice: false));
+        expect(find.text('Finland'), findsOneWidget,
+            reason: 'the row does not promise euros');
+        await tester.tap(find.byType(LtPrimaryButton).last);
+        await turns(tester);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(s.phone.app.activeAccount!.country, 'FI');
+        expect(s.phone.app.currency, 'gbp');
+        expect(s.phone.container.read(onboardingDraftProvider)!.currency, 'gbp');
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+
     for (final what in ['a new song', 'an edited song', 'the default price']) {
       testWidgets('$what, opened before the currency changed, does not switch '
           'requests on', (tester) async {
@@ -958,6 +1250,32 @@ void main() {
               'Set a higher price.'),
           findsOneWidget);
       expect(s.requests.stripeLinkTargets, hasLength(1));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the only ticked method leaves the tip page, and comes back: '
+        'the songs go and come with it', (tester) async {
+      final s = (await tester.runAsync(() async {
+        final s = await scene(card: false);
+        await s.repo.saveRelayJar(
+            band, s.phone.app.relayJar!.copyWith(monzoUsername: 'foxes'));
+        await pumpEventQueue();
+        return s;
+      }))!;
+      Future<void> save(String name) async {
+        await open(tester, s.phone.container,
+            const RelayMethodScreen(method: TipMethod.revolut));
+        await tester.enterText(find.byType(TextField).first, name);
+        await tester.pump();
+        await tester.tap(find.byType(LtPrimaryButton).last);
+        await turns(tester);
+      }
+
+      await save('');
+      expect(s.phone.app.relayJar!.hasRevolut, isFalse);
+      expect(s.page.offers, isFalse);
+      await save('foxes');
+      expect(s.page.offers, isTrue);
       await tester.pumpWidget(const SizedBox());
     });
 

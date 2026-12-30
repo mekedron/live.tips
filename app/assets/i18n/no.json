@@ -428,6 +428,8 @@
   "settings.relay_method.paste_tooltip": "Lim inn",
   "settings.relay_method.remove_button": "Fjern {method}",
   "settings.relay_method.save_button": "Lagre",
+  "settings.requests.card_failed": "Tipssiden din viser ingen låter ennå: kortbetalingen kunne ikke settes opp. Fjern krysset ved «{card}», og sett det på igjen.",
+  "settings.requests.no_method": "Tipssiden din viser ingen låter ennå: kryss av for en betalingsmåte her. Hvis du legger til en i {settings}, må du krysse av for den her også.",
   "settings.security.intro": "Alle enheter som er logget inn på denne kontoen. Profiler, tips og historikk synkes til alle sammen — så en gammel telefon i en skuff er verdt å ta av listen.",
   "settings.security.reauth_failed_unfinished": "Ikke alle enhetene ble nådd, og denne enheten kunne ikke logge inn igjen. Trykk på «Try again».",
   "settings.security.revoke": "Fjern",

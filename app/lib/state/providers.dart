@@ -1117,6 +1117,7 @@ class AppStateNotifier extends Notifier<AppState> {
       AccountDataRepository repo, String accountId, TipJar jar,
       {bool takesItsName = true}) async {
     if (!hasBand(repo, accountId)) return false;
+    noteSongCurrency(repo, accountId);
     final saved = repo.saveTipJar(accountId, jar);
     if (_withoutLink?.bandId == accountId) _withoutLink = null;
     if (state.accountId == accountId) state = state.copyWith(tipJar: jar);
@@ -1147,6 +1148,7 @@ class AppStateNotifier extends Notifier<AppState> {
     if (!hasBand(repo, accountId)) return null;
     final secretSaved = repo.writeRelaySecret(accountId, secret);
     await answeredSoon(secretSaved);
+    noteSongCurrency(repo, accountId);
     final jarSaved = repo.saveRelayJar(accountId, jar);
     await answeredSoon(jarSaved);
     await answeredSoon(repo.purgeSimulatedData(accountId));
@@ -1324,13 +1326,28 @@ class AppStateNotifier extends Notifier<AppState> {
   /// under [AppState.storageId], so a demo's goal and stage look are the
   /// demo's, not the band the demo happens to be standing in front of (#52).
   /// The screen follows at once: without internet no save is confirmed.
+  ///
+  /// The song requests stay as they are stored, whatever [band] says of them:
+  /// during a set another device can have changed the prices, and the open band
+  /// still has the old ones. [saveSongRequests] changes them. Only while the
+  /// account is still loading nobody knows what is stored: then the open band
+  /// has the songs, and to save none would erase them.
   Future<void> updateBand(BandSettings band) async {
-    final saved = ref
-        .read(state.demo
-            ? _demoRepositoryProvider
-            : accountDataRepositoryProvider)
-        .saveBandSettings(state.storageId, band);
-    state = state.copyWith(band: band);
+    final repo = ref.read(
+        state.demo ? _demoRepositoryProvider : accountDataRepositoryProvider);
+    final storageId = state.storageId;
+    BandSettings withSongs(SongRequestSettings songs) {
+      final next = band.copyWith(songRequests: songs);
+      return state.demo ? next : _priced(repo, storageId, next);
+    }
+
+    final shown = state.band.songRequests;
+    final loaded = repo.listBands().any((known) => known.id == storageId);
+    final saved = repo.saveBandSettings(
+        storageId,
+        withSongs(
+            loaded ? repo.readBandSettings(storageId).songRequests : shown));
+    state = state.copyWith(band: withSongs(shown));
     await saved;
   }
 
@@ -1343,12 +1360,38 @@ class AppStateNotifier extends Notifier<AppState> {
     } else if (!hasBand(repo, storageId)) {
       return;
     }
-    final saved = repo.saveBandSettings(storageId,
-        repo.readBandSettings(storageId).copyWith(songRequests: requests));
+    var band = repo.readBandSettings(storageId).copyWith(songRequests: requests);
+    if (storageId != LocalStore.kDemoAccountId) {
+      band = _priced(repo, storageId, band);
+    }
+    final saved = repo.saveBandSettings(storageId, band);
     if (state.storageId == storageId) {
-      state = state.copyWith(band: state.band.copyWith(songRequests: requests));
+      state = state.copyWith(
+          band: state.band.copyWith(songRequests: band.songRequests));
     }
     await saved;
+  }
+
+  /// [band], about to be saved for band [accountId] of [repo], with a note of
+  /// what currency its song prices are in, when an older app left that out. The
+  /// two have to be sent together: without a network they arrive late, and the
+  /// band can have another currency by then.
+  ///
+  /// During a set the open band keeps the currency it had, while [repo] can
+  /// already have another one. Prices without a note are older than that, so
+  /// the currency of the open band comes first.
+  BandSettings _priced(
+      AccountDataRepository repo, String accountId, BandSettings band) {
+    final songs = band.songRequests;
+    if (songs.currency != null || !songs.enabled && songs.songs.isEmpty) {
+      return band;
+    }
+    final open = !state.demo && state.accountId == accountId;
+    final currency = (open ? state.knownSongCurrency : null) ??
+        _ownCurrencyOf(repo, accountId);
+    return currency == null
+        ? band
+        : band.copyWith(songRequests: songs.copyWith(currency: currency));
   }
 
   /// What fans pay for the songs of band [accountId] of [repo] in
@@ -1409,8 +1452,14 @@ class AppStateNotifier extends Notifier<AppState> {
   Future<void> saveSuggestedAmounts(AccountDataRepository repo,
       String accountId, SuggestedAmounts? amounts) async {
     if (!hasBand(repo, accountId)) return;
-    final saved = repo.saveBandSettings(accountId,
-        repo.readBandSettings(accountId).copyWith(suggestedAmounts: amounts));
+    final saved = repo.saveBandSettings(
+        accountId,
+        _priced(
+            repo,
+            accountId,
+            repo
+                .readBandSettings(accountId)
+                .copyWith(suggestedAmounts: amounts)));
     if (state.storageId == accountId) {
       state =
           state.copyWith(band: state.band.copyWith(suggestedAmounts: amounts));
