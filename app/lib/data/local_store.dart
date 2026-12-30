@@ -1516,7 +1516,8 @@ class LocalStore {
     return switch ((jar, page)) {
       (final jar?, _) when byCard || page == null =>
         (id: jar.paymentLinkId, url: jar.url),
-      (_, final page?) => (id: page.jarId, url: page.tipUrl),
+      (_, final page?) when page.offersWays(cards: jar != null) =>
+        (id: page.jarId, url: page.tipUrl),
       _ => null,
     };
   }

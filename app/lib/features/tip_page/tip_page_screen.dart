@@ -18,6 +18,7 @@ import '../settings/song_requests_screen.dart';
 import '../settings/stripe_key_screen.dart';
 import '../settings/suggested_amounts_screen.dart';
 import '../stripe/card_tips.dart';
+import 'own_tip_page.dart';
 import 'tip_page_widgets.dart';
 
 void openTipPage(BuildContext context) => Navigator.of(context)
@@ -46,9 +47,32 @@ class _TipPage extends ConsumerWidget {
       for (final way in waysOf(app))
         if (hasWay(app, way)) way,
     ];
+    final hasOtherWays = app.relayJar?.hasMethods ?? false;
     final fanView = has.isNotEmpty && ref.watch(fanViewShownProvider);
     void open(Widget page) => Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => page));
+    final group = [
+      // For cards alone the artist can do without it.
+      if (app.takesCards && !hasOtherWays && showsOwnTipPage(ref))
+        const OwnTipPageRow(),
+      // Stripe's own page has neither.
+      if (hasOtherWays || app.effectiveQrMode == QrMode.connected) ...[
+        LtRow(
+          icon: Icons.sell_rounded,
+          title: s.t('settings.amounts.title'),
+          value: formatSuggestedAmounts(shownAmounts(app)),
+          chevron: true,
+          onTap: () => open(const SuggestedAmountsScreen()),
+        ),
+        LtRow(
+          icon: Icons.queue_music_rounded,
+          title: s.t('settings.requests.row_title'),
+          value: s.t(app.takesSongRequests ? 'tip_page.on' : 'tip_page.off'),
+          chevron: true,
+          onTap: () => open(const SongRequestsScreen()),
+        ),
+      ],
+    ];
     return StartPage(
       title: s.t('home.tip_page_title'),
       pinned: fanView,
@@ -80,32 +104,13 @@ class _TipPage extends ConsumerWidget {
                 ),
             ],
           ),
-          if (app.hasBothQrModes) ...[
+          if (app.choosesQrMode) ...[
             const SizedBox(height: 14),
             _QrCodeCard(mode: app.effectiveQrMode),
           ],
-          // Stripe's own page has neither.
-          if (app.relayJar != null) ...[
+          if (group.isNotEmpty) ...[
             const SizedBox(height: 14),
-            LtRowGroup(
-              children: [
-                LtRow(
-                  icon: Icons.sell_rounded,
-                  title: s.t('settings.amounts.title'),
-                  value: formatSuggestedAmounts(shownAmounts(app)),
-                  chevron: true,
-                  onTap: () => open(const SuggestedAmountsScreen()),
-                ),
-                LtRow(
-                  icon: Icons.queue_music_rounded,
-                  title: s.t('settings.requests.row_title'),
-                  value: s.t(
-                      app.takesSongRequests ? 'tip_page.on' : 'tip_page.off'),
-                  chevron: true,
-                  onTap: () => open(const SongRequestsScreen()),
-                ),
-              ],
-            ),
+            LtRowGroup(children: group),
           ],
           if (app.activeQrUrl != null && showsNewTipLink(ref, app)) ...[
             const SizedBox(height: 10),

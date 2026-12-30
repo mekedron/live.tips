@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/external_link.dart';
 import '../../core/stripe_onboarding.dart';
 import '../../core/theme.dart';
+import '../../domain/app_settings.dart';
 import '../../data/stripe/stripe_connector.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../l10n/app_localizations.dart';
@@ -235,7 +236,12 @@ Future<bool> confirmStripeChange(BuildContext context, AppState app) async {
               content: Text([
                 s.t('stripe.change.body',
                     {'band': stripeBandName(s, app.displayName)}),
-                if (app.hasRelay) s.t('stripe.change.page_stays'),
+                // With the page for cards switched off it would be read as the
+                // code on Home, and that one changes.
+                if (app.hasRelay &&
+                    !(app.hasCardOnlyPage &&
+                        app.band.qrMode == QrMode.stripe))
+                  s.t('stripe.change.page_stays'),
               ].join(' ')),
               actions: [
                 TextButton(

@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../data/relay/relay_client.dart';
 import '../../data/repository/account_data_repository.dart'
     show AccountDataRepository, LocalStoreRepository, answeredSoon;
+import '../../domain/app_settings.dart';
 import '../../domain/relay_jar.dart';
 import '../../domain/tip_jar.dart';
 import '../../domain/tip_method.dart';
@@ -165,28 +166,9 @@ Future<String> changeRelayMethod(
             ? 'disconnected_snack'
             : retired(jar, secret ?? app.relaySecret);
       }
-      final name = StripeKeyController.nameOf(repo, app.accountId);
-      if (name.isEmpty) throw const ProfileWithoutName();
-      // First tip-page method for this band: register a fresh jar. Name,
-      // currency and message ride along from what's already configured.
-      final result = await client.createJar(
-        artistName: name,
-        currency: link?.currency ?? app.currency,
-        message: link?.thankYouMessage ?? message,
-        stripeLink: link,
-        revolutUsername: values[TipMethod.revolut],
-        mobilepayBoxId: values[TipMethod.mobilepay],
-        monzoUsername: values[TipMethod.monzo],
-        suggestedAmounts:
-            repo.readBandSettings(app.accountId).suggestedAmounts,
-      );
-      if (!await notifier.setRelayJar(
-          repo, app.accountId, result.jar, result.secret)) {
-        // A page without a band.
-        await client.deleteJar(
-            jarId: result.jar.jarId, secret: result.secret);
-        throw const BandGone();
-      }
+      // First tip-page method for this band.
+      await _createPage(notifier, client, repo, app,
+          link: link, message: message, values: values);
       return 'created_snack';
     }
     // Only what the artist was asked about: another method can have come.
@@ -239,6 +221,62 @@ Future<String> changeRelayMethod(
         notifier.updateRelayJarLocal(repo, app.accountId, updated));
     if (!changed) return 'left_online_snack';
     return value == null ? 'method_removed_snack' : 'method_saved_snack';
+  }, followsLink: true);
+}
+
+/// Registers a page for the band of [app]. Name, currency and message ride along
+/// from what is already configured.
+Future<void> _createPage(
+  AppStateNotifier notifier,
+  RelayClient client,
+  AccountDataRepository repo,
+  AppState app, {
+  required TipJar? link,
+  required String message,
+  Map<TipMethod, String?> values = const {},
+}) async {
+  final name = StripeKeyController.nameOf(repo, app.accountId);
+  if (name.isEmpty) throw const ProfileWithoutName();
+  final made = await client.createJar(
+    artistName: name,
+    currency: link?.currency ?? app.currency,
+    message: link?.thankYouMessage ?? message,
+    stripeLink: link,
+    revolutUsername: values[TipMethod.revolut],
+    mobilepayBoxId: values[TipMethod.mobilepay],
+    monzoUsername: values[TipMethod.monzo],
+    suggestedAmounts: repo.readBandSettings(app.accountId).suggestedAmounts,
+  );
+  if (await notifier.setRelayJar(repo, app.accountId, made.jar, made.secret)) {
+    return;
+  }
+  // A page without a band.
+  await client.deleteJar(jarId: made.jar.jarId, secret: made.secret);
+  throw const BandGone();
+}
+
+/// The QR code of the band of [app] in [repo], which takes cards, opens its own
+/// tip page from now on. A band without one gets it, for the cards alone, and
+/// true is returned: its QR code is a new one. A page it had keeps its address.
+///
+/// Only for a band of an account: without one no card tip is told to the page.
+Future<bool> switchOnTipPage(
+    WidgetRef ref, AppState app, AccountDataRepository repo) {
+  final notifier = ref.read(appStateProvider.notifier);
+  final client = ref.read(relayClientProvider);
+  final message = app.activeAccount?.thankYouMessage ??
+      ref.context.s.t('settings.account_details.default_thanks');
+  return ref.read(stripeKeyProvider.notifier).changeTipPage(
+      repo, app.accountId, (page, _, link) async {
+    // Stripe was disconnected on another device: a page without a way to pay.
+    if (page == null && link == null) throw const DetailsNotSaved();
+    if (page == null) {
+      await _createPage(notifier, client, repo, app,
+          link: link, message: message);
+    }
+    await answeredSoon(
+        notifier.saveQrMode(repo, app.accountId, QrMode.connected));
+    return page == null;
   }, followsLink: true);
 }
 

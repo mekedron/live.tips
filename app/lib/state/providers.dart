@@ -319,7 +319,10 @@ class AppState {
   }
 
   bool get hasRelay => relayJar != null;
-  bool get connected => demo || hasStripe || hasRelay;
+
+  /// The band takes tips from the tip page alone, without its cards.
+  bool get _hasMethods => relayJar?.hasMethods ?? false;
+  bool get connected => demo || hasStripe || _hasMethods;
   bool get isTestMode =>
       demo ||
       switch (stripeConnection) {
@@ -337,6 +340,17 @@ class AppState {
       !demo && tipJar != null && offTipLinks.contains(tipJar!.paymentLinkId);
   TipJar? get _payableTipJar => tipLinkOff ? null : effectiveTipJar;
   RelayJar? get effectiveRelayJar => demo ? RelayJar.demo : relayJar;
+
+  /// Whether fans can pay through the band's tip link.
+  bool get takesCards => _payableTipJar != null;
+
+  /// The tip page exists, and fans find a way to pay on it.
+  bool get _pageWorks =>
+      effectiveRelayJar?.offersWays(cards: takesCards) ?? false;
+
+  /// The tip page is there for cards alone, or for nothing any more. It stays
+  /// after its last way is gone, because its address is on printed QR codes.
+  bool get hasCardOnlyPage => !demo && relayJar != null && !_hasMethods;
 
   BandAccount? get activeAccount {
     for (final a in accounts) {
@@ -409,14 +423,14 @@ class AppState {
   /// [BandSettings.qrMode] clamped to what's actually configured: the
   /// setting may name a mode whose jar doesn't exist (defaults,
   /// half-configured bands), and every QR surface must still resolve to
-  /// something real.
+  /// something real. A tip page on which nobody can pay is not.
   QrMode get effectiveQrMode {
     switch (band.qrMode) {
       case QrMode.connected:
-        return effectiveRelayJar != null ? QrMode.connected : QrMode.stripe;
+        return _pageWorks ? QrMode.connected : QrMode.stripe;
       case QrMode.stripe:
-        if (_payableTipJar != null) return QrMode.stripe;
-        return effectiveRelayJar != null ? QrMode.connected : QrMode.stripe;
+        if (takesCards) return QrMode.stripe;
+        return _pageWorks ? QrMode.connected : QrMode.stripe;
     }
   }
 
@@ -428,8 +442,17 @@ class AppState {
       : _payableTipJar?.url;
 
   /// Whether the artist could actually toggle between the two QR modes.
-  bool get hasBothQrModes =>
-      _payableTipJar != null && effectiveRelayJar != null;
+  bool get hasBothQrModes => takesCards && effectiveRelayJar != null;
+
+  /// [hasBothQrModes] with something to choose from: "Cards only" and "All
+  /// methods" are the same on a page without other methods, which has its own
+  /// switch.
+  bool get choosesQrMode => hasBothQrModes && !hasCardOnlyPage;
+
+  /// Whether the QR code becomes another one with the first way that is not a
+  /// card. The new flow lets it open the tip page then.
+  bool get firstWayChangesCode =>
+      effectiveQrMode == QrMode.stripe && !_hasMethods;
 
   static const _unset = Object();
 
@@ -1527,6 +1550,21 @@ class AppStateNotifier extends Notifier<AppState> {
     if (state.storageId == accountId) {
       state =
           state.copyWith(band: state.band.copyWith(suggestedAmounts: amounts));
+    }
+    await saved;
+  }
+
+  /// Saves what the QR code of band [accountId] of [repo] opens, whichever band
+  /// is open by now.
+  Future<void> saveQrMode(
+      AccountDataRepository repo, String accountId, QrMode mode) async {
+    if (!hasBand(repo, accountId)) return;
+    final settings = repo.readBandSettings(accountId);
+    final saved = settings.qrMode == mode
+        ? null
+        : repo.saveBandSettings(accountId, settings.copyWith(qrMode: mode));
+    if (state.storageId == accountId) {
+      state = state.copyWith(band: state.band.copyWith(qrMode: mode));
     }
     await saved;
   }

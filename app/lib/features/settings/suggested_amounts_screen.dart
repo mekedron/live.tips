@@ -192,22 +192,25 @@ class _SuggestedAmountsScreenState
     final s = context.s;
     final page = app.relayJar;
     return [
-      if (page == null)
+      if (ref.watch(newFlowProvider)) ...[
+        if (app.effectiveQrMode == QrMode.stripe)
+          if (page?.hasMethods ?? false)
+            s.t('settings.amounts.note_cards_only',
+                {'choose': QrMode.connected.l10nLabel(context)})
+          else if (app.tipJar != null)
+            s.t('settings.amounts.note_own_page', {'own': s.t('tip_page.own')})
+          else
+            s.t('settings.amounts.note_no_way'),
+      ] else if (page == null)
         s.t(app.tipJar != null
             ? 'settings.amounts.note_stripe_link'
             : 'settings.amounts.note_no_page')
       else if (app.effectiveQrMode == QrMode.stripe)
-        s.t(
-          ref.watch(newFlowProvider)
-              ? 'settings.amounts.note_cards_only'
-              : 'settings.amounts.note_stripe_only',
-          {
-            'now': QrMode.stripe.l10nLabel(context),
-            'choose': QrMode.connected.l10nLabel(context),
-            'home': s.t('shell.tab_home'),
-            'page': s.t('home.tip_page_title'),
-          },
-        ),
+        s.t('settings.amounts.note_stripe_only', {
+          'now': QrMode.stripe.l10nLabel(context),
+          'choose': QrMode.connected.l10nLabel(context),
+          'home': s.t('shell.tab_home'),
+        }),
       for (final (method, offered, currency) in [
         (TipMethod.mobilepay, page?.hasMobilePay ?? false, 'eur'),
         (TipMethod.monzo, page?.hasMonzo ?? false, 'gbp'),

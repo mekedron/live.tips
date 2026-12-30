@@ -291,7 +291,7 @@ void main() {
       (
         NewFlow.everyone,
         'stripe.error.account_page',
-        'To show them, choose “All methods” in “Your tip page”.',
+        "Fans don't see these amounts now. To show them, choose “All methods”.",
       ),
       (
         NewFlow.off,

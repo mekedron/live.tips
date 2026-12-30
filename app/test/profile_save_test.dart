@@ -253,6 +253,7 @@ Future<_App> _start(
   FakeSecureStore? secure,
   double textScale = 1,
   BridgeResponse? bridge,
+  String? stripeKey,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -265,7 +266,7 @@ Future<_App> _start(
   final container = ProviderContainer(overrides: [
     localStoreProvider.overrideWithValue(local),
     secureStoreProvider.overrideWithValue(secure ?? FakeSecureStore()),
-    initialApiKeyProvider.overrideWithValue(null),
+    initialApiKeyProvider.overrideWithValue(stripeKey),
     newFlowReleaseProvider.overrideWithValue(release),
     authServiceProvider.overrideWithValue(auth),
     firestoreProvider.overrideWithValue(cloud),
@@ -340,6 +341,9 @@ void _expectOnPhone(_App app) {
   expect(app.local.readRelayJar(_luna)?.jarId, 'jar_$_luna');
   expect(app.local.bandsWorthKeeping().map((b) => b.id), contains(_luna));
 }
+
+void _expectNoAccount(_App app) =>
+    expect(app.container.read(accountsDirectoryProvider).active.isLocal, isTrue);
 
 Future<void> _expectSaved(_App app) async {
   expect(await app.cloud.bands(), contains(_luna));
@@ -604,6 +608,75 @@ void main() {
       await _wait(tester, 12);
       await _expectSaved(app);
       expect(await cloud.bands(), [_luna]);
+    });
+  });
+
+  group('"My own tip page" without an account', () {
+    Future<_App> open(WidgetTester tester, {FakeCallables? calls}) async {
+      final local = await _phone(ready: false);
+      await local.saveTipJar(_luna, tipLink('https://buy.stripe.com/luna'));
+      final app = await _start(tester,
+          local: local, calls: calls, stripeKey: fakeKey('abcd'));
+      await _tap(tester, 'Edit');
+      return app;
+    }
+
+    testWidgets('saves the profile first, and then it is a switch',
+        (tester) async {
+      final calls = FakeCallables({
+        'createJar': (_) => const {
+              'jarId': 'jar_own',
+              'secret': 's',
+              'tipUrl': 'https://tip.live.tips/t/jar_own',
+            },
+      });
+      final app = await open(tester, calls: calls);
+      expect(find.byType(Switch), findsNothing);
+      await _tap(tester, 'My own tip page');
+      expect(find.text('Sign in with Google'), findsOneWidget);
+      // The artist changes their mind.
+      await tester.tapAt(const Offset(10, 10));
+      await _wait(tester);
+      expect(find.text('Sign in with Google'), findsNothing);
+      expect(calls.names, isNot(contains('createJar')));
+      expect(app.container.read(appStateProvider).relayJar, isNull);
+      _expectNoAccount(app);
+
+      await _tap(tester, 'My own tip page');
+      await _tap(tester, 'Sign in with Google');
+      expect(await app.cloud.bands(), contains(_luna));
+      expect(calls.names, isNot(contains('createJar')));
+      Navigator.of(tester.element(find.byType(Scaffold).last))
+          .popUntil((route) => route.isFirst);
+      await _wait(tester);
+      await _tap(tester, 'Edit');
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+
+      await tester.tap(find.byType(Switch));
+      await _wait(tester);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+      final band = await app.cloud.band();
+      expect((band['relayJar'] as Map)['jarId'], 'jar_own');
+      expect(app.container.read(appStateProvider).activeQrUrl,
+          'https://tip.live.tips/t/jar_own');
+      await _close(tester, app);
+    });
+
+    testWidgets('goes on with a saving that is under way', (tester) async {
+      final app = await open(tester);
+      app.cloud.broken = _error('unavailable');
+      await _tap(tester, 'My own tip page');
+      await _tap(tester, 'Sign in with Google');
+      Navigator.of(tester.element(find.byType(Scaffold).last))
+          .popUntil((route) => route.isFirst);
+      await _wait(tester);
+      expect(app.local.readProfileSave(), isNotNull);
+      await _tap(tester, 'Edit');
+      final before = app.cloud.asked;
+      await _tap(tester, 'My own tip page');
+      expect(find.text('Sign in with Google'), findsNothing);
+      expect(app.cloud.asked, greaterThan(before));
+      await _close(tester, app);
     });
   });
 

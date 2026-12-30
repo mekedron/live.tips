@@ -497,6 +497,7 @@ class LtRow extends StatelessWidget {
     required this.title,
     this.titleColor,
     this.subtitle,
+    this.error,
     this.value,
     this.trailing,
     this.chevron = false,
@@ -512,6 +513,9 @@ class LtRow extends StatelessWidget {
   final String title;
   final Color? titleColor;
   final String? subtitle;
+
+  /// Why the last tap on the row did nothing.
+  final String? error;
 
   /// The current choice, on the right. On a narrow phone it wraps, so that the
   /// title never has to break inside a word.
@@ -606,6 +610,21 @@ class LtRow extends StatelessWidget {
                       fontSize: 12.5,
                       color: c.textSecondary,
                       height: 1.4,
+                    ),
+                  ),
+                ],
+                if (error != null) ...[
+                  const SizedBox(height: 4),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      error!,
+                      style: TextStyle(
+                        fontFamily: kFontBody,
+                        fontSize: 12.5,
+                        color: Theme.of(context).colorScheme.error,
+                        height: 1.4,
+                      ),
                     ),
                   ),
                 ],

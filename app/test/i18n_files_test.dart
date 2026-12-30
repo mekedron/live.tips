@@ -54,11 +54,13 @@ void main() {
             const {
               'setup.leave_body_page',
               'settings.amounts.note_cards_only',
+              'settings.amounts.note_no_way',
+              'settings.amounts.note_own_page',
               'settings.stage.quality_slow',
             }.contains(key))
           key,
     ];
-    expect(keys, hasLength(23));
+    expect(keys, hasLength(27));
     for (final locale in kAppLocales) {
       expect({for (final key in keys) if (!read(locale.code).containsKey(key)) key},
           isEmpty,
