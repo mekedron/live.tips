@@ -173,10 +173,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
             child: Text(context.s.t('settings.stripe_key.cancel')),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Colors.white,
-            ),
+            style: dangerButtonStyle(context),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(context.s.t('settings.stripe_key.disconnect_confirm')),
           ),

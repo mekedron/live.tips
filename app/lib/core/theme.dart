@@ -42,6 +42,7 @@ class LtColors extends ThemeExtension<LtColors> {
     required this.warningContainer,
     required this.onWarningContainer,
     required this.danger,
+    required this.onDanger,
   });
 
   final Color accent;
@@ -65,6 +66,9 @@ class LtColors extends ThemeExtension<LtColors> {
   final Color onWarningContainer;
   final Color danger;
 
+  /// The words on a button filled with [danger].
+  final Color onDanger;
+
   static const light = LtColors(
     accent: Color(0xFFE8542F),
     onAccent: Colors.white,
@@ -86,6 +90,7 @@ class LtColors extends ThemeExtension<LtColors> {
     warningContainer: Color(0xFFFBEBD0),
     onWarningContainer: Color(0xFF8A5200),
     danger: Color(0xFFC43C2A),
+    onDanger: Colors.white,
   );
 
   static const dark = LtColors(
@@ -109,6 +114,7 @@ class LtColors extends ThemeExtension<LtColors> {
     warningContainer: Color(0xFF3A2C14),
     onWarningContainer: Color(0xFFF5B45A),
     danger: Color(0xFFFF6B5E),
+    onDanger: Color(0xFF40160A),
   );
 
   @override
@@ -139,6 +145,7 @@ class LtColors extends ThemeExtension<LtColors> {
       warningContainer: mix(warningContainer, other.warningContainer),
       onWarningContainer: mix(onWarningContainer, other.onWarningContainer),
       danger: mix(danger, other.danger),
+      onDanger: mix(onDanger, other.onDanger),
     );
   }
 }
@@ -146,6 +153,15 @@ class LtColors extends ThemeExtension<LtColors> {
 extension LtColorsX on BuildContext {
   LtColors get lt => Theme.of(this).extension<LtColors>()!;
 }
+
+/// The filled red button of a question that deletes or ends something.
+ButtonStyle dangerButtonStyle(BuildContext context,
+        {VisualDensity? visualDensity}) =>
+    FilledButton.styleFrom(
+      backgroundColor: context.lt.danger,
+      foregroundColor: context.lt.onDanger,
+      visualDensity: visualDensity,
+    );
 
 /// Outfit extra-bold — the money style. Size varies per surface.
 TextStyle moneyStyle(double size, Color color, {double height = 1.0}) =>
@@ -228,7 +244,7 @@ ThemeData _buildTheme(LtColors c, Brightness brightness) {
     tertiaryContainer: c.successContainer,
     onTertiaryContainer: c.onSuccessContainer,
     error: c.danger,
-    onError: Colors.white,
+    onError: c.onDanger,
     errorContainer: c.accentSoft,
     onErrorContainer: c.danger,
     surface: c.bg,

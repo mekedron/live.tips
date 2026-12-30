@@ -486,10 +486,7 @@ class _RelayMethodScreenState extends ConsumerState<_RelayMethodPage> {
               child: Text(context.s.t('settings.relay_method.cancel')),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.error,
-                foregroundColor: Colors.white,
-              ),
+              style: dangerButtonStyle(context),
               onPressed: () => Navigator.of(context).pop(true),
               child: Text(confirm, textAlign: TextAlign.center),
             ),

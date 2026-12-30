@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme.dart';
 import '../../data/firebase/transact.dart' show isConnectionTrouble;
 import '../../data/relay/relay_client.dart';
 import '../../data/repository/account_data_repository.dart' show answeredSoon;
@@ -180,10 +181,7 @@ class _DeleteTipPageButtonState extends ConsumerState<DeleteTipPageButton> {
                 child: Text(s.t('common.cancel')),
               ),
               FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.error,
-                  foregroundColor: Colors.white,
-                ),
+                style: dangerButtonStyle(context),
                 onPressed: () => Navigator.of(context).pop(true),
                 child: Text(s.t('common.delete')),
               ),

@@ -734,10 +734,7 @@ class _DeleteProfileDialogState extends State<_DeleteProfileDialog> {
           child: Text(s.t('common.cancel')),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.error,
-            foregroundColor: Colors.white,
-          ),
+          style: dangerButtonStyle(context),
           onPressed: armed ? () => Navigator.of(context).pop(true) : null,
           child: Text(s.t('common.delete')),
         ),

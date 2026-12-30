@@ -594,10 +594,7 @@ Future<bool> _confirmDiscard(BuildContext context) async {
           child: Text(s.t('widgets.band_switcher.keep_editing')),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.error,
-            foregroundColor: Colors.white,
-          ),
+          style: dangerButtonStyle(context),
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(s.t('widgets.band_switcher.discard_switch')),
         ),
@@ -696,12 +693,7 @@ Future<SignInError?> confirmSignOut(BuildContext context, WidgetRef ref) async {
           ),
         ],
         FilledButton(
-          style: anonymous
-              ? FilledButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.error,
-                  foregroundColor: Colors.white,
-                )
-              : null,
+          style: anonymous ? dangerButtonStyle(context) : null,
           onPressed: () => Navigator.of(context).pop(_SignOutChoice.signOut),
           child: Text(s.t('settings.account.sign_out')),
         ),
