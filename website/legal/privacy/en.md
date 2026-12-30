@@ -1,8 +1,8 @@
 ---
 title: Privacy Policy
 description: live.tips sets no cookies of its own, has no ads and no cross-site tracking, only basic cookie-free visit statistics, and works with no account at all. If you choose to sign in, here is exactly what gets stored, where, by whom, and for how long.
-updated: 2026-12-29
-updated_label: Last updated 29 December 2026
+updated: 2026-12-30
+updated_label: Last updated 30 December 2026
 ---
 
 live.tips is an open-source tip jar for performers. It is run by **Nikita Rabykin**, an
@@ -400,9 +400,14 @@ How your tips reach you depends on the mode:
   Firestore history.
 - **While we still hold an earlier key**, the app reads tips from Stripe through our server.
 
-## The relay — only if Revolut, MobilePay or Monzo are switched on
+## The relay — only with a tip page on live.tips
 
 Stripe-only setups with no account never touch this.
+
+A tip page on live.tips exists when Revolut, MobilePay or Monzo are switched on. An artist with
+an account who takes only cards can switch one on, too. It stores what is listed below. A card
+tip goes straight from the fan to Stripe, and the page does not learn whether the fan paid, or
+how much.
 
 Revolut, MobilePay and Monzo offer no way for an app to confirm that a payment happened,
 so those tips are routed through a small open-source relay we run on **Firebase** — Cloud

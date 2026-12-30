@@ -33,9 +33,9 @@ MobilePay til samtidig, og den samme kode åbner én drikkepengeside med alle de
 metoder, du tager imod. Fanet vælger den, de allerede har. Ingen scanner noget to
 gange.
 
-Hvis du kun nogensinde vil have kortbetalinger, får du aldrig listen at se – den
-kombinerede side dukker først op, når du aktiverer en anden metode. Én kode, én
-side, og siden tilpasser sig dig i stedet for udbyderen.
+Hvis du kun nogensinde vil have kortbetalinger, åbner koden Stripes egen side. Med
+en konto kan du i stedet slå din egen drikkepengeside til, med dine beløb og sange.
+Én kode, én side, og siden tilpasser sig dig i stedet for udbyderen.
 
 Der er også en mere stilfærdig fordel. Koden på din kasse er nu en permanent
 genstand. Du kan printe den én gang, laminere den, sætte den som klistermærke på

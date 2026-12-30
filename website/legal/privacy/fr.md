@@ -1,8 +1,8 @@
 ---
 title: Politique de confidentialité
 description: live.tips ne dépose aucun cookie qui lui soit propre, n’a ni publicité ni traçage d’un site à l’autre, seulement des statistiques de visite élémentaires et sans cookies, et fonctionne sans aucun compte. Si vous choisissez de vous connecter, voici exactement ce qui est stocké, où, par qui, et pendant combien de temps.
-updated: 2026-12-29
-updated_label: Dernière mise à jour le 29 décembre 2026
+updated: 2026-12-30
+updated_label: Dernière mise à jour le 30 décembre 2026
 ---
 
 live.tips est un pot à pourboires open source pour artistes. Il est géré par **Nikita
@@ -465,9 +465,14 @@ La façon dont vos pourboires vous parviennent dépend du mode :
 - **Tant que nous détenons encore une clé antérieure**, l’app lit les pourboires depuis Stripe
   en passant par notre serveur.
 
-## Le relais — uniquement si Revolut, MobilePay ou Monzo sont activés
+## Le relais — uniquement avec une page de pourboires sur live.tips
 
 Les configurations Stripe seules sans compte n’y touchent jamais.
+
+Une page de pourboires sur live.tips existe lorsque Revolut, MobilePay ou Monzo sont activés.
+Un artiste qui a un compte et n’accepte que les cartes peut aussi en activer une. Elle conserve
+ce qui est indiqué ci-dessous. Un pourboire par carte va directement du fan à Stripe, et la
+page n’apprend ni si le fan a payé, ni combien.
 
 Revolut, MobilePay et Monzo n’offrent aucun moyen pour une app de confirmer qu’un paiement
 a bien eu lieu ; ces pourboires transitent donc par un petit relais open source que nous

@@ -1,8 +1,8 @@
 ---
 title: Adatvédelmi tájékoztató
 description: A live.tips nem helyez el saját sütiket, nincsenek benne hirdetések és webhelyeken átívelő nyomkövetés, csak alapvető, sütimentes látogatottsági statisztika, és fiók nélkül is működik. Ha úgy döntesz, hogy bejelentkezel, itt pontosan leírjuk, mi tárolódik, hol, ki által és mennyi ideig.
-updated: 2026-12-29
-updated_label: Utoljára frissítve 2026. december 29-án
+updated: 2026-12-30
+updated_label: Utoljára frissítve 2026. december 30-án
 ---
 
 A live.tips egy nyílt forráskódú borravalós persely előadóknak. **Nikita Rabykin**
@@ -429,9 +429,14 @@ Hogy a borravalóid hogyan jutnak el hozzád, az az üzemmódtól függ:
 - **Amíg egy korábbi kulcs még nálunk van**, az alkalmazás a szerverünkön keresztül olvassa ki
   a borravalókat a Stripe-ból.
 
-## A továbbító — csak ha a Revolut, a MobilePay vagy a Monzo be van kapcsolva
+## A továbbító — csak a live.tips borravalóoldalával
 
 A csak Stripe-ot használó, fiók nélküli beállítások ehhez soha nem érnek hozzá.
+
+A live.tips-en akkor van borravalóoldal, ha a Revolut, a MobilePay vagy a Monzo be van
+kapcsolva. Egy fiókkal rendelkező előadó, aki csak kártyát fogad el, szintén bekapcsolhat
+egyet. Azt tárolja, ami lentebb szerepel. A kártyás borravaló közvetlenül a rajongótól a
+Stripe-hoz megy, és az oldal nem tudja meg, hogy a rajongó fizetett-e, sem azt, hogy mennyit.
 
 A Revolut, a MobilePay és a Monzo semmilyen módot nem kínál arra, hogy egy alkalmazás
 megerősítse a fizetés megtörténtét, ezért ezek a borravalók egy kis, nyílt forráskódú

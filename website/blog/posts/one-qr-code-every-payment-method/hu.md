@@ -33,9 +33,9 @@ Stripe-ot, a Revolutot és a MobilePayt együtt, és ugyanaz a kód egyetlen
 borravalós oldalt nyit meg, amelyen ott az összes elfogadott mód. A rajongó azt
 választja, amelyik már megvan neki. Senki nem szkennel be semmit kétszer.
 
-Ha csak kártyás fizetést szeretnél, sosem látod majd a listát — a kombinált oldal
-csak akkor jelenik meg, ha bekapcsolsz egy második módot. Egy kód, egy oldal, és
-az oldal hozzád igazodik, nem a szolgáltatóhoz.
+Ha csak kártyás fizetést szeretnél, a kód a Stripe saját oldalát nyitja meg. Fiókkal
+helyette bekapcsolhatod a saját borravalós oldaladat, a te összegeiddel és
+dalaiddal. Egy kód, egy oldal, és az oldal hozzád igazodik, nem a szolgáltatóhoz.
 
 Van egy csendesebb előny is. A tokodon lévő kód mostantól állandó tárgy.
 Kinyomtathatod egyszer, lelaminálhatod, ráragaszthatod a fedélre, és tovább

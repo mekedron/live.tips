@@ -32,9 +32,9 @@ Revolut i MobilePay razem, a ten sam kod otwiera jedną stronę napiwków z list
 wszystkich metod, które akceptujesz. Fan wybiera tę, którą już ma. Nikt niczego
 nie skanuje dwa razy.
 
-Jeśli chcesz tylko płatności kartą, nigdy nie zobaczysz tej listy — połączona
-strona pojawia się dopiero wtedy, gdy włączysz drugą metodę. Jeden kod, jedna
-strona, a strona dostosowuje się do ciebie, a nie do dostawcy.
+Jeśli chcesz tylko płatności kartą, kod otwiera stronę Stripe. Z kontem możesz
+zamiast niej włączyć własną stronę napiwków, z twoimi kwotami i piosenkami. Jeden
+kod, jedna strona, a strona dostosowuje się do ciebie, a nie do dostawcy.
 
 Jest też cichsza korzyść. Kod na twoim futerale jest teraz obiektem trwałym.
 Możesz go raz wydrukować, zalaminować, nakleić na wieko, a on nadal działa, gdy

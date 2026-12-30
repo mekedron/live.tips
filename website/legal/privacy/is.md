@@ -1,8 +1,8 @@
 ---
 title: Persónuverndarstefna
 description: live.tips setur engar eigin vafrakökur, er án auglýsinga og án rakningar milli vefsvæða, með aðeins einfalda heimsóknatölfræði án vafrakaka, og virkar alveg án aðgangs. Ef þú kýst að skrá þig inn, þá er hér nákvæmlega hvað er geymt, hvar, af hverjum og hversu lengi.
-updated: 2026-12-29
-updated_label: Síðast uppfært 29. desember 2026
+updated: 2026-12-30
+updated_label: Síðast uppfært 30. desember 2026
 ---
 
 live.tips er þjórfékrukka fyrir listafólk, byggð á opnum hugbúnaði. Hún er rekin af
@@ -415,9 +415,14 @@ Hvernig þjórféð þitt berst þér fer eftir hættinum:
   gestsins.
 - **Meðan við geymum enn eldri lykil** les appið þjórfé frá Stripe í gegnum þjóninn okkar.
 
-## Milliliðurinn — aðeins ef kveikt er á Revolut, MobilePay eða Monzo
+## Milliliðurinn — aðeins með þjórfjársíðu á live.tips
 
 Uppsetningar sem nota eingöngu Stripe og eru án aðgangs snerta þetta aldrei.
+
+Þjórfjársíða á live.tips er til þegar kveikt er á Revolut, MobilePay eða Monzo. Listamaður sem
+er með aðgang og tekur aðeins við kortum getur líka kveikt á slíkri síðu. Hún geymir það sem
+talið er upp hér að neðan. Þjórfé með korti fer beint frá aðdáandanum til Stripe og síðan fær
+hvorki að vita hvort aðdáandinn greiddi né hversu mikið.
 
 Revolut, MobilePay og Monzo bjóða enga leið fyrir app til að staðfesta að greiðsla hafi
 átt sér stað, svo það þjórfé er leitt í gegnum lítinn millilið með opnum kóða sem við

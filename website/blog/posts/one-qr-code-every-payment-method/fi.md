@@ -33,9 +33,9 @@ ja MobilePay päälle yhdessä, ja tuo sama koodi avaa yhden tippisivun, joka lu
 jokaisen hyväksymäsi maksutavan. Fani valitsee sen, joka hänellä jo on. Kukaan ei
 skannaa mitään kahdesti.
 
-Jos haluat ikinä vain korttimaksuja, et koskaan näe listaa — yhdistetty sivu
-ilmestyy vasta, kun otat käyttöön toisen maksutavan. Yksi koodi, yksi sivu, ja sivu
-mukautuu sinuun eikä palveluntarjoajaan.
+Jos haluat ikinä vain korttimaksuja, koodi avaa Stripen oman sivun. Tilin kanssa
+voit ottaa sen sijaan käyttöön oman tippisivun, jolla ovat omat summasi ja
+kappaleesi. Yksi koodi, yksi sivu, ja sivu mukautuu sinuun eikä palveluntarjoajaan.
 
 On myös hiljaisempi etu. Laukkusi koodi on nyt pysyvä esine. Voit tulostaa sen
 kerran, laminoida sen, liimata sen kanteen, ja se toimii edelleen, kun lisäät

@@ -31,9 +31,9 @@ live.tips ger dig en QR-kod, och den ändras aldrig. Slå på Stripe, Revolut oc
 MobilePay tillsammans, och samma kod öppnar en enda dricksida som listar varje
 metod du tar emot. Fanet väljer den de redan har. Ingen skannar något två gånger.
 
-Om du bara någonsin vill ha kortbetalningar får du aldrig se listan – den
-kombinerade sidan dyker upp först när du aktiverar en andra metod. En kod, en sida,
-och sidan anpassar sig efter dig i stället för efter leverantören.
+Om du bara någonsin vill ha kortbetalningar öppnar koden Stripes egen sida. Med ett
+konto kan du i stället slå på din egen dricksida, med dina belopp och låtar. En kod,
+en sida, och sidan anpassar sig efter dig i stället för efter leverantören.
 
 Det finns en tystare fördel också. Koden på ditt fodral är nu ett permanent
 föremål. Du kan skriva ut den en gång, laminera den, klistra den på locket, och den

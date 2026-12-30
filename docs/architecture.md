@@ -905,6 +905,14 @@ the smallest server that makes this possible: Cloud Functions (2nd gen, Node
   Revolut/MobilePay show a Turnstile-gated form (amount, name, message).
   Submitting writes the tip to the jar and redirects the fan to the payment
   deep link. Fans never touch Firestore from the browser.
+- **A page can be there for cards alone.** An artist with an account who takes only
+  cards switches it on under "Your tip page" (new flow). The page is a jar without a
+  Revolut, MobilePay or Monzo atom (`RelayJar.hasMethods` is false). What the QR code
+  opens is `qrMode` of the band, clamped by `AppState.effectiveQrMode`: the page only
+  when fans can pay on it, by one of those methods or by a card link that works. Switching
+  it off changes `qrMode` alone, so the address on printed codes stays good. The page goes
+  when the artist deletes it, or with its last method when there are no cards or no
+  account. A card tip goes to Stripe, and the page does not learn whether the fan paid.
 - **Delivery is deletion — for a no-account jar.** A tip on an unrouted jar is
   written to `jars/{jarId}/pendingTips/{id}` and the artist's device listens to
   that collection; showing a tip means deleting its document, and that delete is

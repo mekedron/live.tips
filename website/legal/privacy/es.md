@@ -1,8 +1,8 @@
 ---
 title: Política de privacidad
 description: live.tips no instala cookies propias, no tiene anuncios ni rastreo entre sitios, solo unas estadísticas de visitas básicas y sin cookies, y funciona sin ninguna cuenta. Si eliges iniciar sesión, aquí tienes exactamente qué se guarda, dónde, quién lo guarda y durante cuánto tiempo.
-updated: 2026-12-29
-updated_label: Última actualización 29 de diciembre de 2026
+updated: 2026-12-30
+updated_label: Última actualización 30 de diciembre de 2026
 ---
 
 live.tips es un bote de propinas de código abierto para artistas. Lo gestiona **Nikita
@@ -436,9 +436,14 @@ Cómo te llegan tus propinas depende del modo:
 - **Mientras todavía conservemos una clave anterior**, la app lee las propinas de Stripe a
   través de nuestro servidor.
 
-## El relé — solo si Revolut, MobilePay o Monzo están activados
+## El relé — solo con una página de propinas en live.tips
 
 Las configuraciones que solo usan Stripe y no tienen cuenta nunca lo tocan.
+
+Hay una página de propinas en live.tips cuando Revolut, MobilePay o Monzo están activados. Un
+artista con cuenta que solo acepta tarjetas también puede activar una. Guarda lo que se indica
+más abajo. Una propina con tarjeta va directamente del fan a Stripe, y la página no sabe si el
+fan pagó ni cuánto.
 
 Revolut, MobilePay y Monzo no ofrecen ninguna forma de que una app confirme que un pago ha
 ocurrido, así que esas propinas se encaminan a través de un pequeño relé de código abierto que

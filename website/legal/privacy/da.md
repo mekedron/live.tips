@@ -1,8 +1,8 @@
 ---
 title: Privatlivspolitik
 description: live.tips sætter ingen egne cookies, har ingen reklamer og ingen sporing på tværs af websites, kun enkel besøgsstatistik uden cookies, og virker helt uden konto. Vælger du at logge ind, står her præcis, hvad der gemmes, hvor, af hvem og hvor længe.
-updated: 2026-12-29
-updated_label: Sidst opdateret 29. december 2026
+updated: 2026-12-30
+updated_label: Sidst opdateret 30. december 2026
 ---
 
 live.tips er en open source-drikkepengekrukke til optrædende kunstnere. Den drives af
@@ -417,9 +417,14 @@ Hvordan dine drikkepenge når frem til dig afhænger af tilstanden:
 - **Så længe vi stadig opbevarer en tidligere nøgle**, læser appen drikkepenge fra Stripe
   gennem vores server.
 
-## Relæet — kun hvis Revolut, MobilePay eller Monzo er slået til
+## Relæet — kun med en drikkepengeside på live.tips
 
 Opsætninger med kun Stripe og uden konto rører aldrig dette.
+
+En drikkepengeside på live.tips findes, når Revolut, MobilePay eller Monzo er slået til. En
+kunstner med en konto, der kun tager imod kort, kan også slå en til. Den gemmer det, der er
+nævnt nedenfor. Drikkepenge med kort går direkte fra fanen til Stripe, og siden får ikke at
+vide, om fanen har betalt, eller hvor meget.
 
 Revolut, MobilePay og Monzo tilbyder ingen måde, hvorpå en app kan bekræfte, at en
 betaling er sket, så de drikkepenge sendes gennem et lille open source-relæ, som vi driver
