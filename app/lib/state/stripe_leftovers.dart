@@ -185,6 +185,11 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
   /// Whether an earlier try to delete account [uid] may have come through.
   bool maybeDeleted(String uid) => _triedToDelete().contains(uid);
 
+  /// The same, and also while its answer is still awaited.
+  bool triedToDelete(String uid) => _local.readStripeLeftovers().any((kept) =>
+      kept.uid == uid &&
+      kept.unconfirmed?.leaving == StripeLeaving.account);
+
   bool _due(KeptLeftovers kept) {
     final uid = kept.uid;
     if (uid == null) return !_neverDeleted(kept) && !_isLocalDisconnect(kept);
@@ -262,9 +267,11 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
   Future<StripeLeavingAttempt> begin(
       StripeLeaving leaving, List<StripeCleanUp> cleanUps,
       {String? of, bool resumes = false, TipJar? newLink}) async {
-    // Without an account a list belongs to whoever has the device.
-    final local = leaving != StripeLeaving.account &&
-        ref.read(accountDataRepositoryProvider) is LocalStoreRepository;
+    // Without an account a list belongs to whoever has the device. An account can
+    // open while such a band gets its new link.
+    final local = newLink != null ||
+        leaving != StripeLeaving.account &&
+            ref.read(accountDataRepositoryProvider) is LocalStoreRepository;
     final uid =
         local ? null : of ?? ref.read(authControllerProvider).user?.uid;
     final own = [
@@ -381,10 +388,23 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
       _openDisconnects(uid, bandId)
           .any((kept) => kept.unconfirmed!.connectingAgain);
 
+  /// The links that band [bandId], which has no account, left in other Stripe
+  /// accounts while its fan page may still have them.
+  Set<String> linksOfOpenChanges(String bandId) => {
+        for (final kept in _openDisconnects(null, bandId))
+          if (kept.unconfirmed!.newLink != null)
+            for (final link in kept.left.linkList) link.id,
+      };
+
   /// Band [bandId] of account [uid] is disconnected, or connected again: no
   /// disconnect of it is open any more. Null is the profile without an account.
-  Future<void> closeDisconnect(String? uid, String bandId) {
-    final ids = {for (final kept in _openDisconnects(uid, bandId)) kept.id};
+  /// With [link] only what is about that tip link: the band can have left others
+  /// in other Stripe accounts.
+  Future<void> closeDisconnect(String? uid, String bandId, {String? link}) {
+    final ids = {
+      for (final kept in _openDisconnects(uid, bandId))
+        if (link == null || kept.id == link) kept.id,
+    };
     _held.removeAll(ids);
     return _local.dropStripeLeftovers(ids);
   }

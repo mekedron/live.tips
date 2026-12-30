@@ -6,6 +6,7 @@ __pycache__/
 # Local secrets (Stripe dev keys etc.) — never commit
 .env
 .env.*
+.secret.local
 !.env.example
 # …except the functions params file, which holds only the PUBLIC Turnstile
 # sitekey (real secrets are in Secret Manager).

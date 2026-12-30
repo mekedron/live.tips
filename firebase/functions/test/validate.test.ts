@@ -173,8 +173,9 @@ describe("validateProfile", () => {
     expect(validateProfile({ ...baseProfile, message: "🎸".repeat(201) }).ok).toBe(false);
   });
 
-  it("requires at least one method", () => {
-    expect(validateProfile({ ...baseProfile, methods: {} }).ok).toBe(false);
+  it("accepts a profile without a method, which only createJar refuses", () => {
+    const r = validateProfile({ ...baseProfile, methods: {} });
+    expect(r.ok && r.value.methods).toEqual({});
   });
 });
 

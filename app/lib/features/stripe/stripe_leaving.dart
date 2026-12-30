@@ -11,8 +11,10 @@ import '../../domain/band_account.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/device_providers.dart';
+import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
+import '../../state/route_depth.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../state/venue_providers.dart';
@@ -545,6 +547,9 @@ Widget? deleteStripeWarning(BuildContext context, List<StripeCleanUp> cleanUps) 
 /// account in the app closes everything above the first screen, the list
 /// included, so it comes back until the artist has closed it. From then on only
 /// [StripeCleanUpCard] opens it.
+///
+/// Never during a set of this device: the list waits until the set is over and
+/// the artist is back on the first screen.
 class StripeLeftoversHost extends ConsumerStatefulWidget {
   const StripeLeftoversHost({super.key, required this.child});
 
@@ -558,6 +563,9 @@ class StripeLeftoversHost extends ConsumerStatefulWidget {
 class _StripeLeftoversHostState extends ConsumerState<StripeLeftoversHost>
     with WidgetsBindingObserver {
   bool _open = false;
+
+  /// A set held the list back.
+  bool _waited = false;
 
   @override
   void initState() {
@@ -602,14 +610,35 @@ class _StripeLeftoversHostState extends ConsumerState<StripeLeftoversHost>
       final left = stillToCleanUp(ref.read(stripeLeftoversProvider),
           stripeInUse(ref.read(accountDataRepositoryProvider)));
       if (left.every((kept) => kept.later)) break;
+      // Also a set that the app was closed in and that can go on.
+      if (ref.read(liveSessionProvider) != null ||
+          ref.read(storedSessionProvider) != null) {
+        _waited = true;
+        break;
+      }
+      // The summary of the set comes first.
+      if (_waited && ref.read(routeDepthProvider) != 0) break;
+      _waited = false;
       await askStripeCleanUp(context, ref, left, deleted: true);
     }
     _open = false;
   }
 
+  void _showAfterSet() {
+    if (!_waited) return;
+    // Not now: the end of a set closes its stage and opens its summary.
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => unawaited(_show()))
+      ..ensureVisualUpdate();
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(stripeLeftoversProvider, (_, _) => unawaited(_show()));
+    ref.listen(liveSessionProvider.select((live) => live != null),
+        (_, _) => _showAfterSet());
+    ref.listen(storedSessionProvider, (_, _) => _showAfterSet());
+    ref.listen(routeDepthProvider, (_, _) => _showAfterSet());
     ref.listen(authControllerProvider.select((auth) => auth.user?.uid),
         (_, _) => _look());
     ref.listen(accountClosingProvider,

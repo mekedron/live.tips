@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:live_tips/app.dart';
 import 'package:live_tips/core/legal.dart';
 import 'package:live_tips/data/firebase/auth_bridge.dart';
@@ -752,6 +753,8 @@ void main() {
       expect(await phone.device.secure.readApiKey(_band), _key);
       expect(w.stripe.links.keys, [link]);
       await _tap(tester, 'Use this Stripe account from now on');
+      expect(_says('The QR code of your tip page stays the same.'), findsNothing,
+          reason: 'there is no tip page');
       await _tap(tester, 'Change account');
       expect(_says('Please print the new one. The old one takes no more cards.'),
           findsOneWidget);
@@ -839,10 +842,48 @@ void main() {
       phone.copied = _next;
       await _tap(tester, 'Paste the key');
       await _tap(tester, 'Use this Stripe account from now on');
+      expect(_says('The QR code of your tip page stays the same.'),
+          findsOneWidget);
       await _tap(tester, 'Change account');
       expect(phone.app.activeQrUrl, code);
       expect(find.text('Your QR code stays the same.', findRichText: true),
           findsOneWidget);
+      await _end(tester);
+    });
+
+    testWidgets('of another account, and the tip page cannot be reached: the '
+        'old link stays on, and the page says what to do', (tester) async {
+      final (w, local, stored, link) = await _connected(tester, page: true);
+      w.stripe.allow(_next, account: 'B');
+      var online = false;
+      final phone = await _start(tester,
+          world: w,
+          local: local,
+          stored: stored,
+          onTipPage: () {
+            if (!online) throw http.ClientException('offline');
+          });
+      await _open(tester, paste: true);
+      phone.copied = _next;
+      await _tap(tester, 'Paste the key');
+      await _tap(tester, 'Use this Stripe account from now on');
+      await _tap(tester, 'Change account');
+      expect(find.text('Cards work now'), findsOneWidget);
+      expect(
+          find.text('Card tips still go to your old Stripe account. Open '
+              'live.tips again when you have internet.', findRichText: true),
+          findsOneWidget);
+      expect(phone.app.tipJar!.paymentLinkId, isNot(link));
+      expect(w.stripe.links[link]!['active'], isTrue);
+      expect(find.text('Clean up in Stripe'), findsNothing);
+
+      // The artist comes back to the app, now with internet.
+      await _tap(tester, 'Done');
+      online = true;
+      await tester.runAsync(
+          phone.device.container.read(stripeLeftoversProvider.notifier).show);
+      await _wait(tester);
+      expect(find.text('Clean up in Stripe'), findsWidgets);
       await _end(tester);
     });
   });

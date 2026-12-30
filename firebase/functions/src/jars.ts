@@ -132,6 +132,11 @@ export async function createJarHandler(
   const profile = validateProfile(profileRaw as Record<string, unknown>);
   if (!profile.ok) throw new HttpsError("invalid-argument", profile.error);
   const beside = { ...suggestedAmountsPatch(data), ...stripeLinkPatch(data, profile.value) };
+  // Only for a new page. One that exists may lose its last method, for example
+  // when the artist disconnects Stripe, and gets it back under the same address.
+  if (Object.keys(profile.value.methods).length === 0) {
+    throw new HttpsError("invalid-argument", "at least one payment method is required");
+  }
   const owned = data["owned"] === true;
 
   // Fails closed on a missing salt: the quota key is a salted hash of the

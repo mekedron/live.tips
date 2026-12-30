@@ -146,6 +146,7 @@ class _CardsScreenState extends ConsumerState<_CardsPage>
   Completer<void>? _pausing;
   bool _newCode = false;
   bool _oldLinkOff = false;
+  bool _pageHasOldLink = false;
   StripeConnected? _connected;
 
   late final StripeKeyController _keys;
@@ -366,6 +367,7 @@ class _CardsScreenState extends ConsumerState<_CardsPage>
           oldKeyLive: result.oldKeyLive,
         );
         _newCode = codeBefore != null && after != codeBefore;
+        _pageHasOldLink = result.pageHasOldLink;
         // What could not be switched off is on the list of what is left.
         _oldLinkOff = !ref.read(localStoreProvider).readStripeLeftovers().any(
             (kept) => kept.left.linkList.any((link) => link.id == linkBefore));
@@ -475,7 +477,7 @@ class _CardsScreenState extends ConsumerState<_CardsPage>
 
   Future<void> _changeAccount() async {
     if (!await confirmStripeChange(
-            context, ref.read(appStateProvider).displayName) ||
+            context, ref.read(appStateProvider)) ||
         !mounted) {
       return;
     }
@@ -1031,6 +1033,10 @@ class _CardsScreenState extends ConsumerState<_CardsPage>
               : s.t('start.cards.done_body'),
           centered: true,
         ),
+        if (_pageHasOldLink) ...[
+          const SizedBox(height: 12),
+          StartLead(s.t('start.cards.done_page_late'), centered: true),
+        ],
         if (_connected case final connected?) StripeOldKey(connected: connected),
       ],
       bottom: [

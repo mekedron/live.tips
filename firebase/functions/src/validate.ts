@@ -147,7 +147,8 @@ function rejectUnknownKeys(obj: Record<string, unknown>, allowed: readonly strin
 }
 
 // ---------------------------------------------------------------------------
-// Profile validation (identical for create and update)
+// Profile validation (identical for create and update). It accepts a profile
+// without a payment method: a new page needs one, and createJar asks for it.
 
 const PROFILE_KEYS = ["artistName", "message", "currency", "methods"] as const;
 const METHOD_KEYS = ["stripeUrl", "revolutUsername", "mobilepayBoxId", "monzoUsername"] as const;
@@ -207,10 +208,6 @@ export function validateProfile(body: Record<string, unknown>): Result<JarProfil
     if (!MONZO_USERNAME.test(lowered)) return err(422, "monzoUsername is not a valid Monzo.me handle");
     // Likewise unlocked: Monzo.me always collects GBP (see methods.ts).
     methods.monzoUsername = lowered;
-  }
-
-  if (!methods.stripeUrl && !methods.revolutUsername && !methods.mobilepayBoxId && !methods.monzoUsername) {
-    return err(422, "at least one payment method is required");
   }
 
   return { ok: true, value: { artistName: artistName.value, message: message.value, currency, methods } };

@@ -8,7 +8,9 @@
 ///
 /// The fan-facing flow is a linear stepper (no modals): a progress bar under
 /// the tabs drives Back. Tip = [amount+method] → [details]; Song requests =
-/// [pick a song] → [votes+method] → [details]. Card/Stripe skips straight out.
+/// [pick a song] → [votes+method] → [details]. Card/Stripe skips straight out,
+/// so a page with cards alone has no details step. A page without any payment
+/// method is one line.
 
 import { createHash } from "node:crypto";
 import { bareMethodUrl } from "./deeplinks";
@@ -89,6 +91,10 @@ const INLINE_SCRIPT = `(function () {
   var applyRequests = function () {}; // set below when the page has song requests
   var told = false;      // the fan sees a message from tell()
   var toldAt = 0;
+  // True while the artist takes nothing that this page can offer. It keeps what
+  // it shows, says BROKEN and lets nobody pay by card.
+  var outdated = false;
+  var BROKEN = 'This page could not load the latest prices. Please reload it.';
 
   function each(list, fn) { Array.prototype.forEach.call(list, fn); }
   function visible(el) { return !!el && !el.closest('[hidden]'); }
@@ -122,7 +128,7 @@ const INLINE_SCRIPT = `(function () {
       text.push('You now enter the amount on the payment page. Check the currency there before you pay.');
     }
     if (changes.note) text.push(changes.note);
-    text = text.join(' ');
+    text = outdated ? BROKEN : text.join(' ');
     if (tipErrEl.textContent !== text) tipErrEl.textContent = text;
     (text ? show : hide)(tipErrEl);
   }
@@ -330,8 +336,20 @@ const INLINE_SCRIPT = `(function () {
   // ------------------------------------------------- what the artist changes
   var methodsApplied = JSON.stringify(methods);
   function applyMethods(next) {
+    if (!methodListEl) return;
+    // Every method but the card needs the form, which a page that was opened
+    // with card alone does not have.
+    if (!hasDetails) next = next.card ? { card: next.card } : {};
+    var none = !Object.keys(next).length;
+    if (none !== outdated) {
+      outdated = none;
+      changes.note = '';
+      paintChanges();
+      if (none) noticed(tipErrEl);
+      else each([id('req-error'), errEl], function (el) { if (el && el.textContent === BROKEN) hide(el); });
+    }
     var text = JSON.stringify(next);
-    if (!methodListEl || text === methodsApplied) return;
+    if (none || text === methodsApplied) return;
     var code = current.code;
     var promised = isCard ? cardAmount() : null; // the button says 'Pay 8 €'
     methods = next;
@@ -339,7 +357,7 @@ const INLINE_SCRIPT = `(function () {
     syncMethodRows(methodListEl, 'data-method', keys.map(function (k) {
       return { key: k, name: methods[k].name, label: methods[k].label, sub: methods[k].sub };
     }), selectMethod);
-    fallbackEl.textContent = '';
+    if (fallbackEl) fallbackEl.textContent = '';
     keys.forEach(function (k) {
       if (k === 'card') return;
       var a = document.createElement('a');
@@ -373,17 +391,16 @@ const INLINE_SCRIPT = `(function () {
   }
   // Questions are numbered: an answer that was overtaken by a newer one is old.
   var asked = 0, applied = 0;
-  var BROKEN = 'This page could not load the latest prices. Please reload it.';
-  // False when the page failed to take the answer over: it may then show old
-  // prices, which is not the same as having had no answer.
+  // False when the page failed to take the answer over or is outdated: it may
+  // then show old prices, which is not the same as having had no answer.
   function apply(data, number) {
-    if (number < applied) return true;
+    if (number < applied) return !outdated;
     applied = number;
     try {
       if (data.offer) applyMethods(data.offer.methods);
       if (data.open) applyRequests(data);
       else if (req) closeRequests();
-      return true;
+      return !outdated;
     } catch (e) {
       console.error(e);
       return false;
@@ -425,7 +442,7 @@ const INLINE_SCRIPT = `(function () {
       paint();
       if ([picked(), price()].join() !== before) return;
       if (state === 'gone') tell(errorEl, 'This tip page is no longer active. Ask the performer for the current QR code.');
-      else if (state === 'broken') tell(errorEl, BROKEN);
+      else if (state === 'broken' || outdated) tell(errorEl, BROKEN);
       else openStripe(href());
     });
   }
@@ -939,8 +956,6 @@ main { width: 100%; max-width: 460px; }
 .hdr-info { min-width: 0; }
 h1 { font-size: 18px; font-weight: 800; margin: 0; overflow-wrap: anywhere; }
 .hdr-msg { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
-.live { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 1px; }
-.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); display: inline-block; }
 .tabs { display: flex; gap: 4px; background: var(--line); border-radius: 13px; padding: 4px; margin: 18px 0 0; }
 .tab { flex: 1; text-align: center; padding: 10px 0; border-radius: 10px; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; }
 .tab.active { background: var(--card); color: var(--fg); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
@@ -961,6 +976,7 @@ h1 { font-size: 18px; font-weight: 800; margin: 0; overflow-wrap: anywhere; }
 .step { margin-top: 18px; }
 .step-title { font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
 .step-sub { font-size: 13px; color: var(--muted); margin: 2px 0 14px; }
+.no-tips { text-align: center; padding: 28px 0 12px; }
 /* Amount */
 .amt-row { display: flex; align-items: baseline; justify-content: center; gap: 3px; }
 .amt-sym { font-size: 34px; font-weight: 800; color: var(--faint); }
@@ -1329,15 +1345,19 @@ export interface TipPageContext {
  * rendered on: a fan decides from this whether to leave a name, and one who
  * pays by card reads it here or nowhere (that path skips the details form).
  */
-function footer(context: TipPageContext, hasCard: boolean): SafeHtml {
+function footer(context: TipPageContext, methods: TipOffer["methods"]): SafeHtml {
+  const hasCard = methods["card"] !== undefined;
+  const cardOnly = hasCard && Object.keys(methods).length === 1;
   const fate = context.routed
     ? html`Your tip is kept in the performer's tip history. A name and message you leave are
     removed from it after 24 months.`
-    : html`Your tip goes to the performer's screen. If the screen is away, the tip waits with
-    us for about an hour and is then deleted. The performer's own device may keep it.`;
-  return html`<footer>
+    : html`Your tip goes to the performer's screen.${cardOnly ? "" : html` If the screen is away, the tip waits with
+    us for about an hour and is then deleted.`} The performer's own device may keep it.`;
+  // A page without any method takes no tip, so there is nothing to say about one.
+  const about = Object.keys(methods).length === 0 ? "" : html`
     <p>${fate} A name and message are optional and may be shown on screen in front of the
-    audience.${hasCard ? " Card payments are handled by Stripe." : ""}</p>
+    audience.${hasCard ? " Card payments are handled by Stripe." : ""}</p>`;
+  return html`<footer>${about}
     <p>Powered by <a href="https://live.tips" rel="noopener">live.tips</a> ·
     <a href="${PRIVACY_URL}" rel="noopener">Privacy</a> ·
     <a href="${TERMS_URL}" rel="noopener">Terms</a> ·
@@ -1359,6 +1379,8 @@ export function renderTipPage(
   const relayed = offered.filter((m) => m.key !== "card");
   const fallbackLinks = relayed.map((m) => html`<a href="${m.href}" rel="noopener">Open ${m.name}</a>`);
 
+  const takesTips = offered.length > 0;
+  // A card payment goes straight to Stripe, which asks for name and message.
   const hasForm = relayed.length > 0;
 
   // ------------------------------------------------------ song requests (#64)
@@ -1368,7 +1390,7 @@ export function renderTipPage(
   let tabsBar: SafeHtml | "" = "";
   let successQueueSlot: SafeHtml | "" = "";
 
-  const requests = offer.requests;
+  const requests = takesTips ? offer.requests : undefined;
   if (requests) {
     const liveSongs = requestsLive?.songs ?? {};
     const ordered = requests.songs
@@ -1452,7 +1474,7 @@ export function renderTipPage(
   }
 
   // ---------------------------------------------------------------- tip step
-  const tipStep = hasForm
+  const tipStep = takesTips
     ? html`
   <section id="s-tip" class="step">
     <div class="amt-row">
@@ -1467,7 +1489,10 @@ export function renderTipPage(
     <button type="button" class="cta" id="tip-cta">Continue</button>
     <p class="tip-error" id="tip-error" role="alert" hidden></p>
   </section>`
-    : "";
+    : html`
+  <section id="s-tip" class="step">
+    <p class="step-title no-tips">You can't tip here right now.</p>
+  </section>`;
 
   const detailsStep = hasForm
     ? html`
@@ -1524,7 +1549,7 @@ export function renderTipPage(
       <div class="avatar" aria-hidden="true">${initials(profile.artistName)}</div>
       <div class="hdr-info">
         <h1>${profile.artistName}</h1>
-        ${profile.message ? html`<div class="hdr-msg">${profile.message}</div>` : html`<div class="live"><span class="live-dot"></span>Live now</div>`}
+        ${profile.message ? html`<div class="hdr-msg">${profile.message}</div>` : ""}
       </div>
     </header>
     ${tabsBar}
@@ -1539,7 +1564,7 @@ export function renderTipPage(
     ${detailsStep}
     ${successStep}
   </div>
-  ${footer(context, profile.methods.stripeUrl !== undefined)}
+  ${footer(context, offer.methods)}
 </main>
 ${noscript}
 ${turnstileScript}

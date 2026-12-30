@@ -175,6 +175,12 @@ about an hour and is deleted. The details form repeats, next to its submit
 button, that name and message are optional and may be shown on screen. A fan who
 pays by card never sees that form, so the footer has to say it too.
 
+A page with cards alone has the amounts and no form: the payment goes straight
+to Stripe, which asks for name and message. Its footer does not speak of a tip
+that waits with us. A page without any method shows one line and no word about
+a tip. `updateJarProfile` accepts such a page, for example after the artist
+disconnected Stripe. `createJar` refuses it.
+
 ## Card tips carry the nickname or nothing
 
 Stripe also sends `customer_details.name`, the payer's legal name. It is never

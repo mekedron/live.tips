@@ -75,6 +75,7 @@ class StripeConnectResult {
     required this.oldKeyTail,
     this.oldKeyLive,
     this.leftLinks = const [],
+    this.pageHasOldLink = false,
   });
 
   /// The band's tip link now.
@@ -93,6 +94,10 @@ class StripeConnectResult {
 
   /// The links of the account the band left.
   final List<String> leftLinks;
+
+  /// The tip page could not be told: it still takes cards for the Stripe account
+  /// the band left, until the app reaches it.
+  final bool pageHasOldLink;
 
   bool get changedAccount => hadTipLink && newTipLink;
 }

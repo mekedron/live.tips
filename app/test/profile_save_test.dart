@@ -386,6 +386,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final (how, leave) in <(String, Future<void> Function(_App))>[
+    (
+      'the account was deleted',
+      (app) => app.container.read(leaveAccountProvider)(_uid)
+    ),
+    (
+      'the artist went to "On this device"',
+      (app) => app.container
+          .read(accountsDirectoryProvider.notifier)
+          .setActive(kLocalAccountId)
+    ),
+  ]) {
+    testWidgets('$how: a new profile is not said to be saved', (tester) async {
+      final app = await _start(tester);
+      await _save(tester);
+      expect(find.text('Your profile is saved'), findsOneWidget);
+
+      await leave(app);
+      await _wait(tester);
+      final state = app.container.read(appStateProvider.notifier);
+      final next = (await state.createFirstBand(name: 'Second Act'))!;
+      await state.setRelayJar(
+          app.container.read(accountDataRepositoryProvider),
+          next.id,
+          _page(next.id, 'Second Act'),
+          'secret');
+      await _wait(tester);
+      expect(app.container.read(appStateProvider).accountId, next.id);
+      expect(app.container.read(appStateProvider).connected, isTrue);
+      expect(find.text('Your profile is saved'), findsNothing);
+      expect(find.text('Save your profile'), findsOneWidget);
+      expect(await app.cloud.bands(), isNot(contains(next.id)));
+    });
+  }
+
   group('the connection is cut between the sign-in and the move', () {
     testWidgets('the profile stays usable, and the internet brings it on',
         (tester) async {

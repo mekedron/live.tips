@@ -502,6 +502,11 @@ Future<bool> switchTo(
 
   final ok = await notifier.switchAccount(band.id);
   if (!ok) {
+    // This account went meanwhile, and the app says that itself.
+    if (container.read(accountsDirectoryProvider).activeAccountId !=
+        account.id) {
+      return false;
+    }
     // The guard said yes and something moved in between — say why, in the same
     // sentence every other refusal here uses, and in the same place.
     refuse(stopSessionMsg);

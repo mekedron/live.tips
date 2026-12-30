@@ -41,6 +41,7 @@ import 'package:live_tips/features/onboarding/relay_setup_screen.dart';
 import 'package:live_tips/features/save/save_cards.dart';
 import 'package:live_tips/features/settings/account_details_screen.dart';
 import 'package:live_tips/features/settings/cloud_account_screen.dart';
+import 'package:live_tips/features/settings/notification_settings_screen.dart';
 import 'package:live_tips/features/settings/relay_method_screen.dart';
 import 'package:live_tips/features/settings/scan_device_screen.dart';
 import 'package:live_tips/features/settings/security_screen.dart';
@@ -1017,6 +1018,7 @@ void main() {
         ('Connect Stripe', const StripeStepsScreen()),
         ('Get the key', const StripeGetKeyScreen()),
         ('Cards', const CardsScreen()),
+        ('Notifications', const NotificationSettingsScreen()),
         ('Add a way to get tipped', const AddWayScreen()),
         ('Your tip page', const TipPageScreen()),
         ('Add Monzo',
