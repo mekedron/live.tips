@@ -342,10 +342,13 @@ describe("an open page when the methods of the artist go", () => {
     expect(p.text("tip-error")).toBe(RELOAD);
     // Still so after the next tap, and when the fan only comes back.
     await p.pay("tip-cta");
+    // Written once: a screen reader would repeat it with every digit.
+    const written = p.id("tip-error").firstChild;
     p.type("f-amount", "8");
     await p.comeBack();
     expect(p.went).toEqual([]);
     expect(p.text("tip-error")).toBe(RELOAD);
+    expect(p.id("tip-error").firstChild === written).toBe(true);
     cardsOnly();
     await p.comeBack();
     expect(p.text("tip-error")).toBeNull();

@@ -117,11 +117,6 @@ const INLINE_SCRIPT = `(function () {
   function paintChanges() {
     if (!tipErrEl) return;
     var text = [];
-    if (outdated) {
-      tipErrEl.textContent = BROKEN;
-      show(tipErrEl);
-      return;
-    }
     Object.keys(changes.gone).forEach(function (k) {
       if (!methods[k]) text.push(changes.gone[k] + ' is no longer available here.');
     });
@@ -133,7 +128,7 @@ const INLINE_SCRIPT = `(function () {
       text.push('You now enter the amount on the payment page. Check the currency there before you pay.');
     }
     if (changes.note) text.push(changes.note);
-    text = text.join(' ');
+    text = outdated ? BROKEN : text.join(' ');
     if (tipErrEl.textContent !== text) tipErrEl.textContent = text;
     (text ? show : hide)(tipErrEl);
   }
