@@ -2803,6 +2803,11 @@ class RelayLinkNoticeNotifier extends Notifier<String?> {
 /// they still work: there may be no key to switch the link off, or no answer.
 final oldQrNoticeProvider = Provider<bool>((ref) {
   ref.watch(_relayLinkWritesProvider);
+  // The open account can have the band already when a move of it comes through.
+  final bands = ref.watch(localStoreProvider).accountsRegistryChanges;
+  void moved() => ref.invalidateSelf();
+  bands.addListener(moved);
+  ref.onDispose(() => bands.removeListener(moved));
   final (accountId, url) = ref
       .watch(appStateProvider.select((s) => (s.accountId, s.activeQrUrl)));
   final old = ref.watch(localStoreProvider).readOldQr(accountId,

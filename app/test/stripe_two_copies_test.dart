@@ -1007,6 +1007,91 @@ void main() {
       expect(phone.container.read(oldQrNoticeProvider), isTrue);
     });
 
+    group('"Move profiles" takes the reminders along:', () {
+      /// The profile moves into Maya's account, which has a copy of it again.
+      Future<void> moves() async {
+        await CloudMigrator(
+                local: phone.local, secure: phone.secure, db: w.db)
+            .uploadLocalBands(uid);
+        expect(phone.local.hasBand(band), isFalse);
+        await phone.container
+            .read(accountsDirectoryProvider.notifier)
+            .setActive(uid);
+        await pumpEventQueue(times: 60);
+        await notifier().switchAccount(band);
+        await pumpEventQueue(times: 60);
+        expect(open(), isA<FirestoreRepository>());
+        expect(phone.app.accountId, band);
+      }
+
+      test('the printed QR code is out of date', () async {
+        await goneWithAccount();
+        await moves();
+        expect(phone.container.read(oldQrNoticeProvider), isTrue);
+        await notifier().dismissRelayLinkNotice();
+        expect(phone.container.read(oldQrNoticeProvider), isFalse);
+      });
+
+      test('the tip page got another link', () async {
+        await goneWithAccount();
+        await phone.local.writeRelayLinkReplaced(
+            band, 'https://tip.live.tips/t/jar_gone');
+        await moves();
+        expect(phone.container.read(relayLinkNoticeProvider),
+            'https://tip.live.tips/t/jar_gone');
+      });
+
+      test('no word while a second account uses the code', () async {
+        await cutOff();
+        await phone.local.clearCloudUploadPending();
+        await phone.local.noteAccountCopy('uid_second', band,
+            tipJar: w.jar(tip),
+            links: [tip, song],
+            page: 'jar_1',
+            confirmed: true);
+        await w.bandDoc().delete();
+        await pumpEventQueue(times: 60);
+        await openWithout();
+        await moves();
+        expect(phone.container.read(oldQrNoticeProvider), isFalse);
+      });
+
+      test('the app was closed while the profile left the device', () async {
+        await goneWithAccount();
+        await phone.local.saveCloudUploadPending(uid, [band]);
+        final registry = phone.local.readAccountsRegistry()!;
+        await phone.local.saveAccountsRegistry(registry.withoutBand(band));
+        await CloudMigrator(
+                local: phone.local, secure: phone.secure, db: w.db)
+            .uploadLocalBands(uid);
+        expect(phone.local.readRelayJar(band), isNull);
+        expect(phone.local.readOldQr(band, inAccount: true),
+            'https://tip.live.tips/t/jar_1');
+      });
+
+      test('the account is open when the move comes through', () async {
+        await goneWithAccount();
+        await phone.container
+            .read(accountsDirectoryProvider.notifier)
+            .setActive(uid);
+        await w.bandDoc().set({'name': 'Neon Foxes', 'createdAtMs': 1});
+        await pumpEventQueue(times: 60);
+        await notifier().switchAccount(band);
+        await pumpEventQueue(times: 60);
+        final notices = <bool>[];
+        final heard = phone.container
+            .listen(oldQrNoticeProvider, (_, now) => notices.add(now));
+        expect(heard.read(), isFalse);
+        await CloudMigrator(
+                local: phone.local, secure: phone.secure, db: w.db)
+            .uploadLocalBands(uid);
+        await pumpEventQueue(times: 60);
+        expect(phone.local.hasBand(band), isFalse);
+        expect(notices.last, isTrue);
+        heard.close();
+      });
+    });
+
     test('the whole account is deleted during a set: after it', () async {
       await cutOff();
       await openWithout();

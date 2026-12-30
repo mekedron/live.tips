@@ -272,15 +272,22 @@ class LocalStore {
   ];
 
   /// Removes every local blob belonging to [accountId]. [moved] says that the
-  /// band lives on in an account.
+  /// band lives on in an account. The note of an old QR code goes there with it
+  /// when the code is out of date: afterwards nobody could tell any more.
   Future<void> wipeAccount(String accountId, {bool moved = false}) async {
     if (!_owned(accountId)) return;
+    final staysHere = {
+      if (moved) ..._staysHere,
+    };
+    if (moved && readOldQr(accountId, inAccount: false) == null) {
+      staysHere.remove(kOldQrBase);
+    }
     // Every write starts at once. The note of [SentProfile] goes first, see
     // there.
     await Future.wait([
       if (readSentProfile(accountId) != null) clearSentProfile(accountId),
       for (final base in accountKeyBases)
-        if (!moved || !_staysHere.contains(base))
+        if (!staysHere.contains(base))
           _prefs.remove(accountKey(base, accountId)),
     ]);
   }
@@ -1130,8 +1137,8 @@ class LocalStore {
   bool hasActiveSession(String bandId) =>
       _prefs.containsKey(accountKey(kActiveSessionBase, bandId));
 
-  /// Takes band [bandId] off the profile without an account, with everything it
-  /// has here. The list and the data go in one step for the rest of the app: a
+  /// Takes band [bandId] off the profile without an account, because an account
+  /// has all of it now. The list and the data go in one step for the rest of the app: a
   /// change that came in between would be lost.
   Future<void> removeBand(String bandId) async {
     final registry = readAccountsRegistry();
@@ -1139,7 +1146,7 @@ class LocalStore {
     // must not look like one that the artist changed.
     await Future.wait([
       if (registry != null) saveAccountsRegistry(registry.withoutBand(bandId)),
-      wipeAccount(bandId),
+      wipeAccount(bandId, moved: true),
     ]);
   }
 

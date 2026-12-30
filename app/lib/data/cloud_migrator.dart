@@ -251,7 +251,7 @@ class CloudMigrator {
       if (registry != null &&
           !registry.contains(id) &&
           !_local.hasActiveSession(id)) {
-        await _local.wipeAccount(id);
+        await _local.wipeAccount(id, moved: true);
       }
     }
     if (registry == null || registry.accounts.isEmpty) {
