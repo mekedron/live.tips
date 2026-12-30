@@ -10,6 +10,7 @@ import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
+import '../../widgets/page_task.dart';
 import 'stripe_connected_view.dart';
 import 'stripe_get_key_screen.dart';
 import 'stripe_key_form.dart';
@@ -31,6 +32,7 @@ class StripeSettingsView extends ConsumerStatefulWidget {
 }
 
 class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
+  final _task = PageTask();
   bool _removing = false;
   bool _testing = false;
   String? _error;
@@ -58,7 +60,7 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
     setState(() => _error = null);
     try {
       final done = await disconnectStripeWithQuestions(context, ref,
-          onStart: () => setState(() => _removing = true));
+          onBusy: (busy) => setState(() => _removing = busy));
       if (!done || !mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(context.s.t('settings.stripe_key.disconnected_snack'))));
@@ -236,8 +238,9 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
         const SizedBox(height: 14),
         LtDangerButton(
           label: s.t('settings.stripe_key.disconnect_button'),
-          onPressed:
-              _removing || _testing || _connecting ? null : _disconnect,
+          onPressed: _removing || _testing || _connecting
+              ? null
+              : () => _task.run(context, _disconnect),
           busy: _removing,
         ),
       ],

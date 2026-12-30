@@ -49,8 +49,9 @@ class SeenPingService {
   /// next launch/resume simply retries. When the relay reports the jar is
   /// gone (`not-found`) and [onRelinked] is supplied, a replacement jar is
   /// created from the same profile and handed back so the caller can persist
-  /// it and warn the artist to reprint. With [replacesRefused] a dead secret
-  /// (`unauthenticated` / `permission-denied`) counts as gone, too.
+  /// it and warn the artist to reprint. With [replacesRefused] a page that
+  /// refuses the secret for good counts as gone, too
+  /// ([StripeKeyController.pageIsLost]).
   ///
   /// [wanted] is asked before each call: once it says no, nothing more is sent.
   /// [arrived] is asked when everything was sent: the day counts only if it
@@ -97,12 +98,13 @@ class SeenPingService {
       await store.writeRelaySeenAt(accountId, nowMs);
     } on RelayApiException catch (e) {
       // A gone jar or dead secret is the only thing worth recreating — an
-      // `invalid-argument` (rejected profile) or `resource-exhausted` (rate
-      // limit) must NEVER trigger a recreate, or a transient server rule
-      // would silently churn everyone's links.
+      // `unauthenticated` (the call's sign-in), `invalid-argument` (rejected
+      // profile) or `resource-exhausted` (rate limit) must NEVER trigger a
+      // recreate, or a passing refusal would silently churn everyone's links.
       if (onRelinked != null &&
           !stopped() &&
-          (e.isNotFound || replacesRefused && e.isAuthError)) {
+          (e.isNotFound ||
+              replacesRefused && StripeKeyController.pageIsLost(e))) {
         await _relink(store, accountId, jar, client, stripeLink,
             suggestedAmounts, onRelinked, arrived, nowMs);
       }

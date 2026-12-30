@@ -725,7 +725,7 @@ void main() {
       if (uid == null) return;
       Future.microtask(() => h.container
           .read(stripeKeyProvider.notifier)
-          .leaveAccount(uid, deleted: false));
+          .leaveSignedOut(uid, const {}, const {}));
     });
     await tester.pumpWidget(UncontrolledProviderScope(
       container: h.container,

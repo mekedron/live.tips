@@ -7,6 +7,153 @@ import 'news.dart';
 
 const List<NewsEntry> kNews = [
   NewsEntry(
+    id: "sign-in-after-sign-out",
+    date: "2026-12-30",
+    audience: {NewsAudience.account},
+    text: {
+      "en": NewsText(
+        title: "You can sign in again on a device you signed out",
+        body: [
+          "Did you sign a device out from another one, for example with \"Sign out everywhere else\"? To use it again, just sign in on it with Apple or Google.",
+          "Your Stripe key is no longer on that device. If you need it there, add it again.",
+        ],
+      ),
+      "de": NewsText(
+        title: "Auf einem abgemeldeten Gerät kannst du dich wieder anmelden",
+        body: [
+          "Hast du ein Gerät von einem anderen aus abgemeldet, zum Beispiel mit „Sign out everywhere else“? Um es wieder zu nutzen, melde dich darauf einfach mit Apple oder Google an.",
+          "Dein Stripe-Schlüssel ist nicht mehr auf diesem Gerät. Wenn du ihn dort brauchst, füge ihn wieder hinzu.",
+        ],
+      ),
+      "fr": NewsText(
+        title: "Vous pouvez vous reconnecter sur un appareil déconnecté",
+        body: [
+          "Vous avez déconnecté un appareil depuis un autre, par exemple avec « Sign out everywhere else » ? Pour l'utiliser à nouveau, connectez-vous simplement dessus avec Apple ou Google.",
+          "Votre clé Stripe n'est plus sur cet appareil. Si vous en avez besoin là, ajoutez-la de nouveau.",
+        ],
+      ),
+      "es": NewsText(
+        title: "Puedes volver a entrar en un dispositivo donde cerraste la sesión",
+        body: [
+          "¿Cerraste la sesión de un dispositivo desde otro, por ejemplo con «Sign out everywhere else»? Para volver a usarlo, solo tienes que iniciar sesión en él con Apple o Google.",
+          "Tu clave de Stripe ya no está en ese dispositivo. Si la necesitas ahí, vuelve a añadirla.",
+        ],
+      ),
+      "it": NewsText(
+        title: "Puoi accedere di nuovo su un dispositivo disconnesso",
+        body: [
+          "Hai disconnesso un dispositivo da un altro, per esempio con «Sign out everywhere else»? Per usarlo di nuovo, accedi semplicemente su di esso con Apple o Google.",
+          "La tua chiave Stripe non è più su quel dispositivo. Se ti serve lì, aggiungila di nuovo.",
+        ],
+      ),
+      "pt": NewsText(
+        title: "Já podes voltar a entrar num dispositivo onde a sessão foi terminada",
+        body: [
+          "Terminaste a sessão de um dispositivo a partir de outro, por exemplo com «Sign out everywhere else»? Para o voltares a usar, basta iniciares sessão nele com a Apple ou o Google.",
+          "A tua chave Stripe já não está nesse dispositivo. Se precisares dela aí, volta a adicioná-la.",
+        ],
+      ),
+      "nl": NewsText(
+        title: "Op een uitgelogd apparaat kun je weer inloggen",
+        body: [
+          "Heb je een apparaat uitgelogd vanaf een ander, bijvoorbeeld met 'Sign out everywhere else'? Wil je het weer gebruiken, log er dan gewoon op in met Apple of Google.",
+          "Je Stripe-sleutel staat niet meer op dat apparaat. Heb je hem daar nodig, voeg hem dan weer toe.",
+        ],
+      ),
+      "pl": NewsText(
+        title: "Na wylogowanym urządzeniu znów można się zalogować",
+        body: [
+          "Urządzenie zostało wylogowane z innego urządzenia, na przykład przez „Sign out everywhere else”? Aby znów go używać, po prostu zaloguj się na nim przez Apple lub Google.",
+          "Twojego klucza Stripe nie ma już na tym urządzeniu. Jeśli jest tam potrzebny, dodaj go ponownie.",
+        ],
+      ),
+      "uk": NewsText(
+        title: "На пристрої, де ви вийшли з акаунта, знову можна увійти",
+        body: [
+          "Ви вийшли з акаунта на пристрої з іншого пристрою, наприклад через «Sign out everywhere else»? Щоб знову ним користуватися, просто увійдіть на ньому через Apple або Google.",
+          "Вашого ключа Stripe на цьому пристрої більше немає. Якщо він там потрібен, додайте його знову.",
+        ],
+      ),
+      "cs": NewsText(
+        title: "Na odhlášeném zařízení se zase můžeš přihlásit",
+        body: [
+          "Bylo zařízení odhlášeno z jiného, třeba přes „Sign out everywhere else“? Chceš-li ho znovu používat, stačí se na něm přihlásit přes Apple nebo Google.",
+          "Tvůj klíč ke Stripe už na tom zařízení není. Pokud ho tam potřebuješ, přidej ho znovu.",
+        ],
+      ),
+      "hu": NewsText(
+        title: "Egy kijelentkeztetett készüléken újra be tudsz jelentkezni",
+        body: [
+          "Kijelentkeztettél egy készüléket egy másikról, például ezzel: „Sign out everywhere else”? Ha újra használni szeretnéd, egyszerűen jelentkezz be rajta az Apple vagy a Google fiókoddal.",
+          "A Stripe-kulcsod már nincs azon a készüléken. Ha ott is kell, add hozzá újra.",
+        ],
+      ),
+      "ro": NewsText(
+        title: "Te poți conecta din nou pe un dispozitiv deconectat",
+        body: [
+          "Ai deconectat un dispozitiv de pe altul, de exemplu cu „Sign out everywhere else”? Ca să îl folosești din nou, conectează-te pur și simplu pe el cu Apple sau Google.",
+          "Cheia ta Stripe nu mai este pe acel dispozitiv. Dacă ai nevoie de ea acolo, adaug-o din nou.",
+        ],
+      ),
+      "el": NewsText(
+        title: "Μπορείς να συνδεθείς ξανά σε μια συσκευή που αποσύνδεσες",
+        body: [
+          "Αποσύνδεσες μια συσκευή από μια άλλη, για παράδειγμα με το «Sign out everywhere else»; Για να τη χρησιμοποιήσεις ξανά, απλώς συνδέσου σε αυτήν με Apple ή Google.",
+          "Το κλειδί Stripe σου δεν είναι πια σε εκείνη τη συσκευή. Αν το χρειάζεσαι εκεί, πρόσθεσέ το ξανά.",
+        ],
+      ),
+      "tr": NewsText(
+        title: "Oturumu kapatılan bir cihazda yeniden oturum açabilirsin",
+        body: [
+          "Bir cihazın oturumunu başka bir cihazdan, örneğin “Sign out everywhere else” ile mi kapattın? Yeniden kullanmak için o cihazda Apple veya Google ile oturum açman yeterli.",
+          "Stripe anahtarın artık o cihazda değil. Orada gerekiyorsa yeniden ekle.",
+        ],
+      ),
+      "sv": NewsText(
+        title: "Du kan logga in igen på en enhet som du har loggat ut",
+        body: [
+          "Har du loggat ut en enhet från en annan, till exempel med ”Sign out everywhere else”? Om du vill använda den igen loggar du bara in på den med Apple eller Google.",
+          "Din Stripe-nyckel finns inte längre på den enheten. Om du behöver den där lägger du till den igen.",
+        ],
+      ),
+      "da": NewsText(
+        title: "Du kan logge ind igen på en enhed, du har logget ud",
+        body: [
+          "Har du logget en enhed ud fra en anden, for eksempel med \"Sign out everywhere else\"? Hvis du vil bruge den igen, skal du bare logge ind på den med Apple eller Google.",
+          "Din Stripe-nøgle er ikke længere på den enhed. Hvis du har brug for den der, skal du tilføje den igen.",
+        ],
+      ),
+      "no": NewsText(
+        title: "Du kan logge inn igjen på en enhet du har logget ut",
+        body: [
+          "Har du logget ut en enhet fra en annen, for eksempel med «Sign out everywhere else»? For å bruke den igjen er det bare å logge inn på den med Apple eller Google.",
+          "Stripe-nøkkelen din er ikke lenger på den enheten. Trenger du den der, legger du den til igjen.",
+        ],
+      ),
+      "fi": NewsText(
+        title: "Uloskirjatulla laitteella voi taas kirjautua sisään",
+        body: [
+          "Kirjasitko laitteen ulos toiselta laitteelta, esimerkiksi toiminnolla ”Sign out everywhere else”? Kun haluat käyttää sitä taas, kirjaudu sillä sisään Applella tai Googlella.",
+          "Stripe-avaimesi ei ole enää sillä laitteella. Jos tarvitset sitä siellä, lisää se uudelleen.",
+        ],
+      ),
+      "is": NewsText(
+        title: "Þú getur skráð þig aftur inn í tæki sem var skráð út",
+        body: [
+          "Skráðirðu tæki út úr öðru tæki, til dæmis með „Sign out everywhere else“? Til að nota það aftur skaltu einfaldlega skrá þig inn í því með Apple eða Google.",
+          "Stripe-lykillinn þinn er ekki lengur í því tæki. Ef þú þarft hann þar skaltu bæta honum aftur við.",
+        ],
+      ),
+      "ru": NewsText(
+        title: "На устройстве, где вы вышли из аккаунта, снова можно войти",
+        body: [
+          "Вы вышли из аккаунта на устройстве с другого устройства, например через «Sign out everywhere else»? Чтобы снова им пользоваться, просто войдите на нём через Apple или Google.",
+          "Вашего ключа Stripe на этом устройстве больше нет. Если он там нужен, добавьте его снова.",
+        ],
+      ),
+    },
+  ),
+  NewsEntry(
     id: "songs-can-be-paid",
     date: "2026-12-29",
     text: {

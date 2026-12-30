@@ -199,7 +199,8 @@ class LinkCodeService {
   /// this device ever holds (it is never in the QR).
   ///
   /// [deviceId] is how B names itself: a device this account once revoked is
-  /// re-admitted by A's confirm, and by nothing else (#36). Without it, a
+  /// re-admitted by A's confirm (#36), or by a new sign-in with Google or Apple
+  /// on it. Without it, a
   /// revoked device would sign in on the collected token and be signed straight
   /// back out by its own tombstone.
   Future<String> redeemLinkCode({

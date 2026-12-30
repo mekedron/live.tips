@@ -137,7 +137,8 @@ class _ScanDeviceScreenState extends ConsumerState<ScanDeviceScreen> {
         deviceName: description.name,
         devicePlatform: description.platform,
         // Name this device, so a confirm re-admits it if the account ever
-        // revoked it (#36) — this ceremony is the only way back in.
+        // revoked it (#36). The token it gets is no new sign-in with a
+        // provider, so nothing else would.
         deviceId: ref.read(deviceRegistryProvider).deviceId,
       );
       if (!mounted) return;

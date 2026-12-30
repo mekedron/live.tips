@@ -184,8 +184,7 @@ void main() {
         await turns(tester);
         if (!here.isCompleted) break;
         final at = 'at step $n (${s.lastWait})';
-        await tester.runAsync(() => s.phone.stripe
-            .leaveAccount(StripeWorld.uid, deleted: false));
+        await tester.runAsync(() => s.phone.leave(deleted: false));
         s.signedOut = true;
         await turns(tester);
         go.complete();
@@ -1020,7 +1019,7 @@ class _Scene {
       if (pause case final pause?)
         oldLinksPauseProvider.overrideWithValue(pause),
       // Off this device at once.
-      leaveAccountProvider.overrideWith((ref) => (uid) async {
+      ...leavingBy((ref, uid) async {
             await ref.read(accountsDirectoryProvider.notifier).remove(uid);
             return true;
           }),

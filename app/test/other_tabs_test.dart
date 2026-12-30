@@ -15,6 +15,7 @@ import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/features/account/device_session_guard.dart';
 import 'package:live_tips/features/account/other_tabs_guard.dart';
 import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/deleted_accounts.dart';
 import 'package:live_tips/state/device_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
@@ -97,16 +98,17 @@ class _Tab implements OtherTabs {
 
 /// The server has every change once [through] completes.
 class _Copy extends Fake implements StoredCopy {
-  _Copy(this.through);
+  _Copy(this.through, this.ending);
 
   final Future<void> Function() through;
+  final Future<void> Function() ending;
 
   @override
   bool get hasFiles => false;
   @override
   Future<void> flush() => through();
   @override
-  Future<void> stop() async {}
+  Future<void> stop() => ending();
   @override
   Future<void> clear() async {}
   @override
@@ -148,12 +150,16 @@ void main() {
   /// What a sign-out waits for: nothing, until a test says so.
   Completer<void>? sent;
 
+  /// What the end of a session waits for.
+  Completer<void>? ended;
+
   setUp(() async {
     server = FakeFirebaseFirestore();
     final store =
         await seededStore(values: {LocalStore.kDeviceKind: 'performer'});
     browser = _Browser(store.prefs);
     sent = null;
+    ended = null;
     store.deviceId();
   });
 
@@ -174,6 +180,11 @@ void main() {
     ));
   }
 
+  /// The names of the sessions that asked whether this browser may stay. Only the
+  /// new one may.
+  final asked = <String?>[];
+  Completer<void>? answered;
+
   Future<_App> start({bool broken = false, bool set = false, String? key}) async {
     final tab = _Tab(browser);
     final local = broken
@@ -192,7 +203,7 @@ void main() {
             mockUser: MockUser(uid: at[name] ?? _uid),
             signedIn: at.containsKey(name)),
         firestore: server,
-        storedCopy: _Copy(() async => sent?.future),
+        storedCopy: _Copy(() async => sent?.future, () async => ended?.future),
       ),
       closeApp: (_) async {},
     );
@@ -207,6 +218,16 @@ void main() {
       pageReloaderProvider.overrideWithValue(() => app.reloads++),
       accountStandingProvider
           .overrideWithValue((_) async => AccountStanding.stands),
+      mayStayProvider.overrideWithValue((uid) async {
+        final name = sessions.sessionFor(uid)?.appName;
+        asked.add(name);
+        await answered?.future;
+        if (name != 'acct_slot_new') return false;
+        await server
+            .doc('users/$uid/devices/${local.deviceId()}')
+            .update({'revoked': false});
+        return true;
+      }),
       describeDeviceProvider.overrideWithValue(() async =>
           const DeviceDescription(name: 'Chrome', platform: 'web')),
       askFirestoreProvider
@@ -557,6 +578,136 @@ void main() {
     await tester.pumpAndSettle();
     expect(second.reloads, 1);
     await end(tester);
+  });
+
+  group('the browser was signed out from another device, and two tabs see it', () {
+    Future<void> mark() =>
+        server.doc('users/$_uid/devices/${device()}').update({'revoked': true});
+    Map<String, String> slots() =>
+        LocalStore(browser.prefs).readAccountSessionSlots();
+    bool inList() => LocalStore(browser.prefs)
+        .readAccountsDirectory()!
+        .contains(_uid);
+    final notice = find.textContaining('This device was signed out');
+
+    setUp(() {
+      asked.clear();
+      answered = null;
+    });
+
+    /// One tab with the session from before, and one with a new sign-in in its
+    /// place, which the first one has not heard of.
+    Future<(_App, _App)> begin(WidgetTester tester) async {
+      await signedIn({_uid: 'acct_slot_0'});
+      final old = await start();
+      await signedIn({_uid: 'acct_slot_new'});
+      final fresh = await start();
+      old.tab.asleep = true;
+      await show(tester, [old, fresh]);
+      return (old, fresh);
+    }
+
+    Future<void> expectNew(_App old, _App fresh) async {
+      expect(slots(), {_uid: 'acct_slot_new'});
+      expect(inList(), isTrue);
+      expect(fresh.container.read(authControllerProvider).user?.uid, _uid);
+      expect((await entry(device()))!['revoked'], isFalse);
+      expect(fresh.reloads, 0);
+      expect(old.reloads, greaterThan(0));
+      expect(notice, findsNothing);
+      expect(asked, isNot(contains('acct_slot_0')));
+    }
+
+    testWidgets('one of them after a new sign-in: that stays, and the other one '
+        'starts anew with it', (tester) async {
+      final (old, fresh) = await begin(tester);
+      await mark();
+      await pass(tester, 5);
+      old.tab.wake();
+      await pass(tester, 5);
+      await expectNew(old, fresh);
+      await end(tester);
+    });
+
+    testWidgets('and the old one hears of the new sign-in first',
+        (tester) async {
+      final (old, fresh) = await begin(tester);
+      answered = Completer();
+      await mark();
+      await pass(tester, 1);
+      old.tab.wake();
+      await pass(tester, 1);
+      expect(slots(), {_uid: 'acct_slot_new'});
+      answered!.complete();
+      await pass(tester, 5);
+      await expectNew(old, fresh);
+      await end(tester);
+    });
+
+    testWidgets('the new sign-in comes while the old one is asking: it stays',
+        (tester) async {
+      await signedIn({_uid: 'acct_slot_0'});
+      final old = await start();
+      old.tab.asleep = true;
+      await show(tester, [old]);
+      answered = Completer();
+      await mark();
+      await pass(tester, 1);
+      expect(asked, ['acct_slot_0']);
+      await signedIn({_uid: 'acct_slot_new'});
+      answered!.complete();
+      await pass(tester, 5);
+      expect(slots(), {_uid: 'acct_slot_new'});
+      expect(inList(), isTrue);
+      expect(notice, findsNothing);
+      old.tab.wake();
+      await pass(tester, 5);
+      expect(old.reloads, greaterThan(0));
+      await end(tester);
+    });
+
+    testWidgets('the new sign-in comes while the old session ends: it stays, '
+        'and the old one starts anew with it', (tester) async {
+      await signedIn({_uid: 'acct_slot_0'});
+      final old = await start();
+      await show(tester, [old]);
+      ended = Completer();
+      await mark();
+      await pass(tester, 1);
+      expect(old.container.read(accountSessionsProvider).isAlive(_uid), isFalse);
+      expect(inList(), isTrue);
+      await signedIn({_uid: 'acct_slot_new'});
+      ended!.complete();
+      await pass(tester, 5);
+      await news(tester);
+      expect(slots(), {_uid: 'acct_slot_new'});
+      expect(inList(), isTrue);
+      expect(notice, findsNothing);
+      expect(old.reloads, greaterThan(0));
+      await end(tester);
+    });
+
+    testWidgets('and nobody has signed in again: both leave', (tester) async {
+      await signedIn({_uid: 'acct_slot_0'});
+      final first = await start();
+      final second = await start();
+      await show(tester, [first, second]);
+      await mark();
+      await pass(tester, 5);
+      await news(tester);
+      await pass(tester, 5);
+      expect(slots(), isEmpty);
+      expect(inList(), isFalse);
+      for (final app in [first, second]) {
+        expect(
+            app.reloads > 0 ||
+                app.container.read(authControllerProvider).user == null,
+            isTrue);
+        await app.container.read(deletedAccountsProvider).look();
+      }
+      expect(slots(), isEmpty);
+      await end(tester);
+    });
   });
 
   group('a sign-in in one tab', () {

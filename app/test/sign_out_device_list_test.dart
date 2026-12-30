@@ -255,6 +255,7 @@ void main() {
       {AuthUser? user = _casey,
       AccountSessions? sessions,
       FakeSecureStore? keys,
+      Future<bool> Function(String uid)? mayStay,
       bool ownId = false}) async {
     if (laptop.isEmpty) watchFromLaptop();
     if (user != null) {
@@ -281,6 +282,7 @@ void main() {
             FakeAuthService(user: user, nextUser: _casey)),
       accountStandingProvider
           .overrideWithValue((_) async => AccountStanding.stands),
+      if (mayStay != null) mayStayProvider.overrideWithValue(mayStay),
       if (!ownId) deviceIdProvider.overrideWithValue(_phone),
       describeDeviceProvider.overrideWithValue(() async =>
           const DeviceDescription(name: 'Phone', platform: 'ios')),
@@ -1401,6 +1403,31 @@ void main() {
           await close(tester, container);
         });
       }
+
+      testWidgets('come back with the sign-in after which the server lets it '
+          'in again', (tester) async {
+        await had({
+          ...revoked,
+          'signedOut': true,
+          'pushEnabled': false,
+          'pushAfterSignIn': true,
+        });
+        final (container, _) = await start(tester,
+            user: null,
+            sessions: await signedIn([]),
+            mayStay: (_) async {
+              await server.doc(_path).update(
+                  {'revoked': false, 'revokedAtMs': FieldValue.delete()});
+              return true;
+            });
+        await container
+            .read(authControllerProvider.notifier)
+            .signInWithCustomToken('token');
+        await pass(tester, 5);
+        expect(container.read(authControllerProvider).user?.uid, _uid);
+        await expectOn();
+        await close(tester, container);
+      });
 
       testWidgets('get no token that was on its way', (tester) async {
         push.token = null;

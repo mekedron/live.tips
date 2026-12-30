@@ -9,10 +9,16 @@
 /// (linkWithRedirect on the bridge) has to bring its OWN session along, and
 /// that session is anonymous by definition. A caller can only ever mint a
 /// token for the uid it is already signed in as — this grants nothing new.
+///
+/// A caller that came straight from Google or Apple gets that noted in its token,
+/// with the time of the sign-in. The app's session says only "custom", and
+/// readmitDevice (devices.ts) has to know. Only Firebase's own word about the
+/// provider counts: a note in the caller's token is never passed on.
 
 import { CallableRequest, HttpsError } from "firebase-functions/v2/https";
 import { getAuth } from "firebase-admin/auth";
 import { requireFreshSession } from "./devices";
+import { isGoogleOrApple } from "./linkcodes";
 import { db } from "./store";
 
 export async function mintSessionTokenHandler(
@@ -32,5 +38,10 @@ export async function mintSessionTokenHandler(
   // refused. requireFreshSession returns early when the account has no
   // watermark, so nothing that never revoked pays anything.
   await requireFreshSession(db(), auth.uid, request);
-  return { token: await getAuth().createCustomToken(auth.uid) };
+  const signedInWith = auth.token.firebase?.sign_in_provider;
+  const signedInAtS = auth.token.auth_time;
+  const token = isGoogleOrApple(signedInWith) && typeof signedInAtS === "number"
+    ? await getAuth().createCustomToken(auth.uid, { signedInWith, signedInAtS })
+    : await getAuth().createCustomToken(auth.uid);
+  return { token };
 }

@@ -16,9 +16,16 @@ import '../../widgets/profile_switcher.dart';
 ///
 /// This device can hear of the end an hour late. With [asks] the account is
 /// asked, for what cannot be taken back. Without an answer the work goes on.
+///
+/// A page can show something else as soon as the sign-in has ended, without the
+/// button that asked. The dialog belongs to the page, and comes all the same.
 Future<bool> ensureSignedIn(BuildContext context, WidgetRef ref,
     {bool asks = false}) async {
   if (ref.read(appStateProvider).demo) return true;
+  final container = ProviderScope.containerOf(context, listen: false);
+  final navigator = Navigator.of(context);
+  final page = ModalRoute.of(context);
+  final s = context.s;
   var ended = ref.read(endedAccountProvider);
   if (ended == null && asks && !ref.read(venueModeActiveProvider)) {
     final open = ref.read(accountsDirectoryProvider).active;
@@ -26,13 +33,12 @@ Future<bool> ensureSignedIn(BuildContext context, WidgetRef ref,
         await ref.read(accountSessionsProvider).isOver(open.id)) {
       ended = open;
     }
-    if (!context.mounted) return false;
   }
   if (ended == null) return true;
+  if (!navigator.mounted || !(page?.isActive ?? true)) return false;
   final account = ended;
-  final s = context.s;
   final guest = account.kind == AccountKind.anonymous;
-  final live = ref.read(liveSessionProvider) != null;
+  final live = container.read(liveSessionProvider) != null;
   final email = account.email?.trim() ?? '';
   final String body;
   if (live) {
@@ -44,7 +50,7 @@ Future<bool> ensureSignedIn(BuildContext context, WidgetRef ref,
         '${email.isEmpty ? s.t('start.signed_out.same') : s.t('start.signed_out.same_as', {'account': email})}';
   }
   final goesOn = await showDialog<bool>(
-    context: context,
+    context: navigator.context,
     builder: (context) => AlertDialog(
       title: Text(s.t(guest
           ? 'start.signed_out.guest_title'
@@ -71,16 +77,15 @@ Future<bool> ensureSignedIn(BuildContext context, WidgetRef ref,
       ],
     ),
   );
-  if (goesOn != true || !context.mounted) return false;
+  if (goesOn != true || !navigator.mounted) return false;
   if (guest) {
     // The guest's row there takes it off this device.
-    await showAccountSheet(context, ref);
+    await showAccountSheet(navigator.context, ref);
     return false;
   }
   // No acceptance line stands beside the button, so none is recorded.
-  final auth = ref.read(authControllerProvider.notifier);
-  final messenger = ScaffoldMessenger.of(context);
-  final container = ProviderScope.containerOf(context, listen: false);
+  final auth = container.read(authControllerProvider.notifier);
+  final messenger = ScaffoldMessenger.of(navigator.context);
   final user = await (account.kind == AccountKind.apple
       ? auth.signInWithApple()
       : auth.signInWithGoogle());

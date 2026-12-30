@@ -90,6 +90,23 @@ class AccountService {
       };
 }
 
+/// Whether device [deviceId], which the artist signed out from another one, may
+/// stay in the account whose session signs [functions] (`readmitDevice`,
+/// firebase/functions/src/devices.ts). The server says yes after a new sign-in
+/// with Google or Apple, and the device is no longer marked then. Everything but
+/// its clear yes is a no.
+Future<bool> fetchMayStay(FirebaseFunctions? functions, String deviceId) async {
+  if (functions == null) return false;
+  try {
+    final answer =
+        await callCallable(functions, 'readmitDevice', {'deviceId': deviceId});
+    return answer['signedOut'] == false;
+  } catch (e) {
+    debugPrint('device not let in again: ${e.runtimeType}');
+    return false;
+  }
+}
+
 /// What the server says about an account and this device.
 enum AccountStanding {
   /// The account is there, and nobody signed this device out of it.
