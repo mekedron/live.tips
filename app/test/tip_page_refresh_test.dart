@@ -12,6 +12,7 @@ import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/band_account.dart';
+import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
@@ -456,6 +457,33 @@ void main() {
       expect(w.told.last.args['jarId'], 'jar_new');
       expect(w.store.readRelaySeenAt('band_a'), isNotNull);
     });
+
+    for (final mode in QrMode.values) {
+      testWidgets('and it was for cards alone: the new one, too, and the switch '
+          'stays as it was (${mode.name})', (tester) async {
+        final w = _World();
+        w.routes
+          ..['updateJarProfile'] = _gone
+          ..['createJar'] = _newPage;
+        await w.start({
+          'band_a': {
+            ..._band('jar_a'),
+            'relayJar': _page('jar_a')..remove('revolutUsername'),
+            'bandSettings': BandSettings(qrMode: mode).toJson(),
+          },
+        });
+        await w.open(tester);
+        final app = w.container.read(appStateProvider);
+        expect(app.relayJar?.jarId, 'jar_new');
+        expect(app.hasCardOnlyPage, isTrue);
+        expect(app.effectiveQrMode, mode);
+        expect(
+            (w.backend.argsFor('createJar')['profile'] as Map)['methods'],
+            {'stripeUrl': 'https://buy.stripe.com/now'});
+        expect(w.container.read(relayLinkNoticeProvider),
+            'https://tip.live.tips/t/jar_a');
+      });
+    }
 
     testWidgets('because another device replaced it: that page stays, and none '
         'is left over', (tester) async {
