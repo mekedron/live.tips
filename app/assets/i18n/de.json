@@ -139,6 +139,7 @@
   "home.recent_tips": "Neueste Trinkgelder",
   "home.reprint.body": "Dein alter Tip-Seiten-Link funktioniert nicht mehr, also haben wir einen neuen erstellt. Gedruckte QR-Codes zeigen noch auf den alten Link — bitte drucke sie neu.",
   "home.reprint.dismiss": "Schließen",
+  "home.reprint.no_link": "Dein alter gedruckter QR-Code funktioniert nicht mehr. Richte Trinkgeld neu ein und drucke den neuen Code.",
   "home.reprint.show_qr": "Neuen QR-Code zeigen",
   "home.reprint.title": "Der Link zu deiner Tip-Seite hat sich geändert",
   "home.resume_session": "Session fortsetzen",

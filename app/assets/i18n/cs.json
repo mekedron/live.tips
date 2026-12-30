@@ -139,6 +139,7 @@
   "home.recent_tips": "Poslední spropitné",
   "home.reprint.body": "Tvůj starý odkaz přestal fungovat, tak jsme vytvořili nový. Vytištěné QR kódy stále vedou na starý odkaz — vytiskni je prosím znovu.",
   "home.reprint.dismiss": "Zavřít",
+  "home.reprint.no_link": "Tvůj starý vytištěný QR kód už nefunguje. Nastav spropitné znovu a vytiskni nový kód.",
   "home.reprint.show_qr": "Zobrazit nový QR kód",
   "home.reprint.title": "Odkaz na tvou spropitné stránku se změnil",
   "home.resume_session": "Pokračovat ve vystoupení",

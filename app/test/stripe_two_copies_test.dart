@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/app.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/cloud_migrator.dart';
 import 'package:live_tips/data/relay/relay_client.dart';
@@ -12,6 +13,7 @@ import 'package:live_tips/data/repository/account_data_repository.dart';
 import 'package:live_tips/data/stripe/stripe_client.dart';
 import 'package:live_tips/data/stripe/stripe_requests.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/relay_jar.dart';
@@ -23,6 +25,7 @@ import 'package:live_tips/features/settings/relay_method_screen.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/settings/song_requests_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
+import 'package:live_tips/features/setup/jar_setup_screen.dart';
 import 'package:live_tips/features/stripe/stripe_leaving.dart';
 import 'package:live_tips/l10n/en_strings.g.dart';
 import 'package:live_tips/state/auth_providers.dart';
@@ -788,6 +791,103 @@ void main() {
         expectMaybeListed();
       });
     }
+  });
+
+  group('the QR code of the profile went with the copy in the account:', () {
+    final card = find.text(_t('home.reprint.no_link'));
+
+    Future<void> goneWithAccount({QrMode qr = QrMode.connected}) async {
+      await cutOff();
+      await phone.local.clearCloudUploadPending();
+      await phone.local.saveBandSettings(
+          band,
+          phone.local.readBandSettings(band).copyWith(qrMode: qr));
+      await w.bandDoc().delete();
+      await pumpEventQueue(times: 60);
+      await openWithout();
+    }
+
+    Future<void> showRoot(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(900, 2600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(UncontrolledProviderScope(
+          container: phone.container, child: const LiveTipsApp()));
+      await settle(tester);
+    }
+
+    testWidgets('"Create your tip jar" says so until it is dismissed, and Home '
+        'as well', (tester) async {
+      await tester.runAsync(goneWithAccount);
+      await showRoot(tester);
+      expect(find.byType(JarSetupScreen), findsOneWidget);
+      expect(card, findsOneWidget);
+      // Nothing was made in its place.
+      expect(find.text(_t('home.reprint.title')), findsNothing);
+      expect(find.text(_t('home.reprint.body')), findsNothing);
+      expect(find.text(_t('home.reprint.show_qr')), findsNothing);
+
+      await tester.runAsync(notifier().leaveStripeSetup);
+      await settle(tester);
+      expect(find.byType(JarSetupScreen), findsNothing);
+      expect(card, findsOneWidget);
+
+      await tester.tap(find.text('Dismiss'));
+      await settle(tester);
+      expect(card, findsNothing);
+      expect(phone.local.readRelayLinkReplaced(band), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('with a new link the card offers its QR code', (tester) async {
+      await tester.runAsync(() async {
+        await goneWithAccount();
+        await ownLinks();
+      });
+      await showRoot(tester);
+      expect(card, findsNothing);
+      expect(find.text(_t('home.reprint.title')), findsOneWidget);
+      expect(find.text(_t('home.reprint.show_qr')), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    test('the QR code led to the tip link', () async {
+      await goneWithAccount(qr: QrMode.stripe);
+      expect(phone.container.read(relayLinkNoticeProvider), w.jar(tip).url);
+    });
+
+    test('no word when the QR code leads to a page of its own', () async {
+      await cutOff();
+      await phone.local.clearCloudUploadPending();
+      await phone.local.saveRelayJar(
+          band,
+          const RelayJar(
+              jarId: 'jar_own',
+              tipUrl: 'https://tip.live.tips/t/jar_own',
+              artistName: 'Neon Foxes',
+              currency: 'eur',
+              revolutUsername: 'foxes',
+              createdAtMs: 1));
+      await w.bandDoc().delete();
+      await pumpEventQueue(times: 60);
+      await openWithout();
+      expect(phone.app.tipJar, isNull, reason: 'the link of the account');
+      expect(phone.app.relayJar?.jarId, 'jar_own');
+      expect(phone.container.read(relayLinkNoticeProvider), isNull);
+    });
+
+    test('also when the whole account is deleted', () async {
+      await cutOff();
+      await openWithout();
+      expect(phone.container.read(relayLinkNoticeProvider), isNull);
+      await phone.container.read(stripeKeyProvider.notifier).leaveAccount(uid);
+      await pumpEventQueue(times: 60);
+      await notifier().switchAccount('acc_second');
+      await notifier().switchAccount(band);
+      await pumpEventQueue(times: 60);
+      expect(phone.app.activeQrUrl, isNull);
+      expect(phone.container.read(relayLinkNoticeProvider), page.tipUrl);
+    });
   });
 
   group('the questions say no more than what happens:', () {

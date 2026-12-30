@@ -138,6 +138,7 @@
   "home.recent_tips": "Viimeisimmät tipit",
   "home.reprint.body": "Vanha tippisivun linkkisi lakkasi toimimasta, joten teimme uuden. Tulostetut QR-koodit osoittavat yhä vanhaan linkkiin — tulosta ne uudelleen.",
   "home.reprint.dismiss": "Sulje",
+  "home.reprint.no_link": "Vanha tulostettu QR-koodisi ei enää toimi. Ota tipit uudelleen käyttöön ja tulosta uusi koodi.",
   "home.reprint.show_qr": "Näytä uusi QR-koodi",
   "home.reprint.title": "Tippisivusi linkki muuttui",
   "home.resume_session": "Jatka sessiota",

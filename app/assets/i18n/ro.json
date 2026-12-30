@@ -138,6 +138,7 @@
   "home.recent_tips": "Bacșișuri recente",
   "home.reprint.body": "Vechiul tău link a încetat să funcționeze, așa că am creat unul nou. Codurile QR tipărite trimit încă la vechiul link — te rugăm să le tipărești din nou.",
   "home.reprint.dismiss": "Închide",
+  "home.reprint.no_link": "Vechiul tău cod QR tipărit nu mai funcționează. Configurează din nou bacșișurile și tipărește codul nou.",
   "home.reprint.show_qr": "Arată noul cod QR",
   "home.reprint.title": "Linkul paginii tale de bacșișuri s-a schimbat",
   "home.resume_session": "Reia sesiunea",

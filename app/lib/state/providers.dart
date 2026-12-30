@@ -2756,15 +2756,17 @@ bool watchHasStoredTips(WidgetRef ref) {
 final _relayLinkWritesProvider =
     NotifierProvider<RepoRevisionNotifier, int>(RepoRevisionNotifier.new);
 
-/// The old tip URL of the active band's auto-replaced tip page, or null
-/// when there's nothing to warn about. Home shows a "please reprint" card
+/// The old tip URL of the active band's auto-replaced tip page, or of the one
+/// that went with the account's copy, or null when there's nothing to warn
+/// about. Home and the setup show a "please reprint" card
 /// while this is set; [AppStateNotifier.dismissRelayLinkNotice] clears it.
 class RelayLinkNoticeNotifier extends Notifier<String?> {
   @override
   String? build() {
     ref.watch(_relayLinkWritesProvider);
-    final accountId =
-        ref.watch(appStateProvider.select((s) => s.accountId));
+    // Also when the QR code of the open band goes ([LocalStore.letGoInAccount]).
+    final (accountId, _) = ref
+        .watch(appStateProvider.select((s) => (s.accountId, s.activeQrUrl)));
     return ref
         .read(accountDataRepositoryProvider)
         .readRelayLinkReplaced(accountId);

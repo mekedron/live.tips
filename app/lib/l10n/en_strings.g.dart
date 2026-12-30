@@ -167,6 +167,7 @@ const Map<String, String> kEnStrings = {
   "home.recent_tips": "Recent tips",
   "home.reprint.body": "Your old tip page link stopped working, so we made a new one. Printed QR codes still point to the old link — please reprint them.",
   "home.reprint.dismiss": "Dismiss",
+  "home.reprint.no_link": "Your old printed QR code no longer works. Set up tips again and print the new one.",
   "home.reprint.show_qr": "Show new QR",
   "home.reprint.title": "Your tip page link changed",
   "home.resume_session": "Resume set",

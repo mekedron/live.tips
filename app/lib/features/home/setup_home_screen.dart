@@ -8,6 +8,7 @@ import '../../state/ended_account.dart';
 import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../widgets/profile_switcher.dart';
+import '../../widgets/reprint_notice_card.dart';
 import '../account/signed_out.dart';
 import '../first_start/no_way_screen.dart';
 import '../save/save_cards.dart';
@@ -67,6 +68,7 @@ class SetupHomeScreen extends ConsumerWidget {
                 if (profileCard(context, ref) case final card?)
                   Padding(padding: const EdgeInsets.only(top: 6), child: card),
                 const StripeCleanUpCard(padding: EdgeInsets.only(top: 6, bottom: 2)),
+                const ReprintNoticeCard(padding: EdgeInsets.only(top: 6)),
                 const SizedBox(height: 12),
                 SetUpTipsCard(
                   under: newFlow

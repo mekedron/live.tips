@@ -1456,13 +1456,33 @@ class LocalStore {
   }
 
   /// Band [bandId] is deleted in account [uid], and with it the links it used
-  /// and its page.
+  /// and its page. When the QR code of the band here led there, the artist has
+  /// to print another one.
   Future<void> letGoInAccount(String uid, String bandId) async {
-    await _stopUsing(bandId, _accountCopies(bandId)[uid]?.uses ?? const {});
+    final gone = _accountCopies(bandId)[uid]?.uses ?? const <String>{};
+    if (_qrTarget(bandId) case (:final id, :final url) when gone.contains(id)) {
+      // First: without the link nobody could tell any more.
+      await writeRelayLinkReplaced(bandId, url);
+    }
+    await _stopUsing(bandId, gone);
     await forgetInAccount(uid, bandId);
   }
 
   /// Account [uid] is deleted, maybe by another device: that goes for every
+  /// Where the QR code of band [bandId] of the profile without an account
+  /// leads: the page or the tip link, as [AppState.activeQrUrl] picks them.
+  ({String id, String url})? _qrTarget(String bandId) {
+    final jar = readTipJar(bandId);
+    final page = readRelayJar(bandId);
+    final byCard = readBandSettings(bandId).qrMode == QrMode.stripe;
+    return switch ((jar, page)) {
+      (final jar?, _) when byCard || page == null =>
+        (id: jar.paymentLinkId, url: jar.url),
+      (_, final page?) => (id: page.jarId, url: page.tipUrl),
+      _ => null,
+    };
+  }
+
   /// band here.
   Future<void> letGoOfAccount(String uid) async {
     for (final band
@@ -1627,9 +1647,10 @@ class LocalStore {
     ]);
   }
 
-  /// The tip URL of a jar that stopped working and was auto-replaced, kept
-  /// until the artist dismisses the "please reprint" notice. Null when there
-  /// is nothing to warn about.
+  /// The tip URL of a jar that stopped working and was auto-replaced, or went
+  /// with the account's copy of the band ([letGoInAccount]), kept until the
+  /// artist dismisses the "please reprint" notice. Null when there is nothing to
+  /// warn about.
   String? readRelayLinkReplaced(String accountId) => _owned(accountId)
       ? _getString(accountKey(kRelayLinkReplacedBase, accountId))
       : null;
