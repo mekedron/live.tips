@@ -108,22 +108,15 @@ final pageBroughtBackProvider =
 /// Starts the app anew. A seam like the one above.
 final pageReloaderProvider = Provider<void Function()>((ref) => reloadPage);
 
-/// Mints the custom token a LINK carries to the bridge — the guest's own
-/// session, riding along so `linkWithRedirect` upgrades that uid instead of
-/// signing somebody new in. A seam so tests can script it without Cloud
-/// Functions underneath.
-final linkTokenMinterProvider = Provider<Future<String> Function()>((ref) {
-  return () async {
-    final sessions = ref.read(accountSessionsProvider);
-    final uid = ref.read(authControllerProvider).user?.uid;
-    final functions = (uid == null
-            ? null
-            : sessions.sessionFor(uid)?.functions(kFunctionsRegion)) ??
-        sessions.defaultFunctions(kFunctionsRegion);
-    if (functions == null) {
-      throw const AuthUnavailableException(
-          'Cloud accounts are not available on this platform.');
-    }
+/// Mints the custom token a LINK carries to the bridge — the session of account
+/// [uid] itself ([accountFunctionsProvider]), riding along so
+/// `linkWithRedirect` upgrades that uid instead of signing somebody new in. A
+/// seam so tests can script it without Cloud Functions underneath.
+final linkTokenMinterProvider =
+    Provider<Future<String> Function(String uid)>((ref) {
+  return (uid) async {
+    final functions = ref.read(accountFunctionsProvider)(uid);
+    if (functions == null) throw const LinkRefusedException();
     final data = await callCallable(functions, 'mintSessionToken');
     final token = data['token'] as String?;
     if (token == null || token.isEmpty) {
@@ -370,35 +363,39 @@ class AuthController extends Notifier<AuthState> {
   ///
   /// [origin] is where the user was, so the return leg can put them back.
   ///
+  /// [linkTo] adds the sign-in to that account instead of signing in: the one
+  /// the artist sees while tapping. When it is not the open account any more, or
+  /// is signed out here, nothing is linked and nobody is signed in.
+  ///
   /// [termsLanguage] is the language of the acceptance line ([LegalNotice])
   /// shown beside the button. Null — the default — means the line was not on
   /// screen, and nothing is recorded: an acceptance is only ever what a person
   /// did in front of that sentence, never a side effect of a session.
   Future<AuthUser?> signInWithApple({
-    bool link = false,
+    String? linkTo,
     RedirectOrigin origin = RedirectOrigin.app,
     String? termsLanguage,
   }) =>
       ref.read(webRedirectSignInProvider)
           ? _startRedirect(OAuthProviderKind.apple,
-              link: link, origin: origin, termsLanguage: termsLanguage)
-          : _run((s) => s.signInWithApple(link: link),
+              linkTo: linkTo, origin: origin, termsLanguage: termsLanguage)
+          : _run((s) => s.signInWithApple(link: linkTo != null),
               provider: OAuthProviderKind.apple,
-              inPlace: link,
+              linkTo: linkTo,
               origin: origin,
               termsLanguage: termsLanguage);
 
   Future<AuthUser?> signInWithGoogle({
-    bool link = false,
+    String? linkTo,
     RedirectOrigin origin = RedirectOrigin.app,
     String? termsLanguage,
   }) =>
       ref.read(webRedirectSignInProvider)
           ? _startRedirect(OAuthProviderKind.google,
-              link: link, origin: origin, termsLanguage: termsLanguage)
-          : _run((s) => s.signInWithGoogle(link: link),
+              linkTo: linkTo, origin: origin, termsLanguage: termsLanguage)
+          : _run((s) => s.signInWithGoogle(link: linkTo != null),
               provider: OAuthProviderKind.google,
-              inPlace: link,
+              linkTo: linkTo,
               origin: origin,
               termsLanguage: termsLanguage);
 
@@ -439,15 +436,15 @@ class AuthController extends Notifier<AuthState> {
   /// for comes through here, and only what comes through here is adopted.
   ///
   /// A fresh sign-in runs on a NEW slot ([AccountSessions.begin]) so the
-  /// accounts already signed in on this device are never disturbed. [inPlace]
-  /// runs on the ACTIVE account's own instance instead — a link, upgrading the
+  /// accounts already signed in on this device are never disturbed. [linkTo]
+  /// runs on that account's own instance instead — a link, upgrading the
   /// current anonymous user. Where slots don't exist (no Firebase, tests that
   /// stub [authServiceProvider]) the active service is the only door there is
   /// — today's single-session behavior, unchanged.
   Future<AuthUser?> _run(
     Future<AuthUser?> Function(AuthService) attempt, {
     OAuthProviderKind? provider,
-    bool inPlace = false,
+    String? linkTo,
     RedirectOrigin origin = RedirectOrigin.app,
     String? termsLanguage,
   }) async {
@@ -458,7 +455,9 @@ class AuthController extends Notifier<AuthState> {
     PendingSession? pending;
     try {
       final AuthService service;
-      if (!inPlace && sessions.available) {
+      if (linkTo != null) {
+        service = _toLink(linkTo);
+      } else if (sessions.available) {
         pending = await sessions.begin();
         service = ref.read(slotAuthServiceFactoryProvider)(pending.auth);
       } else {
@@ -471,13 +470,25 @@ class AuthController extends Notifier<AuthState> {
         state = state.copyWith(busy: false);
         return null;
       }
-      if (origin.saves && !inPlace) {
+      // Signed out here while the provider's page was open.
+      if (linkTo != null && _signedIn(linkTo) == null) {
+        throw const LinkRefusedException();
+      }
+      if (origin.saves && linkTo == null) {
         return await _keepForSave(user, pending, termsLanguage);
       }
       // Before the commit: when it replaces the ended session of the open
       // account, that alone publishes the user.
       if (termsLanguage != null) _settleTerms(user.uid);
-      if (pending != null) await sessions.commit(pending, user.uid);
+      if (pending != null) {
+        await sessions.commit(pending, user.uid);
+        // The account was still signed in, so its session was kept, and a
+        // sign-out that was under way has ended that one meanwhile.
+        if (!sessions.isAlive(user.uid)) {
+          state = state.copyWith(busy: false);
+          return null;
+        }
+      }
       // Publish the user BEFORE flipping the directory: the repository
       // provider selects on (active profile, signed-in uid), and adopting
       // first would rebuild it against a stale null user.
@@ -565,7 +576,7 @@ class AuthController extends Notifier<AuthState> {
   /// leaves under them.
   Future<AuthUser?> _startRedirect(
     OAuthProviderKind kind, {
-    required bool link,
+    required String? linkTo,
     required RedirectOrigin origin,
     String? termsLanguage,
   }) async {
@@ -578,7 +589,7 @@ class AuthController extends Notifier<AuthState> {
     try {
       final String appName;
       String? linkToken;
-      if (!link && sessions.available) {
+      if (linkTo == null && sessions.available) {
         // A fresh sign-in gets its OWN app, same as the native path — and
         // begin() enforces the account cap HERE, before the page leaves, so
         // "this device is full" is an error on the button and not a surprise
@@ -589,16 +600,19 @@ class AuthController extends Notifier<AuthState> {
         // A link upgrades the CURRENT user in place. Its session travels to
         // the bridge as a custom token, so linkWithRedirect over there runs
         // as this uid — and everything the guest owns stays on it.
-        appName = (link ? sessions.appNameFor(state.user?.uid ?? '') : null) ??
+        if (linkTo != null) _toLink(linkTo);
+        appName = (linkTo == null ? null : sessions.appNameFor(linkTo)) ??
             AccountSessions.defaultSlot;
-        if (link) linkToken = await ref.read(linkTokenMinterProvider)();
+        if (linkTo != null) {
+          linkToken = await ref.read(linkTokenMinterProvider)(linkTo);
+        }
       }
       final nonce = newBridgeNonce();
       await store.savePendingRedirect(PendingRedirect(
         appName: appName,
         provider: kind.name,
-        link: link,
-        uid: link ? state.user?.uid : null,
+        link: linkTo != null,
+        uid: linkTo,
         origin: origin,
         draft: ref.read(onboardingDraftProvider)?.toJson(),
         startedAtMs: DateTime.now().millisecondsSinceEpoch,
@@ -678,7 +692,7 @@ class AuthController extends Notifier<AuthState> {
       }
       final failure = response.error;
       if (failure != null) {
-        final user = state.user;
+        final user = _signedIn(record.uid)?.currentUser;
         if (failure == 'auth/provider-already-linked' &&
             user != null &&
             _hasLinked(record, user)) {
@@ -693,16 +707,22 @@ class AuthController extends Notifier<AuthState> {
         return RedirectResume(record: record, user: null, error: error);
       }
       final AuthService service;
-      if (!record.link && sessions.available) {
+      if (record.link) {
+        // A LINK never opens a slot: the guest account keeps the session (and
+        // the uid) it already had, and only gains a provider. Opening a slot
+        // for it would leave two apps fighting over one uid — and a guest
+        // whose session lost that fight is a guest with no way back in.
+        //
+        // The token signs in wherever it is redeemed, so the account has to be
+        // signed in here BEFORE that. Otherwise it stays out, although the
+        // sign-in page has linked it: the artist signed it out here.
+        service = _signedIn(record.uid) ?? (throw const LinkRefusedException());
+      } else if (sessions.available) {
         pending = await sessions.reopen(record.appName);
         service = pending == null
             ? ref.read(authServiceProvider)
             : ref.read(slotAuthServiceFactoryProvider)(pending.auth);
       } else {
-        // A LINK never opens a slot: the guest account keeps the session (and
-        // the uid) it already had, and only gains a provider. Opening a slot
-        // for it would leave two apps fighting over one uid — and a guest
-        // whose session lost that fight is a guest with no way back in.
         service = ref.read(authServiceProvider);
       }
       // A hard ceiling on the one await that stands between the user and the
@@ -729,6 +749,8 @@ class AuthController extends Notifier<AuthState> {
           state = state.copyWith(busy: false);
           return RedirectResume(record: record, user: null);
         }
+        // Signed out here while the answer was on its way.
+        if (_signedIn(user.uid) == null) throw const LinkRefusedException();
       }
       final termsLanguage = record.termsLanguage;
       if (record.origin.saves && !record.link) {
@@ -754,11 +776,33 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
+  /// The sign-in of account [uid] on this device, and of nobody else: the
+  /// default app may hold another account, or the hidden sign-in for tip pages.
+  /// Null when [uid] is signed in nowhere. See [accountFunctionsProvider].
+  AuthService? _signedIn(String? uid) {
+    if (uid == null) return null;
+    final open = ref.read(authServiceProvider);
+    if (open.currentUser?.uid == uid) return open;
+    final sessions = ref.read(accountSessionsProvider);
+    return sessions.isSignedIn(uid)
+        ? ref.read(slotAuthServiceFactoryProvider)(sessions.sessionFor(uid)!.auth)
+        : null;
+  }
+
+  /// [_signedIn] for a link that starts now: only the open account gets one.
+  AuthService _toLink(String uid) {
+    final service = _signedIn(uid);
+    if (service == null || state.user?.uid != uid) {
+      throw const LinkRefusedException();
+    }
+    return service;
+  }
+
   /// Whether [user] is the account that [record] wanted to link, with the
   /// sign-in it wanted.
   bool _hasLinked(PendingRedirect record, AuthUser user) =>
       record.link &&
-      (record.uid == null || user.uid == record.uid) &&
+      user.uid == record.uid &&
       {user.kind, ...user.providers}
           .any((kind) => kind.name == record.provider);
 
@@ -959,16 +1003,22 @@ class AuthController extends Notifier<AuthState> {
   }
 
   /// Ends the session of [uid] and of nobody else, whichever account is open.
+  /// When the artist signs in to [uid] again meanwhile, the new session ends,
+  /// too, except with [unlessBack].
   ///
   /// Half of a sign-out, and the half that has nothing to do with this device's
   /// copy of the account: [signOutProvider] is the whole act, and every button
   /// that says "Sign out" goes through THAT. Calling this alone leaves the
   /// account's profiles cached and its row in the switcher — which is exactly
   /// the bug (#31), so don't.
-  Future<void> endSession(String uid) async {
+  Future<void> endSession(String uid, {bool unlessBack = false}) async {
     final sessions = ref.read(accountSessionsProvider);
     try {
       await sessions.remove(uid);
+      if (sessions.isAlive(uid)) {
+        if (unlessBack) return;
+        await sessions.remove(uid);
+      }
       final service = ref.read(authServiceProvider);
       if (service.currentUser?.uid == uid) {
         // No slot to drop (a stubbed service in tests): sign out of the
@@ -1073,6 +1123,11 @@ class SigningOutNotifier extends Notifier<Set<String>> {
 /// reason: the teardown must ask the account's OWN repository which profiles
 /// this device cached, and [accountDataRepositoryProvider] watches the auth
 /// controller — reading it from inside the controller is a circular dependency.
+///
+/// The artist may sign in to the same account again before all of this is done.
+/// Until the session ends, the account is still signed in, and the sign-out
+/// ends it all the same. After that the new sign-in wins: the rest stays as it
+/// is. Not on a venue's tablet, where the account always goes.
 final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
       final uid = ref.read(authControllerProvider).user?.uid ??
           ref.read(accountsDirectoryProvider).activeAccountId;
@@ -1141,9 +1196,13 @@ Future<void> _signOut(Ref ref, String uid) async {
           .read(accountsDirectoryProvider.notifier)
           .setActive(kLocalAccountId);
     }
-    await ref.read(authControllerProvider.notifier).endSession(uid);
+    final unlessBack =
+        ref.read(localStoreProvider).readDeviceKind() != DeviceKind.venue;
+    await ref
+        .read(authControllerProvider.notifier)
+        .endSession(uid, unlessBack: unlessBack);
     await forgetCloudAccountOnDevice(ref, uid, bandIds,
-        keeps: keeps, leaveNotes: !guest);
+        keeps: keeps, leaveNotes: !guest, unlessBack: unlessBack);
     // The open profile may be one that just got its key back.
     if (!open) await ref.read(appStateProvider.notifier).refreshStripe();
   } finally {
@@ -1172,9 +1231,9 @@ final leaveAccountProvider =
     Provider<Future<bool> Function(String uid)>((ref) => (uid) async {
           final local = ref.read(localStoreProvider);
           await forgetAccountBands(ref, uid, cloudBandIds(ref, uid));
-          if (local.readCloudUploadPending()?.uid == uid) {
-            await local.clearCloudUploadPending();
-          }
+          // For a deleted account [LocalStore.disownStripeLeftovers] forgets
+          // this, too.
+          await local.endCloudUpload(uid);
           // The account is gone; the device falls back to another it did not
           // choose. Land on the chooser, not auto-opened into the fallback's
           // lone profile — the same rule sign-out obeys
@@ -1235,6 +1294,9 @@ Future<void> forgetSetsOf(
 /// ([cloudTipLinks]). Without it nothing is known about them: the account may
 /// be deleted, and its links are off then.
 ///
+/// With [unlessBack] the session of [uid] has ended before, and this stops as
+/// soon as there is a new one: from then on the data belongs to that.
+///
 /// Can run twice: the second time finds nothing left to do.
 Future<void> forgetAccountBands(
   Ref ref,
@@ -1242,8 +1304,11 @@ Future<void> forgetAccountBands(
   List<String> bandIds, {
   Map<String, TipJar?> keeps = const {},
   bool leaveNotes = false,
+  bool unlessBack = false,
 }) async {
   final local = ref.read(localStoreProvider);
+  bool back() => unlessBack && ref.read(accountSessionsProvider).isAlive(uid);
+  if (back()) return;
   await forgetSetsOf(ref, uid, bandIds, leaveNotes: leaveNotes);
   // A venue tablet keeps nothing of anybody.
   final shared = local.readDeviceKind() == DeviceKind.venue
@@ -1255,6 +1320,7 @@ Future<void> forgetAccountBands(
     ?local.readActiveCloudBand(uid),
     ...local.readStripeKeyBands(uid),
   }) {
+    if (back()) return;
     if (shared.contains(id)) {
       try {
         if (keeps.containsKey(id)) await local.noteInAccount(uid, id);
@@ -1267,18 +1333,24 @@ Future<void> forgetAccountBands(
     try {
       await ref.read(secureStoreProvider).wipeAccount(id);
     } catch (_) {
+      if (back()) return;
       // Locked keychain: tombstone so the boot-time retry finishes the job.
       await local.addPendingSecretWipe(id);
     }
+    if (back()) return;
     await local.wipeAccount(id);
   }
+  if (back()) return;
   await local.clearStripeKeyBands(uid);
   // Locked keychain: with the note the next look at the account tries again.
   for (final id in locked) {
     await local.noteStripeKeyBand(uid, id);
   }
+  if (back()) return;
   await local.clearActiveCloudBand(uid);
+  if (back()) return;
   await local.clearHeldSettings(uid);
+  if (back()) return;
   await local.clearPendingTermsAcceptance(uid);
 }
 
@@ -1301,7 +1373,7 @@ Future<void> returnKey(Ref ref, String id,
     if (key == null) return;
     final wins = switch (await secure.readLastKeyChange(id)) {
       LastKeyChange.account => true,
-      LastKeyChange.replacesAccount => false,
+      LastKeyChange.replacesAccount || LastKeyChange.removedHere => false,
       LastKeyChange.besideAccount ||
       null => await secure.readApiKey(id) == null,
     };
@@ -1337,24 +1409,38 @@ Future<void> returnKey(Ref ref, String id,
 /// are the same act on this device, and the one place they disagreed is exactly
 /// how sign-out came to leave an email address behind in the switcher while the
 /// venue path scrubbed it. One teardown, so they cannot drift apart again.
+///
+/// [unlessBack] is for a caller that has ended the session: a new one means that
+/// the artist signed in again, and the account stays. On a venue's tablet the
+/// account goes all the same, with a session that came during the clean-up.
 Future<void> forgetCloudAccountOnDevice(
   Ref ref,
   String uid,
   List<String> bandIds, {
   Map<String, TipJar?> keeps = const {},
   bool leaveNotes = false,
+  bool unlessBack = false,
 }) async {
   if (uid == kLocalAccountId) return; // the local profile is not an account
+  final sessions = ref.read(accountSessionsProvider);
+  bool back() => unlessBack && sessions.isAlive(uid);
+  if (back()) return;
   // After a sign-out it is gone already. Any other account may still have one,
   // also one that failed to open at the start.
-  await ref.read(accountSessionsProvider).remove(uid);
+  await sessions.remove(uid);
   await forgetAccountBands(ref, uid, bandIds,
-      keeps: keeps, leaveNotes: leaveNotes);
+      keeps: keeps, leaveNotes: leaveNotes, unlessBack: unlessBack);
+  if (back()) return;
+  await ref.read(localStoreProvider).endCloudUpload(uid);
   // The switcher must not keep listing an account the artist deliberately
   // left. This also moves the active flag off [uid] when it was still there
   // (see AccountsDirectory.withoutAccount) — the device lands on the local
   // profile, exactly as sign-out always did.
   await ref.read(accountsDirectoryProvider.notifier).remove(uid);
+  if (sessions.isAlive(uid) &&
+      ref.read(localStoreProvider).readDeviceKind() == DeviceKind.venue) {
+    await forgetCloudAccountOnDevice(ref, uid, bandIds);
+  }
 }
 
 /// What a consumed redirect turned out to be: the record that was waiting, and

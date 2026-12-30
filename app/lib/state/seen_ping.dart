@@ -90,7 +90,7 @@ class SeenPingService {
         jar: jar,
         secret: secret,
         config: songs.enabled
-            ? requestsConfigWire(songs, jarCurrency: jar.currency)
+            ? requestsConfigWire(songs, page: jar)
             : kNoSongsWire,
       );
       if (stopped() || !(await arrived?.call() ?? true)) return;
@@ -393,7 +393,7 @@ class _RelayKeepaliveState extends ConsumerState<RelayKeepalive>
         accountId: bandId,
         jar: gone,
         secret: shown.secret!,
-        client: client,
+        client: keys.pageClient(repo, bandId),
         songs: shown.settings.songRequests,
         stripeLink: shown.link,
         suggestedAmounts: shown.settings.suggestedAmounts,

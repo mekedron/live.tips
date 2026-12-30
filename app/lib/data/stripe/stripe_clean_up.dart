@@ -17,7 +17,8 @@ class StripeCleanUp {
     this.bandId = '',
     this.connectionId,
     this.unmoved = false,
-  });
+    String? id,
+  }) : _id = id;
 
   /// Null when this device has no key that could do it.
   final StripeRequests? requests;
@@ -47,11 +48,21 @@ class StripeCleanUp {
       linkIds: linkIds,
       bandId: bandId,
       connectionId: connectionId,
+      id: _id,
     );
   }
 
   /// See [KeptLeftovers.id].
-  String get id => linkIds.firstOrNull ?? all.webhook ?? '';
+  String get id => _id ?? linkIds.firstOrNull ?? all.webhook ?? '';
+  final String? _id;
+
+  /// The tip link, when it is among [linkIds].
+  String? get _tipLink => all.linkList.isEmpty
+      ? linkIds.firstOrNull
+      : all.linkList
+          .where((link) => link.song == null && linkIds.contains(link.id))
+          .firstOrNull
+          ?.id;
 
   /// The tip link sells nothing any more, wherever the rest has got to.
   bool get tipLinkOff => _tipLinkOff;
@@ -67,19 +78,23 @@ class StripeCleanUp {
     final requests = this.requests;
     if (requests == null) return all;
     final hooksStay = <String>{};
-    final linksStay = <String>{};
+    final linksStay = {
+      for (final link in all.linkList)
+        if (link.inAccount) link.id,
+    };
+    final tipLink = _tipLink;
     try {
       for (final id in linkIds) {
         try {
           await requests.deactivatePaymentLink(id);
-          if (all.links && id == linkIds.first) {
+          if (all.links && id == tipLink) {
             _tipLinkOff = true;
             await onTipLinkOff?.call();
           }
         } on StripeApiException catch (e) {
           final refused = e.isPermissionError;
           if (!e.isNotFound && !refused) rethrow;
-          if (id == linkIds.first &&
+          if (id == tipLink &&
               !(refused && await _sees(requests, id))) {
             return all;
           }

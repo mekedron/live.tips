@@ -25,6 +25,7 @@ import '../../widgets/language_switcher.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../widgets/sign_in_sheet.dart';
+import '../../widgets/wipe_progress.dart';
 import '../account/signed_out.dart';
 import '../first_start/start_flow.dart';
 import '../news/news_screen.dart';
@@ -121,8 +122,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
-    await ref.read(deviceKindProvider.notifier).wipeDevice();
+    if (confirmed != true || !mounted) return;
+    await wipeDeviceBehindProgress(context, ref);
     if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
   }
 

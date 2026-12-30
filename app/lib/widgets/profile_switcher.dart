@@ -22,6 +22,7 @@ import '../state/live_session_controller.dart';
 import '../state/new_flow.dart';
 import '../state/onboarding_draft.dart';
 import '../state/providers.dart';
+import '../state/sign_in_error.dart';
 import '../state/venue_providers.dart';
 import 'legal_notice.dart';
 import 'lt_ui.dart';
@@ -648,17 +649,20 @@ Future<bool> addProfile(BuildContext context, WidgetRef ref) async {
 /// One copy, called from the switcher's account menu and from Settings' row. It
 /// was Settings' alone, which is why the account rows of a switcher full of
 /// accounts had no way to leave one.
-Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
+///
+/// Returns why a sign-in could not be added, for a caller whose page does not
+/// show the error of the last sign-in itself.
+Future<SignInError?> confirmSignOut(BuildContext context, WidgetRef ref) async {
   final s = context.s;
   final user = ref.read(authControllerProvider).user;
-  if (user == null) return;
+  if (user == null) return null;
   // A sign-out is an account flip like any other — refused mid-session, by the
   // same guard switch/add/delete ask. Silently ending an artist's live set from
   // a tap in a menu is not an option.
   if (!accountActionAllowed(context, ref,
       sessionKey: 'settings.account.stop_session_sign_out',
       afterStop: true)) {
-    return;
+    return null;
   }
   final anonymous = user.kind == AccountKind.anonymous;
   final choice = await askWithStripeKeysAtStake<_SignOutChoice>(
@@ -704,7 +708,7 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
       ],
     ),
   );
-  if (choice == null) return;
+  if (choice == null) return null;
   final auth = ref.read(authControllerProvider.notifier);
   switch (choice) {
     case _SignOutChoice.signOut:
@@ -712,17 +716,21 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
       // (#31). Never AuthController.signOut alone — that is the half that used
       // to leave the artist's email address in the switcher.
       await ref.read(signOutProvider)();
+      return null;
     // The guest upgrade. On the web this is linkWithRedirect: the page leaves
     // and the LINK is remembered across the reload (PendingRedirect.link), so
     // the guest's uid — and every profile under it — is upgraded in place
     // rather than a second, empty account being signed in beside it.
     case _SignOutChoice.linkApple:
-      await auth.signInWithApple(link: true, origin: RedirectOrigin.settings);
+      await auth.signInWithApple(
+          linkTo: user.uid, origin: RedirectOrigin.settings);
     case _SignOutChoice.linkGoogle:
-      await auth.signInWithGoogle(link: true, origin: RedirectOrigin.settings);
+      await auth.signInWithGoogle(
+          linkTo: user.uid, origin: RedirectOrigin.settings);
     case _SignOutChoice.cancel:
-      break;
+      return null;
   }
+  return context.mounted ? ref.read(authControllerProvider).error : null;
 }
 
 /// What the sign-out dialog resolved to. A guest can also leave by KEEPING the

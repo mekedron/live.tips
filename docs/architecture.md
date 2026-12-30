@@ -432,7 +432,10 @@ The leader holds a **lease**: `leaderLeaseUntilMs = now + 45 s`, stamped on ever
 and stamped *before* the poll, so a failing Stripe call still keeps the lease. (An outage must
 not hand leadership around for nobody's benefit.) A follower that sees the lease stale by more
 than two minutes may take over, in another transaction, and backfills the session window in case
-the dead leader died holding unpublished tips. For a band with a webhook it needs no Stripe key,
+the dead leader died holding unpublished tips. A device that the account still names as the leader
+does not wait for that: after a reload and "Join" it leads again at once, and tells the fan page
+what the account says by then. The tabs of a browser share the id of the device, so one of them
+leads only while no other tab holds the browser's lock for the set (`one_tab.dart`). For a band with a webhook it needs no Stripe key,
 because the server delivers the tips. For a guest's band it needs one to poll with. A zombie
 leader waking from a long sleep keeps polling harmlessly: its writes are idempotent and its stop
 still flips the same doc.
@@ -468,6 +471,15 @@ A set starts, runs and stops without the server, and is put right when it is bac
   no other set and not in the general list. `settleSet` then completes the list. The record waits
   while Stripe cannot be reached, and goes when the key is gone or refused. While a record waits,
   the band's next set leaves tips paid during it alone.
+- **The tip page** stops taking song requests at "Stop". When that word does not get through, a
+  `PageToClose` waits in the device's storage, also for a set without an account, and `SetSettler`
+  repeats the close (`app/lib/state/tip_page_closer.dart`) at the same moments as above. It does not
+  wait for the set, nor the set for it. Each try looks up which page the band has now, and in an
+  account asks the server whether a set of the band runs on another device: then it keeps silent. A
+  page that is gone counts as closed. After 12 hours the server has closed the page by itself, and
+  the record goes. The close names its set (`closeOf`), so the server ignores it when a newer set of
+  the account has the page. A page without an account knows no names of sets. There the first word of
+  a new set deletes the record, and is said once more after a late close that was already on its way.
 - **Back online**, the leader calls `settleSet` after its next confirmed lease.
 - **The status** follows Firestore's `isFromCache` and, for the leader, two failed renewals of the
   lease in a row: Firestore alone does not notice a connection that only went silent for a minute
@@ -526,6 +538,10 @@ with fans' names in it. The web keeps none.
   this device knew stays out of the set, and Stripe has it. Without a note, another device shows the
   set as live until its lease runs out, and the next set or the first device's next sign-in ends it.
   A venue device, a guest and a deleted or revoked account leave no note.
+- **A tip page that still takes song requests** is closed in the same 5 s. Otherwise its
+  `PageToClose` stays under the same rules as a note: account, band and set IDs and the end, but
+  neither the page nor its secret. So only the next sign-in to that account on this device can close
+  the page. Until then, and always after a guest or on a venue device, the 12 hours close it.
 - **What could not be deleted** stays on a list in the device's storage. It never holds up the
   sign-out, and `clearLeftCopies` tries again at the next start. A device without that list has
   never cleared anything, so its first start clears every copy that no signed-in account uses.
@@ -655,10 +671,25 @@ The account and the profile without an account each keep their own copy of the
 key until one of them goes, by a sign-out or by the end of the upload. Then the
 newer key stays. For that the keychain has a note beside the keys that says what
 the artist did last and nothing of the key (`LastKeyChange` in
-`secure_store.dart`). A removal in the profile without an account counts for the
-account's copy only when it was the same key, or the one that key had replaced
-there. A key that only the account has is never deleted by it. Without a note,
-the copy of the place that stays is kept.
+`secure_store.dart`). A removal in the profile without an account never counts
+for the account's copy: that one stays there, and does not come back to the
+profile after a sign-out. Without a note, the copy of the place that stays is
+kept.
+
+Both copies use the same live.tips page and the same links at Stripe. The
+account can change them from another device, so the profile without an account
+reads the page before it changes it, and touches only links of its own there
+(`shared_tip_page.dart`). Where one of these leaves the page, the link that the
+account is known to have takes its place, unless Stripe says that it is off. It
+needs no more than the read access that `claimJar` gives.
+
+Prices on the page are numbers in its currency, and the two copies can have
+different ones. So one rule covers every change of the page's currency, by either
+copy on this device: all songs come off first, then the link and the currency
+change, and then only songs whose price and card link are in the new currency
+return. A lost message can leave songs missing, but never a wrong price. The
+account on another device does not know of the copy without an account, so its
+messages do not follow the rule.
 
 ## Push notifications (signed-in accounts, opt-in)
 

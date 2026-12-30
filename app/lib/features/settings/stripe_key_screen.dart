@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
 import '../../data/stripe/stripe_client.dart';
-import '../../data/stripe/stripe_problem.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../domain/stripe_leftovers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/new_flow.dart';
+import '../../state/profile_save.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
@@ -130,16 +130,35 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
 
   /// Forgets the Stripe key + tip jar for this band, whatever Stripe says. The
   /// links go off first, and leave the connected-mode fan page (best effort).
+  /// Those the account's copy uses stay.
   /// Those that could not be switched off are listed for the artist
   /// ([StripeLeftoversNotifier]). The Stripe account itself is untouched.
   Future<void> _disconnect() async {
     final app = ref.read(appStateProvider);
+    setState(() => _busy = true);
+    final keeper = ref.read(profileSaveProvider.notifier);
+    final (:copy, :unsure, :gone) =
+        await keeper.copyOfEarlierMove(app.accountId);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final name = app.displayName.isEmpty
+        ? context.s.t('settings.main.this_profile_fallback')
+        : app.displayName;
 
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(context.s.t('settings.stripe_key.disconnect_title')),
-        content: Text(context.s.t('settings.stripe_key.disconnect_body')),
+        // That the account keeps its link is said only when our server has just
+        // confirmed the copy there.
+        content: Text(switch (copy) {
+          AccountCopy.none =>
+            context.s.t('settings.stripe_key.disconnect_body'),
+          AccountCopy.unknown => context.s.t(
+              'settings.stripe_key.disconnect_body_not_checked',
+              {'name': name}),
+          _ => context.s.t('settings.stripe_key.disconnect_body_in_account'),
+        }),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -171,17 +190,17 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       _error = null;
     });
     try {
+      await keeper.forgetCopies(app.accountId, gone);
       // The links go off while there is still a key to do it with.
-      final requests = ref.read(stripeRequestsProvider);
-      final cleanUp = await keys.cleanUpFor(app.accountId);
+      final cleanUp = await keys.cleanUpFor(app.accountId, unsure: unsure);
       if (!cleanUp.all.isEmpty) {
         attempt = await leftovers.begin(StripeLeaving.disconnect, [cleanUp]);
+        await keys.leavePage(repo, app.accountId,
+            gone: cleanUp.linkIds, using: cleanUp.requests);
         await leftovers.narrow(attempt, await cleanUp.runAfterwards());
       } else {
-        // An account has the band, too, and may use the same links: best
-        // effort, and no list.
+        // Nothing at Stripe, or the account's copy uses all of it.
         cleanUp.requests?.close();
-        await _switchOff(requests, app);
       }
       await notifier.disconnectStripe(repo, app.accountId);
       // Drop the card button and the song links from the connected-mode fan
@@ -211,23 +230,6 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
           _busy = false;
           _removing = false;
         });
-      }
-    }
-  }
-
-  static Future<void> _switchOff(StripeRequests? requests, AppState app) async {
-    final jar = app.tipJar;
-    if (jar != null && !jar.isDemo) {
-      try {
-        await requests?.deactivatePaymentLink(jar.paymentLinkId);
-      } catch (_) {}
-    }
-    for (final link in app.band.songRequests.stripeLinkTargets.keys) {
-      try {
-        await requests?.deactivateSongLink(link);
-      } catch (e) {
-        // One wait without a network is enough.
-        if (stripeProblemOf(e) == StripeProblem.offline) break;
       }
     }
   }

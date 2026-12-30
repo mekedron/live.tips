@@ -16,6 +16,7 @@ import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../widgets/lt_ui.dart';
+import '../../widgets/reprint_notice_card.dart';
 import '../../widgets/qr_card.dart';
 import '../account/signed_out.dart';
 import '../settings/songs_go_off_dialog.dart';
@@ -386,7 +387,8 @@ class _JarSetupScreenState extends ConsumerState<_JarSetupPage> {
             ),
           ),
           const SizedBox(height: 16),
-        ],
+        ] else
+          const ReprintNoticeCard(padding: EdgeInsets.only(bottom: 16)),
         Text(
           context.s.t('setup.intro'),
           style: TextStyle(

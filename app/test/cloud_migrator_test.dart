@@ -12,6 +12,10 @@ import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/types.dart';
 
 import 'helpers.dart';
 
@@ -114,6 +118,88 @@ class _OfflineDb extends FakeFirebaseFirestore {
         code: 'unavailable',
         message: 'Failed to reach the backend.',
       );
+}
+
+/// The artist does something while the upload waits for the server.
+class _BusyDb extends FakeFirebaseFirestore {
+  _BusyDb(this.meanwhile);
+
+  final Future<void> Function() meanwhile;
+  var _done = false;
+
+  @override
+  Future<void> waitForPendingWrites() async {
+    if (_done) return;
+    _done = true;
+    await meanwhile();
+  }
+}
+
+/// The artist does something once so many writes are through.
+class _SlowStorage extends SharedPreferencesStorePlatform {
+  _SlowStorage(this.inner);
+
+  final SharedPreferencesStorePlatform inner;
+  (int, void Function())? after;
+  var _through = 0;
+
+  Future<bool> _write(Future<bool> Function() write) async {
+    await Future<void>.delayed(Duration.zero);
+    if (after case (final writes, final act) when _through++ == writes) {
+      after = null;
+      act();
+    }
+    return write();
+  }
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) =>
+      _write(() => inner.setValue(valueType, key, value));
+
+  @override
+  Future<bool> remove(String key) => _write(() => inner.remove(key));
+
+  @override
+  Future<bool> clear() => inner.clear();
+
+  @override
+  Future<Map<String, Object>> getAll() => inner.getAll();
+}
+
+/// The storage of an app that ends after [left] more writes.
+class _EndingStorage extends SharedPreferencesStorePlatform {
+  _EndingStorage(this.inner);
+
+  final SharedPreferencesStorePlatform inner;
+  int? left;
+  var asked = 0;
+
+  Future<bool> _write(Future<bool> Function() write) async {
+    final left = this.left;
+    if (left == null) return write();
+    asked++;
+    if (left == 0) return true;
+    this.left = left - 1;
+    return write();
+  }
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) =>
+      _write(() => inner.setValue(valueType, key, value));
+
+  @override
+  Future<bool> remove(String key) => _write(() => inner.remove(key));
+
+  @override
+  Future<bool> clear() => _write(inner.clear);
+
+  @override
+  Future<Map<String, Object>> getAll() => inner.getAll();
+
+  @override
+  Future<Map<String, Object>> getAllWithParameters(
+          GetAllParameters parameters) =>
+      inner.getAllWithParameters(parameters);
 }
 
 void main() {
@@ -398,6 +484,355 @@ void main() {
     expect(local.accountHasData('acc_a'), isTrue);
     expect(local.readRelayJar('acc_b'), isNotNull);
     expect(local.readAccountsRegistry()!.accounts, hasLength(2));
+    // The account refused the first one and never heard of the second.
+    for (final id in ['acc_a', 'acc_b']) {
+      expect(local.accountHasToo(id), isFalse);
+      expect(local.accountCopy(id).exists, isFalse);
+    }
+  });
+
+  test('a move that ends early: only a band that was sent may be in the '
+      'account', () async {
+    final (local, secure) = await _seedTwoBands();
+    var here = true;
+    final migrator = CloudMigrator(
+        local: local,
+        secure: secure,
+        db: FakeFirebaseFirestore(),
+        accountHere: () => here);
+    await expectLater(
+        migrator.uploadLocalBands(_uid,
+            // The first one has arrived, and the account leaves.
+            onProgress: (_, done, _) => here = done == 0),
+        throwsA(isA<CloudUploadException>()));
+    await local.endCloudUpload(_uid);
+    expect(local.accountCopy('acc_a').uses, contains('plink_1'));
+    expect(local.accountHasToo('acc_a'), isTrue);
+    expect(local.accountCopy('acc_b').exists, isFalse);
+    expect(local.accountHasToo('acc_b'), isFalse);
+  });
+
+  test('a move of an older version that ends: every band may be in the '
+      'account', () async {
+    final (local, _) = await _seedTwoBands();
+    await local.prefs.setString(
+        'cloud_upload_pending_v1', '{"uid":"$_uid","bandIds":["acc_a"]}');
+    await local.endCloudUpload(_uid);
+    expect(local.accountCopy('acc_a').inDoubt('plink_1'), isTrue);
+    expect(local.accountCopy('acc_b').exists, isFalse);
+  });
+
+  test('a move of an older version goes on: the account keeps the tip link it '
+      'has got since', () async {
+    final (local, secure) = await _seedTwoBands();
+    final db = FakeFirebaseFirestore();
+    final band = db.doc('users/$_uid/bands/acc_a');
+    await band.set({
+      'name': 'Alpha',
+      'createdAtMs': 1,
+      'tipJar': {..._tipJar.toJson(), 'paymentLinkId': 'plink_2'},
+    });
+    await local.prefs.setString(
+        'cloud_upload_pending_v1', '{"uid":"$_uid","bandIds":["acc_a"]}');
+    await CloudMigrator(local: local, secure: secure, db: db)
+        .uploadLocalBands(_uid);
+    expect(((await band.get()).data()!['tipJar'] as Map)['paymentLinkId'],
+        'plink_2');
+    expect(local.hasBand('acc_a'), isFalse);
+  });
+
+  test('a band stays when its secrets changed during the upload', () async {
+    final (local, secure) = await _seedTwoBands();
+    final db = _BusyDb(() async {
+      await secure.writeApiKey('acc_a', 'rk_live_2');
+    });
+    final landOn = await CloudMigrator(local: local, secure: secure, db: db)
+        .uploadLocalBands(_uid);
+    expect(landOn, 'acc_b');
+    expect(local.readActiveCloudBand(_uid), 'acc_b');
+    final left = local.readAccountsRegistry()!;
+    expect([for (final band in left.accounts) band.id], ['acc_a']);
+    expect(left.activeId, 'acc_a');
+    expect(local.readTipJar('acc_a'), isNotNull);
+  });
+
+  test('a band deleted during the upload does not come back', () async {
+    final (local, secure) = await _seedTwoBands();
+    final db = _BusyDb(() => local.removeBand('acc_a'));
+    await CloudMigrator(local: local, secure: secure, db: db)
+        .uploadLocalBands(_uid);
+    expect(local.readAccountsRegistry()!.accounts, isEmpty);
+    expect(local.readCloudUploadPending(), isNull);
+  });
+
+  test('a payment method removed here stays in the account', () async {
+    final (local, secure) = await _seedTwoBands();
+    final db = _BusyDb(() => local.clearRelayJar('acc_b'));
+    final migrator = CloudMigrator(local: local, secure: secure, db: db);
+    await migrator.uploadLocalBands(_uid);
+    expect(local.hasBand('acc_b'), isTrue);
+
+    await migrator.uploadLocalBands(_uid);
+    final band = await db.doc('users/$_uid/bands/acc_b').get();
+    expect((band.data()!['relayJar'] as Map)['jarId'], 'jar_1');
+    expect(local.hasBand('acc_b'), isFalse);
+  });
+
+  group('a move that was cut off goes on:', () {
+    const path = 'users/$_uid/bands/acc_b';
+
+    /// The account has everything of both, and both are still here.
+    Future<(LocalStore, FakeSecureStore, _BusyDb)> cutOff() async {
+      final (local, secure) = await _seedTwoBands();
+      final db = _BusyDb(() async => throw FirebaseException(
+          plugin: 'cloud_firestore', code: 'unavailable'));
+      await expectLater(
+          CloudMigrator(local: local, secure: secure, db: db)
+              .uploadLocalBands(_uid),
+          throwsA(isA<CloudUploadException>()));
+      expect(local.readCloudUploadPending(), isNotNull);
+      return (local, secure, db);
+    }
+
+    /// Another phone sets up a new tip page in the account.
+    Future<void> newPage(_BusyDb db) async {
+      await db.doc(path).update({
+        'name': 'Beta Moon',
+        'relayJar': {..._relayJar.toJson(), 'jarId': 'jar_2'},
+      });
+      await db
+          .doc('$path/secrets/v1')
+          .set({'relaySecret': 'jar_secret_2'}, SetOptions(merge: true));
+    }
+
+    Future<Map<String, dynamic>> account(_BusyDb db) async => {
+          ...(await db.doc(path).get()).data()!,
+          ...(await db.doc('$path/secrets/v1').get()).data()!,
+        };
+
+    for (final (signOut, open) in [
+      (false, false),
+      (true, false),
+      (false, true),
+      (true, true),
+    ]) {
+      test('the account keeps a new name and a new tip page'
+          '${signOut ? ', also after a sign-out' : ''}'
+          '${open ? ', with the account open' : ''}', () async {
+        final (local, secure, db) = await cutOff();
+        if (open) {
+          final repo = FirestoreRepository(
+              uid: _uid, db: db, local: local, resolveSecure: () => secure);
+          addTearDown(repo.dispose);
+          await pumpEventQueue();
+          repo.accountHasData('acc_b');
+          await pumpEventQueue();
+        }
+        await newPage(db);
+        await pumpEventQueue();
+        expect(await secure.readRelaySecret('acc_b'),
+            open ? 'jar_secret_2' : 'jar_secret_1',
+            reason: 'the open account keeps its own secret here');
+        if (signOut) await local.endCloudUpload(_uid);
+        // The sets and tips of this device still go up.
+        await local.appendRelayHistory('acc_b', [
+          Tip.relayTip(
+            amountMinor: 900,
+            currency: 'eur',
+            method: TipMethod.revolut,
+            ts: 1751500003000,
+            serial: 1,
+            relayId: 'r2',
+          ),
+        ]);
+        await CloudMigrator(local: local, secure: secure, db: db)
+            .uploadLocalBands(_uid);
+        final band = await account(db);
+        expect(band['name'], 'Beta Moon');
+        expect((band['relayJar'] as Map)['jarId'], 'jar_2');
+        expect(band['relaySecret'], 'jar_secret_2');
+        expect((await db.collection('$path/relayTips').get()).docs,
+            hasLength(2));
+        expect(local.readAccountsRegistry()!.accounts, isEmpty);
+      });
+    }
+
+    for (final replaced in [false, true]) {
+      test('a secret that is still missing there goes '
+          '${replaced ? 'to no page from another phone' : 'to its page'}',
+          () async {
+        final (local, secure) = await _seedTwoBands();
+        await secure.deleteRelaySecret('acc_b');
+        final db = _BusyDb(() async => throw FirebaseException(
+            plugin: 'cloud_firestore', code: 'unavailable'));
+        await CloudMigrator(local: local, secure: secure, db: db)
+            .uploadLocalBands(_uid)
+            .then((_) {}, onError: (_) {});
+        expect(local.readSentDetails(_uid, 'acc_b')!.secret, isFalse);
+        if (replaced) await newPage(db);
+        await secure.writeRelaySecret('acc_b', 'jar_secret_1');
+        await CloudMigrator(local: local, secure: secure, db: db)
+            .uploadLocalBands(_uid);
+        final band = await account(db);
+        expect((band['relayJar'] as Map)['jarId'],
+            replaced ? 'jar_2' : 'jar_1');
+        expect(band['relaySecret'],
+            replaced ? 'jar_secret_2' : 'jar_secret_1');
+      });
+    }
+
+    for (final heard in [true, false]) {
+      test('another account gets no page with the secret of another one'
+          '${heard ? '' : ', also when the first never answered'}', () async {
+        final (local, secure, db) = await cutOff();
+        if (!heard) {
+          // The upload arrived, and the app was closed before the answer.
+          await local.forgetInAccount(_uid, 'acc_b');
+          await local.noteSending(_uid, 'acc_b');
+          // Another phone was faster than the next start here.
+          await newPage(db);
+        }
+        final repo = FirestoreRepository(
+            uid: _uid, db: db, local: local, resolveSecure: () => secure);
+        addTearDown(repo.dispose);
+        await pumpEventQueue();
+        repo.accountHasData('acc_b');
+        await pumpEventQueue();
+        if (heard) await newPage(db);
+        await pumpEventQueue();
+        expect(await secure.readRelaySecret('acc_b'), 'jar_secret_2');
+
+        await CloudMigrator(local: local, secure: secure, db: db)
+            .uploadLocalBands('uid_2');
+        final band = (await db.doc('users/uid_2/bands/acc_b').get()).data()!;
+        final secrets =
+            (await db.doc('users/uid_2/bands/acc_b/secrets/v1').get()).data();
+        expect((band['relayJar'] as Map?)?['jarId'], isNull);
+        expect(secrets?['relaySecret'], isNull);
+        final ana = await account(db);
+        expect((ana['relayJar'] as Map)['jarId'], 'jar_2');
+        expect(ana['relaySecret'], 'jar_secret_2');
+      });
+    }
+
+    test('a tip page removed here takes none from the account', () async {
+      final (local, secure, db) = await cutOff();
+      await newPage(db);
+      await local.clearRelayJar('acc_b');
+      await CloudMigrator(local: local, secure: secure, db: db)
+          .uploadLocalBands(_uid);
+      final band = await account(db);
+      expect((band['relayJar'] as Map)['jarId'], 'jar_2');
+      expect(band['relaySecret'], 'jar_secret_2');
+    });
+
+    test('a name changed here reaches the account', () async {
+      final (local, secure, db) = await cutOff();
+      await db.doc(path).update({'name': 'Beta Moon'});
+      await local.saveAccountsRegistry(
+          local.readAccountsRegistry()!.withRenamed('acc_b', 'Beta Sun'));
+      await CloudMigrator(local: local, secure: secure, db: db)
+          .uploadLocalBands(_uid);
+      expect((await account(db))['name'], 'Beta Sun');
+    });
+
+    test('a set with a new goal takes no new name from the account', () async {
+      final (local, secure, db) = await cutOff();
+      await db.doc(path).update({'name': 'Beta Moon'});
+      await local.saveBandSettings(
+          'acc_b', local.readBandSettings('acc_b').copyWith(lastGoalMinor: 900));
+      await CloudMigrator(local: local, secure: secure, db: db)
+          .uploadLocalBands(_uid);
+      final band = await account(db);
+      expect(band['name'], 'Beta Moon');
+      expect((band['bandSettings'] as Map)['lastGoalMinor'], 900);
+      expect(local.hasBand('acc_b'), isFalse);
+    });
+
+    for (var writes = 0; writes < 8; writes++) {
+      test('a name saved here while a replaced page is taken off reaches the '
+          'account (after $writes writes)', () async {
+        final (local, secure, db) = await cutOff();
+        final storage = _SlowStorage(SharedPreferencesStorePlatform.instance);
+        final before = SharedPreferencesStorePlatform.instance;
+        SharedPreferencesStorePlatform.instance = storage;
+        addTearDown(() => SharedPreferencesStorePlatform.instance = before);
+        storage.after = (writes, () => local.saveAccountsRegistry(
+            local.readAccountsRegistry()!.withRenamed('acc_b', 'Beta Sun'))
+            .ignore());
+        await local.noteAccountCopy(_uid, 'acc_b',
+            tipJar: null, links: const [], page: 'jar_2', confirmed: true);
+        storage.after?.$2();
+        await pumpEventQueue();
+        expect(local.readRelayJar('acc_b'), isNull);
+
+        await CloudMigrator(local: local, secure: secure, db: db)
+            .uploadLocalBands(_uid);
+        expect((await account(db))['name'], 'Beta Sun');
+      });
+    }
+
+    test('a band deleted in the account goes up whole', () async {
+      final (local, secure, db) = await cutOff();
+      await db.doc('$path/secrets/v1').delete();
+      await db.doc(path).delete();
+      await CloudMigrator(local: local, secure: secure, db: db)
+          .uploadLocalBands(_uid);
+      final band = await account(db);
+      expect(band['name'], 'Beta');
+      expect(band['relaySecret'], 'jar_secret_1');
+    });
+
+    test('another account gets everything, and a deleted one is forgotten',
+        () async {
+      final (local, secure, db) = await cutOff();
+      expect(local.readSentDetails(_uid, 'acc_b'), isNotNull);
+      expect(local.readSentDetails('uid_2', 'acc_b'), isNull);
+      await CloudMigrator(local: local, secure: secure, db: _OfflineDb())
+          .uploadLocalBands('uid_2')
+          .then((_) {}, onError: (_) {});
+      await local.disownStripeLeftovers(_uid);
+      expect(local.readSentDetails(_uid, 'acc_b'), isNull);
+      expect(local.readSentDetails('uid_2', 'acc_b'), isNotNull);
+      expect(db, isNotNull);
+    });
+  });
+
+  test('the app ends while a band leaves the device: the account keeps what '
+      'was changed there since, and nothing of the band stays here', () async {
+    // After every write to the storage of the device.
+    var writes = 0;
+    for (var end = 0; end <= writes; end++) {
+      final (local, secure) = await _seedTwoBands();
+      final whole = SharedPreferencesStorePlatform.instance;
+      final storage = _EndingStorage(whole);
+      SharedPreferencesStorePlatform.instance = storage;
+      final db = _BusyDb(() async => storage.left = end);
+      await CloudMigrator(local: local, secure: secure, db: db)
+          .uploadLocalBands(_uid);
+      writes = storage.asked;
+
+      // The next start has what the storage has.
+      SharedPreferencesStorePlatform.instance = whole;
+      SharedPreferences.resetStatic();
+      final again = LocalStore(await SharedPreferences.getInstance());
+      for (final id in ['acc_a', 'acc_b']) {
+        await db.doc('users/$_uid/bands/$id').update({'name': 'Moon'});
+      }
+      await CloudMigrator(local: again, secure: secure, db: db)
+          .uploadLocalBands(_uid);
+      final a = (await db.doc('users/$_uid/bands/acc_a').get()).data()!;
+      final b = (await db.doc('users/$_uid/bands/acc_b').get()).data()!;
+      // With nothing pending any more there was nothing left to go on with.
+      expect([a['name'], b['name']], ['Moon', 'Moon'], reason: 'end $end');
+      expect(a['tipJar'], isNotNull, reason: 'end $end');
+      expect(b['relayJar'], isNotNull, reason: 'end $end');
+      expect(again.readAccountsRegistry()!.accounts, isEmpty,
+          reason: 'end $end');
+      expect(again.accountHasData('acc_a'), isFalse, reason: 'end $end');
+      expect(again.accountHasData('acc_b'), isFalse, reason: 'end $end');
+    }
+    expect(writes, greaterThan(20));
   });
 
   test('an OFFLINE failure is transient: it throws, and the pending flag '

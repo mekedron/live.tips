@@ -1315,7 +1315,7 @@ void main() {
                 DateTime.now().subtract(ago).millisecondsSinceEpoch;
       }
       await device.local.replaceStripeLeftovers(
-          {for (final kept in all) kept['id'] as String},
+          {for (final kept in all) KeptLeftovers.fromJson(kept).key},
           [for (final kept in all) KeptLeftovers.fromJson(kept)]);
     }
 

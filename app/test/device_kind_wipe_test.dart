@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +26,19 @@ import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/venue_providers.dart';
 
 import 'helpers.dart';
+
+/// A keychain that is slow to empty.
+class _SlowKeys extends FakeSecureStore {
+  _SlowKeys(super.values);
+
+  Completer<void>? gate;
+
+  @override
+  Future<void> wipeAll() async {
+    await gate?.future;
+    await super.wipeAll();
+  }
+}
 
 /// Changing what a device is wipes it — ALL of it: sessions, directory,
 /// profiles, secrets, the venue record, the kind itself.
@@ -131,7 +146,7 @@ void main() {
       await tester.pumpWidget(ProviderScope(
         overrides: [
           localStoreProvider.overrideWithValue(store),
-          secureStoreProvider.overrideWithValue(FakeSecureStore({
+          secureStoreProvider.overrideWithValue(_SlowKeys({
             if (atStart != null && !cloud)
               'stripe_api_key_$kTestAccountId': atStart,
           })),
@@ -200,6 +215,51 @@ void main() {
       await tester.tap(find.text('Wipe and start over'));
       await expectStartPage(tester, container);
       await tester.pumpWidget(const SizedBox());
+    });
+
+    /// Wipes with [out], the button that asks for it, and looks at the page
+    /// meanwhile.
+    Future<void> wipeWith(
+        WidgetTester tester, ProviderContainer container, Finder out) async {
+      final gate = Completer<void>();
+      (container.read(secureStoreProvider) as _SlowKeys).gate = gate;
+      await tester.ensureVisible(out);
+      await tester.tap(out);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Wipe and start over'));
+      await tester.pump();
+      await tester.runAsync(() => pumpEventQueue(times: 40));
+      await tester.pump(const Duration(seconds: 1));
+      expect(container.read(deviceKindProvider), isNotNull);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      // Neither a tap nor "Back" gets through.
+      await tester.tap(out, warnIfMissed: false);
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Wipe this device?'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      gate.complete();
+      await expectStartPage(tester, container);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    }
+
+    testWidgets('and a spinner takes every tap until then: a shared device',
+        (tester) async {
+      final container = await launch(tester, kind: DeviceKind.venue);
+      await wipeWith(
+          tester, container, find.text("This isn't a venue device"));
+    });
+
+    testWidgets('and a spinner takes every tap until then: Settings',
+        (tester) async {
+      final container = await launch(tester, kind: DeviceKind.performer);
+      await tester.tap(find.text('Settings').last);
+      await tester.pump(const Duration(seconds: 1));
+      final row = find.text('My own device');
+      await tester.scrollUntilVisible(row, 200,
+          scrollable: find.byType(Scrollable).last);
+      await wipeWith(tester, container, row);
     });
   });
 }

@@ -4,16 +4,19 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/data/cloud_migrator.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/firebase/firestore_redialer.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/relay/relay_client.dart';
 import 'package:live_tips/data/repository/account_data_repository.dart';
+import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/data/tip_source.dart';
 import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/live_session.dart';
+import 'package:live_tips/domain/profile_save.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/band_settings.dart';
@@ -509,6 +512,58 @@ void main() {
     await w.close(tester);
   });
 
+  testWidgets('a set that was cut off moves with "Save your profile": a tip '
+      'that waits on the old page lands in it, once', (tester) async {
+    final w = _World();
+    await w.start();
+    await w.open(tester);
+    await w.goLive(tester);
+    await w.tip('jar_1', 'a', 500);
+    await w.settle(tester);
+    final id = w.running!.id;
+    w.down.add('claimJar jar_1');
+    await w.newLink(tester);
+    await w.close(tester);
+    await w.tip('jar_1', 'b', 700);
+    await w.open(tester);
+    expect(w.pages, {'jar_1', 'jar_2'});
+
+    const save = ProfileSaveRecord(uid: 'uid_maya', step: SaveStep.move);
+    await w.store.saveProfileSave(save);
+    final moved = await CloudMigrator(
+            local: w.store, secure: w.secure, db: w.db)
+        .saveProfiles(save,
+            ready: () async => true,
+            signedIn: () => true,
+            open: (_) => w.app
+                .read(accountsDirectoryProvider.notifier)
+                .setActive(_maya.uid));
+    expect(moved, hasLength(1));
+    await w.settle(tester);
+    expect(w.repo, isA<FirestoreRepository>());
+    expect(w.app.read(storedSessionProvider)?.id, id);
+
+    w.down.clear();
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(minutes: 5));
+      await w.settle(tester);
+    }
+    expect(w.pages, {'jar_2'});
+    expect(w.amounts(w.app.read(storedSessionProvider)!), [500, 700]);
+
+    await w.set.resumeStored();
+    await w.settle(tester);
+    expect(w.amounts(w.running!), [500, 700]);
+    await w.set.stop();
+    await w.settle(tester);
+    final past = await w.db
+        .collection('users/${_maya.uid}/bands/$kTestAccountId/sessions')
+        .get();
+    expect(w.amounts(LiveSession.fromJson(past.docs.single.data())),
+        [500, 700]);
+    await w.close(tester);
+  });
+
   testWidgets('without a set the old page goes at once', (tester) async {
     final w = _World();
     await w.start();
@@ -530,5 +585,56 @@ void main() {
     await w.app.read(appStateProvider.notifier).removeAccount(kTestAccountId);
     expect(w.pages, isEmpty);
     await w.close(tester);
+  });
+
+  group('the account has the band and its page, too:', () {
+    Future<_World> shared(WidgetTester tester) async {
+      final w = _World();
+      await w.start();
+      await w.store.noteAccountCopy('uid_other', kTestAccountId,
+          tipJar: null, links: const [], page: 'jar_1', confirmed: true);
+      await w.open(tester);
+      await w.goLive(tester);
+      return w;
+    }
+
+    testWidgets('a new page during a set takes the waiting tips, and the old one '
+        'stays online', (tester) async {
+      final w = await shared(tester);
+      w.down.add('claimJar jar_1');
+      await w.newLink(tester);
+      await w.tip('jar_1', 'a', 500);
+      w.down.clear();
+      await tester.pump(const Duration(minutes: 1));
+      await w.settle(tester);
+      expect(w.amounts(w.running!), [500]);
+      expect(w.pages, {'jar_1', 'jar_2'});
+      expect(w.store.readOldTipPages(), isEmpty);
+      await w.set.stop();
+      await w.close(tester);
+    });
+
+    testWidgets('the same for a set that waits to be resumed', (tester) async {
+      final w = await shared(tester);
+      await w.close(tester);
+      await w.tip('jar_1', 'a', 500);
+      await w.open(tester);
+      await w.newLink(tester);
+      expect(w.app.read(storedSessionProvider)?.totalMinor, 500);
+      expect(w.pages, {'jar_1', 'jar_2'});
+      await w.close(tester);
+    });
+
+    testWidgets('the band is deleted: its old page stays online',
+        (tester) async {
+      final w = await shared(tester);
+      w.down.add('claimJar jar_1');
+      await w.newLink(tester);
+      await w.set.stop();
+      await w.app.read(appStateProvider.notifier).removeAccount(kTestAccountId);
+      expect(w.pages, {'jar_1'});
+      expect(w.store.readOldTipPages(), isEmpty);
+      await w.close(tester);
+    });
   });
 }

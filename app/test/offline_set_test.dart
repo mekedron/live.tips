@@ -471,8 +471,10 @@ void main() {
     Future<Device> cutOff(OfflineWorld w) async {
       final a = await w.device('dev_a', realPublisher: true);
       final app = a.container.read(appStateProvider);
-      unawaited(a.container.read(appStateProvider.notifier).updateBand(app.band
-          .copyWith(songRequests: const SongRequestSettings(enabled: true))));
+      unawaited(a.container.read(appStateProvider.notifier).saveSongRequests(
+          a.container.read(accountDataRepositoryProvider),
+          app.storageId,
+          const SongRequestSettings(enabled: true)));
       await w.wait();
       await a.goLive();
       expect(a.saidOpen, [true]);
@@ -573,8 +575,8 @@ void main() {
     });
 
     offlineTest(
-        'a former leader tells the fan page of its own presses, not of those on '
-        'the new one', (w) async {
+        'a former leader tells the fan page of every press, on whichever device, '
+        'and does not take the lead', (w) async {
       final a = await cutOff(w);
       await back(w, a);
       final live = await w.liveData();
@@ -590,22 +592,10 @@ void main() {
 
       await pressOnB(true);
       await pressOnB(false);
-      await w.wait(const Duration(seconds: 20));
-      expect(a.saidOpen, isEmpty);
-
       a.controller.setRequestsOpen(true);
-      await w.wait();
-      expect(a.saidOpen, [true]);
-      expect((await w.liveData())['leaderDeviceId'], 'dev_b');
-
-      // It leads again, and passes on what it hears.
-      await w.live.update({
-        'leaderLeaseUntilMs': inFuture(-const Duration(minutes: 3)),
-      });
       await w.wait(const Duration(seconds: 20));
-      a.saidOpen.clear();
-      await pressOnB(false);
-      expect(a.saidOpen, [false]);
+      expect(a.saidOpen, [true, false, true]);
+      expect((await w.liveData())['leaderDeviceId'], 'dev_b');
     });
 
     offlineTest(

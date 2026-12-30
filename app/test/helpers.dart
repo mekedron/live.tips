@@ -542,7 +542,7 @@ class FakeCallables {
   static final _songId = RegExp(r'^[A-Za-z0-9_-]{1,32}$');
 
   /// The `setJarRequests` contract, as the server pins it: at most 100
-  /// songs, app-minted ids, titles rejected (not truncated) over 60 code
+  /// songs, and one at least while they are on, app-minted ids, titles rejected (not truncated) over 60 code
   /// points. Like [_checkProfile], this exists so a client that ships an
   /// over-limit config fails HERE, in the suite, not only in production.
   static void _checkRequestsConfig(Map<String, dynamic> args) {
@@ -553,6 +553,10 @@ class FakeCallables {
     if (songs.length > 100) {
       throw FakeFunctionsException(
           'invalid-argument', 'too many songs (max 100)');
+    }
+    if (config['enabled'] == true && songs.isEmpty) {
+      throw FakeFunctionsException(
+          'invalid-argument', 'an enabled config needs at least one song');
     }
     for (final song in songs) {
       if (song is! Map) continue;
@@ -653,8 +657,97 @@ class FakeCallables {
       calls.firstWhere((call) => call.name == name).args;
 }
 
-RelayClient fakeRelayClient(FakeCallables backend, {RelayAuth? auth}) =>
-    RelayClient(auth: auth ?? FakeRelayAuth(), invoke: backend.call);
+RelayClient fakeRelayClient(FakeCallables backend,
+        {RelayAuth? auth, JarReader? read}) =>
+    RelayClient(
+        auth: auth ?? FakeRelayAuth(), invoke: backend.call, read: read);
+
+/// A live.tips page as the server keeps it. [routes] change it the way
+/// `updateJarProfile` and `setJarRequests` do, and [read] is what the app gets of
+/// it.
+class FakeTipPage {
+  FakeTipPage({this.jarId = 'jar_1', String? card, String currency = 'eur'})
+      : profile = {
+          'currency': currency,
+          'methods': {'stripeUrl': ?card},
+        } {
+    if (card != null) stripeLink = {'url': card, 'currency': currency};
+  }
+
+  final String jarId;
+  Map<String, dynamic> profile;
+  Map<String, dynamic>? stripeLink;
+  Map<String, dynamic>? requestsConfig;
+  bool offline = false;
+
+  /// Called after every change, with the page as fans see it then.
+  void Function()? changed;
+
+  String? get card => (profile['methods'] as Map)['stripeUrl'] as String?;
+
+  /// The tip link of the account, as another device puts it here.
+  void show(String url, {String currency = 'eur'}) {
+    profile = {
+      ...profile,
+      'currency': currency,
+      'methods': {'stripeUrl': url},
+    };
+    stripeLink = {'url': url, 'currency': currency};
+  }
+
+  /// The card link of each song.
+  Map<String, String?> get songs => {
+        for (final song in requestsConfig?['songs'] as List? ?? const [])
+          (song as Map)['id'] as String: song['stripeUrl'] as String?,
+      };
+
+  /// What each song costs, in the currency of the page.
+  Map<String, int> get prices => {
+        for (final song in requestsConfig?['songs'] as List? ?? const [])
+          (song as Map)['id'] as String: (song['priceMinor'] ??
+              requestsConfig!['defaultPriceMinor']) as int,
+      };
+
+  void _reach() {
+    if (offline) throw const RelayNetworkException('offline');
+  }
+
+  late final Map<String, Map<String, dynamic> Function(Map<String, dynamic>)>
+      routes = {
+    'updateJarProfile': (args) {
+      _reach();
+      profile = (args['profile'] as Map).cast();
+      if (args['stripeLinkCurrency'] case final String currency) {
+        stripeLink = {'url': card, 'currency': currency};
+      }
+      changed?.call();
+      return const {'ok': true};
+    },
+    'setJarRequests': (args) {
+      _reach();
+      if (args['config'] case final Map config) {
+        // As `validateRequestsConfig` does.
+        if (config['enabled'] == true && (config['songs'] as List).isEmpty) {
+          throw FakeFunctionsException('invalid-argument');
+        }
+        requestsConfig = config.cast();
+        changed?.call();
+      }
+      return const {'ok': true};
+    },
+  };
+
+  Future<Map<String, dynamic>?> read(String id) async {
+    _reach();
+    return id != jarId
+        ? null
+        : {
+            'profile': profile,
+            'stripeLink': ?stripeLink,
+            'requestsConfig': ?requestsConfig,
+          };
+  }
+}
 
 /// The only way to build a [FirebaseFunctionsException] outside the plugin:
 /// its constructor is `@protected`, so a subclass is the sanctioned door.
@@ -714,7 +807,7 @@ class SlowStore extends LocalStore {
 
   @override
   Future<void> replaceStripeLeftovers(
-      Set<String> ids, List<KeptLeftovers> next) async {
+      Set<LeftoversKey> ids, List<KeptLeftovers> next) async {
     if (gate case final gate? when next.isNotEmpty) {
       waiting = true;
       await gate.future;

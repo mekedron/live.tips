@@ -8,6 +8,8 @@ import '../../domain/relay_jar.dart';
 import '../../domain/song_request_settings.dart';
 import '../../domain/suggested_amounts.dart';
 import '../../domain/tip_jar.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
+
 import '../firebase/callables.dart';
 import 'relay_auth.dart';
 
@@ -55,6 +57,10 @@ typedef CallableInvoker = Future<Map<String, dynamic>> Function(
   Map<String, dynamic> args,
 );
 
+/// What the server has of a jar, or null when it has none. A device that has not
+/// claimed the jar is refused with `permission-denied`.
+typedef JarReader = Future<Map<String, dynamic>?> Function(String jarId);
+
 /// Client for the live.tips relay's jar callables (connected mode). It only
 /// manages the jar's registration — the tip feed itself arrives over the
 /// Firestore listener in [FirestoreTipChannel].
@@ -63,11 +69,20 @@ class RelayClient {
     required RelayAuth auth,
     FirebaseFunctions? functions,
     CallableInvoker? invoke,
+    JarReader? read,
   })  : _auth = auth,
-        _invoke = invoke ?? _callables(functions);
+        _invoke = invoke ?? _callables(functions),
+        _read = read;
+
+  /// For a client that adds something to [other].
+  RelayClient.of(RelayClient other)
+      : _auth = other._auth,
+        _invoke = other._invoke,
+        _read = other._read;
 
   final RelayAuth _auth;
   final CallableInvoker _invoke;
+  final JarReader? _read;
 
   /// The relay enforces these caps (functions `validate.ts`); mirror them here
   /// so a long Stripe display name can never be rejected on an otherwise-valid
@@ -227,6 +242,40 @@ class RelayClient {
     });
   }
 
+  /// What the fan page of [jarId] is made of, as the server has it now.
+  Future<Map<String, dynamic>> readJar({
+    required String jarId,
+    required String secret,
+  }) async {
+    final read = _read;
+    if (read == null) {
+      throw const RelayNetworkException(
+          'The relay is not available on this device.');
+    }
+    // A read is signed like a call.
+    await _auth.ensureRelayUid();
+    Map<String, dynamic>? jar;
+    try {
+      try {
+        jar = await read(jarId);
+      } on FirebaseException catch (e) {
+        if (e.code != 'permission-denied') rethrow;
+        await claimJar(jarId: jarId, secret: secret);
+        jar = await read(jarId);
+      }
+    } on RelayApiException {
+      rethrow;
+    } on RelayNetworkException {
+      rethrow;
+    } catch (e) {
+      throw RelayNetworkException('$e');
+    }
+    if (jar == null) {
+      throw const RelayApiException(code: 'not-found', message: 'not found');
+    }
+    return jar;
+  }
+
   /// The server's `isValidBandId`, verbatim (no shared contract file between
   /// the Dart app and the TypeScript functions — duplicated and test-pinned,
   /// like the text caps above). Every real band id is `acc_<base36>` and
@@ -245,12 +294,16 @@ class RelayClient {
   ///
   /// Without a [secret] the server does it only for the account that owns the
   /// jar.
+  ///
+  /// [keepsCard] is a card link that is on the page and stays there, with the
+  /// currency the page has for it, when there is no [stripeLink] to say so.
   Future<void> updateJar({
     required RelayJar jar,
     required String? secret,
     required String artistName,
     String? message,
     TipJar? stripeLink,
+    ({String url, String? currency})? keepsCard,
     SuggestedAmounts? Function()? suggestedAmounts,
   }) async {
     await _send('updateJarProfile', {
@@ -260,14 +313,15 @@ class RelayClient {
         artistName: _clampName(artistName),
         message: _clampMessage(message),
         currency: jar.currency,
-        stripeUrl: stripeLink?.url,
+        stripeUrl: stripeLink?.url ?? keepsCard?.url,
         revolutUsername: jar.revolutUsername,
         mobilepayBoxId: jar.mobilepayBoxId,
         monzoUsername: jar.monzoUsername,
       ),
       if (suggestedAmounts != null)
         'suggestedAmounts': suggestedAmounts()?.toJson(),
-      'stripeLinkCurrency': ?stripeLink?.currency.toLowerCase(),
+      'stripeLinkCurrency':
+          ?stripeLink?.currency.toLowerCase() ?? keepsCard?.currency,
     });
   }
 
@@ -293,6 +347,9 @@ class RelayClient {
   /// [resetBy] is the id of a fresh set whose [queue] replaces last night's.
   /// The server does that once per set; a repeat brings only its verdicts.
   ///
+  /// The server refuses a [config] that is on without a song. It is told that
+  /// there is none.
+  ///
   /// [closeOf], with [open] false, is the id of the set that is over. The
   /// server ignores the close when a newer set has reset the page.
   ///
@@ -311,7 +368,11 @@ class RelayClient {
     await _send('setJarRequests', {
       'jarId': jar.jarId,
       'secret': ?secret,
-      'config': ?config,
+      'config': ?(config != null &&
+              config['enabled'] == true &&
+              (config['songs'] as List).isEmpty
+          ? kNoSongsWire
+          : config),
       'open': ?open,
       'queue': ?queue,
       'resetBy': ?resetBy,
@@ -374,37 +435,50 @@ class RelayClient {
 }
 
 /// The `config` part of the `setJarRequests` payload, shaped for the wire:
-/// methods filtered down to what [jarCurrency] can honestly offer (the
-/// artist's raw ticks stay in [SongRequestSettings.methods] — a currency
+/// methods filtered down to what [page] has and its currency can honestly offer
+/// (the artist's raw ticks stay in [SongRequestSettings.methods] — a currency
 /// change must not rewrite them), and each song's Stripe link record reduced
 /// to the one field the fan page needs, its URL. Pure, so it can be tested
 /// without a client and reused by every publish seam.
 ///
-/// Prices that are numbers in another currency than [jarCurrency] never reach
-/// the page: it gets no songs then, and no price it could refuse. Nor does a
-/// card link that charges another price than the page would show beside it.
+/// Prices that are numbers in another currency than that of [page] never reach
+/// it: it gets no songs then, and no price it could refuse. Nor does a card link
+/// that charges another price than the page would show beside it.
+///
+/// A song that nobody can pay for is not offered: by card alone that is one
+/// without a link. Requests that are on without any song stay on here, which is
+/// something else than off for a page that has songs of an account, too
+/// (`SharedTipPageClient`). [RelayClient.setJarRequests] tells the server.
 Map<String, dynamic> requestsConfigWire(
   SongRequestSettings settings, {
-  required String jarCurrency,
+  required RelayJar page,
 }) {
-  if (!settings.pricedIn(jarCurrency)) return kNoSongsWire;
+  final currency = page.currency;
+  if (!settings.pricedIn(currency)) return kNoSongsWire;
+  final methods = [
+    for (final method in settings.methods)
+      if ((method == 'stripe' || page.takes(method)) &&
+          requestMethodEligible(method, currency))
+        method,
+  ];
+  bool payable(SongEntry song) =>
+      methods.any(page.takes) ||
+      methods.contains('stripe') && settings.linkChargesPriceOf(song, currency);
   return {
     'enabled': settings.enabled,
     'defaultPriceMinor': settings.defaultPriceMinor,
-    'methods': [
-      for (final method in settings.methods)
-        if (requestMethodEligible(method, jarCurrency)) method,
-    ],
+    'methods': methods,
     'songs': [
       for (final song in settings.songs)
-        {
-          'id': song.id,
-          'title': song.title,
-          if (song.artist != null) 'artist': song.artist,
-          if (song.priceMinor != null) 'priceMinor': song.priceMinor,
-          if (settings.linkChargesPriceOf(song, jarCurrency))
-            'stripeUrl': song.stripe!.url,
-        },
+        if (!settings.enabled || payable(song))
+          {
+            'id': song.id,
+            'title': song.title,
+            if (song.artist != null) 'artist': song.artist,
+            if (song.priceMinor != null) 'priceMinor': song.priceMinor,
+            if (settings.linkChargesPriceOf(song, currency))
+              'stripeUrl': song.stripe!.url,
+          },
     ],
   };
 }

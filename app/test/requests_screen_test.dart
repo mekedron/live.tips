@@ -66,7 +66,7 @@ class _FakeCoordinator implements SessionCoordinator {
   bool get publishesRequests => false;
 
   @override
-  bool get passesOnRequests => false;
+  bool get passesOnTips => false;
 
   @override
   bool get serverComputesRequestTotals => false;
@@ -140,11 +140,12 @@ void main() {
     container.read(appStateProvider.notifier).enterDemo();
     // The feature on, with a library entry so the card can name the artist.
     final app = container.read(appStateProvider);
-    await container.read(appStateProvider.notifier).updateBand(app.band
-        .copyWith(
-            songRequests: const SongRequestSettings(enabled: true, songs: [
-      SongEntry(id: 'sng_1', title: 'Wonderwall', artist: 'Oasis'),
-    ])));
+    await container.read(appStateProvider.notifier).saveSongRequests(
+        container.read(accountDataRepositoryProvider),
+        app.storageId,
+        const SongRequestSettings(enabled: true, songs: [
+          SongEntry(id: 'sng_1', title: 'Wonderwall', artist: 'Oasis'),
+        ]));
 
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -513,9 +514,14 @@ void main() {
       await container.read(live.notifier).start(goalMinor: 10000);
       events.onTips([request('1', 500, currency: 'eur')]);
       container.read(live.notifier).setRequestsOpen(false);
-      final band = container.read(appStateProvider).band;
-      await container.read(appStateProvider.notifier).updateBand(band.copyWith(
-          songRequests: band.songRequests.copyWith(enabled: false)));
+      await container.read(appStateProvider.notifier).saveSongRequests(
+          container.read(accountDataRepositoryProvider),
+          kTestAccountId,
+          container
+              .read(appStateProvider)
+              .band
+              .songRequests
+              .copyWith(enabled: false));
       await tester.pumpAndSettle();
       expect(container.read(appStateProvider).takesSongRequests, isFalse);
       expect(tab, findsOneWidget);

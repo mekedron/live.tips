@@ -436,6 +436,16 @@ void main() {
       expect(app(tester).band.songRequests, songs);
     });
 
+    testWidgets('shows no songs when no way to pay fits any of them',
+        (tester) async {
+      await show(tester, const HomeScreen(),
+          revolut: true,
+          band: BandSettings(
+              songRequests: songs.copyWith(methods: ['mobilepay'])));
+      await look(tester);
+      expect(dataIn(frames.single.html)['songs'], isNull);
+    });
+
     testWidgets('ends with "Nothing was sent"', (tester) async {
       await show(tester, const HomeScreen(), cards: true, revolut: true);
       await look(tester);

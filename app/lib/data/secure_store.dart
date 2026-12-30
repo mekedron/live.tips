@@ -9,9 +9,14 @@ enum LastKeyChange {
   /// The account got a key: it is the newer one.
   account,
 
-  /// The profile without an account replaced or removed the key that BOTH had.
-  /// The account's copy is out of date, also when the profile has none now.
+  /// The profile without an account replaced the key that BOTH had. The
+  /// account's copy is out of date.
   replacesAccount,
+
+  /// The profile without an account removed the key that both had, or the one
+  /// that replaced it. The account keeps its own, and that one does not come back
+  /// to this profile.
+  removedHere,
 
   /// The profile without an account got a key of its own. It is the newer one,
   /// but the account's is another one: removing this one says nothing about it.
@@ -101,8 +106,13 @@ class SecureStore {
         if (accounts == null) return;
         // Only a key that both had is out of date in the account, too.
         if (last == LastKeyChange.replacesAccount ||
+            last == LastKeyChange.removedHere ||
             own == accounts && last != LastKeyChange.besideAccount) {
-          await writeLastKeyChange(bandId, LastKeyChange.replacesAccount);
+          await writeLastKeyChange(
+              bandId,
+              key == null
+                  ? LastKeyChange.removedHere
+                  : LastKeyChange.replacesAccount);
         } else if (key != null) {
           await writeLastKeyChange(bandId, LastKeyChange.besideAccount);
         }

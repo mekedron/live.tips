@@ -197,7 +197,7 @@ void main() {
     await pumpEventQueue();
     expect(await _acceptance(w.db), isNull);
 
-    await auth.signInWithGoogle(link: true);
+    await auth.signInWithGoogle(linkTo: 'uid_test');
     await auth.signInAgain(
         w.container.read(authServiceProvider), 'uid_test', 't');
     await pumpEventQueue();

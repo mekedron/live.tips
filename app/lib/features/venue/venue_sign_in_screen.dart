@@ -10,6 +10,7 @@ import '../../state/venue_providers.dart';
 import '../../widgets/language_switcher.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
+import '../../widgets/wipe_progress.dart';
 import 'venue_code_entry.dart';
 import 'venue_setup_progress.dart';
 
@@ -73,10 +74,10 @@ class VenueSignInScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !context.mounted) return;
     // Clearing the kind flips RootGate away from VenueGate — the device
     // lands back on onboarding and chooses what it is again.
-    await ref.read(deviceKindProvider.notifier).wipeDevice();
+    await wipeDeviceBehindProgress(context, ref);
   }
 
   Future<String?> _onToken(

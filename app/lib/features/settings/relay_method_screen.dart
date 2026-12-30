@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../data/relay/relay_client.dart';
 import '../../data/repository/account_data_repository.dart'
-    show AccountDataRepository, answeredSoon;
+    show AccountDataRepository, LocalStoreRepository, answeredSoon;
 import '../../domain/relay_jar.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
@@ -140,8 +140,12 @@ Future<String> changeRelayMethod(
       }
     }
 
-    Future<bool> deleted(RelayJar page, String? secret) => takenOff(
-        secret, () => client.deleteJar(jarId: page.jarId, secret: secret));
+    // The account's copy goes on with a page it uses, or may use.
+    Future<bool> deleted(RelayJar page, String? secret) async =>
+        repo is LocalStoreRepository &&
+            ref.read(accountCopyProvider)(app.accountId).spares(page.jarId) ||
+        await takenOff(secret,
+            () => client.deleteJar(jarId: page.jarId, secret: secret));
 
     if (page == null) {
       if (value == null) {
@@ -194,7 +198,10 @@ Future<String> changeRelayMethod(
       monzoUsername: values[TipMethod.monzo],
       createdAtMs: page.createdAtMs,
     );
-    Future<void> update() => client.updateJar(
+    Future<void> update() => ref
+        .read(stripeKeyProvider.notifier)
+        .pageClient(repo, app.accountId)
+        .updateJar(
           jar: updated,
           secret: secret,
           artistName: page.artistName,

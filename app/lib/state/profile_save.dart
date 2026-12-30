@@ -101,6 +101,10 @@ enum AccountCopy {
   none,
   there,
 
+  /// It has the profile, but a move that was cut off may have brought only a
+  /// part of it, or a tip has come to the phone since.
+  part,
+
   /// Our server did not answer.
   unknown,
 
@@ -326,7 +330,7 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
     for (final id in own) {
       if (_local.readSentProfile(id)?.uid == uid &&
           !bands.docs.any((doc) => doc.id == id)) {
-        await _local.forgetInAccount(uid, id);
+        await _local.forgetCopyIn(uid, id);
         await _local.clearSentProfile(id);
       }
     }
@@ -535,15 +539,44 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
   }
 
   /// Whether an account still has profile [bandId] that an earlier move took
-  /// there. Only our server knows: the note of the move can be old.
-  Future<AccountCopy> copyOfEarlierMove(String bandId) async {
-    var found = AccountCopy.none;
-    for (final uid in _local.accountsThatTookAll(bandId)) {
-      final (:copy, account: _) = await _copyIn(uid, bandId);
-      if (copy == AccountCopy.there) return copy;
-      if (copy != AccountCopy.none) found = AccountCopy.unknown;
+  /// there, and whether one of them could not be asked ([unsure]). Only our
+  /// server knows: the note of the move can be old. The accounts whose note is
+  /// ([gone]) keep it until the artist has confirmed ([forgetCopies]). After a
+  /// "Cancel" the profile goes on, and with the note this phone sees later that
+  /// its link and its page went with the account's copy.
+  Future<({AccountCopy copy, bool unsure, Set<String> gone})> copyOfEarlierMove(
+      String bandId) async {
+    final whole = _local.accountsThatTookAll(bandId);
+    final found = <AccountCopy>{};
+    final gone = <String>{};
+    for (final uid in _local.accountsWithCopy(bandId)) {
+      final copy = (await _copyIn(uid, bandId)).copy;
+      if (copy == AccountCopy.none && !_local.isOnItsWay(uid, bandId)) {
+        gone.add(uid);
+      }
+      found.add(switch (copy) {
+        _ when gone.contains(uid) => AccountCopy.none,
+        AccountCopy.there when whole.contains(uid) => AccountCopy.there,
+        AccountCopy.there => AccountCopy.part,
+        _ => AccountCopy.unknown,
+      });
     }
-    return found;
+    return (
+      copy: const [AccountCopy.there, AccountCopy.unknown, AccountCopy.part]
+              .where(found.contains)
+              .firstOrNull ??
+          AccountCopy.none,
+      unsure: found.contains(AccountCopy.unknown),
+      gone: gone,
+    );
+  }
+
+  /// The artist has confirmed that profile [bandId] of this phone lets go of
+  /// what it uses. The accounts [gone] have no copy of it any more.
+  Future<void> forgetCopies(String bandId, Set<String> gone) async {
+    for (final uid in gone) {
+      await _local.forgetCopyIn(uid, bandId);
+    }
   }
 
   Future<({AccountCopy copy, String account})> _copyIn(
@@ -555,16 +588,12 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
       return (copy: AccountCopy.signedOut, account: account);
     }
     try {
-      final doc = await db
-          .doc('users/$uid/bands/$bandId')
-          .get(const GetOptions(source: Source.server))
-          .timeout(kTransactionPatience);
+      // In a transaction: over a dead connection a plain question gets an old
+      // answer when something listens to the same document.
+      final there = await transact(db, [db.doc('users/$uid/bands/$bandId')],
+          (_, docs) => docs.single.exists);
       return (
-        copy: doc.metadata.isFromCache
-            ? AccountCopy.unknown
-            : doc.exists
-                ? AccountCopy.there
-                : AccountCopy.none,
+        copy: there ? AccountCopy.there : AccountCopy.none,
         account: account,
       );
     } catch (e) {

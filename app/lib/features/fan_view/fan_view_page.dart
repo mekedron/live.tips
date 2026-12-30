@@ -28,8 +28,10 @@ Map<String, dynamic> fanViewData(AppState app) {
   final card = app.hasBothQrModes;
   final amounts = app.band.suggestedAmounts;
   final songs = app.offersSongs
-      ? requestsConfigWire(app.band.songRequests, jarCurrency: page.currency)
+      ? requestsConfigWire(app.band.songRequests, page: page)
       : null;
+  // No way to pay fits any song: fans get no songs either.
+  final hasSongs = (songs?['songs'] as List?)?.isNotEmpty ?? false;
   return {
     'artistName': page.artistName,
     'message': page.message ?? '',
@@ -45,10 +47,10 @@ Map<String, dynamic> fanViewData(AppState app) {
     'amounts': amounts == null
         ? null
         : {'currency': amounts.currency, 'amounts': amounts.amounts},
-    'songs': songs == null
+    'songs': !hasSongs
         ? null
         : {
-            ...songs,
+            ...songs!,
             'songs': [
               for (final song in songs['songs'] as List)
                 {

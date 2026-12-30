@@ -17,6 +17,8 @@ import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/pending_redirect.dart';
 import 'package:live_tips/domain/profile_save.dart';
 import 'package:live_tips/domain/relay_jar.dart';
+import 'package:live_tips/domain/tip.dart';
+import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/core/legal.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/widgets/profile_switcher.dart';
@@ -348,6 +350,14 @@ Future<void> _expectSaved(_App app) async {
   expect(app.local.readProfileSave(), isNull);
 }
 
+Tip _tip(String id, int amountMinor) => Tip.relayTip(
+    amountMinor: amountMinor,
+    currency: 'eur',
+    method: TipMethod.revolut,
+    ts: DateTime.now().millisecondsSinceEpoch,
+    serial: 0,
+    relayId: id);
+
 LiveSession _set(String id) => LiveSession(
     id: id, startedAt: DateTime(2026, 12, 29), goalMinor: 100, currency: 'eur')
   ..endedAt = DateTime(2026, 12, 29, 1);
@@ -617,6 +627,90 @@ void main() {
         (await cloud.inner.doc('users/$_uid/bands/$_luna/sessions/late').get())
             .exists,
         isTrue);
+  });
+
+  group('a set that was cut off', () {
+    LiveSession cutOff() => LiveSession(
+          id: 'cut_off',
+          startedAt: DateTime.now().subtract(const Duration(hours: 1)),
+          goalMinor: 10000,
+          currency: 'eur',
+        )
+          ..addTip(_tip('one', 500))
+          ..addTip(_tip('two', 700));
+
+    Future<_App> saved(WidgetTester tester) async {
+      final local = await _phone();
+      await local.saveActiveSession(_luna, cutOff(), null);
+      // Its tips came through the live.tips page.
+      await local.appendRelayHistory(_luna, cutOff().tips);
+      final app = await _start(tester, local: local);
+      await _save(tester);
+      await _expectSaved(app);
+      expect(find.text('Your profile is saved'), findsOneWidget);
+      return app;
+    }
+
+    Future<List<LiveSession>> past(_App app) async => [
+          for (final set in (await app.cloud.inner
+                  .collection('users/$_uid/bands/$_luna/sessions')
+                  .get())
+              .docs)
+            LiveSession.fromJson(set.data()),
+        ];
+
+    testWidgets('is there after the move, and goes on with its tips',
+        (tester) async {
+      final app = await saved(tester);
+      expect(app.container.read(storedSessionProvider)?.id, 'cut_off');
+      await tester.tap(find.byTooltip('Close'));
+      await _wait(tester);
+      expect(find.text('Resume set'), findsOneWidget);
+
+      final live = app.container.read(liveSessionProvider.notifier);
+      await live.resumeStored();
+      await _wait(tester);
+      final running = app.container.read(liveSessionProvider)!.session;
+      expect([for (final tip in running.tips) tip.amountMinor], [500, 700]);
+      await live.stop();
+      await _wait(tester);
+      final set = (await past(app)).single;
+      expect(set.id, 'cut_off');
+      expect([for (final tip in set.tips) tip.amountMinor], [500, 700]);
+      expect(app.container.read(storedSessionProvider), isNull);
+      await _close(tester, app);
+    });
+
+    testWidgets('is there after the move and a restart', (tester) async {
+      final app = await _restart(tester, await saved(tester));
+      final set = app.container.read(storedSessionProvider);
+      expect(set?.id, 'cut_off');
+      expect(set?.totalMinor, 1200);
+      expect(find.text('Resume set'), findsOneWidget);
+    });
+
+    testWidgets('comes along with "Add it"', (tester) async {
+      final app = await _start(tester);
+      await _save(tester);
+      final local = app.local;
+      await local.saveAccountsRegistry(const AccountsRegistry(accounts: [
+        BandAccount(id: 'acc_other', name: 'Second Act', createdAtMs: 2),
+      ], activeId: 'acc_other'));
+      await local.saveRelayJar('acc_other', _page('acc_other', 'Second Act'));
+      await local.saveActiveSession('acc_other', cutOff(), null);
+      await app.container.read(profileSaveProvider.notifier).add('acc_other');
+      await _wait(tester);
+      expect(await app.cloud.bands(), contains('acc_other'));
+      expect(local.hasBand('acc_other'), isFalse);
+
+      await app.container
+          .read(appStateProvider.notifier)
+          .switchAccount('acc_other');
+      await _wait(tester);
+      final set = app.container.read(storedSessionProvider);
+      expect(set?.id, 'cut_off');
+      expect(set?.totalMinor, 1200);
+    });
   });
 
   group('what the artist removes during the move stays removed', () {
@@ -905,8 +999,8 @@ void main() {
         (tester) async {
       final app = await details(tester, deletedThere: true);
       expect(app.local.readSentProfile(_luna), isNotNull);
-      expect(app.local.accountsThatTookAll(_luna), [_uid],
-          reason: 'the old note');
+      expect(app.local.accountsThatTookAll(_luna), isNotEmpty,
+          reason: 'the artist can still tap "Cancel"');
       _expectToType(tester);
       expect(find.textContaining('is in your account, too'), findsNothing);
       expect(find.textContaining('there is no other copy'), findsOneWidget);

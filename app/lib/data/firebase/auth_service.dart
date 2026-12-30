@@ -18,6 +18,14 @@ class AuthUnavailableException implements Exception {
   String toString() => message;
 }
 
+/// A sign-in was to be added to an account that is not signed in here (any
+/// more). Nothing was linked, and nobody was signed in instead.
+class LinkRefusedException implements Exception {
+  const LinkRefusedException();
+  @override
+  String toString() => 'the account to link is not signed in here';
+}
+
 /// The federated providers the app offers. Named rather than passed as a
 /// Firebase [AuthProvider] because a redirect sign-in has to name its provider
 /// in local storage and rebuild it after a page reload.
@@ -144,14 +152,27 @@ class AuthService {
   static const _noWebProviderFlow = AuthUnavailableException(
       'Web sign-in runs through the auth bridge — see AuthController.');
 
-  /// [link] upgrades the CURRENT (anonymous) user instead of switching users.
+  /// The user a link is for. With [uid] it still has to be that account: the
+  /// page of the provider can stay open for minutes, and the account may be
+  /// signed out meanwhile.
+  static User _toLink(FirebaseAuth auth, [String? uid]) {
+    final user = auth.currentUser;
+    if (user == null || uid != null && user.uid != uid) {
+      throw const LinkRefusedException();
+    }
+    return user;
+  }
+
+  /// [link] upgrades the CURRENT (anonymous) user instead of switching users,
+  /// and never signs anybody in anew.
   Future<AuthUser?> signInWithGoogle({bool link = false}) async {
     final auth = _required;
     if (kIsWeb) throw _noWebProviderFlow;
+    final linked = link ? _toLink(auth).uid : null;
     final credential = await _googleCredential();
     if (credential == null) return null; // user closed the account picker
-    final result = link && auth.currentUser != null
-        ? await auth.currentUser!.linkWithCredential(credential)
+    final result = linked != null
+        ? await _toLink(auth, linked).linkWithCredential(credential)
         : await auth.signInWithCredential(credential);
     final user = result.user;
     return user == null ? null : toAuthUser(user);
@@ -160,6 +181,7 @@ class AuthService {
   Future<AuthUser?> signInWithApple({bool link = false}) async {
     final auth = _required;
     if (kIsWeb) throw _noWebProviderFlow;
+    final linked = link ? _toLink(auth).uid : null;
     if (defaultTargetPlatform == TargetPlatform.android) {
       // No native Apple flow on Android — Firebase drives the web flow.
       // 'name' matters as much as 'email': Apple returns it only on the first
@@ -167,8 +189,8 @@ class AuthService {
       final provider = AppleAuthProvider()
         ..addScope('email')
         ..addScope('name');
-      final result = link && auth.currentUser != null
-          ? await auth.currentUser!.linkWithProvider(provider)
+      final result = linked != null
+          ? await _toLink(auth, linked).linkWithProvider(provider)
           : await auth.signInWithProvider(provider);
       final user = result.user;
       return user == null ? null : toAuthUser(user);
@@ -193,8 +215,8 @@ class AuthService {
       idToken: appleCredential.identityToken,
       rawNonce: rawNonce,
     );
-    final result = link && auth.currentUser != null
-        ? await auth.currentUser!.linkWithCredential(oauth)
+    final result = linked != null
+        ? await _toLink(auth, linked).linkWithCredential(oauth)
         : await auth.signInWithCredential(oauth);
     final user = result.user;
     // Apple hands the name over exactly once, on first authorization —

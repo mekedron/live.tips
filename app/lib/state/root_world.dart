@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'auth_providers.dart';
+import 'profile_move.dart';
 import 'providers.dart';
 
 /// WHOSE profiles the app is showing, and WHICH one of them — the world every
@@ -120,15 +121,26 @@ class _RootBoundState extends ConsumerState<_RootBound> {
     _pushedOver = ref.read(rootWorldProvider);
   }
 
+  void _followWorld() {
+    if (!mounted) return;
+    final world = ref.read(rootWorldProvider);
+    if (world == _pushedOver) return;
+    // The artist's own move brought the account a profile: once its window is
+    // closed, and not before.
+    if (world.accountId == _pushedOver.accountId &&
+        world.accountId == ref.read(profileMoveWindowProvider)) {
+      return;
+    }
+    unwindToRoot(Navigator.of(context));
+  }
+
   @override
   Widget build(BuildContext context) {
     // A covered route keeps its state (maintainState), so this listener is
     // alive even under the screens this one pushed — which is what lets the
     // whole stack come down together.
-    ref.listen(rootWorldProvider, (_, world) {
-      if (world == _pushedOver || !mounted) return;
-      unwindToRoot(Navigator.of(context));
-    });
+    ref.listen(rootWorldProvider, (_, _) => _followWorld());
+    ref.listen(profileMoveWindowProvider, (_, _) => _followWorld());
     return widget.child;
   }
 }

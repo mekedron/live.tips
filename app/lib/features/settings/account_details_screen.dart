@@ -154,21 +154,22 @@ class _AccountDetailsScreenState extends ConsumerState<_AccountDetailsPage> {
     // Deleting takes the account's copy along only when "Save your profile" put
     // it there. One that an earlier move left behind stays in the account.
     final inAccount = cloud || copy == AccountCopy.there;
+    final movedBefore = ref
+        .read(localStoreProvider)
+        .accountsWithCopy(app.accountId)
+        .isNotEmpty;
     // A copy is promised only when our server has just confirmed it.
-    final earlier = inAccount
-        ? AccountCopy.none
+    final (copy: earlier, :unsure, :gone) = inAccount
+        ? (copy: AccountCopy.none, unsure: false, gone: const <String>{})
         : await keeper.copyOfEarlierMove(app.accountId);
     if (!mounted) return;
     final accountKeeps = earlier == AccountCopy.there;
     // The artist has moved or saved it once and may count on that copy.
-    final local = ref.read(localStoreProvider);
-    final notConfirmed = !inAccount &&
-        !accountKeeps &&
-        (local.readSentProfile(app.accountId) != null ||
-            local.accountsThatTookAll(app.accountId).isNotEmpty);
+    final notConfirmed = !inAccount && !accountKeeps && movedBefore;
     // Gathered now: the key goes with the profile.
     final keys = ref.read(stripeKeyProvider.notifier);
-    var cleanUp = await keys.cleanUpFor(app.accountId);
+    var cleanUp =
+        await keys.cleanUpFor(app.accountId, unsure: unsure, gone: gone);
     if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -186,11 +187,9 @@ class _AccountDetailsScreenState extends ConsumerState<_AccountDetailsPage> {
                     : earlier == AccountCopy.unknown
                         ? s.t('settings.main.delete_body_not_checked',
                             {'name': name})
-                        : s.t('settings.main.delete_body_local')) +
-            // One page serves both, and it goes with this profile.
-            (accountKeeps && app.relayJar != null
-                ? s.t('settings.main.delete_body_in_account_page')
-                : '') +
+                        : s.t(earlier == AccountCopy.part
+                            ? 'settings.main.delete_body_part_in_account'
+                            : 'settings.main.delete_body_local')) +
             (hasOthers ? s.t('settings.main.delete_body_others_suffix') : ''),
         // Type-to-confirm where the act reaches past this device and past
         // this artist's other devices, or where the artist may count on a copy
@@ -207,6 +206,7 @@ class _AccountDetailsScreenState extends ConsumerState<_AccountDetailsPage> {
     final messenger = ScaffoldMessenger.of(context);
     final leftovers = ref.read(stripeLeftoversProvider.notifier);
     final notifier = ref.read(appStateProvider.notifier);
+    final data = ref.read(accountDataRepositoryProvider);
     try {
       cleanUp = await keys.askForWebhook(cleanUp);
     } on Exception {
@@ -216,7 +216,13 @@ class _AccountDetailsScreenState extends ConsumerState<_AccountDetailsPage> {
       );
       return;
     }
+    // From here on the profile lets go.
+    await keeper.forgetCopies(app.accountId, gone);
     final attempt = await leftovers.begin(StripeLeaving.profile, [cleanUp]);
+    if (!cloud) {
+      await keys.leavePage(data, app.accountId,
+          gone: cleanUp.linkIds, using: cleanUp.requests);
+    }
     final bool removed;
     if (copy == AccountCopy.there) {
       try {
@@ -418,7 +424,7 @@ class _AccountDetailsScreenState extends ConsumerState<_AccountDetailsPage> {
     final deleteSubtitle = !activeProfile.isLocal ||
             local.readSentProfile(_bandId) != null
         ? 'settings.main.delete_profile_subtitle_cloud'
-        : local.accountsThatTookAll(_bandId).isEmpty
+        : local.accountsWithCopy(_bandId).isEmpty
             ? 'settings.main.delete_profile_subtitle_local'
             : null;
     final currencyReplacesLink =

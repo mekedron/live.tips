@@ -107,7 +107,7 @@ Future<
       pageBroughtBackProvider.overrideWithValue(broughtBack),
     if (reload != null) pageReloaderProvider.overrideWithValue(reload),
     // A link's outbound token, without Cloud Functions underneath.
-    linkTokenMinterProvider.overrideWithValue(() async => 'token_guest_out'),
+    linkTokenMinterProvider.overrideWithValue((_) async => 'token_guest_out'),
   ]);
   addTearDown(container.dispose);
   return (container: container, local: local, auth: auth, launched: launched);

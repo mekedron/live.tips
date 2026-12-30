@@ -5,10 +5,12 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/core/one_tab.dart';
 import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/firebase/firestore_redialer.dart';
 import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/data/relay/relay_client.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/data/tip_source.dart';
 import 'package:live_tips/domain/app_account.dart';
@@ -74,11 +76,24 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
   /// 37 s after the internet had returned.
   bool deaf = false;
 
+  /// How long the next news of live/current takes to this device. News never
+  /// overtake each other.
+  Duration Function()? newsTake;
+  Future<void> _lastNews = Future.value();
+
+  Future<void> _arrives() {
+    final way = newsTake;
+    if (way == null) return Future.value();
+    final before = _lastNews;
+    return _lastNews = Future.wait([before, Future<void>.delayed(way())]);
+  }
+
   /// The tips of a set reach this device only while it has internet, as in the
   /// real one, and those it missed come with [tipsArrive]. Set it before the
   /// set starts.
   bool missesTips = false;
   final _tips = <_Far>[];
+  final _tipsHeard = <String, QuerySnapshot<Map<String, dynamic>>>{};
 
   /// The listeners of the tips are back, too.
   void tipsArrive() {
@@ -290,10 +305,14 @@ class _SetRef extends Fake implements DocumentReference<Map<String, dynamic>> {
 // The tips of a set, as a device hears of them that can lose its internet.
 // ignore: subtype_of_sealed_class
 class _Far extends Fake implements CollectionReference<Map<String, dynamic>> {
-  _Far(this.inner, this.db, [this._query]);
+  _Far(this.inner, this.db, [this._query, this._asked = '']);
   final CollectionReference<Map<String, dynamic>> inner;
   final DeviceFirestore db;
   final Query<Map<String, dynamic>>? _query;
+
+  /// What is asked of the tips, to tell two questions apart.
+  final String _asked;
+  String get _question => '${inner.path} $_asked';
   final _missed = <void Function()>[];
 
   bool get _reached => db.refuse == null && db.silence == null && !db.deaf;
@@ -314,9 +333,16 @@ class _Far extends Fake implements CollectionReference<Map<String, dynamic>> {
   Query<Map<String, dynamic>> orderBy(Object field,
       {bool descending = false}) {
     final sorted =
-        _Far(inner, db, inner.orderBy(field, descending: descending));
+        _Far(inner, db, inner.orderBy(field, descending: descending), '$field');
     db._tips.add(sorted);
     return sorted;
+  }
+
+  @override
+  Query<Map<String, dynamic>> limit(int limit) {
+    // The live Firestore refuses more, the emulator does not.
+    if (limit > 10000) throw firestoreError('invalid-argument');
+    return _Far(inner, db, (_query ?? inner).limit(limit), '$_asked $limit');
   }
 
   @override
@@ -328,16 +354,30 @@ class _Far extends Fake implements CollectionReference<Map<String, dynamic>> {
     StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? sub;
     out = StreamController(
       onListen: () => sub = (_query ?? inner).snapshots().listen((snap) {
-        void tell() => out.isClosed ? null : out.add(snap);
+        void tell() {
+          if (out.isClosed) return;
+          db._tipsHeard[_question] = snap;
+          out.add(snap);
+        }
+
         _reached && _missed.isEmpty ? tell() : _missed.add(tell);
       }),
-      onCancel: () => sub?.cancel(),
+      onCancel: () {
+        db._tipsHeard.remove(_question);
+        return sub?.cancel();
+      },
     );
     return out.stream;
   }
 
   @override
   Future<QuerySnapshot<Map<String, dynamic>>> get([GetOptions? options]) async {
+    // Over a connection that is dead without anybody knowing, the real one
+    // answers with what a listener for the same question heard last, and says
+    // that it comes from the server.
+    if (db.refuse == null && !_reached) {
+      if (db._tipsHeard[_question] case final heard?) return heard;
+    }
     if (!_reached) throw db.refuse ?? firestoreError('unavailable');
     return (_query ?? inner).get(options);
   }
@@ -359,7 +399,9 @@ class _LiveRef extends Fake implements DocumentReference<Map<String, dynamic>> {
     late final StreamController<DocumentSnapshot<Map<String, dynamic>>> out;
     StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? sub;
     out = StreamController(
-      onListen: () => sub = inner.snapshots().listen((snap) {
+      onListen: () => sub = inner.snapshots().listen((snap) async {
+        if (db.newsTake != null) await db._arrives();
+        if (out.isClosed) return;
         // Offline, nothing new comes in.
         if (db.refuse == null && db.silence == null && !db.deaf) {
           db._heard = snap;
@@ -417,6 +459,69 @@ class _Meta extends Fake implements SnapshotMetadata {
 
   @override
   bool get hasPendingWrites => false;
+}
+
+/// The tip pages as the server keeps them (`setJarRequestsHandler`).
+class TipPages {
+  /// Until when nobody is asked: open or not, by page.
+  final open = <String, bool>{'jar_1': false};
+
+  /// The set that reset the page last.
+  final resetBy = <String, String>{};
+
+  /// The songs fans have asked for, by page.
+  final songs = <String, Map<String, dynamic>>{};
+
+  final heard = <Map<String, dynamic>>[];
+
+  /// Calls that did not reach the server.
+  int lost = 0;
+
+  /// The server's own refusal.
+  String? refuses;
+
+  /// While set, messages stay on their way until the test lets them arrive.
+  bool holds = false;
+  final held = <Completer<void>>[];
+
+  /// How long the next message takes.
+  Duration Function()? messagesTake;
+
+  static int _start(String set) => int.parse(set.substring(4), radix: 36);
+
+  CallableInvoker from(Device device) =>
+      reach(() => device.firestore.refuse == null);
+
+  CallableInvoker reach(bool Function() online) => (name, args) async {
+        if (!online()) {
+          lost++;
+          throw FakeFunctionsException('unavailable');
+        }
+        if (name != 'setJarRequests') return const {};
+        if (holds) {
+          final way = Completer<void>();
+          held.add(way);
+          await way.future;
+        }
+        if (messagesTake case final take?) await Future<void>.delayed(take());
+        if (refuses case final code?) throw FakeFunctionsException(code);
+        final page = args['jarId'] as String;
+        if (!open.containsKey(page)) throw FakeFunctionsException('not-found');
+        heard.add(args);
+        final last = resetBy[page];
+        if (args['closeOf'] case final String set
+            when last != null && _start(last) > _start(set)) {
+          return const {};
+        }
+        final reset = args['resetBy'] as String?;
+        if (args['queue'] case final Map<String, dynamic> queue
+            when reset == null || reset != last) {
+          songs[page] = {...queue};
+        }
+        if (reset != null) resetBy[page] = reset;
+        if (args['open'] case final bool said) open[page] = said;
+        return const {};
+      };
 }
 
 /// One device's storage. The real one is a single object per process.
@@ -505,7 +610,9 @@ class _Publisher extends Fake implements JarRequestsPublisher {
   @override
   void onQueueChanged(LiveSession session) {}
   @override
-  void onStop() {}
+  bool get hasPage => false;
+  @override
+  Future<bool> onStop(LiveSession session) async => false;
   @override
   void dispose() {}
 }
@@ -513,19 +620,41 @@ class _Publisher extends Fake implements JarRequestsPublisher {
 /// Accounts that are signed in on the device beside the open one, each with a
 /// Firestore of its own.
 class _OtherAccounts extends AccountSessions {
-  _OtherAccounts(this.databases)
+  _OtherAccounts(this.databases, this.ended)
       : super(readSlots: () => const {}, saveSlots: (_) async {});
 
   final Map<String, FirebaseFirestore> databases;
+  final Set<String> ended;
 
   @override
   AccountSession? sessionFor(String uid) => switch (databases[uid]) {
         final db? => AccountSession(
             uid: uid,
             appName: 'slot_$uid',
-            handles: SessionHandles(auth: MockFirebaseAuth(), firestore: db)),
+            handles: SessionHandles(
+                auth: MockFirebaseAuth(
+                    signedIn: !ended.contains(uid),
+                    mockUser: MockUser(uid: uid)),
+                firestore: db)),
         null => null,
       };
+}
+
+class _Tab implements OneTab {
+  _Tab(this.all, this.name);
+  final Map<String, _Tab> all;
+  final String name;
+
+  @override
+  Future<bool> tryTake() async => (all[name] ??= this) == this;
+
+  @override
+  void take() => all[name] ??= this;
+
+  @override
+  void release() {
+    if (all[name] == this) all.remove(name);
+  }
 }
 
 class _NoopRevision extends RepoRevisionNotifier {
@@ -542,6 +671,9 @@ class OfflineWorld {
   final bool follow;
   final db = FakeFirebaseFirestore();
   final _containers = <ProviderContainer>[];
+
+  /// Which tab does what only one of a device does. Tabs have the same id.
+  final _tabs = <String, _Tab>{};
 
   DocumentReference<Map<String, dynamic>> get live =>
       db.doc('users/$uid/live/current');
@@ -585,8 +717,15 @@ class OfflineWorld {
   /// An account without a sign-in method.
   bool guest = false;
 
+  /// The server's tip pages. With them the devices speak to the page of the
+  /// band as in the app, and [Device.published] stays empty.
+  TipPages? pages;
+
   /// The databases of other accounts that are signed in, too.
   final Map<String, FirebaseFirestore> others = {};
+
+  /// Accounts whose sign-in has ended by itself.
+  final Set<String> ended = {};
 
   /// `settleSet` for one of [others].
   Future<Map<String, dynamic>> Function(
@@ -620,10 +759,11 @@ class OfflineWorld {
       secureStoreProvider.overrideWithValue(FakeSecureStore({...keys})),
       firestoreProvider.overrideWithValue(device.firestore),
       if (others.isNotEmpty)
-        accountSessionsProvider.overrideWithValue(_OtherAccounts(others)),
+        accountSessionsProvider.overrideWithValue(_OtherAccounts(others, ended)),
       authServiceProvider.overrideWithValue(FakeAuthService(
           user: AuthUser(uid: uid, kind: kind))),
       deviceIdProvider.overrideWithValue(id),
+      oneTabProvider.overrideWithValue((name) => _Tab(_tabs, '$id/$name')),
       stageCapabilityProvider.overrideWithValue(stage3d),
       stageTransportFactoryProvider.overrideWithValue(SilentStage.new),
       firestoreRedialerFactoryProvider.overrideWithValue(
@@ -653,7 +793,11 @@ class OfflineWorld {
             ({required demo, required apiKey, required jar}) => device.stripe),
       relayChannelFactoryProvider.overrideWithValue(
           ({required demo, required jar, required secret}) => null),
-      jarRequestsPublisherFactoryProvider.overrideWithValue(
+      if (pages case final pages?)
+        relayClientProvider.overrideWithValue(RelayClient(
+            auth: FakeRelayAuth(owned: true), invoke: pages.from(device)))
+      else
+        jarRequestsPublisherFactoryProvider.overrideWithValue(
           ({required serverComputesTotals}) => realPublisher
               ? JarRequestsPublisher(
                   client: fakeRelayClient(FakeCallables({
@@ -681,6 +825,9 @@ class OfflineWorld {
                 )
               : _Publisher(device.published)),
       accountCallablesProvider.overrideWithValue((account) => (name, args) {
+            if (pages case final pages? when name == 'setJarRequests') {
+              return pages.from(device)(name, args);
+            }
             if (name != 'settleSet') {
               return device.onCall?.call(name, args) ?? Future.value(const {});
             }
