@@ -604,6 +604,7 @@ class CloudMigrator {
     final history = _local.historyMark(bandId);
     final mark = _local.uploadMark(bandId);
     final details = _local.detailsMark(bandId);
+    final goal = _local.readBandSettings(bandId).lastGoalMinor;
     // An upload that was cut off may have brought the band there already. Links
     // that both have are the account's: it can have changed them since, and this
     // profile can have let go of them. One that only may be the account's stays
@@ -655,9 +656,20 @@ class CloudMigrator {
           tipJar: tipJar ?? accountsTip,
           songs: bandSettings?.songRequests ?? accountsSongs);
       _checkAccount();
-      await _local.noteSentDetails(uid, bandId, details: details);
+      await _local.noteSentDetails(uid, bandId, details: details, goal: goal);
       _checkAccount();
     } else {
+      // A set played here since then: its goal goes, and nothing else.
+      if (goal != null && goal != before.goal) {
+        await bandDoc.set({
+          'bandSettings': {'lastGoalMinor': goal},
+          'updatedAtMs': now,
+        }, SetOptions(merge: true));
+        _checkAccount();
+        await _local.noteSentDetails(uid, bandId,
+            details: details, goal: goal, secret: before.secret);
+        _checkAccount();
+      }
       await _local.noteArrived(uid, bandId,
           tipJar: accountsTip, songs: accountsSongs);
       _checkAccount();
@@ -677,7 +689,7 @@ class CloudMigrator {
       }, SetOptions(merge: true));
       _checkAccount();
       await _local.noteSentDetails(uid, bandId,
-          details: details, secret: true);
+          details: details, goal: goal, secret: true);
       _checkAccount();
     }
 

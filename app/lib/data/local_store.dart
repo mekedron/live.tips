@@ -862,8 +862,10 @@ class LocalStore {
   Future<void> clearTipJar(String accountId) async {
     if (!_owned(accountId)) return;
     _noteChange(accountId, ['tipJar']);
-    await _noteHadPaymentMethod(accountId, kTipJarBase);
-    await _prefs.remove(accountKey(kTipJarBase, accountId));
+    await Future.wait([
+      _noteHadPaymentMethod(accountId, kTipJarBase),
+      _prefs.remove(accountKey(kTipJarBase, accountId)),
+    ]);
   }
 
   // --- Relay jar (connected mode) ---
@@ -889,9 +891,11 @@ class LocalStore {
   Future<void> clearRelayJar(String accountId) async {
     if (!_owned(accountId)) return;
     _noteChange(accountId, ['relayJar']);
-    await _noteHadPaymentMethod(accountId, kRelayJarBase);
-    await _prefs.remove(accountKey(kRelayJarBase, accountId));
-    await _prefs.remove(accountKey(kRelaySeenAtBase, accountId));
+    await Future.wait([
+      _noteHadPaymentMethod(accountId, kRelayJarBase),
+      _prefs.remove(accountKey(kRelayJarBase, accountId)),
+      _prefs.remove(accountKey(kRelaySeenAtBase, accountId)),
+    ]);
   }
 
   /// When (ms since epoch) the relay was last told the artist had seen
@@ -1044,23 +1048,37 @@ class LocalStore {
       .toString();
 
   /// Changes with every change of the details of band [bandId]: its entry in the
-  /// list, its settings and its payment methods. Sets and tips are no details.
+  /// list, its settings and its payment methods. Sets and tips are no details,
+  /// and neither is the goal of the last set: that one goes up alone.
   String detailsMark(String bandId) => _mark([
         for (final band
             in readAccountsRegistry()?.accounts ?? const <BandAccount>[])
           if (band.id == bandId) band.toJson(),
-        for (final base in const [
-          kTipJarBase,
-          kRelayJarBase,
-          kBandSettingsBase,
-        ])
+        for (final base in const [kTipJarBase, kRelayJarBase])
           _getString(accountKey(base, bandId)),
+        _settingsWithoutGoal(bandId),
         readHadPaymentMethod(bandId),
       ]);
 
+  /// As they are stored, or marks from before would not fit any more. The first
+  /// goal of a band saves settings that say nothing else.
+  String? _settingsWithoutGoal(String bandId) {
+    final key = accountKey(kBandSettingsBase, bandId);
+    final settings = _readMap(key);
+    final rest = settings?['lastGoalMinor'] == null
+        ? _getString(key)
+        : jsonEncode({...settings!, 'lastGoalMinor': null});
+    return rest == _noSettings ? null : rest;
+  }
+
+  static final _noSettings = jsonEncode(const BandSettings().toJson());
+
   /// Changes with every change of what an upload sends of band [bandId].
-  String uploadMark(String bandId) =>
-      _mark([detailsMark(bandId), historyMark(bandId)]);
+  String uploadMark(String bandId) => _mark([
+        detailsMark(bandId),
+        readBandSettings(bandId).lastGoalMinor,
+        historyMark(bandId),
+      ]);
 
   static String _mark(Object? of) =>
       sha256.convert(utf8.encode(jsonEncode(of))).toString();
@@ -1069,25 +1087,30 @@ class LocalStore {
       _readMap(accountKey(kSentDetailsBase, bandId)) ?? const {};
 
   /// The details of band [bandId] that account [uid] has confirmed last, as
-  /// [detailsMark], and whether it has confirmed the secret of the tip page, too.
-  /// Null when it has none from here.
-  ({String details, bool secret})? readSentDetails(
+  /// [detailsMark], the goal it got, and whether it has confirmed the secret of
+  /// the tip page, too. Null when it has none from here.
+  ({String details, bool secret, int? goal})? readSentDetails(
           String uid, String bandId) =>
       switch (_sentDetails(bandId)[uid]) {
-        {'details': final String details, 'secret': final bool secret} => (
+        {
+          'details': final String details,
+          'secret': final bool secret,
+        } && final Map<String, dynamic> sent =>
+          (
             details: details,
-            secret: secret
+            secret: secret,
+            goal: (sent['goal'] as num?)?.toInt(),
           ),
         _ => null,
       };
 
   Future<void> noteSentDetails(String uid, String bandId,
-          {required String details, bool secret = false}) =>
+          {required String details, int? goal, bool secret = false}) =>
       _setString(
           accountKey(kSentDetailsBase, bandId),
           jsonEncode({
             ..._sentDetails(bandId),
-            uid: {'details': details, 'secret': secret},
+            uid: {'details': details, 'secret': secret, 'goal': ?goal},
           }));
 
   bool hasActiveSession(String bandId) =>
@@ -1433,6 +1456,9 @@ class LocalStore {
   Future<void> _stopUsing(String bandId, Set<String> gone) async {
     if (_usedHere(bandId).intersection(gone).isEmpty) return;
     final details = detailsMark(bandId);
+    // Every write starts at once: what the artist saves in between would pass
+    // for something the account has.
+    final writes = <Future<void>>[];
     final jar = readTipJar(bandId);
     final page = readRelayJar(bandId);
     final currency = page?.currency ?? jar?.currency;
@@ -1440,13 +1466,13 @@ class LocalStore {
     final band =
         registry?.accounts.where((band) => band.id == bandId).firstOrNull;
     if (currency != null && band != null && band.currency != currency) {
-      await saveAccountsRegistry(
-          registry!.withRenamed(bandId, band.name, currency: currency));
+      writes.add(saveAccountsRegistry(
+          registry!.withRenamed(bandId, band.name, currency: currency)));
     }
     final settings = readBandSettings(bandId);
     final songs = settings.songRequests;
     if (songs.songs.isNotEmpty) {
-      await saveBandSettings(
+      writes.add(saveBandSettings(
           bandId,
           settings.copyWith(
               songRequests: songs.copyWith(
@@ -1456,19 +1482,20 @@ class LocalStore {
                   gone.contains(song.stripe?.paymentLinkId)
                       ? song.copyWith(stripe: null)
                       : song,
-              ])));
+              ]))));
     }
-    if (gone.contains(jar?.paymentLinkId)) await clearTipJar(bandId);
-    if (gone.contains(page?.jarId)) await clearRelayJar(bandId);
+    if (gone.contains(jar?.paymentLinkId)) writes.add(clearTipJar(bandId));
+    if (gone.contains(page?.jarId)) writes.add(clearRelayJar(bandId));
     // The artist has changed nothing here: what an account has confirmed is
     // still what is here.
     final sent = _sentDetails(bandId);
     for (final uid in [...sent.keys]) {
       final was = readSentDetails(uid, bandId);
       if (was?.details != details) continue;
-      await noteSentDetails(uid, bandId,
-          details: detailsMark(bandId), secret: was!.secret);
+      writes.add(noteSentDetails(uid, bandId,
+          details: detailsMark(bandId), goal: was!.goal, secret: was.secret));
     }
+    await Future.wait(writes);
   }
 
   Future<void> noteStripeKeyBand(String uid, String bandId) async {

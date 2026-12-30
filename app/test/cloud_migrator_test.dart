@@ -135,6 +135,37 @@ class _BusyDb extends FakeFirebaseFirestore {
   }
 }
 
+/// The artist does something once so many writes are through.
+class _SlowStorage extends SharedPreferencesStorePlatform {
+  _SlowStorage(this.inner);
+
+  final SharedPreferencesStorePlatform inner;
+  (int, void Function())? after;
+  var _through = 0;
+
+  Future<bool> _write(Future<bool> Function() write) async {
+    await Future<void>.delayed(Duration.zero);
+    if (after case (final writes, final act) when _through++ == writes) {
+      after = null;
+      act();
+    }
+    return write();
+  }
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) =>
+      _write(() => inner.setValue(valueType, key, value));
+
+  @override
+  Future<bool> remove(String key) => _write(() => inner.remove(key));
+
+  @override
+  Future<bool> clear() => inner.clear();
+
+  @override
+  Future<Map<String, Object>> getAll() => inner.getAll();
+}
+
 /// The storage of an app that ends after [left] more writes.
 class _EndingStorage extends SharedPreferencesStorePlatform {
   _EndingStorage(this.inner);
@@ -704,6 +735,42 @@ void main() {
           .uploadLocalBands(_uid);
       expect((await account(db))['name'], 'Beta Sun');
     });
+
+    test('a set with a new goal takes no new name from the account', () async {
+      final (local, secure, db) = await cutOff();
+      await db.doc(path).update({'name': 'Beta Moon'});
+      await local.saveBandSettings(
+          'acc_b', local.readBandSettings('acc_b').copyWith(lastGoalMinor: 900));
+      await CloudMigrator(local: local, secure: secure, db: db)
+          .uploadLocalBands(_uid);
+      final band = await account(db);
+      expect(band['name'], 'Beta Moon');
+      expect((band['bandSettings'] as Map)['lastGoalMinor'], 900);
+      expect(local.hasBand('acc_b'), isFalse);
+    });
+
+    for (var writes = 0; writes < 8; writes++) {
+      test('a name saved here while a replaced page is taken off reaches the '
+          'account (after $writes writes)', () async {
+        final (local, secure, db) = await cutOff();
+        final storage = _SlowStorage(SharedPreferencesStorePlatform.instance);
+        final before = SharedPreferencesStorePlatform.instance;
+        SharedPreferencesStorePlatform.instance = storage;
+        addTearDown(() => SharedPreferencesStorePlatform.instance = before);
+        storage.after = (writes, () => local.saveAccountsRegistry(
+            local.readAccountsRegistry()!.withRenamed('acc_b', 'Beta Sun'))
+            .ignore());
+        await local.noteAccountCopy(_uid, 'acc_b',
+            tipJar: null, links: const [], page: 'jar_2', confirmed: true);
+        storage.after?.$2();
+        await pumpEventQueue();
+        expect(local.readRelayJar('acc_b'), isNull);
+
+        await CloudMigrator(local: local, secure: secure, db: db)
+            .uploadLocalBands(_uid);
+        expect((await account(db))['name'], 'Beta Sun');
+      });
+    }
 
     test('a band deleted in the account goes up whole', () async {
       final (local, secure, db) = await cutOff();
