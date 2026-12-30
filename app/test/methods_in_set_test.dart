@@ -14,6 +14,7 @@ import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/relay_jar.dart';
+import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/stripe_connection.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/domain/tip_method.dart';
@@ -65,6 +66,9 @@ void main() {
   late List<String> deleted;
   late List<String> disconnected;
 
+  /// What the app asked the tip page to do.
+  late List<String> asked;
+
   /// The band of the account has [page] and [link], and Stripe with the link.
   Future<void> seed({RelayJar? page, TipJar? link}) async {
     await db.doc('users/${_maya.uid}/bands/$_band').set({
@@ -90,6 +94,7 @@ void main() {
     db = FakeFirebaseFirestore();
     deleted = [];
     disconnected = [];
+    asked = [];
     store = await seededStore(bandName: 'Maya');
   });
 
@@ -127,6 +132,7 @@ void main() {
       relayClientProvider.overrideWithValue(RelayClient(
           auth: FakeRelayAuth(owned: account),
           invoke: (name, args) async {
+            asked.add(name);
             if (name == 'deleteJar') deleted.add(args['jarId'] as String);
             return const {};
           })),
@@ -268,6 +274,32 @@ void main() {
         expect(deleted, ['jar_1']);
       });
     }
+
+    testWidgets('stays with its songs, also when they are about to change',
+        (tester) async {
+      // A change of the currency broke off: the page did not get it.
+      await seed(link: _link, page: _page.copyWith(currency: 'usd'));
+      await tester.runAsync(
+          () => db.doc('users/${_maya.uid}/bands/$_band').update({
+                'bandSettings': const BandSettings(
+                    songRequests: SongRequestSettings(
+                        enabled: true,
+                        defaultPriceMinor: 500,
+                        currency: 'usd',
+                        methods: [
+                          'revolut'
+                        ],
+                        songs: [
+                          SongEntry(id: 'sng_a', title: 'Blackbird'),
+                        ])).toJson(),
+              }));
+      await setElsewhere(tester, _band);
+      final phone = await device(tester, 'phone');
+      asked.clear();
+      await remove(tester, phone);
+      expect(find.text(_running('Revolut')), findsOneWidget);
+      expect(asked, isEmpty);
+    });
 
     testWidgets('one of several goes during a set, and a method can change',
         (tester) async {

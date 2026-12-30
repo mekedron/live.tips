@@ -106,6 +106,15 @@ Future<String> changeRelayMethod(
   if (jar == null && ref.read(accountsDirectoryProvider).active.isLocal) {
     unawaited(ref.read(recordLocalTermsAcceptanceProvider)(language));
   }
+
+  /// The page that goes, once the band has [page]. Another method can have come
+  /// since the artist was asked.
+  RelayJar? leaving(RelayJar? page) => page == null
+      ? (value == null ? jar : null)
+      : retires && _noneSet(_valuesAfter(page, method, value))
+          ? page
+          : null;
+
   return keys.changeTipPage(repo, app.accountId, (page, secret, link) async {
     final values = _valuesAfter(page, method, value);
 
@@ -131,7 +140,6 @@ Future<String> changeRelayMethod(
 
     /// The page goes, and what is returned says what became of it.
     Future<String> retired(RelayJar page, String? secret) async {
-      if (await _setRuns(container, repo, app.accountId)) throw const SetRuns();
       // The account's copy goes on with a page it uses, or may use, and so do
       // its QR codes.
       if (repo is LocalStoreRepository &&
@@ -174,8 +182,7 @@ Future<String> changeRelayMethod(
       }
       return 'created_snack';
     }
-    // Only what the artist was asked about: another method can have come.
-    if (retires && _noneSet(values)) {
+    if (leaving(page) != null) {
       final done = await retired(page, secret);
       await notifier.clearRelayJar(repo, app.accountId);
       return done;
@@ -224,7 +231,12 @@ Future<String> changeRelayMethod(
         notifier.updateRelayJarLocal(repo, app.accountId, updated));
     if (!changed) return 'left_online_snack';
     return value == null ? 'method_removed_snack' : 'method_saved_snack';
-  }, followsLink: true);
+  }, followsLink: true, before: (page) async {
+    if (leaving(page) != null &&
+        await _setRuns(container, repo, app.accountId)) {
+      throw const SetRuns();
+    }
+  });
 }
 
 /// What the QR code of a set opens cannot go while the set runs.

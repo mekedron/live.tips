@@ -490,11 +490,15 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// broke off can have left them different. The song requests go off
   /// ([_withoutSongs]). A page that is gone or refuses that is left to [change],
   /// which hears the same from the server and knows what to do.
+  ///
+  /// [before] is given the page first, and stops everything when it throws:
+  /// the songs are still on the page then.
   Future<T> changeTipPage<T>(
     AccountDataRepository data,
     String bandId,
     Future<T> Function(RelayJar? page, String? secret, TipJar? link) change, {
     bool followsLink = false,
+    Future<void> Function(RelayJar? page)? before,
   }) {
     final notifier = ref.read(appStateProvider.notifier);
     return _inTurn(() async {
@@ -502,6 +506,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       if (!notifier.hasBand(data, bandId)) throw const BandGone();
       final page = data.readRelayJar(bandId);
       final link = data.readTipJar(bandId);
+      await before?.call(page);
       if (!followsLink ||
           page == null ||
           link == null ||
