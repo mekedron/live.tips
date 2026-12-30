@@ -14,6 +14,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../state/terms_notice.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
+import '../account/signed_out_dialog.dart';
 import 'stripe_widgets.dart';
 
 /// Takes the key of an account's band, checks and connects it. On an error it
@@ -93,10 +94,14 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
     });
     if (formatError != null) return;
 
+    final bandId = ref.read(appStateProvider).accountId;
     setState(() => _busy = true);
     widget.onBusy?.call(true);
     var ask = false;
     try {
+      // The account could not keep the new link.
+      if (!await ensureSignedIn(context, ref, asks: true) || !mounted) return;
+      if (ref.read(appStateProvider).accountId != bandId) return;
       final result = await ref.read(stripeKeyProvider.notifier).connect(
             key,
             draft: widget.draft ?? tipPageDraft(s, ref.read(appStateProvider)),

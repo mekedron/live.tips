@@ -16,9 +16,13 @@ import 'package:live_tips/features/onboarding/connect_screen.dart';
 import 'package:live_tips/features/settings/relay_method_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/setup/jar_setup_screen.dart';
+import 'package:live_tips/features/stripe/stripe_connected_view.dart';
+import 'package:live_tips/features/stripe/stripe_move_card.dart';
+import 'package:live_tips/features/stripe/stripe_steps_screen.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/notifications_providers.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/stripe_key_controller.dart';
 import 'package:live_tips/widgets/lt_ui.dart';
 
 import 'helpers.dart';
@@ -58,10 +62,15 @@ void main() {
     );
   }
 
-  /// The server ends the sign-in, and this device does not hear of it.
-  void endUnheard(_Scene s) =>
-      (s.sessions.sessionFor(StripeWorld.uid)!.auth.currentUser! as _Artist)
-          .over = true;
+  /// The server ends the sign-in, and this device does not hear of it before it
+  /// asks. The library then signs the user out, and only after that says why.
+  void endUnheard(_Scene s) {
+    final auth = s.sessions.sessionFor(StripeWorld.uid)!.auth;
+    (auth.currentUser! as _Artist).ends = () async {
+      await auth.signOut();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    };
+  }
 
   /// What was changed at Stripe since [from].
   List<String> changes(StripeWorld w, int from) => [
@@ -362,6 +371,141 @@ void main() {
     await close(tester);
   });
 
+  group('only the server knows that it has ended:', () {
+    final other = fakeKey('wxyz');
+
+    for (final (name, button, guest, page) in [
+      ('Settings', 'Use this key', false, const StripeKeyScreen()),
+      ('the first setup', 'Connect', false, const ConnectScreen()),
+      ('the steps', 'Connect', false,
+          const StripeStepsScreen(paste: true)),
+      ('the first setup of a guest', 'Connect', true,
+          const ConnectScreen()),
+    ]) {
+      testWidgets('"$button" in $name makes no link', (tester) async {
+        final s = await home(tester, stripe: true, guest: guest, page: page);
+        s.w.stripe.allow(other);
+        endUnheard(s);
+        final before = s.w.stripe.requests.length;
+        await tester.enterText(find.byType(TextField).last, other);
+        await tap(tester, find.text(button));
+        expect(guest ? find.text('This guest profile is closed') : signedOut,
+            findsOneWidget);
+        expect(s.w.stripe.requests.skip(before), isEmpty);
+        await close(tester);
+      });
+    }
+
+    testWidgets('the way back in works from there, and then the key does',
+        (tester) async {
+      final s = await home(tester, stripe: true, page: const StripeKeyScreen());
+      s.w.stripe.allow(other);
+      endUnheard(s);
+      await tester.enterText(find.byType(TextField).last, other);
+      await tap(tester, find.text('Use this key'));
+      await tap(tester, find.text('Sign in with Google'));
+      expect(s.sessions.isSignedIn(StripeWorld.uid), isTrue);
+      await tester.enterText(find.byType(TextField).last, other);
+      await tap(tester, find.text('Use this key'));
+      expect(find.byType(StripeConnectedView), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('"Disconnect Stripe" switches nothing off', (tester) async {
+      final s = await home(tester, stripe: true, page: const StripeKeyScreen());
+      endUnheard(s);
+      final before = s.w.stripe.requests.length;
+      await tap(tester, find.text('Disconnect Stripe'));
+      expect(signedOut, findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(s.w.stripe.requests.skip(before), isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('it ended while "Disconnect Stripe?" was open', (tester) async {
+      final s = await home(tester, stripe: true, page: const StripeKeyScreen());
+      await tap(tester, find.text('Disconnect Stripe'));
+      expect(signedOut, findsNothing);
+      endUnheard(s);
+      final before = s.w.stripe.requests.length;
+      await tap(tester, find.byType(FilledButton).last);
+      expect(signedOut, findsOneWidget);
+      expect(changes(s.w, before), isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('"Finish disconnecting" says so, too', (tester) async {
+      final s = await home(tester,
+          stripe: true, page: const Center(child: StripeHomeCard()));
+      await tester.runAsync(() async {
+        s.w.liveTips.unreachable = 'stripeDisconnect';
+        await expectLater(s.phone.stripe.disconnect(StripeWorld.band),
+            throwsA(isA<StripeTipLinkOff>()));
+      });
+      await settle(tester);
+      endUnheard(s);
+      final before = s.w.stripe.requests.length;
+      await tap(tester, find.text('Finish disconnecting'));
+      expect(signedOut, findsOneWidget);
+      expect(s.w.stripe.requests.skip(before), isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('without an answer from the account the work goes on',
+        (tester) async {
+      final s = await home(tester, stripe: true, page: const StripeKeyScreen());
+      s.w.stripe.allow(other);
+      (s.sessions.sessionFor(StripeWorld.uid)!.auth.currentUser! as _Artist)
+          .offline = true;
+      await tester.enterText(find.byType(TextField).last, other);
+      await tap(tester, find.text('Use this key'));
+      expect(signedOut, findsNothing);
+      expect(find.byType(StripeConnectedView), findsOneWidget);
+      await close(tester);
+    });
+  });
+
+  testWidgets('an artist who confirms "Disconnect Stripe" and goes back at once '
+      'is disconnected', (tester) async {
+    final s = await home(tester, stripe: true, page: const Text('Home'));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator))
+      ..push(MaterialPageRoute<void>(builder: (_) => const StripeKeyScreen()));
+    await settle(tester);
+    await tap(tester, find.text('Disconnect Stripe'));
+    // The account takes a moment to answer.
+    (s.sessions.sessionFor(StripeWorld.uid)!.auth.currentUser! as _Artist)
+        .answersAfter = const Duration(seconds: 1);
+    await tester.tap(find.byType(FilledButton).last);
+    await tester.pump();
+    navigator.pop();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(s.phone.app.hasStripe, isTrue);
+    await settle(tester);
+    expect(find.byType(StripeKeyScreen), findsNothing);
+    expect(s.phone.app.hasStripe, isFalse);
+    await close(tester);
+  });
+
+  testWidgets('two taps on "Disconnect Stripe" in one instant ask once and '
+      'close one page', (tester) async {
+    final s = await home(tester, stripe: true, page: const Text('Home'));
+    tester.state<NavigatorState>(find.byType(Navigator)).push(
+        MaterialPageRoute<void>(builder: (_) => const StripeKeyScreen()));
+    await settle(tester);
+    final at = tester.getCenter(find.text('Disconnect Stripe'));
+    for (final pointer in [TestPointer(1), TestPointer(2)]) {
+      tester.binding
+        ..handlePointerEvent(pointer.down(at))
+        ..handlePointerEvent(pointer.up());
+    }
+    await settle(tester);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tap(tester, find.byType(FilledButton).last);
+    expect(s.phone.app.hasStripe, isFalse);
+    expect(find.text('Home'), findsOneWidget);
+    await close(tester);
+  });
+
   for (final before in [true, false]) {
     testWidgets(
         'a payment method is not saved, and the artist reads why: it ended '
@@ -420,13 +564,28 @@ class _Artist extends MockUser {
   _Artist(List<UserInfo> providers)
       : super(uid: StripeWorld.uid, providerData: providers);
 
-  /// The server has ended the sign-in.
-  bool over = false;
+  /// What happens here when the server says that the sign-in is over.
+  Future<void> Function()? ends;
+
+  Duration answersAfter = Duration.zero;
+
+  /// Asked, the server does not answer.
+  bool offline = false;
 
   @override
-  Future<String> getIdToken([bool forceRefresh = false]) async => over
-      ? throw FirebaseAuthException(code: 'user-disabled')
-      : 'token';
+  Future<String> getIdToken([bool forceRefresh = false]) async {
+    if (forceRefresh && answersAfter > Duration.zero) {
+      await Future<void>.delayed(answersAfter);
+    }
+    if (offline && forceRefresh) {
+      throw FirebaseAuthException(code: 'network-request-failed');
+    }
+    if (ends case final ends?) {
+      await ends();
+      throw FirebaseAuthException(code: 'user-disabled');
+    }
+    return 'token';
+  }
 }
 
 /// The same artist signs in again.

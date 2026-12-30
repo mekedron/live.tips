@@ -59,6 +59,9 @@ class _Server {
   bool claimed = false;
   String? broken;
 
+  /// The server does not take the sign-in of a claim just now.
+  bool signInRefused = false;
+
   /// Page id to the secret it takes and its owner.
   final pages = <String, ({String secret, String? owner})>{};
 
@@ -86,8 +89,11 @@ class _Server {
     'claimJar': (args) {
       final page = pages[args['jarId']];
       if (page == null) throw FakeFunctionsException('not-found');
+      if (signInRefused) {
+        throw FakeFunctionsException('unauthenticated', 'sign-in required');
+      }
       if (args['secret'] != page.secret) {
-        throw FakeFunctionsException('unauthenticated');
+        throw FakeFunctionsException('unauthenticated', 'unauthorized');
       }
       return const {'ok': true};
     },
@@ -738,6 +744,17 @@ void main() {
           ..broken = 'unauthenticated';
         await save(tester);
         expect(world.server.backend.names, contains('updateJarProfile'));
+        expect(find.text(_tryAgain), findsOneWidget);
+        expect(world.server.made, isNull);
+        expect(_kept(world), isTrue);
+      });
+
+      testWidgets('nor does a sign-in refused before the page is read',
+          (tester) async {
+        final world = await shared(tester);
+        world.server.signInRefused = true;
+        await save(tester);
+        expect(world.server.backend.names, contains('claimJar'));
         expect(find.text(_tryAgain), findsOneWidget);
         expect(world.server.made, isNull);
         expect(_kept(world), isTrue);
