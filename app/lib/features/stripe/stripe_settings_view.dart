@@ -370,13 +370,12 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
               onPressed: () => confirmRemoveStripeKey(context, ref),
               child: Text(s.t('stripe.unfit.remove')),
             )
-          : onTap != null
-              ? null
-              : StatusPill(
-                  status:
-                      app.isTestMode ? LtKeyStatus.test : LtKeyStatus.live,
-                  compact: true,
-                ),
+          : null,
+      badge: idle || onTap != null
+          ? null
+          : app.isTestMode
+              ? LtKeyStatus.test
+              : LtKeyStatus.live,
     );
   }
 

@@ -64,10 +64,7 @@ class VenueSignInScreen extends ConsumerWidget {
             child: Text(s.t('common.cancel')),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Colors.white,
-            ),
+            style: dangerButtonStyle(context),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(s.t('settings.device_kind.change_confirm')),
           ),

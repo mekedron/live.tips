@@ -91,10 +91,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
             child: Text(s.t('common.cancel')),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Colors.white,
-            ),
+            style: dangerButtonStyle(context),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(s.t('settings.security.revoke')),
           ),
@@ -185,10 +182,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
             child: Text(s.t('common.cancel')),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Colors.white,
-            ),
+            style: dangerButtonStyle(context),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(s.t('settings.security.sign_out_others_confirm')),
           ),
@@ -677,10 +671,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           child: Text(s.t('common.cancel')),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.error,
-            foregroundColor: Colors.white,
-          ),
+          style: dangerButtonStyle(context),
           onPressed: armed ? () => Navigator.of(context).pop(true) : null,
           child: Text(s.t('settings.sign_in_methods.delete_confirm')),
         ),
