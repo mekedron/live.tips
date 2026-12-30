@@ -350,6 +350,29 @@ void main() {
       });
     }
 
+    testWidgets('it waits for a change once, and not for long', (tester) async {
+      final w = _World();
+      await w.start({'band_a': _band('jar_a')});
+      var asked = 0;
+      w.repo.serverDocOverride = (doc) async {
+        if (doc.id == 'band_a') asked++;
+        return _Unsent(await doc.get());
+      };
+      w.db.answer = Completer<void>();
+      await w.open(tester);
+      expect(asked, 1);
+      var turn = false;
+      unawaited(w.keys
+          .changeTipPage(w.repo, 'band_a', (_, _, _) async => turn = true));
+      await tester.pump(const Duration(seconds: 4));
+      expect(turn, isFalse);
+      await tester.pump(const Duration(seconds: 2));
+      expect(turn, isTrue);
+      expect(asked, 1);
+      expect(w.told, isEmpty);
+      expect(w.store.readRelaySeenAt('band_a'), isNull);
+    });
+
     testWidgets('nothing without an answer', (tester) async {
       final w = _World();
       await w.start({'band_a': _band('jar_a')});

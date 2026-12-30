@@ -1139,13 +1139,21 @@ class FirestoreRepository implements AccountDataRepository {
         TipJar? link,
         BandSettings settings,
       })> fetchTipPage(String bandId) async {
+    Future<void>? answered;
     Future<Map<String, dynamic>?> read(
         DocumentReference<Map<String, dynamic>> ref) async {
-      final get = serverDocOverride;
-      final doc = await (get != null
-              ? get(ref)
-              : ref.get(const GetOptions(source: Source.server)))
-          .timeout(kTransactionPatience);
+      Future<DocumentSnapshot<Map<String, dynamic>>> ask() =>
+          (serverDocOverride?.call(ref) ??
+                  ref.get(const GetOptions(source: Source.server)))
+              .timeout(kTransactionPatience);
+
+      var doc = await ask();
+      if (doc.metadata.hasPendingWrites) {
+        // This device has just changed the band. Once, and no longer than for
+        // the band itself.
+        await (answered ??= changesAnswered().timeout(kTransactionPatience));
+        doc = await ask();
+      }
       if (doc.metadata.hasPendingWrites) throw StateError('not confirmed');
       return doc.data();
     }
