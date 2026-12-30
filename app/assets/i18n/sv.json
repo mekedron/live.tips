@@ -437,6 +437,7 @@
   "settings.sign_in_methods.delete_dialog_body_moved": "Raderas, för gott:\n• alla profiler och deras inställningar\n• dina drickssidor — länkarna på tip.live.tips slutar fungera\n• din dricks-historik och tidigare sessioner{key}\n• alla enheter som är inloggade här, och själva kontot\n\nDet som finns kvar: dina betalningar, utbetalningar och kunder finns i DITT Stripe-konto. De är dina, och vi lämnar dem där. Tekniska uppgifter om raderingen finns kvar i några dagar, och eventuella säkerhetskopior av databasen tills de löper ut.",
   "settings.sign_in_methods.delete_dialog_key": "Stripe-nyckeln på den här enheten och Stripes rapporter till live.tips",
   "settings.sign_in_methods.delete_failed": "Vi kunde inte kontrollera om ditt konto raderades. Anslut till internet och öppna live.tips igen. Om ditt konto fortfarande finns kvar raderar du det igen.",
+  "settings.sign_in_methods.delete_unchecked": "Ditt konto raderades inte, eftersom vi inte kunde kontrollera om ett set fortfarande pågår. Kontrollera din internetanslutning och försök igen.",
   "settings.stage.capacity_save": "Spara",
   "settings.stage.capacity_sheet_title": "Hur mycket fyller ett kärl?",
   "settings.stage.capacity_subtitle": "Så mycket pengar fyller det",
