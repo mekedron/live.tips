@@ -1451,12 +1451,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       AccountDataRepository data, String bandId, TipJar link) async {
     final page = data.readRelayJar(bandId);
     if (page == null || page.currency == link.currency) return null;
-    final secret = await _pageSecret(data, bandId);
-    if (secret == null) return null;
+    final access = await _pageAccess(data, bandId);
+    if (access == null) return null;
     final paged = page.copyWith(currency: link.currency);
     await ref.read(relayClientProvider).updateJar(
           jar: paged,
-          secret: secret,
+          secret: access.secret,
           artistName: link.displayName,
           message: page.message,
           stripeLink: link,
