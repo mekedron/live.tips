@@ -400,6 +400,7 @@
   "settings.main.this_profile_fallback": "dit profiel",
   "settings.main.title": "Instellingen",
   "settings.main.your_account_fallback": "Jouw account",
+  "settings.notifications.test_received": "Het werkt. Je ziet meldingen als live.tips niet op je scherm staat.",
   "settings.relay_method.cancel": "Annuleren",
   "settings.relay_method.created_snack": "Fooienpagina aangemaakt",
   "settings.relay_method.disconnect_body": "Zonder {method} sluit je fooienpagina en werken geprinte QR-codes die haar openen niet meer. Je fooiengeschiedenis blijft in dit profiel.",

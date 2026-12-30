@@ -385,6 +385,7 @@
   "settings.main.this_account_fallback": "ez a fiók",
   "settings.main.title": "Beállítások",
   "settings.main.your_account_fallback": "A fiókod",
+  "settings.notifications.test_received": "Működik. Akkor látsz értesítéseket, amikor a live.tips nincs a képernyődön.",
   "settings.relay_method.cancel": "Mégse",
   "settings.relay_method.created_snack": "Borravalóoldal létrehozva",
   "settings.relay_method.disconnect_body": "{method} nélkül a borravalóoldalad bezárul, és az azt megnyitó nyomtatott QR-kódok nem működnek tovább. A borravaló-előzményeid ebben a profilban maradnak.",

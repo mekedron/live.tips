@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -273,7 +274,8 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     // from here, and a deleted account does not come back. An account that is
     // signed out here cannot send anything, and is told so below.
     if (go && ref.read(accountFunctionsProvider)(uid) != null) {
-      final refusal = await _setOnServerRefuses(uid!);
+      final refusal =
+          await _setOnServerRefuses(uid!, again: attempt.again);
       if (refusal != null && mounted && sameAccount()) tell(refusal);
       go = refusal == null && mayGo();
     }
@@ -316,8 +318,8 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
   }
 
   /// Why the server's word about the set of account [uid] forbids the deletion,
-  /// or null.
-  Future<String?> _setOnServerRefuses(String uid) async {
+  /// or null. With [again] an earlier try may have deleted the account.
+  Future<String?> _setOnServerRefuses(String uid, {required bool again}) async {
     try {
       final set = await ref.read(setOnServerProvider)(uid);
       return liveBandId(set) == null
@@ -325,7 +327,12 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           : 'settings.sign_in_methods.stop_session_delete';
     } catch (e) {
       debugPrint('running set not read: ${e.runtimeType}');
-      return 'settings.sign_in_methods.delete_unchecked';
+      // The sign-in is too old for the server, as it is for the deletion.
+      final stale = e is FirebaseException && e.code == 'permission-denied';
+      if (!stale) return 'settings.sign_in_methods.delete_unchecked';
+      return again
+          ? 'settings.sign_in_methods.delete_failed'
+          : 'settings.sign_in_methods.delete_stale';
     }
   }
 

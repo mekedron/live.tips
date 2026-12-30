@@ -400,6 +400,7 @@
   "settings.main.this_profile_fallback": "bu profil",
   "settings.main.title": "Ayarlar",
   "settings.main.your_account_fallback": "Hesabın",
+  "settings.notifications.test_received": "Çalışıyor. live.tips ekranında değilken bildirimleri görürsün.",
   "settings.relay_method.cancel": "İptal",
   "settings.relay_method.created_snack": "Bahşiş sayfası oluşturuldu",
   "settings.relay_method.disconnect_body": "{method} olmadan bahşiş sayfan kapanır ve onu açan yazdırılmış QR kodları çalışmayı durdurur. Bahşiş geçmişin bu profilde kalır.",

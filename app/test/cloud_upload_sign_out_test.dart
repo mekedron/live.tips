@@ -930,6 +930,7 @@ void main() {
       p.revoke();
       await p.settle();
       expect(find.byType(SnackBar), findsNothing);
+      expect(find.byType(MaterialBanner), findsNothing);
       p.expectWhole(_first);
       expect(p.local.accountHasToo(_first), isTrue);
       expect(p.container.read(profileMoveProvider.notifier).takeKept(), isNull);
@@ -968,11 +969,14 @@ void main() {
     await doors['the question']!(p);
     p.revoke();
     await p.settle();
+    expect(find.textContaining(_revoked), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Close'));
     await tester.pump(const Duration(minutes: 2));
     await p.settle();
     p.expectFirstScreen();
     p.expectWhole(_first);
     expect(find.byType(SnackBar), findsNothing);
+    expect(find.byType(MaterialBanner), findsNothing);
   });
 
   testWidgets('the account is deleted during the move', (tester) async {

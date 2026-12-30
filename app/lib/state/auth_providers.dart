@@ -107,6 +107,9 @@ final pageBroughtBackProvider =
 /// Starts the app anew. A seam like the one above.
 final pageReloaderProvider = Provider<void Function()>((ref) => reloadPage);
 
+/// A seam like the ones above.
+final signInTabProvider = Provider<SignInTab>((ref) => const SignInTab());
+
 /// Mints the custom token a LINK carries to the bridge — the session of account
 /// [uid] itself ([accountFunctionsProvider]), riding along so
 /// `linkWithRedirect` upgrades that uid instead of signing somebody new in. A
@@ -532,6 +535,7 @@ class AuthController extends Notifier<AuthState> {
         startedAtMs: DateTime.now().millisecondsSinceEpoch,
         nonce: nonce,
         termsLanguage: termsLanguage,
+        tabNoted: ref.read(signInTabProvider).note(nonce),
       ));
       await ref.read(bridgeLauncherProvider)(bridgeSignInUri(
         bridgeUrl: authBridgeUrl,
@@ -586,6 +590,8 @@ class AuthController extends Notifier<AuthState> {
       await store.clearPendingRedirect();
       return null;
     }
+    // Another tab is on the sign-in page and needs the record when it is back.
+    if (_isOfOtherTab(record)) return null;
     state = state.copyWith(busy: true, clearError: true);
     _signingIn = true;
     final sessions = ref.read(accountSessionsProvider);
@@ -666,10 +672,11 @@ class AuthController extends Notifier<AuthState> {
         // Signed out here while the answer was on its way.
         if (_signedIn(user.uid) == null) throw const LinkRefusedException();
       }
+      final termsLanguage = record.termsLanguage;
+      if (termsLanguage != null) _settleTerms(user.uid);
       if (pending != null) await sessions.commit(pending, user.uid);
       state = state.copyWith(user: user, busy: false);
       await _adopt(user);
-      final termsLanguage = record.termsLanguage;
       if (termsLanguage != null) {
         unawaited(_recordTermsAcceptance(user.uid, termsLanguage));
       }
@@ -685,6 +692,15 @@ class AuthController extends Notifier<AuthState> {
       _signingIn = false;
     }
   }
+
+  /// Whether another tab of this browser left with [record] and may still come
+  /// back. An answer in this tab counts wherever the sign-in began.
+  bool _isOfOtherTab(PendingRedirect record) =>
+      record.tabNoted &&
+      ref.read(bridgeResponseProvider) == null &&
+      ref.read(signInTabProvider).noted != record.nonce &&
+      DateTime.now().millisecondsSinceEpoch - record.startedAtMs <
+          const Duration(hours: 1).inMilliseconds;
 
   /// The sign-in of account [uid] on this device, and of nobody else: the
   /// default app may hold another account, or the hidden sign-in for tip pages.
@@ -989,87 +1005,101 @@ final leavingAccountsProvider = Provider<Set<String>>((ref) => {});
 /// Until the session ends, the account is still signed in, and the sign-out
 /// ends it all the same. After that the new sign-in wins: the rest stays as it
 /// is. Not on a venue's tablet, where the account always goes.
+///
+/// The other tabs of the browser keep out of it, and follow when it is through
+/// ([OtherTabsGuard]).
 final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
-      final uid = ref.read(authControllerProvider).user?.uid ??
-          ref.read(accountsDirectoryProvider).activeAccountId;
-      if (uid == kLocalAccountId) return;
-      // Named while the account's repository is still standing: the sign-out
-      // below swaps it for the local profile's, and the only list of the
-      // profiles this device cached goes with it.
-      final bandIds = cloudBandIds(ref, uid);
-      final linksBefore = cloudTipLinks(ref, uid);
-      // A guest cannot sign in again, so nobody would ever need the notes.
-      final guest = ref.read(authControllerProvider).user?.kind ==
-          AccountKind.anonymous;
-      // Changes the server does not have yet get the same few seconds: the
-      // sign-out deletes them with the rest of the stored copy.
-      // So does the end of a set that was stopped here: it is no change
-      // Firestore waits with, and its record goes with the sign-out as well.
-      final sent = ref.read(accountSessionsProvider).flush(uid);
-      final settler = ref.read(setSettlerProvider);
-      final ended = settler.finish(uid, patience: AccountSessions.patience);
-      // This device leaves the account's list and drops its push registration
-      // while the account's session can still write it (afterwards the handle is
-      // dead and the rules say no). Until the end of the sign-out nothing may
-      // register it again. Best-effort with a short leash: an offline sign-out
-      // must not hang on Firestore, and the server prunes dead tokens on the
-      // first failed send anyway (functions/src/notifications.ts).
-      final leaving = ref.read(leavingAccountsProvider)..add(uid);
+      final alone = ref.read(otherTabsProvider).startLeaving();
       try {
-        await ref
-            .read(deviceRegistryProvider)
-            .leave(uid)
-            .timeout(const Duration(seconds: 3));
-      } catch (e) {
-        debugPrint('device entry not marked on sign-out: $e');
-      }
-      await sent;
-      await ended;
-      try {
-        // Fans' names go first of all: stopping Firestore can take a while, and
-        // the app may be closed meanwhile.
-        await forgetSetsOf(ref, uid, bandIds, leaveNotes: !guest);
-        // The artist may have opened another account during the wait. From here
-        // on everything names [uid], and the open account stays as it is.
-        final open = ref.read(accountsDirectoryProvider).activeAccountId == uid;
-        // The account may have changed during the wait, too.
-        final keeps = ref.read(authControllerProvider).user?.uid == uid
-            ? _settledTipLinks(linksBefore, cloudTipLinks(ref, uid))
-            : {for (final id in linksBefore.keys) id: null};
-        if (open) {
-          // The artist tapped "Sign out" — they are LEAVING this account, not
-          // choosing where to land. The local mode must not have its lone profile
-          // auto-opened under them: they are owed the chooser, so they can see
-          // where they now are. Set BEFORE the flip, because that is what
-          // schedules the reload this guards.
-          ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
-          // Before the session ends, so that the screens let go of it first.
-          await ref
-              .read(accountsDirectoryProvider.notifier)
-              .setActive(kLocalAccountId);
-        }
-        final unlessBack =
-            ref.read(localStoreProvider).readDeviceKind() != DeviceKind.venue;
-        await ref
-            .read(authControllerProvider.notifier)
-            .endSession(uid, unlessBack: unlessBack);
-        await forgetCloudAccountOnDevice(ref, uid, bandIds,
-            keeps: keeps, leaveNotes: !guest, unlessBack: unlessBack);
-        // The open profile may be one that just got its key back.
-        if (!open) await ref.read(appStateProvider.notifier).refreshStripe();
+        await _signOut(ref, alone);
       } finally {
-        settler.left(uid);
-        leaving.remove(uid);
-        // Signed in again already, or the sign-out failed: whichever account is
-        // open, this device can still see the tips of [uid].
-        if (ref.read(accountSessionsProvider).isAlive(uid)) {
-          unawaited(ref.read(accountRegistryProvider)(uid).undoLeave(uid));
-        } else if (ref.read(authControllerProvider).user?.uid == uid) {
-          // An open account without a slot of its own: the legacy session.
-          unawaited(ref.read(deviceRegistryProvider).register(uid));
-        }
+        (await alone)();
       }
     });
+
+/// Writes to the account's device list once [alone] is there.
+Future<void> _signOut(Ref ref, Future<void> alone) async {
+  final uid = ref.read(authControllerProvider).user?.uid ??
+      ref.read(accountsDirectoryProvider).activeAccountId;
+  if (uid == kLocalAccountId) return;
+  // Named while the account's repository is still standing: the sign-out
+  // below swaps it for the local profile's, and the only list of the
+  // profiles this device cached goes with it.
+  final bandIds = cloudBandIds(ref, uid);
+  final linksBefore = cloudTipLinks(ref, uid);
+  // A guest cannot sign in again, so nobody would ever need the notes.
+  final guest = ref.read(authControllerProvider).user?.kind ==
+      AccountKind.anonymous;
+  // Changes the server does not have yet get the same few seconds: the
+  // sign-out deletes them with the rest of the stored copy.
+  // So does the end of a set that was stopped here: it is no change
+  // Firestore waits with, and its record goes with the sign-out as well.
+  final sent = ref.read(accountSessionsProvider).flush(uid);
+  final settler = ref.read(setSettlerProvider);
+  final ended = settler.finish(uid, patience: AccountSessions.patience);
+  // This device leaves the account's list and drops its push registration
+  // while the account's session can still write it (afterwards the handle is
+  // dead and the rules say no). Until the end of the sign-out nothing may
+  // register it again. Best-effort with a short leash: an offline sign-out
+  // must not hang on Firestore, and the server prunes dead tokens on the
+  // first failed send anyway (functions/src/notifications.ts).
+  final leaving = ref.read(leavingAccountsProvider)..add(uid);
+  await alone;
+  try {
+    await ref
+        .read(deviceRegistryProvider)
+        .leave(uid)
+        .timeout(const Duration(seconds: 3));
+  } catch (e) {
+    debugPrint('device entry not marked on sign-out: $e');
+  }
+  await sent;
+  await ended;
+  try {
+    // Fans' names go first of all: stopping Firestore can take a while, and
+    // the app may be closed meanwhile.
+    await forgetSetsOf(ref, uid, bandIds, leaveNotes: !guest);
+    // The artist may have opened another account during the wait. From here
+    // on everything names [uid], and the open account stays as it is.
+    final open = ref.read(accountsDirectoryProvider).activeAccountId == uid;
+    // The account may have changed during the wait, too.
+    final keeps = ref.read(authControllerProvider).user?.uid == uid
+        ? _settledTipLinks(linksBefore, cloudTipLinks(ref, uid))
+        : {for (final id in linksBefore.keys) id: null};
+    if (open) {
+      // The artist tapped "Sign out" — they are LEAVING this account, not
+      // choosing where to land. The local mode must not have its lone profile
+      // auto-opened under them: they are owed the chooser, so they can see
+      // where they now are. Set BEFORE the flip, because that is what
+      // schedules the reload this guards.
+      ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
+      // Before the session ends, so that the screens let go of it first.
+      await ref
+          .read(accountsDirectoryProvider.notifier)
+          .setActive(kLocalAccountId);
+    }
+    final unlessBack =
+        ref.read(localStoreProvider).readDeviceKind() != DeviceKind.venue;
+    await ref
+        .read(authControllerProvider.notifier)
+        .endSession(uid, unlessBack: unlessBack);
+    await forgetCloudAccountOnDevice(ref, uid, bandIds,
+        keeps: keeps, leaveNotes: !guest, unlessBack: unlessBack);
+    // The open profile may be one that just got its key back.
+    if (!open) await ref.read(appStateProvider.notifier).refreshStripe();
+  } finally {
+    settler.left(uid);
+    leaving.remove(uid);
+    // Signed in again already, or the sign-out failed: whichever account is
+    // open, this device can still see the tips of [uid].
+    if (ref.read(accountSessionsProvider).isAlive(uid)) {
+      unawaited(ref.read(accountRegistryProvider)(uid).undoLeave(uid));
+    } else if (ref.read(authControllerProvider).user?.uid == uid) {
+      // An open account without a slot of its own: the legacy session.
+      unawaited(ref.read(deviceRegistryProvider).register(uid));
+    }
+  }
+}
 
 /// Account [uid] was deleted on the server, or the artist signed this device
 /// out of it from another one: it goes from this device, and its session ends.

@@ -385,6 +385,7 @@
   "settings.main.this_account_fallback": "αυτός ο λογαριασμός",
   "settings.main.title": "Ρυθμίσεις",
   "settings.main.your_account_fallback": "Ο λογαριασμός σου",
+  "settings.notifications.test_received": "Λειτουργεί. Θα βλέπεις ειδοποιήσεις όταν το live.tips δεν είναι στην οθόνη σου.",
   "settings.relay_method.cancel": "Άκυρο",
   "settings.relay_method.created_snack": "Η σελίδα φιλοδωρημάτων δημιουργήθηκε",
   "settings.relay_method.disconnect_body": "Χωρίς το {method} η σελίδα φιλοδωρημάτων σου κλείνει και τα τυπωμένα QR codes που την ανοίγουν σταματούν να λειτουργούν. Το ιστορικό φιλοδωρημάτων σου μένει σε αυτό το προφίλ.",

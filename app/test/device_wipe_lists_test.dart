@@ -12,6 +12,7 @@ import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/firebase/stored_copy.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/state/jar_requests_publisher.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/device_providers.dart';
 import 'package:live_tips/state/providers.dart';
@@ -108,7 +109,8 @@ void main() {
 
   Future<ProviderContainer> device(
       Future<void> Function(Future<void> Function() send) Function(String uid)
-          answer) async {
+          answer,
+      {bool ownId = false}) async {
     server = FakeFirebaseFirestore();
     for (final uid in _uids) {
       await server.doc('users/$uid/devices/$_phone').set({
@@ -155,7 +157,7 @@ void main() {
       accountSessionsProvider.overrideWithValue(sessions),
       accountStandingProvider
           .overrideWithValue((_) async => AccountStanding.stands),
-      deviceIdProvider.overrideWithValue(_phone),
+      if (!ownId) deviceIdProvider.overrideWithValue(_phone),
       describeDeviceProvider.overrideWithValue(() async =>
           const DeviceDescription(name: 'Phone', platform: 'ios')),
     ]);
@@ -245,5 +247,44 @@ void main() {
     final list = await DeviceRegistry(db: server, deviceId: 'dev_laptop')
         .listDevices('uid_1');
     expect(list, hasLength(1));
+  });
+
+  test('after the wipe the device has one new id, also after a restart',
+      () async {
+    const uid = 'uid_1';
+    final container = await device((_) => (send) => send(), ownId: true);
+    Future<String> signIn(ProviderContainer app) async {
+      final id = app.read(deviceIdProvider);
+      final registry = DeviceRegistry(
+          db: server,
+          deviceId: id,
+          describe: app.read(describeDeviceProvider));
+      expect(await registry.register(uid), DeviceEntry.written);
+      return id;
+    }
+
+    // Only what this test signs in counts.
+    await server.doc('users/$uid/devices/$_phone').delete();
+    final before = await signIn(container);
+    await wipe(container);
+    final after = await signIn(container);
+    expect(after, isNot(before));
+    // A set that starts now is led by this device.
+    await server.doc('users/$uid/live/current').set(
+        {'active': true, 'sessionId': 'ses_1', 'leaderDeviceId': after});
+
+    final restarted = ProviderContainer(overrides: [
+      localStoreProvider.overrideWithValue(store),
+      describeDeviceProvider.overrideWithValue(() async =>
+          const DeviceDescription(name: 'Phone', platform: 'ios')),
+    ]);
+    addTearDown(restarted.dispose);
+    final id = await signIn(restarted);
+    expect(await whereSetIs(server, uid, 'ses_1', deviceId: id),
+        SetInAccount.ledHere);
+    final list = await DeviceRegistry(db: server, deviceId: 'dev_laptop')
+        .listDevices(uid);
+    // The entry from before the wipe is marked by the wipe itself, above.
+    expect(list.map((d) => d.id).where((d) => d != before), [after]);
   });
 }

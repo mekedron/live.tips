@@ -400,6 +400,7 @@
   "settings.main.this_profile_fallback": "ten profil",
   "settings.main.title": "Ustawienia",
   "settings.main.your_account_fallback": "Twoje konto",
+  "settings.notifications.test_received": "Działa. Zobaczysz powiadomienia, gdy live.tips nie będzie na Twoim ekranie.",
   "settings.relay_method.cancel": "Anuluj",
   "settings.relay_method.created_snack": "Utworzono stronę napiwków",
   "settings.relay_method.disconnect_body": "Bez {method} Twoja strona napiwków zostanie zamknięta, a wydrukowane kody QR, które ją otwierają, przestaną działać. Historia napiwków zostaje w tym profilu.",

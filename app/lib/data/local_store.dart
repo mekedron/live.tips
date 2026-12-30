@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/other_tabs.dart';
 import '../domain/app_account.dart';
 import '../domain/app_settings.dart';
 import '../domain/band_account.dart';
@@ -51,9 +52,10 @@ typedef PageToClose = ({
 /// and string lists stay plain: they are timestamps, flags and band-id
 /// tombstones, not profile data.
 class LocalStore {
-  LocalStore(this._prefs);
+  LocalStore(this._prefs, {OtherTabs? tabs}) : _tabs = tabs ?? otherTabs;
 
   final SharedPreferences _prefs;
+  final OtherTabs _tabs;
 
   static Future<LocalStore> init() async =>
       LocalStore(await SharedPreferences.getInstance());
@@ -67,8 +69,13 @@ class LocalStore {
   // downstream may branch on whether encryption is on.
   set cipher(LocalCipher? cipher) => _cipher = cipher;
 
-  String? _getString(String key) {
-    final raw = _prefs.getString(key);
+  String? _getString(String key) => _open(_prefs.getString(key));
+
+  /// [_getString], with what another tab of this browser wrote since the start.
+  String? _getShared(String key) =>
+      _tabs.possible ? _open(_tabs.stored(key)) : _getString(key);
+
+  String? _open(String? raw) {
     if (raw == null) return null;
     final cipher = _cipher;
     if (cipher == null) {
@@ -230,6 +237,18 @@ class LocalStore {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Keeps [id] the open account for the next start, although another tab of this
+  /// browser opened another one meanwhile.
+  Future<void> reopenAccount(String id) async {
+    final raw = _getShared(kAccountsDirectory);
+    if (raw == null) return;
+    try {
+      final now = AccountsDirectory.fromJson(
+          jsonDecode(raw) as Map<String, dynamic>);
+      if (now.contains(id)) await saveAccountsDirectory(now.withActive(id));
+    } catch (_) {}
   }
 
   Future<void> saveAccountsDirectory(AccountsDirectory directory) =>
@@ -400,15 +419,29 @@ class LocalStore {
   /// read-back is immediate; only the disk write is deferred.
   String deviceId() {
     final existing = _getString(_kDeviceId);
-    if (existing != null) return existing;
+    if (existing != null) return _seen(existing);
     final random = Random.secure();
     final id = 'dev_${List.generate(
       20,
       (_) => random.nextInt(16).toRadixString(16),
     ).join()}';
     _setString(_kDeviceId, id);
+    return _seen(id);
+  }
+
+  /// The id this copy of the app has seen in the storage. A browser may refuse
+  /// to store one at all.
+  String? _seenDeviceId;
+
+  String _seen(String id) {
+    if (_getShared(_kDeviceId) == id) _seenDeviceId = id;
     return id;
   }
+
+  /// Whether a wipe in another tab of this browser has taken away [id], which
+  /// was the id of this device.
+  bool lostDeviceId(String id) =>
+      _seenDeviceId == id && _getShared(_kDeviceId) != id;
 
   // --- Cloud profile: device-local prefs ---
   //
@@ -609,7 +642,7 @@ class LocalStore {
   static const _kPendingRedirect = 'pending_redirect_v1';
 
   PendingRedirect? readPendingRedirect() {
-    final raw = _getString(_kPendingRedirect);
+    final raw = _getShared(_kPendingRedirect);
     if (raw == null) return null;
     try {
       return PendingRedirect.fromJson(jsonDecode(raw) as Map<String, dynamic>);
@@ -1768,7 +1801,7 @@ class LocalStore {
   static const _kAccountSessionSlots = 'account_session_slots_v1';
 
   Map<String, String> readAccountSessionSlots() {
-    final raw = _getString(_kAccountSessionSlots);
+    final raw = _getShared(_kAccountSessionSlots);
     if (raw == null) return const {};
     try {
       return Map<String, String>.from(jsonDecode(raw) as Map);
