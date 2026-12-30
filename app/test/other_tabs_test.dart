@@ -395,7 +395,16 @@ void main() {
       await news(tester);
       expect(second.reloads, 0, reason: 'a set runs there');
 
+      // The summary opens on top of the stage.
+      final depth = second.container.read(routeDepthProvider.notifier)
+        ..push()
+        ..push();
       (second.container.read(liveSessionProvider.notifier) as _Set).close();
+      await tester.pumpAndSettle();
+      depth.pop();
+      await tester.pumpAndSettle();
+      expect(second.reloads, 0, reason: 'the summary is on screen');
+      depth.pop();
       await tester.pumpAndSettle();
       expect(second.reloads, greaterThan(0));
       final next = LocalStore(browser.prefs).readAccountsDirectory()!;
@@ -403,6 +412,79 @@ void main() {
       expect(next.contains(_uid), isFalse);
       await end(tester);
     });
+  });
+
+  group('a sign-out of an account that is not open in the other tab', () {
+    for (final (name, open) in [
+      ('another account', _other),
+      ('a profile without an account', kLocalAccountId),
+    ]) {
+      testWidgets('leaves a form alone there, with $name', (tester) async {
+        const slots = {_uid: 'acct_slot_0', _other: 'acct_slot_1'};
+        await signedIn(slots, open: open);
+        final second = await start();
+        await signedIn(slots);
+        final first = await start();
+        await show(tester, [first, second]);
+        second.container.read(routeDepthProvider.notifier).push();
+        unawaited(first.container.read(signOutProvider)());
+        await pass(tester, 1);
+        await news(tester);
+        await pass(tester, 600);
+        await news(tester);
+        expect(second.reloads, 0);
+
+        // Meanwhile it does not bring the device back into the list.
+        expect(
+            await second.container
+                .read(accountRegistryProvider)(_uid)
+                .register(_uid),
+            DeviceEntry.refused);
+        expect((await entry(device()))!['signedOut'], isTrue);
+
+        second.container.read(routeDepthProvider.notifier).pop();
+        await tester.pumpAndSettle();
+        expect(second.reloads, greaterThan(0));
+        expect((await entry(device()))!['signedOut'], isTrue);
+        await end(tester);
+      });
+    }
+
+    testWidgets('is followed at once when the artist opens that account',
+        (tester) async {
+      const slots = {_uid: 'acct_slot_0', _other: 'acct_slot_1'};
+      await signedIn(slots, open: _other);
+      final second = await start();
+      await signedIn(slots);
+      final first = await start();
+      await show(tester, [first, second]);
+      second.container.read(routeDepthProvider.notifier).push();
+      unawaited(first.container.read(signOutProvider)());
+      await pass(tester, 1);
+      await news(tester);
+      expect(second.reloads, 0);
+      unawaited(second.container
+          .read(accountsDirectoryProvider.notifier)
+          .setActive(_uid));
+      await tester.pumpAndSettle();
+      expect(second.reloads, greaterThan(0));
+      expect((await entry(device()))!['signedOut'], isTrue);
+      await end(tester);
+    });
+  });
+
+  testWidgets('a sign-out of the open account is followed at once, also from a '
+      'form', (tester) async {
+    await signedIn({_uid: 'acct_slot_0'});
+    final first = await start();
+    final second = await start();
+    await show(tester, [first, second]);
+    second.container.read(routeDepthProvider.notifier).push();
+    unawaited(first.container.read(signOutProvider)());
+    await pass(tester, 1);
+    await news(tester);
+    expect(second.reloads, greaterThan(0));
+    await end(tester);
   });
 
   testWidgets('a wipe in one tab: the other one follows when it is through, and '

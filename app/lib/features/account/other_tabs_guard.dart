@@ -18,8 +18,10 @@ import '../../state/venue_providers.dart';
 /// hand:
 ///
 ///  - after a wipe, always;
-///  - after a sign-out, except while a set runs here in another account;
-///  - after a sign-in, when this tab rests on its first page without an account.
+///  - after a sign-out of the account that is open here, at once;
+///  - after a sign-out of another one, when no set runs here and no page is
+///    open on top: a form, or the summary of a set, would be lost;
+///  - after a sign-in, when this tab rests like that without an account.
 class OtherTabsGuard extends ConsumerStatefulWidget {
   const OtherTabsGuard({super.key, required this.child});
 
@@ -58,15 +60,15 @@ class _OtherTabsGuardState extends ConsumerState<OtherTabsGuard> {
     if (ref.read(authControllerProvider).busy) return false;
     final sessions = ref.read(accountSessionsProvider);
     final open = ref.read(accountsDirectoryProvider).activeAccountId;
-    final setRuns = ref.read(liveSessionProvider) != null;
-    if (sessions.anyEndedElsewhere) {
-      return !setRuns || sessions.endedElsewhere(open);
+    if (sessions.endedElsewhere(open)) return true;
+    if (ref.read(liveSessionProvider) != null ||
+        ref.read(routeDepthProvider) != 0) {
+      return false;
     }
-    return sessions.anyBegunElsewhere &&
-        open == kLocalAccountId &&
-        !setRuns &&
-        ref.read(routeDepthProvider) == 0 &&
-        ref.read(deviceKindProvider) != DeviceKind.demo;
+    return sessions.anyEndedElsewhere ||
+        sessions.anyBegunElsewhere &&
+            open == kLocalAccountId &&
+            ref.read(deviceKindProvider) != DeviceKind.demo;
   }
 
   Future<void> _look() async {
@@ -87,7 +89,10 @@ class _OtherTabsGuardState extends ConsumerState<OtherTabsGuard> {
 
   @override
   Widget build(BuildContext context) {
-    // What kept this tab from following is over.
+    // What kept this tab from following is over, or the artist has opened the
+    // account that is signed out.
+    ref.listen(accountsDirectoryProvider.select((d) => d.activeAccountId),
+        (_, _) => _look());
     ref.listen(authControllerProvider.select((s) => s.busy), (_, _) => _look());
     ref.listen(liveSessionProvider.select((s) => s == null), (_, _) => _look());
     ref.listen(routeDepthProvider, (_, _) => _look());

@@ -595,9 +595,11 @@ The tabs of a browser share the storage, but each keeps in memory what it read a
 Meanwhile no other tab writes the device entry, and one that is just starting waits, 10 seconds at
 most. The browser frees the lock when the tab is closed or crashes, so a sign-out that was cut short
 still brings the device back. Afterwards the other tabs load the page again (`OtherTabsGuard`), one
-that slept as soon as it wakes up. While a set runs in another account, a tab waits for its end. A
-tab without an account follows a sign-in in the same way. In a browser without such locks, a tab that
-starts during a sign-out still switches the notifications on again. The phone apps have no tabs.
+that slept as soon as it wakes up. A tab that has another account open, or none, waits until no set
+runs and no page is open on top: a form or the summary of a set would be lost. Until then it writes
+no entry for the account that is signed out. A tab without an account follows a sign-in in the same
+way. In a browser without such locks, a tab that starts during a sign-out still switches the
+notifications on again. The phone apps have no tabs.
 
 Revocation comes in two strengths, and it is worth being clear which is which:
 
