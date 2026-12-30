@@ -702,8 +702,13 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
         suggestedAmounts: data.readBandSettings(bandId).suggestedAmounts,
       );
       Future<void> delete(RelayJar page, String secret) async {
-        if (_sparesPage(data, bandId, page)) return;
         try {
+          if (_sparesPage(data, bandId, page)) {
+            if (page.jarId == old.jarId) {
+              await leaveOldPage(data, bandId, page, secret);
+            }
+            return;
+          }
           await client.deleteJar(jarId: page.jarId, secret: secret);
         } catch (_) {
           // Best effort.
@@ -854,9 +859,17 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       StripeRequests? using}) {
     final client = ref.read(relayClientProvider);
     final page = data.readRelayJar(bandId);
-    if (page == null || !_otherCopy(data, bandId).spares(page.jarId)) {
-      return client;
-    }
+    return page == null || !_otherCopy(data, bandId).spares(page.jarId)
+        ? client
+        : _sharedPageClient(data, bandId,
+            gone: gone, leaves: leaves, using: using);
+  }
+
+  RelayClient _sharedPageClient(AccountDataRepository data, String bandId,
+      {Iterable<String> gone = const [],
+      bool leaves = false,
+      StripeRequests? using}) {
+    final client = ref.read(relayClientProvider);
     final local = ref.read(localStoreProvider);
     OtherCopy copy() => ref.read(accountCopyProvider)(bandId);
     Future<T?> ask<T>(Future<T?> Function(StripeRequests stripe) question) =>
@@ -874,6 +887,14 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             leaves: leaves,
             using: using);
   }
+
+  /// Band [bandId] of the profile without an account, [data], has another page
+  /// now, and the account's copy goes on with [old]: the songs of the profile
+  /// come off that one.
+  Future<void> leaveOldPage(AccountDataRepository data, String bandId,
+          RelayJar old, String secret) async =>
+      _sharedPageClient(data, bandId, leaves: true)
+          .setJarRequests(jar: old, secret: secret, config: kNoSongsWire);
 
   /// Asks Stripe [question] with [using], and then with the keys this device has
   /// for band [bandId]: the profile without an account can be on another Stripe

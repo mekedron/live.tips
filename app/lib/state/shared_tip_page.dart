@@ -5,6 +5,7 @@ import '../data/relay/relay_client.dart';
 import '../data/repository/account_data_repository.dart';
 import '../data/stripe/stripe_requests.dart';
 import '../domain/other_copy.dart';
+import '../domain/profile_save.dart';
 import '../domain/relay_jar.dart';
 import '../domain/song_request_settings.dart';
 import '../domain/suggested_amounts.dart';
@@ -27,14 +28,33 @@ List<Map<String, dynamic>> _songsOf(Object? config) => [
         (song as Map).cast<String, dynamic>(),
     ];
 
-/// The same, each with its price.
-List<Map<String, dynamic>> _pricedSongsOf(Map<dynamic, dynamic> config) => [
-      for (final song in _songsOf(config))
-        {
-          ...song,
-          'priceMinor': song['priceMinor'] ?? config['defaultPriceMinor'],
-        },
-    ];
+Map<String, dynamic> _withoutLink(Map<String, dynamic> song) =>
+    {...song}..remove('stripeUrl');
+
+/// The same as fans see them: each with its price, and with its card link only
+/// when [config] sells by card. Another copy that does so must not bring it back.
+List<Map<String, dynamic>> _pricedSongsOf(Map<dynamic, dynamic> config) {
+  final byCard = (config['methods'] as List? ?? const []).contains('stripe');
+  return [
+    for (final song in _songsOf(config))
+      {
+        ...byCard ? song : _withoutLink(song),
+        'priceMinor': song['priceMinor'] ?? config['defaultPriceMinor'],
+      },
+  ];
+}
+
+/// The same for the same songs, prices, card links and ways to pay.
+String _markOf(Object? config) {
+  final sells = config is Map && config['enabled'] == true;
+  final songs = sells ? _pricedSongsOf(config) : const [];
+  return SentProfile.mark([
+    for (final song in songs)
+      [song['id'], song['priceMinor'], song['stripeUrl']],
+    if (songs.isNotEmpty)
+      [...(config as Map)['methods'] as List].cast<String>()..sort(),
+  ]);
+}
 
 /// [config] with [songs], and with [methods] as well.
 Map<String, dynamic> _joined(
@@ -151,7 +171,10 @@ class SharedPageClient extends RelayClient {
     ];
     Future<void> offer(Map<String, dynamic> config) => _client.setJarRequests(
         jar: jar, secret: secret, config: config);
-    if (turns) await offer(kNoSongsWire);
+    if (turns) {
+      await offer(kNoSongsWire);
+      await _cleared(jar, now);
+    }
     await _client.updateJar(
       jar: jar,
       secret: secret,
@@ -162,13 +185,21 @@ class SharedPageClient extends RelayClient {
       suggestedAmounts: suggestedAmounts,
     );
     if (songs.isEmpty) return;
-    await offer({
+    final back = {
       ...(config as Map).cast<String, dynamic>(),
       // Every song has its own. The old number may not even be allowed.
       'defaultPriceMinor': songs.first['priceMinor'],
       'songs': songs,
-    });
+    };
+    await _local.saveOwnPageSongs(_bandId, jar.jarId, const OwnSongs());
+    await offer(back);
+    await _local.saveOwnPageSongs(
+        _bandId, jar.jarId, OwnSongs(page: _markOf(back)));
   }
+
+  /// This device has taken all songs off the page, which was [before].
+  Future<void> _cleared(RelayJar jar, Map<String, dynamic> before) =>
+      _local.saveOwnPageSongs(_bandId, jar.jarId, OwnSongs(page: _markOf(null)));
 
   /// [song] of the page with the account's link and price. Null when it has none
   /// in [currency], or when that is off.
@@ -215,34 +246,74 @@ class SharedPageClient extends RelayClient {
     };
   }
 
-  /// What [page] offers once the account has [config]. The songs that the profile
-  /// on this device has put there stay, with the ways to pay that came with them.
+  /// What [page] offers once the account has [config]. A song that the profile on
+  /// this device has put there and still sells stays, with all its ways to pay.
   Future<Map<String, dynamic>> _besideProfile(Map<String, dynamic> page,
       RelayJar jar, Map<String, dynamic> config) async {
     final mine = await _inCurrencyOf(page, jar, config);
     if (mine == null) return kNoSongsWire;
     final now = page['requestsConfig'];
-    if (now is! Map || now['enabled'] != true || !_local.hasBand(_bandId)) {
+    final own = _local.readRelayJar(_bandId);
+    final put = _local.readOwnPageSongs(_bandId, jarId: jar.jarId);
+    if (now is! Map ||
+        now['enabled'] != true ||
+        !_local.hasBand(_bandId) ||
+        put == null ||
+        own?.jarId != jar.jarId ||
+        own!.currency.toLowerCase() != jar.currency.toLowerCase()) {
       return mine;
     }
-    final noted = _local.readOwnPageSongs(_bandId);
-    final links = _local.readOwnPageLinks(_bandId);
+    final offer = requestsConfigWire(
+        _local.readBandSettings(_bandId).songRequests,
+        page: own);
+    if (offer['enabled'] != true) return mine;
+    final methods = put.methods.intersection({...offer['methods'] as List});
     final sold = mine['enabled'] == true ? _songsOf(mine) : const [];
     final ids = {for (final song in sold) song['id']};
-    final profiles = [
-      for (final song in _pricedSongsOf(now))
-        if (noted.songs[song['id']] == song['priceMinor'] &&
-            !ids.contains(song['id']) &&
-            (song['stripeUrl'] == null || links.containsKey(song['stripeUrl'])))
-          song,
-    ];
+    final shown = {for (final song in _songsOf(now)) song['id']: song};
+    final profiles = <Map<String, dynamic>>[];
+    for (final song in _pricedSongsOf(offer)) {
+      final id = song['id'] as String;
+      if (ids.contains(id) ||
+          !shown.containsKey(id) ||
+          !put.has(id, song['priceMinor'])) {
+        continue;
+      }
+      final url = song['stripeUrl'] as String?;
+      final byCard = url != null &&
+          methods.contains('stripe') &&
+          (url == shown[id]!['stripeUrl'] ||
+              _local.readOwnPageLinks(_bandId).containsKey(url) ||
+              await _profilesLinkIsOn(id));
+      if (byCard || methods.any((method) => method != 'stripe')) {
+        profiles.add(byCard ? song : _withoutLink(song));
+      }
+    }
     if (profiles.isEmpty) return mine;
+    final byCard = (mine['methods'] as List).contains('stripe');
     return _joined(
       sold.isEmpty ? {...now.cast<String, dynamic>(), 'methods': []} : mine,
-      [...sold, ...profiles],
-      methods: noted.methods
-          .where((now['methods'] as List? ?? const []).contains),
+      [
+        for (final song in sold) byCard ? song : _withoutLink(song),
+        ...profiles,
+      ],
+      methods: methods,
     );
+  }
+
+  /// Whether Stripe says that the link of the profile's song [id] is on. It can
+  /// be one that both copies had, and another device has switched it off.
+  Future<bool> _profilesLinkIsOn(String id) async {
+    final link = _local
+        .readBandSettings(_bandId)
+        .songRequests
+        .songs
+        .where((song) => song.id == id)
+        .firstOrNull
+        ?.stripe;
+    return link != null &&
+        await _askOnce((stripe) => stripe.linkActive(link.paymentLinkId)) ==
+            true;
   }
 
   @override
@@ -255,22 +326,36 @@ class SharedPageClient extends RelayClient {
     String? resetBy,
     String? closeOf,
     Map<String, dynamic>? statuses,
-  }) async =>
-      _client.setJarRequests(
-        jar: jar,
-        secret: secret,
-        config: config == null
-            ? null
-            : await _besideProfile(
-                await readJar(jarId: jar.jarId, secret: secret ?? ''),
-                jar,
-                config),
-        open: open,
-        queue: queue,
-        resetBy: resetBy,
-        closeOf: closeOf,
-        statuses: statuses,
-      );
+  }) async {
+    final sells = _data.readBandSettings(_bandId).songRequests;
+    final offer = config == null
+        ? null
+        : await _besideProfile(
+            await readJar(jarId: jar.jarId, secret: secret ?? ''), jar, config);
+    final put = offer == null
+        ? null
+        : _local.readOwnPageSongs(_bandId, jarId: jar.jarId);
+    if (put != null) {
+      await _local.saveOwnPageSongs(_bandId, jar.jarId, put.left(null));
+    }
+    await _client.setJarRequests(
+      jar: jar,
+      secret: secret,
+      config: offer,
+      open: open,
+      queue: queue,
+      resetBy: resetBy,
+      closeOf: closeOf,
+      statuses: statuses,
+    );
+    if (put != null) {
+      await _local.saveOwnPageSongs(
+          _bandId, jar.jarId, put.left(_markOf(offer)));
+    }
+    if (offer == null) return;
+    await _local.noteAccountSells(
+        _bandId, SongOffer.of(sells), LocalStore.soldLinks(sells));
+  }
 }
 
 /// Tells the live.tips page of a band in the profile without an account
@@ -471,6 +556,15 @@ class SharedTipPageClient extends SharedPageClient {
     );
   }
 
+  /// What the account sells is known from the page as it was.
+  @override
+  Future<void> _cleared(RelayJar jar, Map<String, dynamic> before) async {
+    final own = _own();
+    await _accountOn(before, _local.readOwnPageSongs(_bandId, jarId: jar.jarId),
+        own: own, comesOff: await _comesOff(own));
+    await super._cleared(jar, before);
+  }
+
   @override
   Future<void> setJarRequests({
     required RelayJar jar,
@@ -496,6 +590,8 @@ class SharedTipPageClient extends SharedPageClient {
     final own = _own();
     final comesOff = await _comesOff(own);
     final page = await readJar(jarId: jar.jarId, secret: secret ?? '');
+    final put = _local.readOwnPageSongs(_bandId, jarId: jar.jarId);
+    final account = await _accountOn(page, put, own: own, comesOff: comesOff);
     final offer = await _besideAccount(
       page,
       // Null when its prices are no numbers in the currency of the page.
@@ -503,13 +599,11 @@ class SharedTipPageClient extends SharedPageClient {
       jar: jar,
       own: own,
       comesOff: comesOff,
+      account: account,
     );
     // Before the page gets them: when the message or its answer is lost, the page
     // can have the ones from before, too.
-    final noted = _local.readOwnPageSongs(_bandId);
-    await _local.saveOwnPageSongs(_bandId,
-        songs: {...noted.songs, ...offer.songs},
-        methods: {...noted.methods, ...offer.methods});
+    await _local.saveOwnPageSongs(_bandId, jar.jarId, offer.puts.or(put));
     await _client.setJarRequests(
       jar: jar,
       secret: secret,
@@ -520,124 +614,234 @@ class SharedTipPageClient extends SharedPageClient {
       closeOf: closeOf,
       statuses: statuses,
     );
-    await _local.saveOwnPageSongs(_bandId,
-        songs: offer.songs, methods: offer.methods);
+    await _local.saveOwnPageSongs(
+        _bandId, jar.jarId, offer.puts.left(_markOf(offer.config)));
   }
 
-  /// What [page] offers after [next], the songs of this profile, and which of it
-  /// is this profile's: its songs with their prices, and the ways to pay that
-  /// nobody else has there. Without [next] the profile sells nothing.
+  /// What the account sells, once [page] has been asked, and which songs there are
+  /// the [accounts]. What this device knows can be old: another one may have
+  /// changed the account's songs since, and only the page shows it. That is noted,
+  /// because a card link of the profile's own can cover the account's song next.
+  /// The page as this device has left it tells nothing new.
   ///
-  /// The one rule: each copy changes only its own songs and ways to pay. A song
-  /// of the page is the account's when its card link is not this profile's, and
-  /// the profile has none for it.
-  /// Without a card link it is the profile's when the profile put it there, or
-  /// when it has the song and the account is not known to sell it.
+  /// [put] is what this profile has put there. All else is the account's. What
+  /// both can have put there is the account's when it is known to sell it.
+  Future<({OtherCopy copy, Set<String> accounts})> _accountOn(
+    Map<String, dynamic> page,
+    OwnSongs? put, {
+    required Map<String, String> own,
+    required String? Function(String? url) comesOff,
+  }) async {
+    final known = _copy();
+    final now = page['requestsConfig'];
+    final sells = now is Map && now['enabled'] == true;
+    final songs = {
+      if (sells)
+        for (final song in _pricedSongsOf(now)) song['id'] as String: song,
+    };
+    // Null when nobody knows.
+    final leftByUs = put?.page == null ? null : put!.page == _markOf(now);
+    bool isProfiles(String id, Map<String, dynamic> song) {
+      final url = song['stripeUrl'] as String?;
+      if (own.containsKey(url) || comesOff(url) != null) return true;
+      if (leftByUs == false) return false;
+      if (url != null) {
+        // A link that both copies have.
+        return put != null &&
+            put.links.contains(url) &&
+            put.has(id, song['priceMinor']) &&
+            known.sellsNot(id);
+      }
+      // Without a note of what the profile put there nobody can know, and what
+      // the artist does last counts.
+      return put == null ? !known.sells(id) : put.has(id, song['priceMinor']);
+    }
+
+    final accounts = {
+      for (final MapEntry(key: id, value: song) in songs.entries)
+        if (!isProfiles(id, song)) id,
+    };
+    if (leftByUs ?? false) return (copy: known, accounts: accounts);
+    // Which of them tell what the account sells. Not one that it is known not to
+    // sell, as long as nobody noted what the profile put there.
+    final told = {
+      for (final id in accounts)
+        if (put != null || !known.sellsNot(id)) id,
+    };
+    // Another device has written all of the page.
+    final whole = put != null && accounts.length == songs.length;
+    final offer = known.offer;
+    final others = {
+      if (sells)
+        for (final method in now['methods'] as List? ?? const [])
+          if (method != 'stripe') method as String,
+    };
+    final withoutLink = accounts.any((id) => songs[id]!['stripeUrl'] == null);
+    var methods = whole || put == null
+        ? others
+        : {
+            ...accounts.isEmpty
+                ? offer.methods
+                : offer.methods.intersection(others),
+            ...others.difference(put.methods),
+          };
+    if (methods.isEmpty && withoutLink) methods = others;
+
+    final currency = _cardOf(page).currency?.toLowerCase();
+    final sameCurrency = offer.currency == null || offer.currency == currency;
+    final songLinks = {
+      for (final MapEntry(key: id, value: link) in known.songLinks.entries)
+        if (songs.containsKey(id) &&
+            (!told.contains(id) || songs[id]!['stripeUrl'] == link.url))
+          id: link,
+    };
+    final sold = SongOffer(
+      prices: {
+        for (final MapEntry(key: id, value: price) in offer.prices.entries)
+          if (songs.containsKey(id) && (told.isEmpty || sameCurrency))
+            id: price,
+        for (final id in told) id: songs[id]!['priceMinor'] as int,
+      },
+      methods: methods,
+      currency: told.isEmpty ? offer.currency : currency,
+      links: {
+        for (final MapEntry(key: id, value: url) in offer.links.entries)
+          if (songs.containsKey(id) && !told.contains(id)) id: url,
+        for (final id in told)
+          if (songs[id]!['stripeUrl'] case final String url
+              when songLinks[id] == null)
+            id: url,
+      },
+      whole: whole || offer.whole,
+    );
+    await _local.noteAccountSells(_bandId, sold, songLinks);
+    return (
+      copy: OtherCopy(songLinks: songLinks, offer: sold),
+      accounts: accounts
+    );
+  }
+
+  /// [song] of the page as the [account] sells it. Null when it does not, or when
+  /// nobody could pay for it.
+  Future<Map<String, dynamic>?> _asAccountSells(
+      Map<String, dynamic> song, OtherCopy account, RelayJar jar) async {
+    final id = song['id'] as String;
+    final currency = jar.currency.toLowerCase();
+    if (await _accountsSong(song, currency) case final byCard?) return byCard;
+    final SongOffer(:prices, :links, :methods) = account.offer;
+    if (!prices.containsKey(id) ||
+        account.offer.currency != null && account.offer.currency != currency ||
+        links[id] == null && methods.isEmpty) {
+      return null;
+    }
+    return {
+      ..._withoutLink(song),
+      'priceMinor': prices[id],
+      'stripeUrl': ?links[id],
+    };
+  }
+
+  /// What [page] offers after [next], the songs of this profile, and what this
+  /// profile [puts] there. Without [next] it sells nothing.
+  ///
+  /// The one rule: each copy changes only its own songs and ways to pay. Before a
+  /// song or a way to pay goes, the [account] is asked whether it needs it
+  /// ([_accountOn]). A song that nobody could pay for does not stay.
   ///
   /// A page has one list of ways to pay for all songs. While both copies sell
   /// there, it has those of both.
-  Future<
-      ({
-        Map<String, dynamic> config,
-        Map<String, int> songs,
-        Set<String> methods
-      })> _besideAccount(
+  Future<({Map<String, dynamic> config, OwnSongs puts})> _besideAccount(
     Map<String, dynamic> page,
     Map<String, dynamic>? next, {
     required RelayJar jar,
     required Map<String, String> own,
     required String? Function(String? url) comesOff,
+    required ({OtherCopy copy, Set<String> accounts}) account,
   }) async {
-    final account = _copy();
-    final noted = _local.readOwnPageSongs(_bandId);
     final now = (page['requestsConfig'] as Map?)?.cast<String, dynamic>();
     final methodsNow = [...?(now?['methods'] as List?)?.cast<String>()];
-    final has = {
-      for (final song in _data.readBandSettings(_bandId).songRequests.songs)
-        song.id,
+    final sells = next != null && next['enabled'] == true;
+    final nextMethods = {
+      if (sells) ...(next['methods'] as List).cast<String>(),
     };
-    final byCard = (next?['methods'] as List? ?? const []).contains('stripe');
-    final mine = {
-      if (next != null && next['enabled'] == true)
-        for (final song in _pricedSongsOf(next))
-          song['id'] as String:
-              byCard && own.containsKey(song['stripeUrl'] as String? ?? '')
-                  ? song
-                  : ({...song}..remove('stripeUrl')),
+    final shown = {
+      if (now != null && now['enabled'] == true)
+        for (final song in _pricedSongsOf(now)) song['id'] as String: song,
     };
-
-    final others = <String, Map<String, dynamic>>{};
-    final methods = <String>{};
-    for (final song in [
-      if (now != null && now['enabled'] == true) ..._pricedSongsOf(now),
-    ]) {
+    final mine = <String, Map<String, dynamic>>{};
+    for (final song in [if (sells) ..._pricedSongsOf(next)]) {
       final id = song['id'] as String;
       final url = song['stripeUrl'] as String?;
-      final ownLink = comesOff(url) ?? own[url];
+      final byCard = url != null &&
+          nextMethods.contains('stripe') &&
+          (own.containsKey(url) ||
+              account.copy.sellsNot(id) &&
+                  await _sharedLinkIsOn(id, shown[id]?['stripeUrl'] == url));
+      if (byCard || nextMethods.any((method) => method != 'stripe')) {
+        mine[id] = byCard ? song : _withoutLink(song);
+      }
+    }
+
+    final others = <String, Map<String, dynamic>>{};
+    for (final MapEntry(key: id, value: song) in shown.entries) {
+      final url = song['stripeUrl'] as String?;
       // A card link of the profile's own takes the place of any other.
       if (mine[id]?['stripeUrl'] != null) continue;
-      if (url == null
-          ? noted.songs[id] != song['priceMinor'] &&
-              (account.sells(id) || !has.contains(id))
-          : ownLink == null) {
+      if (account.accounts.contains(id)) {
         others[id] = song;
         continue;
       }
-      if (ownLink == null) continue;
-      // Its own link goes, and what the account sells takes its place.
-      if (await _accountsSong(song, jar.currency.toLowerCase())
-          case final back?) {
+      if (url == null && mine.containsKey(id)) continue;
+      if (await _asAccountSells(song, account.copy, jar) case final back?) {
         others[id] = back;
-        methods.add('stripe');
-      } else if (account.offer case SongOffer(:final prices, :final currency)
-          when prices.containsKey(id) &&
-              currency == jar.currency.toLowerCase()) {
-        others[id] = {...song, 'priceMinor': prices[id]}..remove('stripeUrl');
-        methods.addAll(account.offer!.methods.where((method) =>
-            jar.takes(method) && requestMethodEligible(method, currency!)));
-      } else if (!leaves && own[url] == null && await _staysOn(ownLink)) {
+      } else if (comesOff(url) case final link?
+          when !leaves && own[url] == null && await _staysOn(link)) {
         others[id] = song;
-        methods.add('stripe');
       }
     }
-    if (others.isNotEmpty) {
-      methods.addAll(methodsNow.where((method) =>
-          !noted.methods.contains(method) ||
-          (account.offer?.methods.contains(method) ?? false) ||
-          method == 'stripe' &&
-              others.values.any((song) => song['stripeUrl'] != null)));
-    }
-
+    final methods = {
+      if (others.values.any((song) => song['stripeUrl'] != null)) 'stripe',
+      if (others.isNotEmpty)
+        for (final method in account.copy.offer.methods)
+          if (methodsNow.contains(method) ||
+              jar.takes(method) && requestMethodEligible(method, jar.currency))
+            method,
+    };
     mine.removeWhere((id, _) => others.containsKey(id));
-    final ({Map<String, int> songs, Set<String> methods}) put = (
-      songs: {
-        for (final MapEntry(key: id, value: song) in mine.entries)
-          id: song['priceMinor'] as int,
+    final all = {...methods, if (mine.isNotEmpty) ...nextMethods};
+    others.removeWhere((_, song) =>
+        song['stripeUrl'] == null && all.every((method) => method == 'stripe'));
+
+    final puts = OwnSongs(
+      prices: {
+        if (sells)
+          for (final song in _pricedSongsOf(next))
+            song['id'] as String: {song['priceMinor'] as int},
       },
-      methods: {
-        if (mine.isNotEmpty)
-          for (final method in next!['methods'] as List)
-            if (!methods.contains(method)) method as String,
+      links: {
+        if (sells)
+          for (final song in _songsOf(next)) ?song['stripeUrl'] as String?,
       },
+      methods: nextMethods,
     );
     if (others.isEmpty) {
       // Switched off by both, or this profile alone sells here.
       return (
         config: next == null
             ? kNoSongsWire
-            : next['enabled'] != true
+            : !sells
                 ? (now != null && now['enabled'] != true ? now : next)
                 : {
                     ...next,
                     'songs': [
                       for (final song in _songsOf(next))
-                        mine[song['id']]?['stripeUrl'] != null
-                            ? song
-                            : ({...song}..remove('stripeUrl')),
+                        if (mine[song['id']] case final sold?)
+                          sold['stripeUrl'] != null
+                              ? song
+                              : _withoutLink(song),
                     ],
                   },
-        songs: put.songs,
-        methods: put.methods,
+        puts: puts,
       );
     }
     if (mine.isEmpty) {
@@ -650,8 +854,7 @@ class SharedTipPageClient extends SharedPageClient {
           ],
           'songs': others.values.toList(),
         },
-        songs: put.songs,
-        methods: put.methods,
+        puts: puts,
       );
     }
     // In the order of the profile. None of the account's is left out.
@@ -668,8 +871,22 @@ class SharedTipPageClient extends SharedPageClient {
         ],
         methods: methods,
       ),
-      songs: put.songs,
-      methods: put.methods,
+      puts: puts,
     );
+  }
+
+  /// Whether the link of song [id], which the account has, too, but does not sell
+  /// with, is on: the page [shows] it, or Stripe says so.
+  Future<bool> _sharedLinkIsOn(String id, bool shows) async {
+    final link = _data
+        .readBandSettings(_bandId)
+        .songRequests
+        .songs
+        .where((song) => song.id == id)
+        .firstOrNull
+        ?.stripe;
+    return link != null &&
+        !_goes(link.paymentLinkId) &&
+        (shows || await _isOn(link.paymentLinkId) == true);
   }
 }

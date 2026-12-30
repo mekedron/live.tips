@@ -709,13 +709,14 @@ class LocalStore {
           if (band.name.trim().isNotEmpty || accountHasData(band.id)) band,
       ];
 
-  /// Notes that change without the artist: when the tip page was read, and what
-  /// the accounts have.
+  /// Notes that change without the artist: when the tip page was read, what the
+  /// accounts have, and what is on their page.
   static const _noContent = [
     kRelaySeenAtBase,
     kInAccountsBase,
     kSentDetailsBase,
     kAccountCopyBase,
+    kOwnPageSongsBase,
   ];
 
   /// What band [accountId] holds on this phone, to tell whether it changed.
@@ -1250,17 +1251,54 @@ class LocalStore {
       ..removeWhere((uid, _) => besides.contains(uid));
     final accounts = accountsWithCopy(bandId)..removeAll(besides);
     final saved = _savedInto(bandId);
+    final unknown = accounts
+        .any((uid) => !copies.containsKey(uid) || saved.contains(uid));
     return OtherCopy(
       uses: {for (final copy in copies.values) ...copy.uses},
       maybe: {for (final copy in copies.values) ...copy.maybe},
       exists: accounts.isNotEmpty,
-      unknown: accounts
-          .any((uid) => !copies.containsKey(uid) || saved.contains(uid)),
+      unknown: unknown,
       tipJar: copies.values.map((copy) => copy.tipJar).nonNulls.firstOrNull,
       songLinks: {for (final copy in copies.values) ...copy.songLinks},
-      offer: copies.values.map((copy) => copy.offer).nonNulls.firstOrNull,
+      offer: _joinedOffers([for (final copy in copies.values) copy.offer],
+          whole: !unknown),
     );
   }
+
+  /// What the accounts sell together. An older version noted nothing.
+  static SongOffer _joinedOffers(List<SongOffer?> offers,
+      {required bool whole}) {
+    final known = offers.nonNulls;
+    final currency = known.map((offer) => offer.currency).nonNulls.firstOrNull;
+    final joined = [
+      for (final offer in known)
+        if (offer.currency == null || offer.currency == currency) offer,
+    ];
+    return SongOffer(
+      prices: {for (final offer in joined) ...offer.prices},
+      methods: {for (final offer in joined) ...offer.methods},
+      currency: currency,
+      links: {for (final offer in joined) ...offer.links},
+      whole: whole &&
+          offers.every((offer) => offer?.whole ?? false) &&
+          joined.length == offers.length,
+    );
+  }
+
+  /// The page of band [bandId] shows what its account sells now: [offer], and the
+  /// songs with one of [songLinks].
+  Future<void> noteAccountSells(String bandId, SongOffer offer,
+          Map<String, StripeSongLink> songLinks) =>
+      _saveAccountCopies(bandId, {
+        for (final MapEntry(key: uid, value: copy)
+            in _accountCopies(bandId).entries)
+          uid: _AccountCopy(
+              uses: copy.uses,
+              maybe: copy.maybe,
+              tipJar: copy.tipJar,
+              songLinks: songLinks,
+              offer: offer),
+      });
 
   /// What band [bandId] of the profile without an account uses.
   Set<String> _usedHere(String bandId) => {
@@ -1292,31 +1330,54 @@ class LocalStore {
     await _setString(accountKey(kOwnPageLinksBase, bandId), jsonEncode(links));
   }
 
-  /// The songs that band [bandId] of the profile without an account has put on
-  /// such a page, each with its price there, and the ways to pay that came onto
-  /// the page with them.
-  ({Map<String, int> songs, Set<String> methods}) readOwnPageSongs(
-      String bandId) {
+  /// What band [bandId] of the profile without an account has put on such a page.
+  /// Null when nobody noted it, or when it is about another page than [jarId]: an
+  /// older version did not note it.
+  OwnSongs? readOwnPageSongs(String bandId, {String? jarId}) {
     try {
       final json = _readMap(accountKey(kOwnPageSongsBase, bandId));
-      return (
-        songs: (json?['songs'] as Map? ?? const {}).cast<String, int>(),
-        methods: {...(json?['methods'] as List? ?? const []).cast<String>()},
-      );
+      return jarId != null && json?['jarId'] != jarId
+          ? null
+          : OwnSongs.fromJson(json);
     } catch (_) {
-      return (songs: const {}, methods: const {});
+      return null;
     }
   }
 
-  Future<void> saveOwnPageSongs(String bandId,
-      {required Map<String, int> songs, required Set<String> methods}) async {
-    final now = readOwnPageSongs(bandId);
-    if (!_owned(bandId) ||
-        mapEquals(songs, now.songs) && setEquals(methods, now.methods)) {
+  Future<void> saveOwnPageSongs(
+      String bandId, String jarId, OwnSongs songs) async {
+    final key = accountKey(kOwnPageSongsBase, bandId);
+    final next = jsonEncode({'jarId': jarId, ...songs.toJson()});
+    if (!_owned(bandId) || _getString(key) == next) return;
+    await _setString(key, next);
+  }
+
+  /// An older version did not note what band [bandId] put on the page. Before the
+  /// artist changes anything here that is what the band sells.
+  Future<void> _noteOldPageSongs(String bandId) async {
+    final page = readRelayJar(bandId);
+    if (page == null ||
+        accountsWithCopy(bandId).isEmpty ||
+        readOwnPageSongs(bandId, jarId: page.jarId) != null) {
       return;
     }
-    await _setString(accountKey(kOwnPageSongsBase, bandId),
-        jsonEncode({'songs': songs, 'methods': methods.toList()}));
+    final songs = readBandSettings(bandId).songRequests;
+    final sold = songs.enabled && songs.pricedIn(page.currency);
+    await saveOwnPageSongs(
+        bandId,
+        page.jarId,
+        OwnSongs(
+          prices: {
+            if (sold)
+              for (final song in songs.songs)
+                song.id: {song.priceMinor ?? songs.defaultPriceMinor},
+          },
+          links: {
+            if (sold)
+              for (final song in songs.songs) ?song.stripe?.url,
+          },
+          methods: {if (sold) ...songs.methods},
+        ));
   }
 
   /// An older version sent bands to an account and did not note what
@@ -1331,15 +1392,18 @@ class LocalStore {
       for (final uid in _accountsWith(band.id)) {
         if (known.containsKey(uid)) continue;
         await noteSending(uid, band.id,
-            also: {...notes.replacedLinks, ...notes.leavingLinks});
+            also: {...notes.replacedLinks, ...notes.leavingLinks},
+            earlier: true);
       }
+      await _noteOldPageSongs(band.id);
     }
   }
 
   /// Right before band [bandId] is sent to account [uid]: from here on it may be
-  /// there. [also] are other links that may be.
+  /// there. [also] are other links that may be. When it was sent [earlier], the
+  /// account may sell other songs by now, and no guess is noted.
   Future<void> noteSending(String uid, String bandId,
-      {Set<String> also = const {}}) {
+      {Set<String> also = const {}, bool earlier = false}) {
     final copies = _accountCopies(bandId);
     final before = copies[uid] ?? const _AccountCopy();
     return _saveAccountCopies(bandId, {
@@ -1349,11 +1413,13 @@ class LocalStore {
           maybe: {...before.maybe, ..._usedHere(bandId), ...also},
           tipJar: before.tipJar ?? readTipJar(bandId),
           songLinks: {
-            ..._soldLinks(readBandSettings(bandId).songRequests),
+            ...soldLinks(readBandSettings(bandId).songRequests),
             ...before.songLinks,
           },
           offer: before.offer ??
-              SongOffer.of(readBandSettings(bandId).songRequests)),
+              (earlier
+                  ? null
+                  : SongOffer.of(readBandSettings(bandId).songRequests))),
     });
   }
 
@@ -1374,7 +1440,7 @@ class LocalStore {
             ...?songs?.stripeLinkTargets.keys,
           },
           tipJar: tipJar,
-          songLinks: _soldLinks(songs),
+          songLinks: soldLinks(songs),
           offer: SongOffer.of(songs)),
     });
   }
@@ -1395,10 +1461,12 @@ class LocalStore {
       });
 
   /// The links that the songs of [requests] are sold with, by song.
-  static Map<String, StripeSongLink> _soldLinks(
+  static Map<String, StripeSongLink> soldLinks(
           SongRequestSettings? requests) =>
       {
-        if (requests != null && requests.enabled)
+        if (requests != null &&
+            requests.enabled &&
+            requests.methods.contains('stripe'))
           for (final song in requests.songs)
             if (song.stripe case final link?)
               if (link.currency ?? requests.currency case final currency?
@@ -1453,7 +1521,7 @@ class LocalStore {
           uses: before?.uses ?? const {},
           maybe: {...?before?.maybe, ...now.difference(before?.uses ?? {})},
           tipJar: before?.tipJar ?? tipJar,
-          songLinks: {..._soldLinks(songs), ...?before?.songLinks},
+          songLinks: {...soldLinks(songs), ...?before?.songLinks},
           offer: before?.offer ?? SongOffer.of(songs),
         ),
       });
@@ -1473,7 +1541,7 @@ class LocalStore {
       uid: _AccountCopy(
           uses: now,
           tipJar: tipJar,
-          songLinks: _soldLinks(songs),
+          songLinks: soldLinks(songs),
           offer: SongOffer.of(songs)),
     });
   }
@@ -2219,6 +2287,8 @@ class _AccountCopy {
   final Set<String> maybe;
   final TipJar? tipJar;
   final Map<String, StripeSongLink> songLinks;
+
+  /// Null when an older version noted this.
   final SongOffer? offer;
 
   factory _AccountCopy.fromJson(Map<String, dynamic> json) => _AccountCopy(

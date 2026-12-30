@@ -16,7 +16,7 @@ class OtherCopy {
     this.unknown = false,
     this.tipJar,
     this.songLinks = const {},
-    this.offer,
+    this.offer = const SongOffer(whole: false),
   });
 
   final Set<String> uses;
@@ -36,12 +36,15 @@ class OtherCopy {
   /// The links its songs are sold with, by song. Each one has its currency.
   final Map<String, StripeSongLink> songLinks;
 
-  /// What it sells its songs for without a card.
-  final SongOffer? offer;
+  /// What the account's copy sells.
+  final SongOffer offer;
 
   /// Whether the account is known to sell song [id].
   bool sells(String id) =>
-      songLinks.containsKey(id) || (offer?.prices.containsKey(id) ?? false);
+      songLinks.containsKey(id) || offer.prices.containsKey(id);
+
+  /// Whether the account is known not to sell song [id].
+  bool sellsNot(String id) => offer.whole && !sells(id);
 
   /// Whether [id] has to stay.
   bool spares(String id) => uses.contains(id) || inDoubt(id);
@@ -61,25 +64,40 @@ class OtherCopy {
       offer: offer);
 }
 
-/// Songs that are sold by [methods], none of which is a card: the price of each,
-/// in [currency] when that is known.
+/// What an account sells for a band, as far as this device knows: its songs with
+/// their prices, in [currency] when that is known, and its ways to pay other than
+/// a card.
 class SongOffer {
-  const SongOffer(
-      {required this.prices, required this.methods, this.currency});
+  const SongOffer({
+    this.prices = const {},
+    this.methods = const {},
+    this.currency,
+    this.links = const {},
+    this.whole = true,
+  });
 
   final Map<String, int> prices;
   final Set<String> methods;
   final String? currency;
 
-  /// Null when [requests] sell nothing without a card.
-  static SongOffer? of(SongRequestSettings? requests) {
-    if (requests == null || !requests.enabled) return null;
-    final methods = {...requests.methods}..remove('stripe');
-    if (methods.isEmpty || requests.songs.isEmpty) return null;
+  /// The card links that another device gave the songs. Nobody here knows more of
+  /// them than the address on the page.
+  final Map<String, String> links;
+
+  /// Whether that is all the account sells. An older version of the app noted
+  /// only the links of its songs.
+  final bool whole;
+
+  /// What the account sells with [requests].
+  static SongOffer of(SongRequestSettings? requests) {
+    if (requests == null || !requests.enabled) return const SongOffer();
+    final methods = {...requests.methods};
+    final byCard = methods.remove('stripe');
     return SongOffer(
       prices: {
         for (final song in requests.songs)
-          song.id: song.priceMinor ?? requests.defaultPriceMinor,
+          if (methods.isNotEmpty || byCard && song.stripe != null)
+            song.id: song.priceMinor ?? requests.defaultPriceMinor,
       },
       methods: methods,
       currency: requests.currency,
@@ -92,6 +110,8 @@ class SongOffer {
             prices: prices.cast<String, int>(),
             methods: {...methods.cast<String>()},
             currency: json['currency'] as String?,
+            links: (json['links'] as Map? ?? const {}).cast<String, String>(),
+            whole: json['whole'] != false,
           ),
         _ => null,
       };
@@ -100,5 +120,77 @@ class SongOffer {
         'prices': prices,
         'methods': methods.toList(),
         'currency': ?currency,
+        if (links.isNotEmpty) 'links': links,
+        if (!whole) 'whole': false,
+      };
+}
+
+/// What the profile without an account has put on a page that an account uses,
+/// too: all its songs and ways to pay, also those that the account has.
+class OwnSongs {
+  const OwnSongs(
+      {this.prices = const {},
+      this.links = const {},
+      this.methods = const {},
+      this.page});
+
+  /// What each song costs there. While nobody knows whether a message has arrived,
+  /// a song can have two prices.
+  final Map<String, Set<int>> prices;
+
+  /// The addresses of the card links that its songs have.
+  final Set<String> links;
+  final Set<String> methods;
+
+  /// Marks the songs that this device has left on the page, those of both copies.
+  /// With any others another device has written the page since, all of it for the
+  /// account. Null while nobody knows whether a message has arrived.
+  final String? page;
+
+  OwnSongs left(String? page) => OwnSongs(
+      prices: prices, links: links, methods: methods, page: page);
+
+  /// Whether the profile can have put song [id] there for [price].
+  bool has(String id, Object? price) => prices[id]?.contains(price) ?? false;
+
+  /// These or those from [before]: a message is on its way.
+  OwnSongs or(OwnSongs? before) => before == null
+      ? this
+      : OwnSongs(
+          prices: {
+            ...before.prices,
+            for (final MapEntry(key: id, value: price) in prices.entries)
+              id: {...?before.prices[id], ...price},
+          },
+          links: {...before.links, ...links},
+          methods: {...before.methods, ...methods},
+        );
+
+  static OwnSongs? fromJson(Object? json) => switch (json) {
+        {
+          'prices': final Map prices,
+          'links': final List links,
+          'methods': final List methods
+        } =>
+          OwnSongs(
+            prices: {
+              for (final MapEntry(key: id, value: price) in prices.entries)
+                id as String: {...(price as List).cast<int>()},
+            },
+            links: {...links.cast<String>()},
+            methods: {...methods.cast<String>()},
+            page: json['page'] as String?,
+          ),
+        _ => null,
+      };
+
+  Map<String, dynamic> toJson() => {
+        'prices': {
+          for (final MapEntry(key: id, value: price) in prices.entries)
+            id: price.toList(),
+        },
+        'links': links.toList(),
+        'methods': methods.toList(),
+        'page': ?page,
       };
 }

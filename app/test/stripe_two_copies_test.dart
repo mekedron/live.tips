@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -2172,6 +2173,47 @@ void main() {
       });
     }
 
+    for (final playing in [false, true]) {
+      testWidgets('the profile gets a new page${playing ? ' during a set' : ''}: '
+          'its own song leaves the old one', (tester) async {
+        await tester.runAsync(both);
+        expect(fans.prices['sng_own'], 700);
+        final set = phone.container.read(liveSessionProvider.notifier);
+        if (playing) {
+          unawaited(set.start(goalMinor: 10000, requestsOpen: true));
+          await settle(tester);
+        }
+        await tester.runAsync(() async {
+          // `fans` is the old page alone.
+          for (final MapEntry(key: name, value: change)
+              in fans.routes.entries.toList()) {
+            relay.routes[name] = (args) =>
+                args['jarId'] == 'jar_1' ? change(args) : const {'ok': true};
+          }
+          relay.routes['createJar'] = (_) {
+            pages.add('jar_2');
+            return const {
+              'jarId': 'jar_2',
+              'secret': 'secret',
+              'tipUrl': 'https://tip.live.tips/t/jar_2',
+            };
+          };
+          await phone.stripe.replaceTipPage(open(), band,
+              phone.container.read(relayClientProvider));
+          await pumpEventQueue(times: 200);
+        });
+        await settle(tester);
+        expect(open().readRelayJar(band)!.jarId, 'jar_2');
+        expect(pages, {'jar_1', 'jar_2'});
+        expect(fans.prices, accounts);
+        expectAccounts();
+        if (playing) {
+          unawaited(set.stop());
+          await settle(tester);
+        }
+      });
+    }
+
     testWidgets('a profile that was never on Stripe is deleted: its own song '
         'leaves the page', (tester) async {
       await tester.runAsync(() async {
@@ -2187,6 +2229,408 @@ void main() {
       expect(fans.prices, accounts);
       expectAccounts();
     });
+  });
+
+  /// Which copy sells a song, how fans pay in each copy, which copy changes, and
+  /// what an older version of the app noted. After every step the page is
+  /// compared with what the two copies sell.
+  group('whatever a copy changes, the page has the songs of both, and each can be '
+      'paid for:', () {
+    const x = 'sng_x', accounts = 'sng_accounts', profiles = 'sng_profiles';
+    const ways = [
+      ['stripe'],
+      ['revolut'],
+      ['stripe', 'revolut'],
+    ];
+
+    SongRequestSettings sells(Map<String, (int, String)> songs, List<String> by,
+            {bool on = true}) =>
+        SongRequestSettings(
+            enabled: on,
+            defaultPriceMinor: 600,
+            currency: 'eur',
+            methods: by,
+            songs: [
+              for (final MapEntry(key: id, value: (price, link))
+                  in songs.entries)
+                SongEntry(
+                    id: id,
+                    title: id,
+                    priceMinor: price,
+                    stripe: _priced(link, price, 'eur')),
+            ]);
+
+    /// What a page shows for [requests]: the price and the card link of each song.
+    Map<String, (int, String?)> shownFor(SongRequestSettings requests) {
+      final config = requestsConfigWire(requests, page: page);
+      return {
+        if (config['enabled'] == true)
+          for (final song in (config['songs'] as List).cast<Map>())
+            song['id'] as String: (
+              song['priceMinor'] as int,
+              (config['methods'] as List).contains('stripe')
+                  ? song['stripeUrl'] as String?
+                  : null
+            ),
+      };
+    }
+
+    late SongRequestSettings account;
+
+    /// [missing] are songs that may not be there, although a copy sells them.
+    void check(String step, {Set<String> missing = const {}}) {
+      final config = fans.requestsConfig!;
+      final methods = (config['methods'] as List).cast<String>();
+      final reason = '$step: $config';
+      // Without the links that the account does not use any more.
+      final profile = without().readBandSettings(band).songRequests;
+      final sold = [shownFor(account), shownFor(profile)];
+      final shows = config['enabled'] == true ? fans.prices : const {};
+      for (final MapEntry(key: id, value: price) in shows.entries) {
+        final link = methods.contains('stripe') ? fans.songs[id] : null;
+        expect(
+            methods.any((method) => method != 'stripe') ||
+                link != null,
+            isTrue,
+            reason: 'nobody can pay for $id. $reason');
+        expect(
+            sold.any((songs) =>
+                songs[id]?.$1 == price &&
+                (link == null || songs[id]!.$2 == link)),
+            isTrue,
+            reason: 'nobody sells $id like that. $reason');
+        if (link != null) {
+          expect(on(link.split('/').last), isTrue, reason: '$id $reason');
+        }
+      }
+      for (final id in {for (final songs in sold) ...songs.keys}) {
+        if (missing.contains(id)) continue;
+        expect(shows.keys, contains(id), reason: 'missing: $id. $reason');
+      }
+    }
+
+    Future<void> save(SongRequestSettings requests) async {
+      await phone.local
+          .saveBandSettings(band, BandSettings(songRequests: requests));
+      phone.container.invalidate(appStateProvider);
+      phone.container.read(appStateProvider);
+      await pumpEventQueue();
+    }
+
+    Future<void> saveInAccount(SongRequestSettings requests) async {
+      account = requests;
+      await w.bandDoc().update(
+          {'bandSettings': BandSettings(songRequests: requests).toJson()});
+      await pumpEventQueue();
+    }
+
+    Future<void> openAccount() async {
+      await phone.container
+          .read(accountsDirectoryProvider.notifier)
+          .setActive(uid);
+      await pumpEventQueue();
+      expect(open(), isA<FirestoreRepository>());
+    }
+
+    Future<void> publish() => phone.stripe.publishSongs(open(), band);
+
+    /// An older version told the page and noted neither its songs nor what else
+    /// than links the account sells. This one is started for the first time.
+    Future<void> updated() async {
+      final configs = [
+        for (final requests in [
+          without().readBandSettings(band).songRequests,
+          account,
+        ])
+          requestsConfigWire(requests, page: page),
+      ];
+      fans.requestsConfig = {
+        ...configs.last,
+        'methods': {
+          for (final config in configs) ...config['methods'] as List,
+        }.toList(),
+        'songs': {
+          for (final config in configs)
+            for (final song in (config['songs'] as List).cast<Map>())
+              song['id']: {
+                ...song,
+                if (!(config['methods'] as List).contains('stripe'))
+                  'stripeUrl': null,
+              }..removeWhere((_, value) => value == null),
+        }.values.toList(),
+      };
+      const key = 'account_copy_v1_$band';
+      final copies = jsonDecode(phone.local.prefs.getString(key)!) as Map;
+      for (final copy in copies.values) {
+        (copy as Map).remove('offer');
+      }
+      await phone.local.prefs.setString(key, jsonEncode(copies));
+      await phone.local.prefs.remove('own_page_songs_v1_$band');
+      await phone.local.noteOldCopies();
+      await restart();
+      await notifier().switchAccount(band);
+      await pumpEventQueue();
+    }
+
+    /// Both sell by Revolut, and the page has the songs of both.
+    Future<void> byRevolut(Map<String, (int, String)> inAccount,
+        Map<String, (int, String)> inProfile,
+        {bool signedIn = false}) async {
+      await cutOff();
+      await saveInAccount(sells(inAccount, ['revolut']));
+      fans.requestsConfig = requestsConfigWire(account, page: page);
+      signedIn ? await openWithout() : await signOut();
+      await save(sells(inProfile, ['revolut']));
+      await publish();
+      check('start');
+    }
+
+    /// Another device saves the songs of the account.
+    Future<void> elsewhere(SongRequestSettings requests) async {
+      await saveInAccount(requests);
+      fans.requestsConfig = requestsConfigWire(requests, page: page);
+    }
+
+    test('the account goes off, and the song of the profile can still be paid '
+        'for', () async {
+      await byRevolut({accounts: (900, 'a')}, {profiles: (700, 'b')},
+          signedIn: true);
+      await openAccount();
+      await saveInAccount(account.copyWith(enabled: false));
+      await publish();
+      expect(fans.prices, {profiles: 700});
+      expect(fans.requestsConfig!['methods'], ['revolut']);
+    });
+
+    test('the profile sold the song first, then the account, too: it stays when '
+        'the profile goes off', () async {
+      await byRevolut({}, {x: (900, 'a')}, signedIn: true);
+      await openAccount();
+      await saveInAccount(sells({x: (900, 'b')}, ['revolut']));
+      await publish();
+      await openWithout();
+      await save(sells({x: (900, 'a')}, ['revolut'], on: false));
+      await publish();
+      expect(fans.prices, {x: 900});
+      expect(fans.requestsConfig!['methods'], ['revolut']);
+      check('off');
+    });
+
+    test('another device gave the account Revolut and a song: they stay when the '
+        'profile goes off', () async {
+      await byRevolut({}, {profiles: (700, 'b')});
+      await elsewhere(sells({accounts: (900, 'a')}, ['revolut']));
+      await save(sells({}, ['revolut'], on: false));
+      await publish();
+      expect(fans.prices, {accounts: 900});
+      expect(fans.requestsConfig!['methods'], ['revolut']);
+    });
+
+    for (final (what, now, left) in [
+      ('has a new price for the song', 1200, {x: 1200}),
+      ('has deleted the song', null, {accounts: 900}),
+    ]) {
+      test('the account $what since: the old one does not come back after the '
+          "profile's", () async {
+        await byRevolut({x: (900, 'a'), accounts: (900, 'c')}, {});
+        await elsewhere(sells(
+            now == null ? {accounts: (900, 'c')} : {x: (now, 'a')},
+            ['revolut']));
+        final mine = sells({x: (700, w.stripe.addLink())}, ['stripe']);
+        await save(mine);
+        await publish();
+        expect(fans.prices[x], 700);
+        await save(mine.copyWith(enabled: false));
+        await publish();
+        expect(fans.prices, left);
+        check('off');
+      });
+    }
+
+    test('right after the update the profile deletes a song of its own: it goes',
+        () async {
+      await byRevolut({accounts: (900, 'a')}, {profiles: (700, 'b')});
+      await updated();
+      expect(fans.prices, {profiles: 700, accounts: 900});
+      await save(sells({}, ['revolut']));
+      await publish();
+      expect(fans.prices, {accounts: 900});
+    });
+
+    test('right after the update nobody can know that the account sells the song '
+        'of the profile, too: it goes, and comes back with the account',
+        () async {
+      await byRevolut({x: (900, 'a'), accounts: (900, 'c')}, {x: (900, 'b')});
+      await updated();
+      await save(sells({x: (900, 'b')}, ['revolut'], on: false));
+      await publish();
+      expect(fans.prices, {accounts: 900});
+      await elsewhere(account);
+      expect(fans.prices, {x: 900, accounts: 900});
+      await publish();
+      expect(fans.prices, {x: 900, accounts: 900});
+    });
+
+    for (final signedIn in [true, false]) {
+      test('the two copies change in turns, the account is signed '
+          '${signedIn ? 'in' : 'out'}', () async {
+        for (var seed = 0; seed < 40; seed++) {
+          final chance = Random(seed);
+          await cutOff();
+          final links = <String, String>{};
+          SongRequestSettings any(bool ofAccount) => sells({
+                for (final id in [x, 'sng_y', ofAccount ? accounts : profiles])
+                  if (chance.nextInt(3) > 0)
+                    if (500 + 200 * chance.nextInt(2) case final price)
+                      id: (
+                        price,
+                        // The profile can have one that the account uses.
+                        (chance.nextInt(3) == 0 &&
+                                    phone.local.accountCopy(band).spares(
+                                        links['$id $price true'] ?? '')
+                                ? links['$id $price true']
+                                : null) ??
+                            (links['$id $price $ofAccount'] ??=
+                                w.stripe.addLink()),
+                      ),
+              }, ways[chance.nextInt(3)],
+                  on: chance.nextInt(5) > 0);
+          await saveInAccount(any(true));
+          fans.requestsConfig = requestsConfigWire(account, page: page);
+          signedIn ? await openWithout() : await signOut();
+          await save(any(false));
+          await publish();
+          final steps = StringBuffer('seed $seed');
+          check('$steps');
+          // The profile's songs, once another device has written the page.
+          var away = false;
+          for (var step = 0; step < 8; step++) {
+            final who = chance.nextInt(signedIn ? 3 : 2);
+            if (who == 0) {
+              if (open() is FirestoreRepository) await openWithout();
+              await save(any(false));
+              await publish();
+              away = false;
+              steps.write('; profile');
+            } else if (who == 1) {
+              await saveInAccount(any(true));
+              final config = requestsConfigWire(account, page: page);
+              fans.requestsConfig = shownFor(account).isEmpty
+                  ? kNoSongsWire
+                  : config;
+              away = true;
+              steps.write('; elsewhere');
+            } else {
+              await openAccount();
+              await saveInAccount(any(true));
+              await publish();
+              steps.write('; account');
+            }
+            steps.write(' ${fans.requestsConfig}');
+            check('$steps', missing: {
+              if (away)
+                ...shownFor(without().readBandSettings(band).songRequests).keys,
+            });
+          }
+        }
+      });
+    }
+
+    for (final (who, inAccount, here) in [
+      ('the profile', false, true),
+      ('the account on this device', true, true),
+      ('the account on another device', true, false),
+    ]) {
+      for (final old in [false, true]) {
+        for (final (what, both, same, shared) in [
+          ('only the account sells the song', null, false, false),
+          ('only the profile sells the song', false, false, false),
+          ('both sell the song for one price', true, true, false),
+          ('both sell the song for two prices', true, false, false),
+          ('both sell the song with one link', true, true, true),
+        ]) {
+          test('$who changes, $what${old ? ', notes of an older version' : ''}',
+              () async {
+            for (final by in ways) {
+              for (final profileBy in ways) {
+                if (shared &&
+                    !(by.contains('stripe') && profileBy.contains('stripe'))) {
+                  continue;
+                }
+                await cutOff();
+                String link() => w.stripe.addLink();
+                final forX = link();
+                final all = sells({
+                  accounts: (900, link()),
+                  if (both != false) x: (500, forX),
+                }, by);
+                final mine = sells({
+                  profiles: (700, link()),
+                  if (both != null)
+                    x: (same ? 500 : 800, shared ? forX : link()),
+                }, profileBy);
+                await saveInAccount(all);
+                fans.requestsConfig = requestsConfigWire(all, page: page);
+                here && inAccount ? await openWithout() : await signOut();
+                await save(mine);
+                final run = 'account by $by, profile by $profileBy';
+                if (old) {
+                  await updated();
+                } else {
+                  await publish();
+                }
+                check('$run, start');
+                if (here && inAccount) await openAccount();
+                for (final (change, to) in <(
+                  String,
+                  SongRequestSettings Function(SongRequestSettings)
+                )>[
+                  ('without card', (all) => all.copyWith(
+                      methods: [...all.methods]..remove('stripe'))),
+                  ('as before', (all) => all),
+                  ('without Revolut', (all) => all.copyWith(
+                      methods: [...all.methods]..remove('revolut'))),
+                  ('as before', (all) => all),
+                  ('without the song', (all) => all.copyWith(songs: [
+                        for (final song in all.songs)
+                          if (song.id != x) song,
+                      ])),
+                  ('as before', (all) => all),
+                  ('off', (all) => all.copyWith(enabled: false)),
+                  ('as before', (all) => all),
+                ]) {
+                  final step = '$run, $change';
+                  if (!inAccount) {
+                    await save(to(mine));
+                    await publish();
+                    // Nobody can know whether the account sells it, too.
+                    check(step, missing: {
+                      if (old && both == true && !by.contains('stripe')) x,
+                    });
+                    continue;
+                  }
+                  await saveInAccount(to(all));
+                  if (here) {
+                    await publish();
+                    check(step);
+                    continue;
+                  }
+                  fans.requestsConfig =
+                      requestsConfigWire(account, page: page);
+                  if (account.enabled == false) {
+                    fans.requestsConfig = kNoSongsWire;
+                  }
+                  check('$step, before the profile was opened',
+                      missing: shownFor(mine).keys.toSet());
+                  await publish();
+                  check('$step, then the profile');
+                }
+              }
+            }
+          });
+        }
+      }
+    }
   });
 
   group('the page gets the same messages as ever:', () {

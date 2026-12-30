@@ -213,7 +213,10 @@ class _World {
       tipSourceFactoryProvider.overrideWithValue(
           ({required demo, required apiKey, required jar}) => NullTipSource()),
       relayClientProvider.overrideWithValue(
-          RelayClient(auth: FakeRelayAuth(), invoke: _answer)),
+          RelayClient(
+              auth: FakeRelayAuth(),
+              invoke: _answer,
+              read: (jarId) async => pages.contains(jarId) ? const {} : null)),
     ]);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: app,
