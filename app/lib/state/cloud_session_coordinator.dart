@@ -442,7 +442,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
     try {
       final found = await _db
           .collection('users/$_uid/bands/$_bandId/relayTips')
-          .where(_mark,
+          .where(unassignedField,
               isGreaterThanOrEqualTo: set.startedAt.millisecondsSinceEpoch,
               isLessThanOrEqualTo: set.endedAt!.millisecondsSinceEpoch)
           .limit(1)
@@ -1104,7 +1104,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
     ]);
     return {
       for (final doc in found)
-        if (doc.exists && doc.data()?[_mark] == null) doc.id,
+        if (doc.exists && doc.data()?[unassignedField] == null) doc.id,
     };
   }
 
@@ -1161,7 +1161,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
       final stored = await ref
           .get(const GetOptions(source: Source.server))
           .timeout(kTransactionPatience);
-      if (stored.data()?[_mark] != null) marked.add(ref);
+      if (stored.data()?[unassignedField] != null) marked.add(ref);
     }
     if (marked.isEmpty) return;
     final placed = await _tipsOfRecentSets();
@@ -1172,18 +1172,18 @@ class CloudSessionCoordinator implements SessionCoordinator {
       final inSet = _tipsCol.doc(ref.id);
       await transact<void>(_db, [ref, inSet], (tx, docs) {
         final tip = docs[0].data();
-        if (tip?[_mark] == null) return;
+        if (tip?[unassignedField] == null) return;
         if (!docs[1].exists) {
           tx.set(inSet, {...tip!, 'id': ref.id, 'updatedAtMs': _nowMs}
-            ..remove(_mark));
+            ..remove(unassignedField));
         }
-        tx.update(ref, {_mark: FieldValue.delete()});
+        tx.update(ref, {unassignedField: FieldValue.delete()});
       }, attempts: 3, wanted: () => !_disposed && !_stopping);
     }
   }
 
   /// On a tip in the general list that is in no set: when it was paid.
-  static const _mark = 'unassignedAtMs';
+  static const unassignedField = 'unassignedAtMs';
 
   /// Writes fresh tips to the tips subcollection — doc id = tip id, so
   /// redeliveries and racing writers overwrite instead of duplicating.

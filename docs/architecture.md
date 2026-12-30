@@ -491,7 +491,8 @@ A set starts, runs and stops without the server, and is put right when it is bac
   account.
 - **"Discard it" and "Discard & start new"** leave a `StoppedSet` with `discarded`, and `SetSettler`
   works through it like a stop, so it survives a restart. The set ends in `live/current`, its tips
-  move to `relayTips`, and the page stops taking song requests. The set's document is replaced by a
+  move to `relayTips`, and the page stops taking song requests. A tip paid after the discard gets the
+  mark `unassignedAtMs` there, so the next set can take it. The set's document is replaced by a
   marker (`{id, discarded, updatedAtMs}`) that stays. It has no `startedAt`, so no list of sets finds
   it, and a device that comes back with a copy of the set does not bring the set back. A set that
   has an end already stays in the history. One that another tab plays goes on there.

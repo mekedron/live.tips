@@ -355,44 +355,53 @@ void main() {
     });
   });
 
-  group('a new set, begun and stopped before the old one is over', () {
-    /// `settleSet`, for the tips of fans. A tip in the general list has the time
-    /// it was paid as its mark.
-    Future<Map<String, dynamic>> settle(
-        OfflineWorld w, Map<String, dynamic> args) async {
-      final doc = w.setDoc(args['sessionId'] as String);
-      final all = w.db.collection('users/$uid/bands/$band/relayTips');
-      final set = (await doc.get()).data()!;
-      final live = await w.liveData();
-      final end = live['active'] == true && live['sessionId'] == doc.id
-          ? null
-          : set['endedAt'] as int?;
-      if (end == null) return {'more': false};
-      final listed = [...set['tips'] as List];
-      for (final tip in (await all.get()).docs) {
-        final data = {...tip.data()};
-        final paid = data.remove('unassignedAtMs') as int?;
-        if (paid == null || paid < (set['startedAt'] as int) || paid > end) {
-          continue;
-        }
-        await doc.collection('tips').doc(tip.id).set(data);
-        await tip.reference.update({'unassignedAtMs': FieldValue.delete()});
-        listed.add(data);
+  /// `settleSet`, for the tips of fans. A tip in the general list has the time
+  /// it was paid as its mark.
+  Future<Map<String, dynamic>> settle(
+      OfflineWorld w, Map<String, dynamic> args) async {
+    final doc = w.setDoc(args['sessionId'] as String);
+    final all = w.db.collection('users/$uid/bands/$band/relayTips');
+    final set = (await doc.get()).data()!;
+    final live = await w.liveData();
+    final end = live['active'] == true && live['sessionId'] == doc.id
+        ? null
+        : set['endedAt'] as int?;
+    if (end == null) return {'more': false};
+    final listed = [...set['tips'] as List];
+    for (final tip in (await all.get()).docs) {
+      final data = {...tip.data()};
+      final paid = data.remove('unassignedAtMs') as int?;
+      if (paid == null || paid < (set['startedAt'] as int) || paid > end) {
+        continue;
       }
-      for (final tip in (await doc.collection('tips').get()).docs) {
-        if (listed.any((t) => (t as Map)['id'] == tip.id)) continue;
-        final paid = tip.data()['createdAt'] as int;
-        if (paid <= end) {
-          listed.add(tip.data());
-        } else {
-          await tip.reference.delete();
-          await all.doc(tip.id).set({...tip.data(), 'unassignedAtMs': paid});
-        }
-      }
-      await doc.update({'tips': listed});
-      return {'more': false};
+      await doc.collection('tips').doc(tip.id).set(data);
+      await tip.reference.update({'unassignedAtMs': FieldValue.delete()});
+      listed.add(data);
     }
+    for (final tip in (await doc.collection('tips').get()).docs) {
+      if (listed.any((t) => (t as Map)['id'] == tip.id)) continue;
+      final paid = tip.data()['createdAt'] as int;
+      if (paid <= end) {
+        listed.add(tip.data());
+      } else {
+        await tip.reference.delete();
+        await all.doc(tip.id).set({...tip.data(), 'unassignedAtMs': paid});
+      }
+    }
+    await doc.update({'tips': listed});
+    return {'more': false};
+  }
 
+  Future<List<String>> alone(OfflineWorld w) async => [
+        for (final tip in (await w.db
+                .collection('users/$uid/bands/$band/relayTips')
+                .where('unassignedAtMs', isGreaterThan: 0)
+                .get())
+            .docs)
+          tip.id,
+      ];
+
+  group('a new set, begun and stopped before the old one is over', () {
     /// B stops the set of A without internet, plays a short one and stops that,
     /// too. For the server the old one still ran when a fan paid.
     Future<(Device, String, String)> shortSet(OfflineWorld w,
@@ -417,15 +426,6 @@ void main() {
           reason: 'the set itself does not wait');
       return (b, old, id);
     }
-
-    Future<List<String>> alone(OfflineWorld w) async => [
-          for (final tip in (await w.db
-                  .collection('users/$uid/bands/$band/relayTips')
-                  .where('unassignedAtMs', isGreaterThan: 0)
-                  .get())
-              .docs)
-            tip.id,
-        ];
 
     for (final restart in [false, true]) {
       offlineTest(
@@ -483,6 +483,67 @@ void main() {
       await w.wait(OfflineWorld.second);
       expect(a.store.readStoppedSets().map((set) => set.session.id), ['ses_1']);
     });
+  });
+
+  group('a new set after "Discard" without internet has the tips paid during it, '
+      'and those from before stay on their own', () {
+    for (final others in [false, true]) {
+      for (final short in [true, false]) {
+        offlineTest(
+            '${others ? 'two devices' : 'one device'}, '
+            '${short ? 'stopped before the old one is over' : 'played on'}',
+            (w) async {
+          final a = await w.device('dev_a');
+          await a.goLive();
+          final old = a.stage!.session.id;
+          var b = a;
+          if (others) {
+            b = await w.device('dev_b');
+            await b.join();
+            a.close();
+          }
+          Future<void> pays(String id) => w
+              .setDoc(old)
+              .collection('tips')
+              .doc(id)
+              .set(fanTip(id).toJson());
+          await pays('relay_before');
+          await w.wait();
+          b = await b.restart(others ? 'dev_b' : 'dev_a', offline: true);
+          b.onSettle = (args) => settle(w, args);
+          await b.controller.discardStored();
+          await w.wait(OfflineWorld.second);
+          await b.goLive();
+          final id = b.stage!.session.id;
+          await pays('relay_during');
+          await w.wait(OfflineWorld.second);
+          if (short) await b.stop();
+
+          b.firestore.online();
+          await w.wait(_retry);
+          // The time of the device that was closed runs out.
+          if (others) {
+            await w.live.update({
+              'leaderLeaseUntilMs': 1,
+              'watchers.dev_a': FieldValue.delete(),
+            });
+          }
+          unawaited(settlerOf(b).run());
+          await w.wait(_retry * 2);
+          if (!short) await b.stop();
+          await w.wait(_retry * 2);
+
+          expect(await w.listOf(id), ['relay_during']);
+          expect(await alone(w), isEmpty);
+          final single = await w.db
+              .collection('users/$uid/bands/$band/relayTips')
+              .get();
+          expect([for (final tip in single.docs) tip.id],
+              contains('relay_before'));
+          expect(b.store.readStoppedSets(), isEmpty);
+        });
+      }
+    }
   });
 
   group('a set that waits', () {

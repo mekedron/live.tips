@@ -662,8 +662,9 @@ class SetSettler {
       since != null &&
       others.entries.any((other) => other.value > (since[other.key] ?? 0));
 
-  /// Moves the tips of a discarded set to the general list, without the mark
-  /// that lets the next set take them.
+  /// Moves the tips of a discarded set to the general list. The next set may
+  /// take only those that were paid after the end of this one: they get the mark
+  /// for that.
   Future<void> _listOneByOne(
       FirebaseFirestore db, StoppedSetNote note, StoppedSet? set) async {
     final band = db.doc('users/${note.uid}/bands/${note.bandId}');
@@ -674,11 +675,18 @@ class SetSettler {
     final there = await inSet.get(_fromServer).timeout(_patience);
     if (!_mine(db, note, set)) throw const TransactionAbandoned();
     final now = DateTime.now().millisecondsSinceEpoch;
+    final end = note.endedAt.millisecondsSinceEpoch;
     final tips = {
       for (final tip in set?.session.tips ?? const <Tip>[])
         tip.id: {...tip.toJson(), 'updatedAtMs': now},
       // The account's copy is the newer one.
-      for (final tip in there.docs) tip.id: {...tip.data(), 'updatedAtMs': now},
+      for (final tip in there.docs)
+        tip.id: {
+          ...tip.data(),
+          'updatedAtMs': now,
+          if (tip.data()['createdAt'] case final num paid when paid > end)
+            CloudSessionCoordinator.unassignedField: paid,
+        },
     };
     final ids = tips.keys.toList();
     for (var i = 0; i < ids.length; i += 200) {
