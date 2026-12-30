@@ -35,9 +35,10 @@ Revolut und MobilePay gemeinsam ein, und derselbe Code öffnet eine einzige
 Trinkgeld-Seite mit allen Methoden, die du akzeptierst. Der Fan wählt die, die er
 ohnehin hat. Niemand scannt zweimal.
 
-Wenn du nur Kartenzahlungen willst, bekommst du diese Liste nie zu sehen – die
-kombinierte Seite erscheint erst, sobald du eine zweite Methode aktivierst. Ein
-Code, eine Seite, und die Seite richtet sich nach dir statt nach dem Anbieter.
+Wenn du nur Kartenzahlungen willst, öffnet der Code die Seite von Stripe. Mit einem
+Konto kannst du stattdessen deine eigene Trinkgeld-Seite einschalten, mit deinen
+Beträgen und Songs. Ein Code, eine Seite, und die Seite richtet sich nach dir statt
+nach dem Anbieter.
 
 Es gibt noch einen leiseren Vorteil. Der Code auf deinem Koffer ist jetzt ein
 dauerhaftes Objekt. Einmal drucken, laminieren, auf den Deckel kleben – und er

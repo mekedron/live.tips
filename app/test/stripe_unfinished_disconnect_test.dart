@@ -1111,6 +1111,7 @@ void main() {
                 tipUrl: 'https://tip.live.tips/t/jar_1',
                 artistName: 'Neon Foxes',
                 currency: 'eur',
+                revolutUsername: 'foxy',
                 createdAtMs: 1));
         await pumpEventQueue();
       });

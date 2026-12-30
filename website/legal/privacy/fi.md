@@ -1,8 +1,8 @@
 ---
 title: Tietosuojaseloste
 description: live.tips ei aseta omia evästeitä, siinä ei ole mainoksia eikä sivustojen välistä seurantaa, ainoastaan evästeettömiä peruskävijätilastoja, ja se toimii täysin ilman tiliä. Jos päätät kirjautua sisään, tässä on tarkalleen se, mitä tallennetaan, minne, kenen toimesta ja kuinka kauan.
-updated: 2026-12-29
-updated_label: Päivitetty viimeksi 29. joulukuuta 2026
+updated: 2026-12-30
+updated_label: Päivitetty viimeksi 30. joulukuuta 2026
 ---
 
 live.tips on avoimen lähdekoodin tippipurkki esiintyjille. Sitä ylläpitää **Nikita Rabykin**,
@@ -419,9 +419,14 @@ Se, miten tippisi tavoittavat sinut, riippuu tilasta:
 - **Niin kauan kuin aiempi avain on vielä hallussamme**, sovellus lukee tipit Stripestä
   palvelimemme kautta.
 
-## Välitin — vain jos Revolut, MobilePay tai Monzo on kytketty päälle
+## Välitin — vain live.tipsin tippisivun kanssa
 
 Pelkkää Stripeä ilman tiliä käyttävät kokoonpanot eivät koskaan koske tähän.
+
+Tippisivu live.tipsissä on olemassa, kun Revolut, MobilePay tai Monzo on kytketty päälle. Myös
+artisti, jolla on tili ja joka ottaa vastaan vain kortteja, voi kytkeä sellaisen päälle. Se
+tallentaa alla luetellut tiedot. Korttitippi menee fanilta suoraan Stripelle, eikä sivu saa
+tietää, maksoiko fani tai kuinka paljon.
 
 Revolut, MobilePay ja Monzo eivät tarjoa sovellukselle mitään tapaa vahvistaa, että maksu
 tapahtui, joten nuo tipit reititetään pienen avoimen lähdekoodin välittimen kautta, jota

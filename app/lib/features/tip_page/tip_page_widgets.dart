@@ -9,6 +9,7 @@ import '../../state/ended_account.dart';
 import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../widgets/lt_ui.dart';
+import '../account/signed_out_dialog.dart';
 import '../onboarding/onboarding_flow.dart';
 import '../onboarding/relay_setup_screen.dart'
     show confirmAndRegenerateRelayJar, renewingTipPagesProvider;
@@ -56,28 +57,58 @@ class NewTipLinkButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.lt;
     final app = ref.watch(appStateProvider);
     final connected = !app.demo && app.effectiveQrMode == QrMode.connected;
     // It can wait for a save or a check that is still under way.
     final busy = connected &&
         ref.watch(renewingTipPagesProvider).contains(app.accountId);
+    return QuietButton(
+      // Stripe mode opens the recreate editor: prefilled name / currency /
+      // thank-you message plus a warning that the old link and its QR
+      // codes stop working. The old link is only retired once the new one
+      // is created. Connected mode confirms, then swaps the relay jar.
+      onPressed: () async {
+        // The account could not keep the new link.
+        if (!await ensureSignedIn(context, ref) || !context.mounted) return;
+        if (connected) return confirmAndRegenerateRelayJar(context, ref);
+        if (!await ensureStripeKey(context, ref) || !context.mounted) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const JarSetupScreen(recreate: true),
+          ),
+        );
+      },
+      busy: busy,
+      icon: Icons.autorenew_rounded,
+      label: connected
+          ? context.s.t('home.new_tip_page_link')
+          : context.s.t('home.create_new_tip_link'),
+    );
+  }
+}
+
+/// For what is rare and cannot be taken back. It asks first.
+class QuietButton extends StatelessWidget {
+  const QuietButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.busy = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.lt;
     return SizedBox(
       width: double.infinity,
       child: TextButton.icon(
-        // Stripe mode opens the recreate editor: prefilled name / currency /
-        // thank-you message plus a warning that the old link and its QR
-        // codes stop working. The old link is only retired once the new one
-        // is created. Connected mode confirms, then swaps the relay jar.
-        onPressed: busy ? null : () async {
-          if (connected) return confirmAndRegenerateRelayJar(context, ref);
-          if (!await ensureStripeKey(context, ref) || !context.mounted) return;
-          await Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const JarSetupScreen(recreate: true),
-            ),
-          );
-        },
+        onPressed: busy ? null : onPressed,
         style: TextButton.styleFrom(
           foregroundColor: c.textSecondary,
           padding: const EdgeInsets.symmetric(vertical: 10),
@@ -91,13 +122,8 @@ class NewTipLinkButton extends ConsumerWidget {
                   color: c.textSecondary,
                 ),
               )
-            : const Icon(Icons.autorenew_rounded, size: 17),
-        label: Text(
-          connected
-              ? context.s.t('home.new_tip_page_link')
-              : context.s.t('home.create_new_tip_link'),
-          style: outfitStyle(13, c.textSecondary),
-        ),
+            : Icon(icon, size: 17),
+        label: Text(label, style: outfitStyle(13, c.textSecondary)),
       ),
     );
   }

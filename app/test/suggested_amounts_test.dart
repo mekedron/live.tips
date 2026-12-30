@@ -332,6 +332,35 @@ void main() {
       expect(t.store.readBandSettings(kTestAccountId).suggestedAmounts, isNull);
     });
 
+    for (final (button, band) in [
+      ('Save amounts', const BandSettings()),
+      (
+        'Go back to the usual amounts: €2 · €5 · €10',
+        BandSettings(suggestedAmounts: _own)
+      ),
+    ]) {
+      testWidgets('two taps on "$button" in one instant save once and close '
+          'only this screen', (tester) async {
+        final t = await _pump(tester,
+            page: _page(), band: band, home: const Text('Settings'));
+        tester.state<NavigatorState>(find.byType(Navigator)).push(
+            MaterialPageRoute<void>(
+                builder: (_) => const SuggestedAmountsScreen()));
+        await tester.pumpAndSettle();
+        // Without a turn in between: the server has not answered yet.
+        final at = tester.getCenter(find.text(button));
+        for (final pointer in [TestPointer(1), TestPointer(2)]) {
+          tester.binding
+            ..handlePointerEvent(pointer.down(at))
+            ..handlePointerEvent(pointer.up());
+        }
+        await tester.pumpAndSettle();
+        expect(find.text('Settings'), findsOneWidget);
+        expect(find.byType(SuggestedAmountsScreen), findsNothing);
+        expect(t.backend.names, ['updateJarProfile']);
+      });
+    }
+
     testWidgets('keeps the old amounts when the page could not be changed',
         (tester) async {
       final t = await _pump(tester, page: _page(), routes: {

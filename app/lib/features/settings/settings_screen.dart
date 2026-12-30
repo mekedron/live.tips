@@ -368,7 +368,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               icon: Icons.qr_code_2_rounded,
               title: s.t('home.tip_page_title'),
               // Stripe's own page shows neither amounts nor songs.
-              subtitle: s.t(app.hasStripe && app.relayJar == null
+              subtitle: s.t(app.hasStripe &&
+                      !(app.relayJar?.hasMethods ?? false) &&
+                      app.effectiveQrMode == QrMode.stripe
                   ? 'settings.main.payment_methods_header'
                   : 'tip_page.row_body'),
               chevron: true,

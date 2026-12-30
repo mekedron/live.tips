@@ -14,6 +14,7 @@ import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
+import '../../widgets/page_task.dart';
 import '../account/signed_out.dart';
 
 /// The currency the band's own amounts are in.
@@ -85,6 +86,7 @@ class _SuggestedAmountsScreenState
   late final String _currency;
   late final List<TextEditingController> _fields;
   final _errors = <String?>[null, null, null];
+  final _task = PageTask();
   String? _error;
   bool _busy = false;
 
@@ -108,7 +110,7 @@ class _SuggestedAmountsScreenState
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final s = context.s;
     final amounts = [
       for (final field in _fields)
@@ -126,7 +128,7 @@ class _SuggestedAmountsScreenState
       }
     });
     if (_errors.any((e) => e != null)) return;
-    _save(
+    await _save(
       SuggestedAmounts(currency: _currency, amounts: amounts.nonNulls.toList()),
     );
   }
@@ -190,22 +192,25 @@ class _SuggestedAmountsScreenState
     final s = context.s;
     final page = app.relayJar;
     return [
-      if (page == null)
+      if (ref.watch(newFlowProvider)) ...[
+        if (app.effectiveQrMode == QrMode.stripe)
+          if (page?.hasMethods ?? false)
+            s.t('settings.amounts.note_cards_only',
+                {'choose': QrMode.connected.l10nLabel(context)})
+          else if (app.tipJar != null)
+            s.t('settings.amounts.note_own_page', {'own': s.t('tip_page.own')})
+          else
+            s.t('settings.amounts.note_no_way'),
+      ] else if (page == null)
         s.t(app.tipJar != null
             ? 'settings.amounts.note_stripe_link'
             : 'settings.amounts.note_no_page')
       else if (app.effectiveQrMode == QrMode.stripe)
-        s.t(
-          ref.watch(newFlowProvider)
-              ? 'settings.amounts.note_cards_only'
-              : 'settings.amounts.note_stripe_only',
-          {
-            'now': QrMode.stripe.l10nLabel(context),
-            'choose': QrMode.connected.l10nLabel(context),
-            'home': s.t('shell.tab_home'),
-            'page': s.t('home.tip_page_title'),
-          },
-        ),
+        s.t('settings.amounts.note_stripe_only', {
+          'now': QrMode.stripe.l10nLabel(context),
+          'choose': QrMode.connected.l10nLabel(context),
+          'home': s.t('shell.tab_home'),
+        }),
       for (final (method, offered, currency) in [
         (TipMethod.mobilepay, page?.hasMobilePay ?? false, 'eur'),
         (TipMethod.monzo, page?.hasMonzo ?? false, 'gbp'),
@@ -291,7 +296,7 @@ class _SuggestedAmountsScreenState
                             setState(() => _errors[i] = null);
                           }
                         },
-                        onSubmitted: (_) => _submit(),
+                        onSubmitted: (_) => _task.run(context, _submit),
                       ),
                       const SizedBox(height: 14),
                     ],
@@ -307,7 +312,8 @@ class _SuggestedAmountsScreenState
                     LtPrimaryButton(
                       label: s.t('settings.amounts.save'),
                       busy: _busy,
-                      onPressed: _busy ? null : _submit,
+                      onPressed:
+                          _busy ? null : () => _task.run(context, _submit),
                     ),
                   ],
                 ),
@@ -315,7 +321,9 @@ class _SuggestedAmountsScreenState
               if (shownAmounts(app) != usual) ...[
                 const SizedBox(height: 8),
                 TextButton(
-                  onPressed: _busy ? null : () => _save(usual),
+                  onPressed: _busy
+                      ? null
+                      : () => _task.run(context, () => _save(usual)),
                   child: Text(
                     s.t('settings.amounts.reset', {
                       'amounts': formatSuggestedAmounts(usual),

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/external_link.dart';
 import '../../core/stripe_onboarding.dart';
 import '../../core/theme.dart';
+import '../../domain/app_settings.dart';
 import '../../data/stripe/stripe_connector.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../l10n/app_localizations.dart';
@@ -15,6 +16,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../state/terms_notice.dart';
 import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
+import '../account/signed_out_dialog.dart';
 import 'stripe_widgets.dart';
 
 /// Takes the key of an account's band, checks and connects it. On an error it
@@ -94,10 +96,14 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
     });
     if (formatError != null) return;
 
+    final bandId = ref.read(appStateProvider).accountId;
     setState(() => _busy = true);
     widget.onBusy?.call(true);
     var ask = false;
     try {
+      // The account could not keep the new link.
+      if (!await ensureSignedIn(context, ref, asks: true) || !mounted) return;
+      if (ref.read(appStateProvider).accountId != bandId) return;
       final result = await ref.read(stripeKeyProvider.notifier).connect(
             key,
             draft: widget.draft ?? tipPageDraft(s, ref.read(appStateProvider)),
@@ -230,7 +236,12 @@ Future<bool> confirmStripeChange(BuildContext context, AppState app) async {
               content: Text([
                 s.t('stripe.change.body',
                     {'band': stripeBandName(s, app.displayName)}),
-                if (app.hasRelay) s.t('stripe.change.page_stays'),
+                // With the page for cards switched off it would be read as the
+                // code on Home, and that one changes.
+                if (app.hasRelay &&
+                    !(app.hasCardOnlyPage &&
+                        app.band.qrMode == QrMode.stripe))
+                  s.t('stripe.change.page_stays'),
               ].join(' ')),
               actions: [
                 TextButton(

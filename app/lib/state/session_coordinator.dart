@@ -295,9 +295,9 @@ abstract interface class SessionCoordinator {
   /// Whether the SERVER computes the fan-page queue totals for this session
   /// (#71 Phase 3). On a cloud session the jar is routed — the claim installs
   /// ownerUid+bandId on every attach — and each accepted request tip bumps
-  /// requestsLive.songs inside the tip POST's own transaction; the publisher
-  /// must then send verdicts only, because a wholesale queue push could
-  /// clobber a bump that raced it. Local sessions keep publishing the whole
+  /// requestsLive.songs inside the tip POST's own transaction; the publisher's
+  /// queue then has to name its set, and the server takes only the verdicts
+  /// from it. Local sessions keep publishing the whole
   /// queue: their tips flow through pendingTips, which the server never
   /// aggregates — the leader's mirror IS the fan page's only source.
   bool get serverComputesRequestTotals;
@@ -323,6 +323,12 @@ abstract interface class SessionCoordinator {
   /// A sign-out can come right after a normal stop. Then this is called a
   /// second time, with [durable], once the first call has ended.
   Future<void> stop(LiveSession session, {bool durable = false});
+
+  /// Completes during a [stop], as soon as it is known whether that has ended
+  /// the set, for the account's other devices too. False when the account could
+  /// not be reached or refused: then the set may go on elsewhere. Not at all
+  /// when the [stop] fails before that.
+  Future<bool> get endReached;
 
   /// Redials push feeds immediately (the app returned to the foreground).
   void reconnectNow();
@@ -504,6 +510,9 @@ class LocalSessionCoordinator implements SessionCoordinator {
 
   // [durable] is a no-op here: prefs are the store, the write is awaited, and
   // there is no queue between this device and it.
+  @override
+  Future<bool> get endReached => Future.value(_stopped);
+
   @override
   Future<void> stop(LiveSession session, {bool durable = false}) async {
     if (_stopped) return; // saved by the first stop

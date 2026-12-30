@@ -35,7 +35,10 @@ class VenueBannerHost extends ConsumerWidget {
           child: MediaQuery.removePadding(
             context: context,
             removeTop: true,
-            child: child,
+            // Every page hides what was painted before it from screen readers,
+            // as far as the nearest container. Without this one it would hide
+            // the banner.
+            child: Semantics(container: true, child: child),
           ),
         ),
       ],
@@ -89,13 +92,18 @@ class _VenueBannerState extends ConsumerState<_VenueBanner> {
               Icon(Icons.storefront_rounded, size: 18, color: c.warning),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  _confirming
-                      ? s.t('venue.banner.confirm_end', {'name': name})
-                      : s.t('venue.banner.label', {'name': name}),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: outfitStyle(13, c.text, weight: FontWeight.w600),
+                // Its own stop for a screen reader; otherwise it becomes the
+                // name of the whole app.
+                child: Semantics(
+                  container: true,
+                  child: Text(
+                    _confirming
+                        ? s.t('venue.banner.confirm_end', {'name': name})
+                        : s.t('venue.banner.label', {'name': name}),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: outfitStyle(13, c.text, weight: FontWeight.w600),
+                  ),
                 ),
               ),
               if (_confirming) ...[

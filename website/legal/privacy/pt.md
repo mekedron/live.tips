@@ -1,8 +1,8 @@
 ---
 title: Política de Privacidade
 description: O live.tips não instala cookies próprios, não tem publicidade nem rastreio entre sites, apenas estatísticas de visitas básicas e sem cookies, e funciona sem conta nenhuma. Se optar por iniciar sessão, aqui fica exatamente o que é guardado, onde, por quem e durante quanto tempo.
-updated: 2026-12-29
-updated_label: Última atualização em 29 de dezembro de 2026
+updated: 2026-12-30
+updated_label: Última atualização em 30 de dezembro de 2026
 ---
 
 O live.tips é um frasco de gorjetas open source para artistas. É gerido por **Nikita Rabykin**,
@@ -427,9 +427,14 @@ A forma como as suas gorjetas lhe chegam depende do modo:
 - **Enquanto ainda guardarmos uma chave anterior**, a app lê as gorjetas na Stripe através do
   nosso servidor.
 
-## O relé — apenas se o Revolut, o MobilePay ou o Monzo estiverem ativados
+## O relé — apenas com uma página de gorjetas na live.tips
 
 As configurações apenas com Stripe e sem conta nunca tocam nisto.
+
+Uma página de gorjetas na live.tips existe quando o Revolut, o MobilePay ou o Monzo estão
+ativados. Um artista com conta que só aceita cartões também pode ativar uma. Guarda o que está
+indicado abaixo. Uma gorjeta por cartão vai diretamente do fã para a Stripe, e a página não
+fica a saber se o fã pagou, nem quanto.
 
 O Revolut, o MobilePay e o Monzo não oferecem qualquer forma de uma app confirmar que um
 pagamento aconteceu, por isso essas gorjetas passam por um pequeno relé open source que

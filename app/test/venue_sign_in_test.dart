@@ -192,6 +192,35 @@ void main() {
     expect(env.store.readVenueSession(), isNull);
   });
 
+  testWidgets('a screen reader finds the banner and can end the session',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.binding.setSurfaceSize(const Size(900, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final env = await pumpVenueApp(
+      tester,
+      artist: const AuthUser(
+          uid: 'uid_ana', kind: AccountKind.google, displayName: 'Ana'),
+    );
+    await typeCodeAndGo(tester);
+    await tester.tap(find.text("That's me — continue"));
+    await tester.pumpAndSettle();
+
+    final label = find.semantics.byLabel(RegExp('Public device.*Ana'));
+    expect(label, findsOne);
+    // A stop of its own, not the name of everything on the screen.
+    expect(label.evaluate().single.childrenCount, 0);
+    // The page below it, too.
+    expect(find.semantics.byLabel(RegExp('^Create a new profile')), findsOne);
+    tester.semantics.tap(find.semantics.byLabel('Sign out'));
+    await tester.pumpAndSettle();
+    tester.semantics.tap(find.semantics.byLabel('Yes, sign out'));
+    await tester.pumpAndSettle();
+    expect(find.byType(VenueSignInScreen), findsOneWidget);
+    expect(env.auth.user, isNull);
+    semantics.dispose();
+  });
+
   testWidgets(
       'a wrong account (mistyped or stranger-approved code) is caught by the '
       'identity screen, and "this isn\'t me" leaves nothing behind',

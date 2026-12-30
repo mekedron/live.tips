@@ -1,8 +1,8 @@
 ---
 title: Zásady ochrany osobních údajů
 description: live.tips nenastavuje žádné vlastní cookies, nemá žádné reklamy a žádné sledování napříč weby, jen základní statistiky návštěvnosti bez cookies, a funguje i úplně bez účtu. Pokud se rozhodnete přihlásit, tady je přesně to, co se ukládá, kde, kým a jak dlouho.
-updated: 2026-12-29
-updated_label: Naposledy aktualizováno 29. prosince 2026
+updated: 2026-12-30
+updated_label: Naposledy aktualizováno 30. prosince 2026
 ---
 
 live.tips je open-source kasička na spropitné pro umělce. Provozuje ji **Nikita Rabykin**,
@@ -406,9 +406,14 @@ Jak se vaše spropitné dostane k vám, závisí na režimu:
   ve Firestore.
 - **Dokud stále uchováváme dřívější klíč**, čte aplikace spropitné ze Stripe přes náš server.
 
-## Relé — jen když jsou zapnuté Revolut, MobilePay nebo Monzo
+## Relé — jen se stránkou se spropitným na live.tips
 
 Nastavení jen se Stripe a bez účtu se ho vůbec netýká.
+
+Stránka se spropitným na live.tips existuje, když jsou zapnuté Revolut, MobilePay nebo Monzo.
+Zapnout si ji může i umělec s účtem, který přijímá jen karty. Ukládá to, co je uvedeno níže.
+Spropitné kartou jde od fanouška přímo do Stripe a stránka se nedozví, jestli fanoušek zaplatil
+ani kolik.
 
 Revolut, MobilePay ani Monzo nenabízejí aplikaci žádný způsob, jak potvrdit, že platba
 proběhla, takže se tato spropitná směrují přes malé open-source relé, které provozujeme na

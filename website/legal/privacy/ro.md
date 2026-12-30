@@ -1,8 +1,8 @@
 ---
 title: Politica de confidențialitate
 description: live.tips nu setează cookie-uri proprii, nu are reclame și nu te urmărește de la un site la altul, ci are doar statistici de vizitare de bază, fără cookie-uri, și funcționează fără niciun cont. Dacă alegi să te autentifici, iată exact ce se stochează, unde, de către cine și pentru cât timp.
-updated: 2026-12-29
-updated_label: Ultima actualizare 29 decembrie 2026
+updated: 2026-12-30
+updated_label: Ultima actualizare 30 decembrie 2026
 ---
 
 live.tips este un borcan de bacșiș open-source pentru artiști. Este administrat de **Nikita Rabykin**,
@@ -420,9 +420,14 @@ Cum ajung bacșișurile la tine depinde de mod:
 - **Cât timp încă păstrăm o cheie anterioară**, aplicația citește bacșișurile din Stripe prin
   serverul nostru.
 
-## Releul — doar dacă Revolut, MobilePay sau Monzo sunt activate
+## Releul — doar cu o pagină de bacșiș pe live.tips
 
 Configurațiile doar-Stripe fără cont nu ating niciodată acest lucru.
+
+O pagină de bacșiș pe live.tips există când Revolut, MobilePay sau Monzo sunt activate. Și un
+artist cu cont care acceptă doar carduri poate activa una. Ea stochează ce este enumerat mai
+jos. Un bacșiș cu cardul merge direct de la fan la Stripe, iar pagina nu află dacă fanul a
+plătit, nici cât.
 
 Revolut, MobilePay și Monzo nu oferă nicio modalitate prin care o aplicație să confirme că o plată a
 avut loc, așa că acele bacșișuri sunt rutate printr-un mic releu open-source pe care îl rulăm pe

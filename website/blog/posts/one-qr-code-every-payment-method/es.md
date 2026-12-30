@@ -33,9 +33,10 @@ live.tips te da un solo código QR, y nunca cambia. Activa Stripe, Revolut y Mob
 la vez, y ese mismo código abre una única página de propinas que enumera cada método
 que aceptas. El fan elige el que ya tiene. Nadie escanea nada dos veces.
 
-Si solo quieres pagos con tarjeta, nunca verás la lista: la página combinada solo
-aparece cuando activas un segundo método. Un código, una página, y la página se adapta
-a ti en lugar de al proveedor.
+Si solo quieres pagos con tarjeta, el código abre la página de Stripe. Con una
+cuenta puedes activar en su lugar tu propia página de propinas, con tus importes y
+canciones. Un código, una página, y la página se adapta a ti en lugar de al
+proveedor.
 
 Hay también un beneficio más silencioso. El código de tu estuche es ahora un objeto
 permanente. Puedes imprimirlo una vez, plastificarlo, pegarlo en la tapa, y sigue

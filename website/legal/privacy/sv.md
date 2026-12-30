@@ -1,8 +1,8 @@
 ---
 title: Integritetspolicy
 description: live.tips sätter inga egna kakor, har inga annonser och ingen spårning mellan webbplatser, bara enkel besöksstatistik utan kakor, och fungerar helt utan konto. Om du väljer att logga in — här är exakt vad som lagras, var, av vem och hur länge.
-updated: 2026-12-29
-updated_label: Senast uppdaterad 29 december 2026
+updated: 2026-12-30
+updated_label: Senast uppdaterad 30 december 2026
 ---
 
 live.tips är en dricksburk med öppen källkod för artister. Den drivs av **Nikita Rabykin**, en
@@ -403,9 +403,14 @@ Hur dina dricksar når dig beror på läget:
 - **Medan vi fortfarande har en tidigare nyckel** läser appen dricksar från Stripe genom vår
   server.
 
-## Reläet — bara om Revolut, MobilePay eller Monzo är påslagna
+## Reläet — bara med en drickssida på live.tips
 
 Uppsättningar med enbart Stripe och utan konto rör aldrig detta.
+
+En drickssida på live.tips finns när Revolut, MobilePay eller Monzo är påslagna. En artist med
+konto som bara tar emot kort kan också slå på en. Den lagrar det som står nedan. Dricks med
+kort går direkt från fansen till Stripe, och sidan får inte veta om någon har betalat eller hur
+mycket.
 
 Revolut, MobilePay och Monzo erbjuder inget sätt för en app att bekräfta att en betalning skett,
 så den dricksen dirigeras genom ett litet relä med öppen källkod som vi kör på **Firebase** —

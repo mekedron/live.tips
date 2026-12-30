@@ -32,9 +32,10 @@ live.tips ti dà un solo QR code, e non cambia mai. Attiva Stripe, Revolut e Mob
 insieme, e quello stesso codice apre un'unica pagina delle mance che elenca ogni metodo
 che accetti. Il fan sceglie quello che ha già. Nessuno scansiona niente due volte.
 
-Se vuoi soltanto pagamenti con carta, non vedrai mai l'elenco: la pagina combinata
-compare solo quando attivi un secondo metodo. Un codice, una pagina, e la pagina si
-adatta a te anziché al fornitore.
+Se vuoi soltanto pagamenti con carta, il codice apre la pagina di Stripe. Con un
+account puoi attivare al suo posto la tua pagina delle mance, con i tuoi importi e
+le tue canzoni. Un codice, una pagina, e la pagina si adatta a te anziché al
+fornitore.
 
 C'è anche un vantaggio più silenzioso. Il codice sulla tua custodia è ora un oggetto
 permanente. Puoi stamparlo una volta, plastificarlo, incollarlo sul coperchio, e

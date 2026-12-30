@@ -1,8 +1,8 @@
 ---
 title: Informativa sulla privacy
 description: live.tips non imposta cookie propri, non ha pubblicità e non traccia nessuno da un sito all'altro, ha solo statistiche di visita essenziali e senza cookie, e funziona senza alcun account. Se scegli di accedere, ecco esattamente cosa viene conservato, dove, da chi e per quanto tempo.
-updated: 2026-12-29
-updated_label: Ultimo aggiornamento 29 dicembre 2026
+updated: 2026-12-30
+updated_label: Ultimo aggiornamento 30 dicembre 2026
 ---
 
 live.tips è un barattolo delle mance open source per artisti. È gestito da **Nikita Rabykin**,
@@ -428,9 +428,14 @@ Come le tue mance ti raggiungono dipende dalla modalità:
 - **Finché conserviamo ancora una chiave precedente**, l'app legge le mance da Stripe
   attraverso il nostro server.
 
-## Il relay — solo se Revolut, MobilePay o Monzo sono attivi
+## Il relay — solo con una pagina delle mance su live.tips
 
 Le configurazioni solo-Stripe senza account non lo toccano mai.
+
+Una pagina delle mance su live.tips esiste quando Revolut, MobilePay o Monzo sono attivi. Anche
+un artista con un account che accetta solo carte può attivarne una. Conserva ciò che è elencato
+qui sotto. Una mancia con carta va direttamente dal fan a Stripe, e la pagina non viene a
+sapere se il fan ha pagato, né quanto.
 
 Revolut, MobilePay e Monzo non offrono ad un'app alcun modo di confermare che un pagamento sia
 avvenuto, perciò quelle mance passano attraverso un piccolo relay open source che gestiamo su

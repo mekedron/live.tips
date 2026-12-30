@@ -392,7 +392,7 @@ export async function storeStripeTip(
   // like every other writer of it (tip-destination.ts).
   if (outcome.result === "stored" && tip.songId !== undefined && (outcome.running || fresh)) {
     try {
-      await bumpJarRequestsForBand(firestore, outcome.uid, outcome.bandId, tip.songId, tip.amountMinor, nowMs);
+      await bumpJarRequestsForBand(firestore, outcome.uid, outcome.bandId, tip.songId, tip.amountMinor, nowMs, id);
     } catch (e) {
       console.error("storeStripeTip: request bump failed", e instanceof Error ? e.message : "");
     }

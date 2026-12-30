@@ -63,6 +63,16 @@ class _BandSetupState extends ConsumerState<_BandSetup> {
   late final bool _newFlow = ref.read(newFlowProvider);
 
   @override
+  void initState() {
+    super.initState();
+    // The artist goes on without the account they were signed out of, so the
+    // banner about it has done its work (DeviceSessionGuard).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ScaffoldMessenger.of(context).clearMaterialBanners();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) => _newFlow
       ? StartNameScreen(
           createsProfile: widget.createsProfile,

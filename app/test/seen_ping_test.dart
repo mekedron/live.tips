@@ -132,7 +132,31 @@ void main() {
     expect(store.readRelaySeenAt(kTestAccountId), isNull);
   });
 
-  for (final code in ['not-found', 'unauthenticated', 'permission-denied']) {
+  test('a refusal that can pass keeps the page, and the next check asks again',
+      () async {
+    final store = await seededStore();
+    final (client, backend) = _client({
+      'updateJarProfile': (_) =>
+          throw FakeFunctionsException('unauthenticated', 'sign-in required'),
+      'createJar': _createdJar,
+    });
+
+    await service.maybePing(
+      store: store,
+      accountId: kTestAccountId,
+      jar: _jar,
+      secret: 's',
+      client: client,
+      songs: const SongRequestSettings(),
+      onRelinked: (_, _) async => fail('the page still works'),
+      now: () => t0,
+    );
+
+    expect(backend.names, ['updateJarProfile']);
+    expect(store.readRelaySeenAt(kTestAccountId), isNull);
+  });
+
+  for (final code in ['not-found', 'permission-denied']) {
     test('a dead jar ($code) is recreated with the same profile', () async {
       final store = await seededStore();
       final (client, backend) = _client({

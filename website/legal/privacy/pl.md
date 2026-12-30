@@ -1,8 +1,8 @@
 ---
 title: Polityka prywatności
 description: live.tips nie ustawia własnych plików cookie, nie ma reklam ani śledzenia między stronami, a jedynie podstawowe statystyki odwiedzin bez plików cookie, i działa całkowicie bez konta. Jeśli zdecydujesz się zalogować, oto dokładnie co jest przechowywane, gdzie, przez kogo i jak długo.
-updated: 2026-12-29
-updated_label: Ostatnia aktualizacja 29 grudnia 2026
+updated: 2026-12-30
+updated_label: Ostatnia aktualizacja 30 grudnia 2026
 ---
 
 live.tips to otwartoźródłowy słoik na napiwki dla artystów. Prowadzi go **Nikita Rabykin**,
@@ -426,9 +426,14 @@ To, jak docierają do Ciebie napiwki, zależy od trybu:
 - **Dopóki nadal przechowujemy wcześniejszy klucz**, aplikacja odczytuje napiwki ze Stripe
   przez nasz serwer.
 
-## Przekaźnik — tylko jeśli włączone są Revolut, MobilePay lub Monzo
+## Przekaźnik — tylko ze stroną napiwków w live.tips
 
 Konfiguracje oparte wyłącznie na Stripe i bez konta nigdy go nie dotykają.
+
+Strona napiwków w live.tips istnieje, gdy włączone są Revolut, MobilePay lub Monzo. Może ją
+włączyć także artysta z kontem, który przyjmuje tylko karty. Przechowuje to, co wymieniono
+poniżej. Napiwek kartą trafia prosto od fana do Stripe, a strona nie dowiaduje się, czy fan
+zapłacił ani ile.
 
 Revolut, MobilePay i Monzo nie dają aplikacji żadnej możliwości potwierdzenia, że płatność
 się odbyła, więc te napiwki są przekazywane przez niewielki otwartoźródłowy przekaźnik, który

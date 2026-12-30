@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 
 import '../core/countries.dart';
 import '../core/one_tab.dart';
+import '../core/other_tabs.dart';
 import '../data/tip_source.dart';
 import '../data/firebase/callables.dart';
 import '../data/firebase/firestore_redialer.dart';
@@ -318,7 +319,10 @@ class AppState {
   }
 
   bool get hasRelay => relayJar != null;
-  bool get connected => demo || hasStripe || hasRelay;
+
+  /// The band takes tips from the tip page alone, without its cards.
+  bool get _hasMethods => relayJar?.hasMethods ?? false;
+  bool get connected => demo || hasStripe || _hasMethods;
   bool get isTestMode =>
       demo ||
       switch (stripeConnection) {
@@ -336,6 +340,17 @@ class AppState {
       !demo && tipJar != null && offTipLinks.contains(tipJar!.paymentLinkId);
   TipJar? get _payableTipJar => tipLinkOff ? null : effectiveTipJar;
   RelayJar? get effectiveRelayJar => demo ? RelayJar.demo : relayJar;
+
+  /// Whether fans can pay through the band's tip link.
+  bool get takesCards => _payableTipJar != null;
+
+  /// The tip page exists, and fans find a way to pay on it.
+  bool get _pageWorks =>
+      effectiveRelayJar?.offersWays(cards: takesCards) ?? false;
+
+  /// The tip page is there for cards alone, or for nothing any more. It stays
+  /// after its last way is gone, because its address is on printed QR codes.
+  bool get hasCardOnlyPage => !demo && relayJar != null && !_hasMethods;
 
   BandAccount? get activeAccount {
     for (final a in accounts) {
@@ -408,14 +423,14 @@ class AppState {
   /// [BandSettings.qrMode] clamped to what's actually configured: the
   /// setting may name a mode whose jar doesn't exist (defaults,
   /// half-configured bands), and every QR surface must still resolve to
-  /// something real.
+  /// something real. A tip page on which nobody can pay is not.
   QrMode get effectiveQrMode {
     switch (band.qrMode) {
       case QrMode.connected:
-        return effectiveRelayJar != null ? QrMode.connected : QrMode.stripe;
+        return _pageWorks ? QrMode.connected : QrMode.stripe;
       case QrMode.stripe:
-        if (_payableTipJar != null) return QrMode.stripe;
-        return effectiveRelayJar != null ? QrMode.connected : QrMode.stripe;
+        if (takesCards) return QrMode.stripe;
+        return _pageWorks ? QrMode.connected : QrMode.stripe;
     }
   }
 
@@ -427,8 +442,17 @@ class AppState {
       : _payableTipJar?.url;
 
   /// Whether the artist could actually toggle between the two QR modes.
-  bool get hasBothQrModes =>
-      _payableTipJar != null && effectiveRelayJar != null;
+  bool get hasBothQrModes => takesCards && effectiveRelayJar != null;
+
+  /// Whether "Cards only" and "All methods" are offered. In the new flow a page
+  /// for cards alone has its own switch instead.
+  bool choosesQrMode({required bool newFlow}) =>
+      hasBothQrModes && !(newFlow && hasCardOnlyPage);
+
+  /// Whether the QR code becomes another one with the first way that is not a
+  /// card. The new flow lets it open the tip page then.
+  bool get firstWayChangesCode =>
+      effectiveQrMode == QrMode.stripe && !_hasMethods;
 
   static const _unset = Object();
 
@@ -923,7 +947,7 @@ class AppStateNotifier extends Notifier<AppState> {
     }
   }
 
-  /// During a set only the look of the stage follows the other devices.
+  /// During a set the look of the stage follows the other devices.
   void _followLook() {
     final live = ref.read(liveSessionProvider.notifier);
     final repo = ref.read(accountDataRepositoryProvider);
@@ -942,6 +966,20 @@ class AppStateNotifier extends Notifier<AppState> {
         stage.capacityOverrideMinor != before.capacityOverrideMinor) {
       live.followVessel();
     }
+  }
+
+  /// During a set the song requests follow, too: they decide about the
+  /// "Requests" tab, and the set takes requests on all its devices or on none.
+  /// They change nothing on the stage. The other settings of the band wait.
+  void _followRequests() {
+    final repo = ref.read(accountDataRepositoryProvider);
+    if (!ref.read(liveSessionProvider.notifier).runsOn(repo) ||
+        !hasBand(repo, state.accountId)) {
+      return;
+    }
+    final requests = repo.readBandSettings(state.accountId).songRequests;
+    if (requests == state.band.songRequests) return;
+    state = state.copyWith(band: state.band.copyWith(songRequests: requests));
   }
 
   /// During a set the tip page follows, too, when another device has replaced
@@ -978,6 +1016,7 @@ class AppStateNotifier extends Notifier<AppState> {
     // Mid-set the session owns the stage; the archives refresh on their own.
     if (ref.read(liveSessionProvider) != null) {
       _followLook();
+      _followRequests();
       unawaited(_followPage());
       return;
     }
@@ -1533,6 +1572,21 @@ class AppStateNotifier extends Notifier<AppState> {
     await saved;
   }
 
+  /// Saves what the QR code of band [accountId] of [repo] opens, whichever band
+  /// is open by now.
+  Future<void> saveQrMode(
+      AccountDataRepository repo, String accountId, QrMode mode) async {
+    if (!hasBand(repo, accountId)) return;
+    final settings = repo.readBandSettings(accountId);
+    final saved = settings.qrMode == mode
+        ? null
+        : repo.saveBandSettings(accountId, settings.copyWith(qrMode: mode));
+    if (state.storageId == accountId) {
+      state = state.copyWith(band: state.band.copyWith(qrMode: mode));
+    }
+    await saved;
+  }
+
   /// Renames band [accountId] of [repo] everywhere local: the registry (the
   /// switcher's label) and both jars' embedded names. Pushing the new name to
   /// the relay stays the caller's job (best effort, needs the network).
@@ -1848,10 +1902,10 @@ class AppStateNotifier extends Notifier<AppState> {
       }
     }
 
-    // Best effort: retire the band's connected-mode jar on the relay so the
-    // public fan page dies with the band. Not when the account's copy uses it,
-    // or may use it (OtherCopy). Failures are ignored —
-    // jar retirement must never block the removal.
+    // Retire the band's connected-mode jar on the relay so the public fan page
+    // dies with the band. Not when the account's copy uses it, or may use it
+    // (OtherCopy). It must never block the removal: a page that cannot be
+    // deleted now goes later.
     final jar = repo.readRelayJar(id);
     String? secret;
     if (id == state.accountId) {
@@ -1861,20 +1915,9 @@ class AppStateNotifier extends Notifier<AppState> {
         secret = await repo.readRelaySecret(id);
       } catch (_) {}
     }
-    final spared = jar != null &&
-        repo is! FirestoreRepository &&
-        ref.read(accountCopyProvider)(id).spares(jar.jarId);
-    if (jar != null && secret != null && !spared) {
-      try {
-        await ref
-            .read(relayClientProvider)
-            .deleteJar(jarId: jar.jarId, secret: secret);
-      } catch (_) {
-        // Offline, already gone, or a rotated secret — nothing more to do.
-      }
-    }
-
-    await ref.read(oldTipPagesProvider).dropBand(id);
+    final oldPages = ref.read(oldTipPagesProvider);
+    final pagesLeft =
+        await oldPages.dropBand(id, jarId: jar?.jarId, secret: secret);
 
     // Subtree first, band entry second: the cloud repository enumerates a
     // band's session/tip/secret docs by its collections, and deleting the
@@ -1892,6 +1935,7 @@ class AppStateNotifier extends Notifier<AppState> {
     }
     final registry = _registry.withoutAccount(id);
     await repo.removeBandEntry(id);
+    await oldPages.deleteLater(id, pagesLeft);
     if (!overtaken()) await _landAfterRemoval(repo, id, registry, overtaken);
     await _dropSecrets(repo, id);
     return true;
@@ -2383,6 +2427,9 @@ final deviceIdProvider =
 /// Tells the tabs of a browser apart, which [deviceIdProvider] cannot. A seam: a
 /// test has no browser.
 final oneTabProvider = Provider<OneTab Function(String name)>((ref) => oneTab);
+
+/// The other tabs of this browser. A seam, too.
+final otherTabsProvider = Provider<OtherTabs>((ref) => otherTabs);
 
 /// Builds the coordination/transport layer for one session — a seam
 /// mirroring [tipSourceFactoryProvider] so tests can hand in a fake. The

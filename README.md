@@ -63,7 +63,8 @@ their Stripe account as live performance, not fundraising: see
 Stripe is the default and needs no server. Artists who also want to accept **Revolut**
 or **MobilePay Box** tips can opt in during onboarding. Because those services offer no
 way to confirm a payment, this mode uses a minimal relay ([`firebase/`](firebase/):
-Cloud Functions + Firestore, with the fan page at `tip.live.tips`):
+Cloud Functions + Firestore, with the fan page at `tip.live.tips`). An artist with an account
+who takes only cards can switch the same page on, for their own amounts and song requests:
 
 - The QR code points to a small hosted page (`tip.live.tips/t/<id>`) that offers every
   method the artist enabled. Card / Apple Pay / Google Pay still go straight to the

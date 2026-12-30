@@ -74,8 +74,8 @@ class AddWayScreen extends ConsumerWidget {
     final app = ref.watch(appStateProvider);
     final ways = waysOf(app);
     final has = [for (final w in ways) if (hasWay(app, w)) w];
-    // Without a tip page the printed code leads to Stripe's own page.
-    final newCode = app.hasStripe && app.relayJar == null;
+    // The printed code leads to Stripe's own page.
+    final newCode = app.hasStripe && app.firstWayChangesCode;
     final title = s.t('start.add.title');
     return SignedInOnly(
       title: title,

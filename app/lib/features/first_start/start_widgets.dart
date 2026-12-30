@@ -7,11 +7,18 @@ import '../../widgets/lt_ui.dart';
 /// bottom. The column is 560 wide on a tablet. On a phone held sideways the
 /// buttons stand next to the text.
 class StartPage extends StatelessWidget {
+  /// Whether a page this high has room for the large logo of a first screen. A
+  /// small phone has it, but not while a banner stands above the page: the
+  /// buttons come first.
+  static bool roomForLogo(double height) => height >= 560;
+
   const StartPage({
     super.key,
     this.title,
     this.leading = true,
     this.actions,
+    this.notice,
+    this.logo,
     required this.top,
     this.bottom = const [],
     this.pinned = false,
@@ -23,6 +30,12 @@ class StartPage extends StatelessWidget {
   /// Whether there is a way back at the top.
   final bool leading;
   final List<Widget>? actions;
+
+  /// Above everything else.
+  final Widget? notice;
+
+  /// Between [notice] and [top], where there is room for it ([roomForLogo]).
+  final Widget? logo;
   final List<Widget> top;
   final List<Widget> bottom;
 
@@ -54,9 +67,12 @@ class StartPage extends StatelessWidget {
         child: beside
             ? _beside()
             : pinned
-                ? _pinned(context)
+                ? _scrolling()
                 : _under(),
       ),
+      // Messages of the app float above it.
+      bottomNavigationBar:
+          pinned && !beside && bottom.isNotEmpty ? _bar(context) : null,
     );
   }
 
@@ -72,7 +88,11 @@ class StartPage extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _column(top),
+                    _column([
+                      ?notice,
+                      if (roomForLogo(box.maxHeight)) ?logo,
+                      ...top,
+                    ]),
                     if (bottom.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 24),
@@ -86,26 +106,29 @@ class StartPage extends StatelessWidget {
         ),
       );
 
-  Widget _pinned(BuildContext context) {
-    Widget wide(EdgeInsets padding, List<Widget> children) => Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Padding(padding: padding, child: _column(children)),
-          ),
-        );
-    return Column(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            child: wide(const EdgeInsets.fromLTRB(20, 16, 20, 20), top),
-          ),
+  Widget _scrolling() => SingleChildScrollView(
+        child: _wide(const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            [?notice, ?logo, ...top]),
+      );
+
+  Widget _bar(BuildContext context) => SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Divider(height: 1, thickness: 1, color: context.lt.border),
+            _wide(const EdgeInsets.fromLTRB(20, 12, 20, 8), bottom),
+          ],
         ),
-        Divider(height: 1, thickness: 1, color: context.lt.border),
-        wide(const EdgeInsets.fromLTRB(20, 12, 20, 8), bottom),
-      ],
-    );
-  }
+      );
+
+  Widget _wide(EdgeInsets padding, List<Widget> children) => Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Padding(padding: padding, child: _column(children)),
+        ),
+      );
 
   /// A phone held sideways: what to tap stands next to the text, so that
   /// nobody has to scroll to find it.
@@ -115,7 +138,7 @@ class StartPage extends StatelessWidget {
             flex: sideways == null ? 3 : 1,
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 8, 12, 20),
-              child: _column(sideways?.left ?? top),
+              child: _column(sideways?.left ?? [?notice, ?logo, ...top]),
             ),
           ),
           Expanded(

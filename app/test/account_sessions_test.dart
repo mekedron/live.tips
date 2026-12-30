@@ -219,6 +219,22 @@ void main() {
     });
   });
 
+  test('a sign-in leaves the app alone that another one comes back to',
+      () async {
+    // Another tab of the browser is on Google's page.
+    String? reserved = 'acct_slot_0';
+    final sessions = AccountSessions(
+      readSlots: () => slots,
+      saveSlots: (next) async => slots = Map.of(next),
+      readReserved: () => reserved,
+      openApp: (_) async => SessionHandles(auth: MockFirebaseAuth()),
+      closeApp: (name) async => closed.add(name),
+    );
+    expect((await signIn(sessions, 'uid_a')).appName, 'acct_slot_1');
+    reserved = null;
+    expect((await signIn(sessions, 'uid_b')).appName, 'acct_slot_0');
+  });
+
   test('an ended session leaves room at the cap, and only one', () async {
     final sessions = build(max: 2);
     final a = await signIn(sessions, 'uid_a');

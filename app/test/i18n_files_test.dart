@@ -52,13 +52,17 @@ void main() {
       for (final key in en.keys)
         if (key.startsWith(RegExp(r'tip_page\.|fan_view\.')) ||
             const {
+              // On the red button of "Delete tip page?".
+              'common.delete',
               'setup.leave_body_page',
               'settings.amounts.note_cards_only',
+              'settings.amounts.note_no_way',
+              'settings.amounts.note_own_page',
               'settings.stage.quality_slow',
             }.contains(key))
           key,
     ];
-    expect(keys, hasLength(23));
+    expect(keys, hasLength(34));
     for (final locale in kAppLocales) {
       expect({for (final key in keys) if (!read(locale.code).containsKey(key)) key},
           isEmpty,
@@ -82,6 +86,14 @@ void main() {
   test('every language says that the totals in History count sets only', () {
     for (final locale in kAppLocales) {
       expect(read(locale.code)['history.stats_note'], isNotEmpty,
+          reason: locale.code);
+    }
+  });
+
+  test('every language says why the test notification is not seen', () {
+    const key = 'settings.notifications.test_received';
+    for (final locale in kAppLocales) {
+      expect(read(locale.code)[key], contains('live.tips'),
           reason: locale.code);
     }
   });

@@ -1,8 +1,8 @@
 ---
 title: Personvernerklæring
 description: live.tips setter ingen egne informasjonskapsler, har ingen annonser og ingen sporing på tvers av nettsteder, bare enkel besøksstatistikk uten informasjonskapsler, og virker helt uten konto. Velger du å logge inn, står det her nøyaktig hva som lagres, hvor, av hvem, og hvor lenge.
-updated: 2026-12-29
-updated_label: Sist oppdatert 29. desember 2026
+updated: 2026-12-30
+updated_label: Sist oppdatert 30. desember 2026
 ---
 
 live.tips er en tipskrukke med åpen kildekode for artister. Den drives av **Nikita Rabykin**,
@@ -398,9 +398,13 @@ Hvordan tipsene når fram til deg avhenger av modusen:
 - **Mens vi fortsatt har en tidligere nøkkel**, leser appen tips fra Stripe gjennom serveren
   vår.
 
-## Reléet — bare hvis Revolut, MobilePay eller Monzo er slått på
+## Reléet — bare med en tipsside på live.tips
 
 Oppsett med bare Stripe og uten konto berører aldri dette.
+
+En tipsside på live.tips finnes når Revolut, MobilePay eller Monzo er slått på. En artist med
+konto som bare tar imot kort, kan også slå på en. Den lagrer det som står nedenfor. Tips med
+kort går rett fra fanen til Stripe, og siden får ikke vite om fanen betalte, eller hvor mye.
 
 Revolut, MobilePay og Monzo gir ingen mulighet for en app til å bekrefte at en betaling faktisk
 skjedde, så de tipsene rutes gjennom et lite relé med åpen kildekode som vi driver på
