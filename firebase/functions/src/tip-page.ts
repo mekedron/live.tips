@@ -87,6 +87,7 @@ const INLINE_SCRIPT = `(function () {
   var votes = 1;
   var sent = null;       // the tip or song the fan has not been thanked for yet
   var spent = false;     // the verification went out with it: it is good for one
+  var thankedFor;        // the song that the thank-you is for
   var afterThanks = '';  // what to tell the fan after 'Done'
   var opened = 0;        // how many forms the fan has opened
   var sending = null;    // the form that waits for its answer: { form, isReq }
@@ -627,7 +628,8 @@ const INLINE_SCRIPT = `(function () {
     id('success-title').textContent = isReq ? 'Request sent!' : 'You tipped!';
     id('success-icon').textContent = isReq ? '♪' : '✓';
     var q = id('success-queue');
-    if (q) { if (isReq && req) { paintSuccessQueue(q, songId); show(q); } else hide(q); }
+    thankedFor = songId;
+    if (q) { if (isReq && req) { show(q); paintSuccessQueue(q); } else hide(q); }
     ALL.forEach(function (x) { hide(id(x)); });
     hide(progressEl);
     hide(tabsEl);
@@ -809,6 +811,8 @@ const INLINE_SCRIPT = `(function () {
       });
       if (groupUpTitle) (anyUp ? show : hide)(groupUpTitle);
       if (groupRestTitle) (anyRest ? show : hide)(groupRestTitle);
+      // The thank-you comes before the queue that has the fan's own request.
+      if (visible(id('success-queue'))) paintSuccessQueue(id('success-queue'));
     }
     each(reqSection.querySelectorAll('button.song'), function (cardEl) {
       cardEl.addEventListener('click', function () { chooseSong(cardEl); });
@@ -929,12 +933,12 @@ const INLINE_SCRIPT = `(function () {
       openDetails(requestTitle(), reqChoice.getAttribute('data-label') || '');
     });
 
-    paintSuccessQueue = function (el, sentId) {
+    paintSuccessQueue = function (el) {
       el.textContent = '';
       rankedUp().slice(0, 3).forEach(function (s, i) {
         var e = byId[s.id];
         var row = document.createElement('div');
-        row.className = 'sq-row' + (s.id === sentId ? ' mine' : '');
+        row.className = 'sq-row' + (s.id === thankedFor ? ' mine' : '');
         var rank = document.createElement('span');
         rank.className = 'sq-rank';
         rank.textContent = String(i + 1);

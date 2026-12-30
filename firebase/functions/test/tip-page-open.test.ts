@@ -796,6 +796,23 @@ describe("the thank-you", () => {
     expect(p.id("success-queue").querySelector(".mine")!.textContent).toContain("Wonderwall");
   });
 
+  it("for a song: the queue has the fan's own song as soon as the page knows it", async () => {
+    const p = await openPage();
+    await openSongForm(p);
+    await p.submit();
+    jar!.requestsLive!.songs = { s2: { t: 300, c: 1, s: "q" }, s1: { t: 500, c: 1, s: "q" } };
+    const answer = p.holdAnswers();
+    await p.comeBack();
+    expect(p.text("success-queue")).toBe(""); // the page still has the queue from before
+    await answer();
+    expect(p.text("success-queue")).toContain("Wonderwall");
+    expect(p.id("success-queue").querySelector(".mine")!.textContent).toContain("5\u00a0€ · 1 fan");
+    jar!.requestsLive!.songs["s1"] = { t: 1000, c: 2, s: "q" };
+    await p.poll();
+    expect(p.id("success-queue").querySelectorAll(".sq-row")).toHaveLength(2);
+    expect(p.id("success-queue").querySelector(".mine")!.textContent).toContain("10\u00a0€ · 2 fans");
+  });
+
   it.each([["behind it", true], ["before the fan is back", false]])(
     "a second form that fails %s: the fan reads it after 'Done'", async (_, shown) => {
       const p = await openPage();
