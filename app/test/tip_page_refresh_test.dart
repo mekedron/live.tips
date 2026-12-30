@@ -42,6 +42,8 @@ const _songs = SongRequestSettings(
   currency: 'eur',
 );
 
+final _dollars = _songs.copyWith(currency: 'usd');
+
 Map<String, dynamic> _page(String jarId, {String currency = 'eur'}) => {
       'jarId': jarId,
       'tipUrl': 'https://tip.live.tips/t/$jarId',
@@ -521,6 +523,13 @@ void main() {
   });
 
   group('another device changes the band meanwhile', () {
+    /// The currencies the page was told, one after the other.
+    List<Object?> currencies(_World w) => [
+          for (final call in w.told)
+            if (call.name == 'updateJarProfile')
+              (call.args['profile'] as Map)['currency'],
+        ];
+
     String linkOf(RelayCall call) => ((call.args['profile'] as Map)['methods']
         as Map)['stripeUrl'] as String;
 
@@ -545,6 +554,44 @@ void main() {
         for (var i = 0; i < 2; i++) ...['updateJarProfile', 'setJarRequests'],
       ]);
       expect(w.store.readRelaySeenAt('band_a'), isNotNull);
+    });
+
+    testWidgets('and its band arrives after the refresh was done: the page '
+        'does not stay in the old currency', (tester) async {
+      final w = _World();
+      await w.start({'band_a': _band('jar_a', currency: 'usd', songs: _dollars)});
+      // The other device has told the page the kroner already. The band
+      // follows, because no song may be sold for the old number in between.
+      await w.open(tester);
+      expect(currencies(w), ['usd']);
+      expect(w.store.readRelaySeenAt('band_a'), isNotNull);
+
+      await w.band('band_a').set(_band('jar_a',
+          currency: 'nok', songs: _dollars.copyWith(enabled: false)));
+      await tester.pumpAndSettle();
+      expect(currencies(w), ['usd', 'nok']);
+      expect(w.told.last.name, 'setJarRequests');
+      expect(w.told.last.args['config'], kNoSongsWire);
+
+      // Once is enough, whatever else happens to the band.
+      await w.band('band_a').set({'updatedAtMs': 3}, SetOptions(merge: true));
+      await tester.pumpAndSettle();
+      expect(currencies(w), ['usd', 'nok']);
+    });
+
+    testWidgets('long after the refresh: that device has told the page',
+        (tester) async {
+      final w = _World();
+      await w.start({'band_a': _band('jar_a', currency: 'usd', songs: _dollars)});
+      await w.open(tester);
+      await w.store.writeRelaySeenAt(
+          'band_a',
+          DateTime.now()
+              .subtract(const Duration(hours: 1))
+              .millisecondsSinceEpoch);
+      await w.band('band_a').set(_band('jar_a', currency: 'nok'));
+      await tester.pumpAndSettle();
+      expect(currencies(w), ['usd']);
     });
 
     testWidgets('again and again: it gives up for now, and the day does not '
