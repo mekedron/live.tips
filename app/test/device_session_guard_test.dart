@@ -394,6 +394,35 @@ void main() {
       await unmount(tester);
     });
 
+    testWidgets('its button leads to the sign-in, and then to the first page',
+        (tester) async {
+      final standing = await signedOut(tester);
+      await open(tester, const Scaffold(body: Text('a page')));
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in with Google'), findsOneWidget);
+      // A sign-in that is given up leaves everything as it was.
+      nav(tester).pop();
+      await tester.pumpAndSettle();
+      expect(notice, findsOneWidget);
+      expect(find.text('a page'), findsOneWidget);
+
+      standing[uid] = AccountStanding.stands;
+      await container
+          .read(dbSwitch.notifier)
+          .state!
+          .doc('users/$uid/devices/$deviceId')
+          .update({'revoked': false});
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sign in with Google'));
+      await tester.pumpAndSettle();
+      expect(container.read(authControllerProvider).user?.uid, uid);
+      expect(notice, findsNothing);
+      expect(find.text('a page'), findsNothing);
+      await unmount(tester);
+    });
+
     testWidgets('a screen reader finds it', (tester) async {
       final semantics = tester.ensureSemantics();
       await signedOut(tester);
