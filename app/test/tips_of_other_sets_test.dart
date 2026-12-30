@@ -153,7 +153,7 @@ void main() {
           onRelayHealth: (_) {},
           onRemoteGoal: (_) {},
           onRemoteCapacity: (_) {},
-          onRemoteRequests: (_, _) {},
+          onRemoteRequests: (_, _, _) {},
           onTipsUpdated: (_) {},
           onRemoteEnded: () {},
           onRefused: () {},

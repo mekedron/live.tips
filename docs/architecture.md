@@ -445,9 +445,13 @@ moment. So after each transaction on `live/current` that goes through, a device 
 what it no longer hears.
 While the account refuses it, it does not listen anew. Tips that come again count once, by their id.
 
-The song requests of the running set are in `live/current.requests`. The switch in the settings of a
-device that is not in the set writes there, too, and the leader tells the tip page. Only the switch
-itself does: an edit of the songs does not end a pause.
+The song requests of the running set are in `live/current.requests`. The switch in the settings is
+saved with the band's songs only, with the time of the tap (`songRequests.switchedAtMs`), and
+Firestore keeps that write until the connection is back. The devices in the set hear of it and take
+it over when it is newer than the last press in the set (`requests.openAtMs`). So the last tap wins,
+whichever arrives first, and an edit of the songs does not end a pause. The times come from the
+devices' own clocks. An app that does not know the two fields ignores them: its set does not hear of
+the switch, and its own presses count in the order they arrive.
 
 Stop belongs to the stopping device: it flips `active: false` — but only if the
 doc still names *its* session, because a stale-lease successor's night is not

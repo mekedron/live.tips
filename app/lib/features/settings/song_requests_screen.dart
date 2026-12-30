@@ -12,7 +12,6 @@ import '../../domain/suggested_amounts.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
-import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
@@ -148,6 +147,7 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
   Future<void> _apply(
       SongRequestSettings Function(SongRequestSettings now) edit,
       {String? shownIn, bool switchesOn = false}) async {
+    final tapped = DateTime.now();
     final storageId = _container.read(appStateProvider).storageId;
     SongRequestSettings edited() {
       final app = _container.read(appStateProvider);
@@ -166,7 +166,18 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
     if (app.storageId != storageId) return;
     final repo = _container.read(accountDataRepositoryProvider);
     final now = app.band.songRequests;
-    final next = edited();
+    var next = edited();
+    // A switch also reaches the running set, here or on another device: the
+    // config publish below tells the fan page what's on the menu, but only an
+    // armed open window lets fans order, and the session is what arms it. The
+    // devices in the set go by the time of the tap
+    // ([LiveSessionController.followSwitch]). Only the enabled TRANSITION has
+    // one: library edits with the feature already on must not overrule the
+    // artist's go-live choice or a mid-set pause.
+    if (app.takesSongRequests !=
+        (next.enabled && next.pricedIn(app.songCurrency))) {
+      next = next.switchedAt(tapped);
+    }
     final requests = _sellsThroughStripe(next)
         ? _container.read(stripeRequestsFactoryProvider)()
         : null;
@@ -176,20 +187,6 @@ class _SongRequestsScreenState extends ConsumerState<SongRequestsScreen> {
       await _container
           .read(appStateProvider.notifier)
           .saveSongRequests(repo, app.storageId, next);
-      // Flipping the MASTER switch while a set runs, here or on another device,
-      // must reach tonight's session too: the config publish below tells the fan page
-      // what's on the menu, but only an armed open window lets fans order —
-      // and the session is what arms it. Without this, a set that went live
-      // before the feature was enabled could never take a request until it
-      // was stopped and restarted (the owner's night, issue #68). Only the
-      // enabled TRANSITION speaks: library edits with the feature already on
-      // must not overrule the artist's go-live choice or a mid-set pause.
-      // (Profile switching is refused during a set, so a session running here
-      // is always the open band's.)
-      final on = next.enabled && next.pricedIn(app.songCurrency);
-      if (app.takesSongRequests != on && _isOpen(app)) {
-        _container.read(liveSessionProvider.notifier).setRequestsOpen(on);
-      }
       await _syncStripeLinks(requests, app, repo, now.songs, next,
           triesCard: switchesOn &&
               !now.methods.contains(TipMethod.stripe.wire) &&

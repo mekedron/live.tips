@@ -108,11 +108,12 @@ class SessionEvents {
   /// [onRemoteGoal]. Every device counts on from here.
   final void Function(VesselCount count) onRemoteCapacity;
 
-  /// Song-request state (the open flag + played/skipped statuses) from the
-  /// coordination doc (cloud sessions only). Echoes of this device's own
+  /// Song-request state (the open flag, when the artist chose it, and the
+  /// played/skipped statuses) from the coordination doc (cloud sessions only).
+  /// The time is null when an older app wrote it. Echoes of this device's own
   /// edits arrive here too — the controller drops equal values, exactly
   /// like [onRemoteGoal].
-  final void Function(bool open, Map<String, String> statuses)
+  final void Function(bool open, int? atMs, Map<String, String> statuses)
       onRemoteRequests;
 
   /// Tips ALREADY in the session whose docs were rewritten (cloud sessions

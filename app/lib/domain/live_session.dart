@@ -19,6 +19,7 @@ class LiveSession {
     int? keptMinor,
     int? keptJars,
     this.requestsOpen = false,
+    this.requestsOpenAtMs,
     Map<String, String>? songStatuses,
   })  : capacityMinor = capacityMinor ?? goalMinor,
         _keptMinor = keptMinor ?? bankedMinor,
@@ -67,6 +68,11 @@ class LiveSession {
   /// mid-session pause/resume, distinct from the band's master toggle in
   /// settings. Rides the session json so it survives a crash resume.
   bool requestsOpen;
+
+  /// When the artist last chose [requestsOpen], here or on another device. Null
+  /// while nobody knows: this device has just joined the set, or an older app
+  /// stored it.
+  int? requestsOpenAtMs;
 
   /// Per-song request status: songId → [statusPlayed] | [statusSkipped].
   /// A song absent here is queued. Kept sparse on purpose: "queued" is not
@@ -280,6 +286,7 @@ class LiveSession {
         // Written only when set so a pre-requests session re-saves
         // byte-identically (pinned by a test, like Tip.toJson's song keys).
         if (requestsOpen) 'requestsOpen': true,
+        'requestsOpenAtMs': ?requestsOpenAtMs,
         if (_songStatuses.isNotEmpty) 'songStatuses': {..._songStatuses},
         'tips': tips.map((d) => d.toJson()).toList(),
       };
@@ -306,6 +313,7 @@ class LiveSession {
         keptMinor: (json['keptMinor'] as num?)?.toInt(),
         keptJars: (json['keptJars'] as num?)?.toInt(),
         requestsOpen: json['requestsOpen'] == true,
+        requestsOpenAtMs: (json['requestsOpenAtMs'] as num?)?.toInt(),
         songStatuses: json['songStatuses'] is Map
             ? {
                 for (final e in (json['songStatuses'] as Map).entries)

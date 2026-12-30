@@ -171,22 +171,6 @@ class CloudSessionCoordinator implements SessionCoordinator {
         : {'$_watchers.$deviceId': until};
   }
 
-  /// Opens or closes the requests of the set that band [bandId] runs in the
-  /// account, from a device that is not in it. The devices in the set hear of it
-  /// as of a press on one of them, and its leader tells the tip page.
-  static Future<void> setRequestsOpen(
-      FirebaseFirestore db, String uid, String bandId, bool open) {
-    final live = db.doc('users/$uid/live/current');
-    return transact<void>(db, [live], (tx, docs) {
-      final current = docs.single.data();
-      if (current?['active'] != true || current?['bandId'] != bandId) return;
-      tx.update(live, {
-        'requests.open': open,
-        'requests.updatedAtMs': _nowMs,
-      });
-    }, attempts: 5);
-  }
-
   /// In `live/current`: the set was not stopped but discarded.
   static const discardedField = 'discarded';
 
@@ -784,6 +768,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
         final lease = _leaseDue;
         _leaseDue = false;
         VesselCount? count;
+        ({Map<String, dynamic>? changed, Object? now})? requests;
         var took = false;
         try {
           final ours = await transact<bool>(_db, [_liveDoc], (tx, docs) {
@@ -803,12 +788,17 @@ class CloudSessionCoordinator implements SessionCoordinator {
                     : !leaseAlive(
                         (data['leaderLeaseUntilMs'] as num?)?.toInt() ?? 0,
                         nowMs: _nowMs));
+            final asked = requests = _requestsToSend(fields, data['requests']);
             final changes = {
               ...fields,
+              'requests': ?asked.changed,
               if (took) 'leaderDeviceId': _deviceId,
               if (lease && (leads || took))
                 'leaderLeaseUntilMs': _nowMs + leaseMs,
-            }..remove('capacityMinor');
+            }
+              ..remove('capacityMinor')
+              ..remove(_open)
+              ..remove(_statuses);
             count = null;
             if (size != null && _session != null) {
               final total = _session!.totalMinor;
@@ -844,6 +834,11 @@ class CloudSessionCoordinator implements SessionCoordinator {
           if (count case final count?
               when !_disposed && !_unsent.containsKey('capacityMinor')) {
             _events.onRemoteCapacity(count);
+          }
+          // And the requests. Another device may have a newer press.
+          if (!_disposed &&
+              (fields.containsKey(_open) || fields.containsKey(_statuses))) {
+            _hearRequests(requests?.now);
           }
           // Nobody held the lease, so the server took the set for over.
           if (took) {
@@ -1305,13 +1300,15 @@ class CloudSessionCoordinator implements SessionCoordinator {
   bool _waits(String field) =>
       _unsent.containsKey(field) || _sending.containsKey(field);
 
-  /// Request state rides the doc like the goal — LWW, echo-dropped by the
-  /// controller. A doc without the field (an old build's session) stays
-  /// silent rather than resetting anything.
+  /// Request state rides the doc like the goal, echo-dropped by the
+  /// controller. A doc without the field (an old build's session) stays silent
+  /// rather than resetting anything.
   void _hearRequests(Object? requests) {
-    if (requests is! Map || _waits('requests')) return;
-    _events.onRemoteRequests(
-        requests['open'] == true, _decodeStatuses(requests['statuses']));
+    if (requests is! Map || _waits(_open) || _waits(_statuses)) return;
+    final statuses = _decodeStatuses(requests['statuses']);
+    _knownStatuses = statuses;
+    _events.onRemoteRequests(requests['open'] == true,
+        (requests[_openAt] as num?)?.toInt(), statuses);
   }
 
   /// Follower-side: claims leadership when the lease has been stale for
@@ -1419,8 +1416,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
     _send({'capacityMinor': sizeFor});
   }
 
-  /// The `requests` field on `live/current`, whole: written at claim and on
-  /// every edit — always the FULL state, LWW like the goal.
+  /// The `requests` field on `live/current`, whole.
   ///
   /// Statuses go on the wire as a LIST of `songId:status` strings, not a
   /// map, deliberately: Firestore deep-merges map fields under merge writes
@@ -1430,11 +1426,52 @@ class CloudSessionCoordinator implements SessionCoordinator {
   /// every write mode, real and fake alike, so a clear really clears.
   static Map<String, dynamic> _requestsField(LiveSession session, int now) => {
         'open': session.requestsOpen,
-        'statuses': [
-          for (final e in session.songStatuses.entries) '${e.key}:${e.value}',
-        ],
+        _openAt: ?session.requestsOpenAtMs,
+        'statuses': _encodeStatuses(session),
         'updatedAtMs': now,
       };
+
+  static List<String> _encodeStatuses(LiveSession session) => [
+        for (final e in session.songStatuses.entries) '${e.key}:${e.value}',
+      ];
+
+  /// When the artist chose `requests.open`. A press and a status of a song go
+  /// their own ways: neither may bring back an old value of the other.
+  static const _openAt = 'openAtMs';
+
+  /// Among [_unsent]: the last press on this device, with its time, and the
+  /// statuses of the songs.
+  static const _open = 'requests.open';
+  static const _statuses = 'requests.statuses';
+
+  /// The statuses that this device last sent or heard.
+  Map<String, String> _knownStatuses = const {};
+
+  /// What the requests in the account, [there], become with [fields], and what
+  /// is to be written for that. The last press counts, by its time. One of an
+  /// older app has none, and any press counts after it.
+  static ({Map<String, dynamic>? changed, Object? now}) _requestsToSend(
+      Map<String, dynamic> fields, Object? there) {
+    final before =
+        there is Map ? Map<String, dynamic>.from(there) : <String, dynamic>{};
+    final next = {...before};
+    if (fields[_open] case (final bool open, final int at)
+        when at > ((before[_openAt] as num?)?.toInt() ?? 0)) {
+      next['open'] = open;
+      next[_openAt] = at;
+    }
+    if (fields[_statuses] case final List<String> statuses) {
+      next['statuses'] = statuses;
+    }
+    if (next['open'] == before['open'] &&
+        next[_openAt] == before[_openAt] &&
+        mapEquals(_decodeStatuses(next['statuses']),
+            _decodeStatuses(before['statuses']))) {
+      return (changed: null, now: there);
+    }
+    next['updatedAtMs'] = _nowMs;
+    return (changed: next, now: next);
+  }
 
   /// Decodes [_requestsField]'s statuses list; garbage entries cost only
   /// themselves ([LiveSession.replaceSongStatuses] re-checks the values).
@@ -1449,7 +1486,13 @@ class CloudSessionCoordinator implements SessionCoordinator {
   void onRequestsEdited(LiveSession session) {
     unawaited(_repo.saveActiveSession(
         _bandId, session, _isLeader ? _source.cursor : null));
-    _send({'requests': _requestsField(session, _nowMs)});
+    final statuses = !mapEquals(session.songStatuses, _knownStatuses);
+    _knownStatuses = {...session.songStatuses};
+    _send({
+      if (session.requestsOpenAtMs case final at?)
+        _open: (session.requestsOpen, at),
+      if (statuses) _statuses: _encodeStatuses(session),
+    });
   }
 
   @override
