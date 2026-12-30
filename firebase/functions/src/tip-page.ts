@@ -529,6 +529,9 @@ const INLINE_SCRIPT = `(function () {
       if (!token) { errEl.textContent = 'Please complete the verification above.'; show(errEl); return; }
       body.turnstileToken = token;
       submitEl.disabled = true;
+      // The fan can open another form before the answer comes.
+      var isReq = mode === 'request';
+      var app = appLabel;
       var number = ++asked;
       fetch(location.pathname.replace(/\\/+$/, '') + '/tips', {
         method: 'POST',
@@ -542,7 +545,7 @@ const INLINE_SCRIPT = `(function () {
           throw e;
         });
       }).then(function (data) {
-        sent = { isReq: body.songId !== undefined, app: appLabel };
+        sent = { isReq: isReq, app: app, songId: body.songId };
         spent = true; // renewed later: this page is about to be left
         location.href = data.redirectUrl;
       }).catch(function (e) {
@@ -557,7 +560,7 @@ const INLINE_SCRIPT = `(function () {
         if (!told) {
           errEl.textContent = 'Something went wrong sending your message. You can still pay directly:';
           show(errEl);
-          if (mode !== 'request') show(fallbackEl);
+          if (!isReq) show(fallbackEl);
         }
         renewVerification();
       });
@@ -566,12 +569,13 @@ const INLINE_SCRIPT = `(function () {
 
   function showSuccess() {
     var isReq = sent.isReq;
+    var songId = sent.songId;
     id('success-app').textContent = sent.app || 'the app';
     sent = null;
     id('success-title').textContent = isReq ? 'Request sent!' : 'You tipped!';
     id('success-icon').textContent = isReq ? '♪' : '✓';
     var q = id('success-queue');
-    if (q) { if (isReq && req) { paintSuccessQueue(q); show(q); } else hide(q); }
+    if (q) { if (isReq && req) { paintSuccessQueue(q, songId); show(q); } else hide(q); }
     ALL.forEach(function (x) { hide(id(x)); });
     hide(progressEl);
     hide(tabsEl);
@@ -865,12 +869,12 @@ const INLINE_SCRIPT = `(function () {
       openDetails(requestTitle(), reqChoice.getAttribute('data-label') || '');
     });
 
-    paintSuccessQueue = function (el) {
+    paintSuccessQueue = function (el, sentId) {
       el.textContent = '';
       rankedUp().slice(0, 3).forEach(function (s, i) {
         var e = byId[s.id];
         var row = document.createElement('div');
-        row.className = 'sq-row' + (s === reqSong ? ' mine' : '');
+        row.className = 'sq-row' + (s.id === sentId ? ' mine' : '');
         var rank = document.createElement('span');
         rank.className = 'sq-rank';
         rank.textContent = String(i + 1);

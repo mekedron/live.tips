@@ -173,6 +173,12 @@ async function openPage({ desktop = false, blockTabs = false } = {}) {
       });
       await settle();
     },
+    /** From now on no answer arrives, until the returned function is called. */
+    holdAnswers: () => {
+      let release!: () => void;
+      world.hold = new Promise<void>((done) => { release = done; });
+      return async () => { world.hold = undefined; release(); await settle(); };
+    },
     /** A fan who has read what the page says, unless [hasty]. */
     pay: async (button: string, hasty = false) => {
       if (!hasty) world.clock += 1000;
@@ -760,6 +766,23 @@ describe("the thank-you", () => {
     await openForm(p, "monzo");
     await p.comeBack();
     expect(thanks(p)).toBe("Request sent! Revolut");
+  });
+
+  it("names the app and the song that were sent, also when the fan opens another form before the answer", async () => {
+    jar!.requestsLive!.songs = { s1: { t: 500, c: 1, s: "q" }, s2: { t: 300, c: 1, s: "q" } };
+    const p = await openPage();
+    await openSongForm(p);
+    const answer = p.holdAnswers();
+    await p.submit();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s2");
+    p.click(p.id("tab-tip"));
+    await openForm(p, "monzo");
+    await answer();
+    expect(p.went).toEqual([expect.stringContaining("revolut.me/ana")]);
+    await p.comeBack();
+    expect(thanks(p)).toBe("Request sent! Revolut");
+    expect(p.id("success-queue").querySelector(".mine")!.textContent).toContain("Wonderwall");
   });
 
   it.each([["while the fan is away", false], ["while it is shown", true]])(
