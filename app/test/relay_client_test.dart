@@ -531,6 +531,25 @@ void main() {
       expect(backend.calls.single.args, {'jarId': 'jar_1', 'secret': 'sec_1'});
     });
 
+    for (final (message, code) in [
+      ('unauthorized', 'permission-denied'),
+      ('sign-in required', 'unauthenticated'),
+      ('HTTP 401', 'unauthenticated'),
+    ]) {
+      test('a claim refused with "$message" is $code', () async {
+        final client = fakeRelayClient(
+            FakeCallables({
+              'claimJar': (_) =>
+                  throw FakeFunctionsException('unauthenticated', message),
+            }),
+            read: (_) async => throw refusal('permission-denied'));
+        await expectLater(
+            client.readJar(jarId: 'jar_1', secret: 'sec_1'),
+            throwsA(isA<RelayApiException>()
+                .having((e) => e.code, 'code', code)));
+      });
+    }
+
     test('a page that is gone is not one that cannot be reached', () async {
       await expectLater(
           fakeRelayClient(FakeCallables(), read: (_) async => null)

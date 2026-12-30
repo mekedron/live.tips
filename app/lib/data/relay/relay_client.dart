@@ -285,9 +285,11 @@ class RelayClient {
         try {
           await claimJar(jarId: jarId, secret: secret);
         } on RelayApiException catch (e) {
-          // The server's word for a wrong secret here. Elsewhere it is
-          // `permission-denied`, and `unauthenticated` can pass.
-          if (e.code != 'unauthenticated') rethrow;
+          // A wrong secret is `permission-denied` elsewhere. Here only the
+          // message tells it from a refused sign-in, which can pass.
+          if (e.code != 'unauthenticated' || e.message != 'unauthorized') {
+            rethrow;
+          }
           throw RelayApiException(
               code: 'permission-denied', message: e.message);
         }
