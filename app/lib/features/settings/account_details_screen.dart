@@ -221,7 +221,7 @@ class _AccountDetailsScreenState extends ConsumerState<_AccountDetailsPage> {
     final attempt = await leftovers.begin(StripeLeaving.profile, [cleanUp]);
     if (!cloud) {
       await keys.leavePage(data, app.accountId,
-          gone: cleanUp.linkIds, using: cleanUp.requests);
+          gone: cleanUp.linkIds, deleted: true, using: cleanUp.requests);
     }
     final bool removed;
     if (copy == AccountCopy.there) {

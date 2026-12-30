@@ -429,6 +429,7 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
       local: _local,
       secure: ref.read(secureStoreProvider),
       db: _dbOf(uid)!,
+      linkOn: ref.read(stripeKeyProvider.notifier).linkOn,
     );
     void listen() => _quiet = Timer(patience, () {
           if (!_goneFrom(record)) _offline(record);

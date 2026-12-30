@@ -12,12 +12,15 @@ import '../data/secure_store.dart';
 import 'auth_providers.dart';
 import 'live_session_controller.dart';
 import 'providers.dart';
+import 'stripe_key_controller.dart';
+import 'tip_page_closer.dart';
 
 /// The tip pages that a band without an account got a new link for during a
 /// set. Tips can still wait on such a page, and they are nowhere else. So it is
 /// read once more, its tips go into the set, and only then it is deleted. While
 /// that fails, it stays, also after the set and after a restart. A page that the
-/// account's copy of the band uses is never deleted.
+/// account's copy of the band uses is never deleted, but it takes no requests for
+/// this set any more, and the songs of the profile come off it.
 ///
 /// An account needs none of this: the server writes its tips into the set.
 ///
@@ -94,13 +97,19 @@ class OldTipPages {
       } catch (_) {
         // Locked keychain.
       }
-      if (old != null &&
-          !_staysOnline(page) &&
-          !await _delete(page.jarId, old)) {
+      if (old != null && _staysOnline(page)) {
+        try {
+          // Without a set nothing is open there for it.
+          if (page.sessionId != null) await _closeRequests(page, old);
+          await _takeSongsOff(page, old);
+        } catch (_) {
+          // Best effort.
+        }
+      } else if (old != null && !await _delete(page.jarId, old)) {
         left.add((jarId: page.jarId, secret: old));
-      } else {
-        await forget(page.jarId);
+        continue;
       }
+      await forget(page.jarId);
     }
     return left;
   }
@@ -163,6 +172,37 @@ class OldTipPages {
     return true;
   }
 
+  /// [page] takes no more requests: nobody would hear of them, and the set can
+  /// stop before its tips are read. False when a message that opens them again
+  /// can still arrive.
+  Future<bool> _closeRequests(OldTipPage page, String secret) async {
+    final jar = _local.readRelayJar(page.bandId);
+    if (jar == null) return true;
+    final line = _ref.read(jarRequestsLinesProvider)(page.jarId);
+    final openMayFollow = line.mayStillOpen;
+    final call = _ref.read(relayClientProvider).setJarRequests(
+        jar: jar.copyWith(jarId: page.jarId),
+        secret: secret,
+        open: false,
+        // The account may play a newer set there.
+        closeOf: page.sessionId);
+    line.track(call, closes: true);
+    await call.timeout(TipPageCloser.patience);
+    return !openMayFollow;
+  }
+
+  /// The songs of the profile come off [page], where the account goes on.
+  Future<void> _takeSongsOff(OldTipPage page, String secret) async {
+    final repo = _ref.read(accountDataRepositoryProvider);
+    final jar = _local.readRelayJar(page.bandId);
+    if (jar == null || repo is FirestoreRepository) return;
+    await _ref
+        .read(stripeKeyProvider.notifier)
+        .leaveOldPage(
+            repo, page.bandId, jar.copyWith(jarId: page.jarId), secret)
+        .timeout(TipPageCloser.patience);
+  }
+
   /// Empties and deletes what can be reached now. The rest is tried again
   /// later, by itself.
   Future<void> empty() async {
@@ -215,6 +255,10 @@ class OldTipPages {
     try {
       final secret = await _secure.readRelaySecret(page.jarId);
       if (secret != null) {
+        if (_staysOnline(page) && !await _closeRequests(page, secret)) {
+          return false;
+        }
+        if (!isHere()) return false;
         final tips = await readPendingTips(
           db: db,
           auth: _ref.read(relayAuthProvider),
@@ -227,7 +271,9 @@ class OldTipPages {
             .read(liveSessionProvider.notifier)
             .addLateTips(repo, page.bandId, sessionId, tips);
         if (!isHere()) return false;
-        if (!_staysOnline(page)) {
+        if (_staysOnline(page)) {
+          await _takeSongsOff(page, secret);
+        } else {
           await client.deleteJar(jarId: page.jarId, secret: secret);
         }
       }

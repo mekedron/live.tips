@@ -666,10 +666,14 @@ RelayClient fakeRelayClient(FakeCallables backend,
 /// `updateJarProfile` and `setJarRequests` do, and [read] is what the app gets of
 /// it.
 class FakeTipPage {
-  FakeTipPage({this.jarId = 'jar_1', String? card, String currency = 'eur'})
+  FakeTipPage(
+      {this.jarId = 'jar_1',
+      String? card,
+      String? revolut,
+      String currency = 'eur'})
       : profile = {
           'currency': currency,
-          'methods': {'stripeUrl': ?card},
+          'methods': {'stripeUrl': ?card, 'revolutUsername': ?revolut},
         } {
     if (card != null) stripeLink = {'url': card, 'currency': currency};
   }
@@ -690,7 +694,7 @@ class FakeTipPage {
     profile = {
       ...profile,
       'currency': currency,
-      'methods': {'stripeUrl': url},
+      'methods': {...profile['methods'] as Map, 'stripeUrl': url},
     };
     stripeLink = {'url': url, 'currency': currency};
   }
