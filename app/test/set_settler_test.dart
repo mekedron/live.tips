@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/stopped_set.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/set_settler.dart';
 import 'package:live_tips/widgets/live_session_banner.dart';
@@ -207,6 +209,149 @@ void main() {
       await w.wait();
       expect(a.prefs.values.keys.where((k) => k.contains(id)), isEmpty);
       expect((await w.setData(id))!['endedAt'], isNotNull);
+    });
+  });
+
+  group('a stop without internet while another device leads', () {
+    /// B has joined the set of A, and is stopped when it has no internet.
+    Future<(Device, Device, String)> stoppedOnB(OfflineWorld w,
+        {required bool aIsClosed}) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final id = a.stage!.session.id;
+      final b = await w.device('dev_b');
+      await b.join();
+      if (aIsClosed) a.close();
+      b.firestore.offline();
+      await b.stop();
+      return (a, b, id);
+    }
+
+    /// Nobody has shown up again.
+    Future<void> timeRunsOut(OfflineWorld w) async {
+      await w.live.update({'leaderLeaseUntilMs': 1});
+      await w.wait(_retry);
+    }
+
+    for (final restart in [false, true]) {
+      offlineTest(
+          'ends the set when that one was closed before'
+          '${restart ? ', also after a restart' : ''}', (w) async {
+        var (_, b, id) = await stoppedOnB(w, aIsClosed: true);
+        final end = b.store.readStoppedSets().single.session.endedAt!;
+        b.firestore.online();
+        await w.wait(_retry);
+        expect((await w.liveData())['active'], isTrue,
+            reason: 'nobody knows yet whether it is still there');
+        expect(b.store.readStoppedSets(), hasLength(1));
+        if (restart) {
+          b = await b.restart('dev_b');
+          unawaited(settlerOf(b).run());
+        }
+        await timeRunsOut(w);
+        expect((await w.liveData())['active'], isFalse);
+        expect((await w.setData(id))!['endedAt'], end.millisecondsSinceEpoch);
+        expect(b.store.readStoppedSets(), isEmpty);
+      });
+    }
+
+    offlineTest('leaves the set alone when that one still plays it', (w) async {
+      final (a, b, id) = await stoppedOnB(w, aIsClosed: false);
+      b.firestore.online();
+      await w.wait(_retry * 2);
+      expect(b.store.readStoppedSets(), isEmpty);
+      expect((await w.liveData())['active'], isTrue);
+      expect((await w.setData(id))!['endedAt'], isNull);
+      expect(a.stage!.session.id, id);
+    });
+
+    offlineTest('leaves the set alone when that one played it long after the '
+        'stop', (w) async {
+      final (_, b, _) = await stoppedOnB(w, aIsClosed: true);
+      await w.live.update({
+        'leaderLeaseUntilMs': DateTime.now()
+            .add(const Duration(minutes: 2))
+            .millisecondsSinceEpoch,
+      });
+      b.firestore.online();
+      await w.wait(_retry);
+      expect(b.store.readStoppedSets(), isEmpty);
+      expect((await w.liveData())['active'], isTrue);
+    });
+
+    offlineTest('"Join" leads back into the set meanwhile, and its "Stop" to a '
+        'new one at once', (w) async {
+      final (_, b, id) = await stoppedOnB(w, aIsClosed: true);
+      b.firestore.online();
+      await w.wait(_retry);
+      expect(b.container.read(leftSetsProvider), isEmpty,
+          reason: 'the bar with "Join" is there');
+      await b.join();
+      expect(b.stage!.session.id, id);
+      expect(b.store.readStoppedSets(), isEmpty);
+      await timeRunsOut(w);
+      expect(b.stage!.session.id, id);
+      expect((await w.liveData())['active'], isTrue);
+
+      await b.stop();
+      expect((await w.liveData())['active'], isFalse);
+      await b.goLive();
+      expect(b.stage!.session.id, isNot(id));
+    });
+  });
+
+  group('a new set, begun without internet after a stop without internet', () {
+    /// B has joined the set of A, stops it without internet and goes live.
+    Future<(Device, Device, String)> newSetOnB(OfflineWorld w,
+        {required bool aIsClosed}) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final old = a.stage!.session.id;
+      final b = await w.device('dev_b');
+      await b.join();
+      if (aIsClosed) a.close();
+      b.firestore.offline();
+      await b.stop();
+      await b.goLive();
+      return (a, b, old);
+    }
+
+    offlineTest('goes on when the leading device was closed, and is in the '
+        'account once the old set is over', (w) async {
+      final (_, b, old) = await newSetOnB(w, aIsClosed: true);
+      final end = b.store.readStoppedSets().single.session.endedAt!;
+      final id = b.stage!.session.id;
+      b.firestore.online();
+      await w.wait(const Duration(minutes: 1));
+      expect(b.stage?.session.id, id);
+      expect((await w.liveData())['sessionId'], old,
+          reason: 'nobody knows yet whether A is still there');
+
+      await w.live.update({'leaderLeaseUntilMs': 1});
+      await w.wait(const Duration(seconds: 10));
+      final live = await w.liveData();
+      expect(live['sessionId'], id);
+      expect(live['active'], isTrue);
+      expect(live['leaderDeviceId'], 'dev_b');
+      expect((await w.setData(old))!['endedAt'], end.millisecondsSinceEpoch);
+      b.stripe.next.add(card('cs_new'));
+      await w.wait(const Duration(seconds: 10));
+      expect(b.stage!.session.tips.single.id, 'cs_new');
+      expect(b.stage!.health, PollHealth.ok);
+
+      await b.stop();
+      expect((await w.liveData())['active'], isFalse);
+      expect(await w.listOf(id), ['cs_new']);
+    });
+
+    offlineTest('ends when the other device still plays the old one', (w) async {
+      final (a, b, old) = await newSetOnB(w, aIsClosed: false);
+      b.firestore.online();
+      await w.wait(const Duration(seconds: 30));
+      expect(b.stage, isNull);
+      expect(a.stage!.session.id, old);
+      expect((await w.liveData())['sessionId'], old);
+      expect((await w.setData(old))!['endedAt'], isNull);
     });
   });
 
@@ -461,6 +606,8 @@ void main() {
             .millisecondsSinceEpoch,
       });
       await signInAgain(w, a);
+      await w.live.update({'leaderLeaseUntilMs': FieldValue.increment(4000)});
+      await w.wait(_retry);
       expect((await w.liveData())['active'], isTrue);
       expect((await w.setData(id))!['endedAt'], isNull);
       expect(a.store.readStoppedSets(), isEmpty);

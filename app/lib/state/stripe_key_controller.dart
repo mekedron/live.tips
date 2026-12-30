@@ -1060,7 +1060,7 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             song.stripe == null || song.stripe!.currency != null
                 ? song
                 : song.copyWith(stripe: song.stripe!.inCurrency(from)),
-        ]))
+        ]).switchedAt(DateTime.now()))
       ..ignore();
     return (links: requests.stripeLinkTargets.keys.toList(), saved: saved);
   }

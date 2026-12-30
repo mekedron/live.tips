@@ -916,6 +916,7 @@ class AppStateNotifier extends Notifier<AppState> {
     final requests = repo.readBandSettings(state.accountId).songRequests;
     if (requests == state.band.songRequests) return;
     state = state.copyWith(band: state.band.copyWith(songRequests: requests));
+    ref.read(liveSessionProvider.notifier).followSwitch();
   }
 
   /// During a set the app also hears that Stripe has reached us through the
@@ -1404,6 +1405,7 @@ class AppStateNotifier extends Notifier<AppState> {
     if (state.storageId == storageId) {
       state = state.copyWith(
           band: state.band.copyWith(songRequests: band.songRequests));
+      ref.read(liveSessionProvider.notifier).followSwitch();
     }
     await saved;
   }

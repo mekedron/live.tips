@@ -440,6 +440,19 @@ because the server delivers the tips. For a guest's band it needs one to poll wi
 leader waking from a long sleep keeps polling harmlessly: its writes are idempotent and its stop
 still flips the same doc.
 
+Firestore ends a listener for good when the rules refuse it, also when that lasts only for a
+moment. So after each transaction on `live/current` that goes through, a device listens again to
+what it no longer hears.
+While the account refuses it, it does not listen anew. Tips that come again count once, by their id.
+
+The song requests of the running set are in `live/current.requests`. The switch in the settings is
+saved with the band's songs only, with the time of the tap (`songRequests.switchedAtMs`), and
+Firestore keeps that write until the connection is back. The devices in the set hear of it and take
+it over when it is newer than the last press in the set (`requests.openAtMs`). So the last tap wins,
+whichever arrives first, and an edit of the songs does not end a pause. The times come from the
+devices' own clocks. An app that does not know the two fields ignores them: its set does not hear of
+the switch, and its own presses count in the order they arrive.
+
 Stop belongs to the stopping device: it flips `active: false` — but only if the
 doc still names *its* session, because a stale-lease successor's night is not
 its to end — and finalizes `sessions/{sessionId}` with the full assembled set.
@@ -458,11 +471,15 @@ A set starts, runs and stops without the server, and is put right when it is bac
   claim again on every poll tick. Only a missing connection opens the stage. A refusal does not.
   The claim installs the set's own doc in the same transaction, so a set without a doc is one the
   account never heard of. When another set runs by then, this one ends where that one began.
+  Except when that one was stopped or discarded here and still waits for a sign of life from the
+  device that led it: then this set goes on, and tries the claim again until that is known.
 - **"Stop"** first writes a `StoppedSet` into the device's storage. `SetSettler`
   (`app/lib/state/set_settler.dart`) works through them right after a stop, at the start of the
   app, before "Go live" and every 30 s: it ends the set, writes the final list, calls `settleSet`
   and deletes the record. When a try took longer than 5 s, the next one gets 25 s: on a slow
-  connection the reads of one transaction take that long. A set that plays on elsewhere is left alone. An end that is already
+  connection the reads of one transaction take that long. A set that plays on elsewhere is left alone. When another device
+  leads it, its lease may be from before that one was closed. So the record waits until a device in the
+  set renews its time or the time of all has run out, as for a discard below. An end that is already
   there stays, unless this device led the set until its own later stop. A stop for a sign-out
   leaves no record, and `forgetAccountBands` deletes those that wait.
 - **History on the device that stopped the set** shows it as the stop left it, also while the account
@@ -481,10 +498,10 @@ A set starts, runs and stops without the server, and is put right when it is bac
   device renews its time, the set goes on there and the record goes. When the time of all has run
   out, about three minutes after the last renewal, the set is discarded as above. A leader that was
   cut off meanwhile hears of it by `live/current.discarded`, and its tips go to `relayTips`, too.
-  While the record waits, the bar with "Join" stays (`leftSetsProvider`). Joining first takes the
-  discard back (`SetSettler.takeBack`): it writes this device into `live/current`, so that a try of
-  the discard that is on its way fails, and then deletes the record. Without an answer from the
-  account the discard stands and the set is not joined.
+  While the record of a stop or a discard waits like this, the bar with "Join" stays
+  (`leftSetsProvider`). Joining first takes the stop or discard back (`SetSettler.takeBack`): it
+  writes this device into `live/current`, so that a try that is on its way fails, and then deletes
+  the record. Without an answer from the account the record stands and the set is not joined.
   A set without an account is discarded on the device in the same way, without a marker.
 - **Card tips nobody saw.** Without a webhook only the app asks Stripe, and a set can be stopped
   before the internet is back. So once such a set is finished in the account, `SetSettler` reads

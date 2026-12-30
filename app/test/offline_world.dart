@@ -102,6 +102,35 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
     }
   }
 
+  /// What ends each listener of live/current and, with [missesTips], of the tips.
+  final _refusals = <void Function()>[];
+
+  /// The server refuses the listeners. The real one tells each of them once, and
+  /// none ever hears anything again, whatever becomes of the sign-in.
+  void refuseListeners() {
+    refuse = firestoreError('permission-denied');
+    for (final end in [..._refusals]) {
+      end();
+    }
+    _refusals.clear();
+  }
+
+  /// How many listeners asked while the server refused them.
+  int refusedListens = 0;
+
+  /// Ends [out], which listens with [sub], at the next [refuseListeners], or
+  /// at once when the server refuses already.
+  void _mayRefuse<T>(StreamController<T> out, StreamSubscription<T> sub) {
+    void end() {
+      unawaited(sub.cancel());
+      if (!out.isClosed) out.addError(refuse!);
+    }
+
+    if (refuse?.code != 'permission-denied') return _refusals.add(end);
+    refusedListens++;
+    end();
+  }
+
   /// Reading a band's sets from the server fails.
   bool setsUnread = false;
 
@@ -118,7 +147,10 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
   static const _livePath = 'users/$uid/live/current';
 
   void offline() => refuse = firestoreError('unavailable');
-  void online() => refuse = null;
+  void online() {
+    refuse = null;
+    unawaited(_saveAll());
+  }
 
   /// The listeners of live/current answer once more, now from there.
   Future<void> hear({required bool fromCache}) async {
@@ -167,6 +199,31 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
     return result;
   }
 
+  /// The band's settings are saved as the real one does it: a write waits for
+  /// the internet, and they reach the account in the order they were made. With
+  /// [savesTake] each takes that long.
+  Duration? savesTake;
+  final _saves = <Future<void> Function()>[];
+  bool _saving = false;
+
+  Future<void> _save(Future<void> Function() write) {
+    final done = Completer<void>();
+    _saves.add(() => write().then(done.complete, onError: done.completeError));
+    unawaited(_saveAll());
+    return done.future;
+  }
+
+  Future<void> _saveAll() async {
+    if (_saving) return;
+    _saving = true;
+    while (_saves.isNotEmpty && refuse?.code != 'unavailable') {
+      if (savesTake case final time?) await Future<void>.delayed(time);
+      if (refuse?.code == 'unavailable') break;
+      await _saves.removeAt(0)();
+    }
+    _saving = false;
+  }
+
   @override
   DocumentReference<Map<String, dynamic>> doc(String documentPath) =>
       documentPath == _livePath
@@ -182,6 +239,8 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
           ? throw firestoreError('unavailable')
           : switch (slow[collectionPath.split('/').last]) {
               final gate? => _Slow(inner.collection(collectionPath), gate),
+              null when collectionPath == 'users' =>
+                _Users(inner.collection(collectionPath), this),
               null => inner.collection(collectionPath),
             };
 
@@ -250,6 +309,7 @@ class _Tx extends Fake implements Transaction {
       switch (ref) {
         final _LiveRef live => live.inner as DocumentReference<T>,
         final _SetRef set => set.inner as DocumentReference<T>,
+        final _BandRef band => band.inner as DocumentReference<T>,
         _ => ref,
       };
 
@@ -276,6 +336,81 @@ class _Tx extends Fake implements Transaction {
     inner.update(_real(documentReference), data);
     return this;
   }
+}
+
+// ignore: subtype_of_sealed_class
+class _Users extends Fake implements CollectionReference<Map<String, dynamic>> {
+  _Users(this.inner, this.db);
+  final CollectionReference<Map<String, dynamic>> inner;
+  final DeviceFirestore db;
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc([String? path]) =>
+      _UserRef(inner.doc(path), db);
+}
+
+// ignore: subtype_of_sealed_class
+class _UserRef extends Fake implements DocumentReference<Map<String, dynamic>> {
+  _UserRef(this.inner, this.db);
+  final DocumentReference<Map<String, dynamic>> inner;
+  final DeviceFirestore db;
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) {
+    final all = inner.collection(path);
+    return path == 'bands' ? _Bands(all, db) : all;
+  }
+
+  @override
+  Future<DocumentSnapshot<Map<String, dynamic>>> get([GetOptions? options]) =>
+      inner.get(options);
+}
+
+// ignore: subtype_of_sealed_class
+class _Bands extends Fake implements CollectionReference<Map<String, dynamic>> {
+  _Bands(this.inner, this.db);
+  final CollectionReference<Map<String, dynamic>> inner;
+  final DeviceFirestore db;
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc([String? path]) =>
+      _BandRef(inner.doc(path), db);
+
+  @override
+  Future<QuerySnapshot<Map<String, dynamic>>> get([GetOptions? options]) =>
+      inner.get(options);
+
+  @override
+  Stream<QuerySnapshot<Map<String, dynamic>>> snapshots({
+    bool includeMetadataChanges = false,
+    ListenSource source = ListenSource.defaultSource,
+  }) =>
+      inner.snapshots(includeMetadataChanges: includeMetadataChanges);
+}
+
+// ignore: subtype_of_sealed_class
+class _BandRef extends Fake implements DocumentReference<Map<String, dynamic>> {
+  _BandRef(this.inner, this.db);
+  final DocumentReference<Map<String, dynamic>> inner;
+  final DeviceFirestore db;
+
+  @override
+  String get id => inner.id;
+
+  @override
+  String get path => inner.path;
+
+  @override
+  Future<void> set(Map<String, dynamic> data, [SetOptions? options]) =>
+      db._save(() => inner.set(data, options));
+
+  @override
+  Future<DocumentSnapshot<Map<String, dynamic>>> get([GetOptions? options]) =>
+      inner.get(options);
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      inner.collection(path);
 }
 
 // ignore: subtype_of_sealed_class
@@ -353,15 +488,18 @@ class _Far extends Fake implements CollectionReference<Map<String, dynamic>> {
     late final StreamController<QuerySnapshot<Map<String, dynamic>>> out;
     StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? sub;
     out = StreamController(
-      onListen: () => sub = (_query ?? inner).snapshots().listen((snap) {
-        void tell() {
-          if (out.isClosed) return;
-          db._tipsHeard[_question] = snap;
-          out.add(snap);
-        }
+      onListen: () {
+        sub = (_query ?? inner).snapshots().listen((snap) {
+          void tell() {
+            if (out.isClosed) return;
+            db._tipsHeard[_question] = snap;
+            out.add(snap);
+          }
 
-        _reached && _missed.isEmpty ? tell() : _missed.add(tell);
-      }),
+          _reached && _missed.isEmpty ? tell() : _missed.add(tell);
+        });
+        db._mayRefuse(out, sub!);
+      },
       onCancel: () {
         db._tipsHeard.remove(_question);
         return sub?.cancel();
@@ -403,15 +541,18 @@ class _LiveRef extends Fake implements DocumentReference<Map<String, dynamic>> {
     late final StreamController<DocumentSnapshot<Map<String, dynamic>>> out;
     StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? sub;
     out = StreamController(
-      onListen: () => sub = inner.snapshots().listen((snap) async {
-        if (db.newsTake != null) await db._arrives();
-        if (out.isClosed) return;
-        // Offline, nothing new comes in.
-        if (db.refuse == null && db.silence == null && !db.deaf) {
-          db._heard = snap;
-          out.add(_Snap(snap, false));
-        }
-      }),
+      onListen: () {
+        sub = inner.snapshots().listen((snap) async {
+          if (db.newsTake != null) await db._arrives();
+          if (out.isClosed) return;
+          // Offline, nothing new comes in.
+          if (db.refuse == null && db.silence == null && !db.deaf) {
+            db._heard = snap;
+            out.add(_Snap(snap, false));
+          }
+        });
+        db._mayRefuse(out, sub!);
+      },
       onCancel: () => sub?.cancel(),
     );
     db._live.add(out);
@@ -766,6 +907,9 @@ class OfflineWorld {
 
   /// Which tab does what only one of a device does. Tabs have the same id.
   final _tabs = <String, _Tab>{};
+
+  /// The set that a test is about.
+  String setId = '';
 
   DocumentReference<Map<String, dynamic>> get live =>
       db.doc('users/$uid/live/current');
