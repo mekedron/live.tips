@@ -1,4 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart' show FieldValue;
+import 'package:cloud_firestore/cloud_firestore.dart'
+    show FieldValue, FirebaseException;
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,7 +9,9 @@ import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/relay/relay_client.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/relay_jar.dart';
+import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/settings/relay_method_screen.dart';
 import 'package:live_tips/state/auth_providers.dart';
@@ -33,6 +36,16 @@ const _page = RelayJar(
   createdAtMs: 1,
 );
 
+const _songs = BandSettings(
+  songRequests: SongRequestSettings(
+    enabled: true,
+    defaultPriceMinor: 700,
+    methods: ['monzo'],
+    songs: [SongEntry(id: 'sng_1', title: 'Wonderwall')],
+    currency: 'gbp',
+  ),
+);
+
 /// Deletions and changes as `authorizeJar` in firebase/functions/src/jars.ts
 /// decides them: a page that is gone is `not-found`, and else the secret or the owner counts.
 class _Server {
@@ -51,6 +64,19 @@ class _Server {
       pages.remove(args['jarId']);
       return const {'ok': true};
     },
+    'setJarRequests': (args) {
+      _authorize(args);
+      offered = ((args['config'] as Map?)?['songs'] as List?)?.length;
+      return const {'ok': true};
+    },
+    'claimJar': (args) {
+      final page = pages[args['jarId']];
+      if (page == null) throw FakeFunctionsException('not-found');
+      if (args['secret'] != page.secret) {
+        throw FakeFunctionsException('unauthenticated');
+      }
+      return const {'ok': true};
+    },
     'updateJarProfile': (args) {
       _authorize(args);
       shown = ((args['profile'] as Map)['methods'] as Map).keys.toSet();
@@ -60,6 +86,9 @@ class _Server {
 
   /// The methods that the last change left on the page.
   Set<Object?>? shown;
+
+  /// How many songs the last change left there.
+  int? offered;
 
   void _authorize(Map<String, dynamic> args) {
     if (offline) throw Exception('Failed host lookup');
@@ -81,12 +110,15 @@ typedef _World = ({
 });
 
 /// The Monzo screen of a band whose tip page has only Monzo, or [page]. With
-/// [locked] the storage of the device cannot be read, from the start.
+/// [locked] the storage of the device cannot be read, from the start. With
+/// [brokeOff] a change of the currency did not reach the page: the card link has
+/// another one, and the band has song requests.
 Future<_World> _open(WidgetTester tester,
     {required bool account,
     bool secret = true,
     bool owned = true,
     bool locked = false,
+    bool brokeOff = false,
     RelayJar page = _page}) async {
   tester.view
     ..physicalSize = const Size(600, 1600)
@@ -94,9 +126,17 @@ Future<_World> _open(WidgetTester tester,
   addTearDown(tester.view.reset);
   final store = await seededStore(bandName: 'The Foxes');
   final db = FakeFirebaseFirestore();
+  final link = tipLink('https://buy.stripe.com/plink_1');
   if (account) {
-    await db.doc('users/${_google.uid}/bands/$_band').set(
-        {'name': 'The Foxes', 'createdAtMs': 1, 'relayJar': page.toJson()});
+    await db.doc('users/${_google.uid}/bands/$_band').set({
+      'name': 'The Foxes',
+      'createdAtMs': 1,
+      'relayJar': page.toJson(),
+      if (brokeOff) ...{
+        'tipJar': link.toJson(),
+        'bandSettings': _songs.toJson(),
+      },
+    });
     await store.saveActiveCloudBand(_google.uid, _band);
     await store.saveAccountsDirectory(AccountsDirectory(accounts: [
       AppAccount.localProfile(),
@@ -104,6 +144,10 @@ Future<_World> _open(WidgetTester tester,
     ], activeAccountId: _google.uid));
   } else {
     await store.saveRelayJar(_band, page);
+    if (brokeOff) {
+      await store.saveTipJar(_band, link);
+      await store.saveBandSettings(_band, _songs);
+    }
   }
   final secure = FakeSecureStore({
     if (secret) '${SecureStore.kRelaySecretBase}_$_band': _secret,
@@ -127,7 +171,11 @@ Future<_World> _open(WidgetTester tester,
     initialRelaySecretProvider.overrideWithValue(
         secret && !locked ? _secret : null),
     relayClientProvider.overrideWith((ref) => RelayClient(
-        auth: ref.watch(relayAuthProvider), invoke: server.backend.call)),
+        auth: ref.watch(relayAuthProvider),
+        invoke: server.backend.call,
+        // No device has claimed the page yet.
+        read: (_) => throw FirebaseException(
+            plugin: 'cloud_firestore', code: 'permission-denied'))),
   ]);
   addTearDown(container.dispose);
   container.read(appStateProvider);
@@ -398,6 +446,117 @@ void main() {
         expect(_stored(world)?.hasMonzo, isFalse);
       });
 
+      group('after a currency change that broke off, with song requests:', () {
+        SongRequestSettings songs(_World world) => world.container
+            .read(accountDataRepositoryProvider)
+            .readBandSettings(_band)
+            .songRequests;
+
+        testWidgets('the last method goes with its page', (tester) async {
+          final world = await _open(tester, account: account, brokeOff: true);
+          await _remove(tester);
+          expect(find.text(_disconnected), findsOneWidget);
+          expect(world.server.pages, isEmpty);
+          expect(_forgotten(world), isTrue);
+          // Their prices are in the currency of the page that is gone.
+          expect(songs(world).enabled, isFalse);
+        });
+
+        testWidgets('the page is gone already', (tester) async {
+          final world = await _open(tester, account: account, brokeOff: true);
+          world.server.pages.clear();
+          await _remove(tester);
+          expect(find.text(_disconnected), findsOneWidget);
+          expect(_forgotten(world), isTrue);
+          expect(songs(world).enabled, isFalse);
+        });
+
+        testWidgets('the page refuses the app', (tester) async {
+          final world = await _open(tester,
+              account: account, owned: false, brokeOff: true);
+          world.server.pages[_jarId] = (secret: 'sec_other', owner: null);
+          await _remove(tester);
+          expect(find.text(_staysOnline), findsOneWidget);
+          await _tap(tester, 'Cancel');
+          expect(_kept(world), isTrue);
+          expect(songs(world).enabled, isTrue);
+
+          await _remove(tester);
+          await _tap(tester, 'Remove here anyway');
+          expect(
+              find.text('Monzo removed here. Your tip page is still online.'),
+              findsOneWidget);
+          expect(_forgotten(world), isTrue);
+        });
+
+        testWidgets('the device has no secret', (tester) async {
+          final world = await _open(tester,
+              account: account, secret: false, brokeOff: true);
+          await _remove(tester);
+          if (account) {
+            // The owner needs none.
+            expect(find.text(_disconnected), findsOneWidget);
+            expect(world.server.pages, isEmpty);
+          } else {
+            expect(find.text(_staysOnline), findsOneWidget);
+            await _tap(tester, 'Remove here anyway');
+          }
+          expect(_forgotten(world), isTrue);
+        });
+
+        testWidgets('storage that cannot be read is no missing secret',
+            (tester) async {
+          final world = await _open(tester,
+              account: account, owned: false, locked: true, brokeOff: true);
+          await _remove(tester);
+          expect(find.text(_tryAgain), findsOneWidget);
+          expect(_kept(world), isTrue);
+          world.secure.failing = false;
+          await _remove(tester);
+          expect(find.text(_disconnected), findsOneWidget);
+        });
+
+        testWidgets('without internet nothing changes', (tester) async {
+          final world = await _open(tester, account: account, brokeOff: true);
+          world.server.offline = true;
+          await _remove(tester);
+          expect(find.text('No connection. Check the network and try again.'),
+              findsOneWidget);
+          expect(_kept(world), isTrue);
+          expect(songs(world).enabled, isTrue);
+        });
+
+        testWidgets('one of two methods of a page that is gone',
+            (tester) async {
+          final world = await _open(tester,
+              account: account, brokeOff: true, page: _bothMethods);
+          world.server.pages.clear();
+          await _tap(tester, 'Remove Monzo');
+          expect(find.text('Monzo removed'), findsOneWidget);
+          expect(_stored(world)?.hasMonzo, isFalse);
+        });
+
+        testWidgets('one of two methods without the secret: no song stays on '
+            'the page at an old number', (tester) async {
+          final world = await _open(tester,
+              account: account,
+              secret: false,
+              brokeOff: true,
+              page: _bothMethods);
+          await _tap(tester, 'Remove Monzo');
+          if (account) {
+            expect(find.text('Monzo removed'), findsOneWidget);
+            expect(world.server.shown, contains('revolutUsername'));
+            expect(world.server.offered, 0);
+          } else {
+            expect(find.text(_staysOnline), findsOneWidget);
+            await _tap(tester, 'Remove here anyway');
+            expect(world.server.shown, isNull);
+          }
+          expect(_stored(world)?.hasMonzo, isFalse);
+        });
+      });
+
       testWidgets('the internet goes between the two questions',
           (tester) async {
         final world = await _open(tester, account: account, owned: false);
@@ -411,6 +570,20 @@ void main() {
       });
     });
   }
+
+  testWidgets('a page that an account uses, too, and that refuses the app: the '
+      'last method goes after a currency change that broke off, and the page '
+      'stays online', (tester) async {
+    final world = await _open(tester, account: false, brokeOff: true);
+    await world.container.read(localStoreProvider).noteAccountCopy(
+        'uid_other', _band,
+        tipJar: null, links: const [], page: _jarId, confirmed: true);
+    world.server.pages[_jarId] = (secret: 'sec_other', owner: 'uid_other');
+    await _remove(tester);
+    expect(find.text(_disconnected), findsOneWidget);
+    expect(_forgotten(world), isTrue);
+    expect(world.server.pages, contains(_jarId));
+  });
 
   group('the band loses its page on another phone while this one asks', () {
     testWidgets('a page left online there goes offline here', (tester) async {
