@@ -2,8 +2,9 @@
 /// Durable Objects. One doc per jar (~1 KB of profile plus counters), a hashed
 /// secret in a private subcollection, and — only while the artist's screen is
 /// away — the handful of tips that have not reached it yet. Keeps NO tip
-/// history: a pending tip is deleted when the app reads it, and swept unseen
-/// after PENDING_TTL_MS regardless.
+/// history: a pending tip is deleted when the app reads it, moved when the jar
+/// moves into an account whose artist accepted that (waiting-tips.ts), and
+/// swept unseen after PENDING_TTL_MS otherwise.
 
 import { getApps, initializeApp } from "firebase-admin/app";
 import {
@@ -13,7 +14,9 @@ import {
   getFirestore,
 } from "firebase-admin/firestore";
 import { sha256Hex } from "./auth";
+import { replaceUnchanged, transactOnBusy } from "./busy";
 import type { LinkCodeStatus } from "./linkcodes";
+import type { KeptMethods } from "./sign-in-methods";
 import type { JarProfile, RequestsConfig, RequestsLive, StripeLinkCurrency, SuggestedAmounts, TipRequest } from "./types";
 
 export const DAY_MS = 86_400_000;
@@ -147,7 +150,9 @@ export interface RateDoc {
   minuteCount: number;
   hour: number;
   hourCount: number;
-  recentSigs: { sig: string; tsMs: number }[];
+  /** `id` is the request that wrote the entry, `sig` its tip: empty for a
+   * duplicate. */
+  recentSigs: { sig: string; tsMs: number; id?: string }[];
 }
 
 export interface PendingTipDoc {
@@ -170,9 +175,10 @@ export interface PendingTipDoc {
  * updated by the APP writing Firestore directly (name, platform, model?,
  * createdAtMs, lastSeenAtMs), EXCEPT `revoked`/`revokedAtMs`: the rules pin
  * those client-side (create must say revoked:false, update may never change
- * either), so only the callables can flip them. Two callables do: the revoke
- * pair sets the flag, and confirmLinkCode clears it — the artist, on a device
- * still signed in, re-admitting this one (#36). Nothing else, ever.
+ * either), so only the callables can flip them. The revoke pair sets the flag.
+ * Two callables clear it: confirmLinkCode, when the artist lets this device in
+ * on one that is still signed in (#36), and readmitDevice, after a new sign-in
+ * with Google or Apple on this device.
  */
 export interface DeviceDoc {
   name: string;
@@ -193,6 +199,17 @@ export interface DeviceDoc {
  */
 export interface SecurityDoc {
   sessionsValidAfterMs: number;
+  /**
+   * Written together with sessionsValidAfterMs and equal to it. The tokens made
+   * since then carry seenValidAfterMs (mintToken in devices.ts).
+   */
+  seenRequiredAfterMs?: number;
+  /**
+   * The Google and Apple accounts that open the account (sign-in-methods.ts).
+   * Missing until the artist has chosen them in "Sign out everywhere else":
+   * then every linked one does.
+   */
+  signInMethods?: KeptMethods;
 }
 
 /**
@@ -214,8 +231,8 @@ export interface LinkCodeDoc {
   requester?: { name: string; platform: string };
   /**
    * Set at redeem: the deviceId B calls itself. The confirm clears `revoked`
-   * on users/{uid}/devices/{requesterDeviceId} — the ONE thing that re-admits
-   * a device the account revoked (#36). Unverified by construction (redeem is
+   * on users/{uid}/devices/{requesterDeviceId}, which re-admits a device the
+   * account revoked (#36). Unverified by construction (redeem is
    * unauthenticated), which is safe: it can only ever name a doc under the
    * owner's own uid, and only the owner's confirm acts on it.
    */
@@ -375,12 +392,12 @@ export async function bumpQuota(
   ttlMs: number,
 ): Promise<boolean> {
   const ref = firestore.collection("rateLimits").doc(key);
-  return firestore.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
+  return transactOnBusy(firestore, async (tx) => {
+    const snap = await ref.get();
     const data = snap.data() as { hourBucket?: number; count?: number } | undefined;
     const count = data && data.hourBucket === bucket ? (data.count ?? 0) : 0;
     if (count >= limit) return false;
-    tx.set(ref, {
+    replaceUnchanged(tx, snap, {
       hourBucket: bucket,
       count: count + 1,
       expiresAt: Timestamp.fromMillis(Date.now() + ttlMs),

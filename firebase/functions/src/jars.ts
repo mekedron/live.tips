@@ -6,6 +6,7 @@
 
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { ipQuotaKey, newJarId, newSecret, sha256Hex, verifySecret } from "./auth";
+import { transactOnBusy, unchanged } from "./busy";
 import { DIRECT_HOPS, clientIp } from "./client-ip";
 import { requireFreshSession } from "./devices";
 import { IP_HASH_SALT } from "./params";
@@ -23,12 +24,13 @@ import {
   jarRef,
   type JarDoc,
 } from "./store";
+import { liveCurrentRef, liveSessionId, requestsOfSet, type RequestsOfSet } from "./tip-destination";
 import { isValidBandId, runTransactionWithRetry } from "./stripe-store";
 import { readMove } from "./waiting-tips";
 import { isValidJarId, validateProfile, validateRequestsConfig, validateRequestsQueue, validateRequestsStatuses, validateStripeLinkCurrency, validateSuggestedAmounts } from "./validate";
 
-import type { Firestore } from "firebase-admin/firestore";
-import type { JarProfile, StripeLinkCurrency, SuggestedAmounts } from "./types";
+import type { Firestore, Transaction } from "firebase-admin/firestore";
+import type { JarProfile, RequestsLive, StripeLinkCurrency, SuggestedAmounts } from "./types";
 
 export const TIP_URL_BASE = "https://tip.live.tips/t/";
 
@@ -147,6 +149,9 @@ export async function createJarHandler(
   if ((await accountDeletionRef(firestore, uid).get()).exists) {
     throw new HttpsError("failed-precondition", "this account was deleted");
   }
+  // A page of the account needs a session that may use the account. A page that
+  // belongs to nobody needs only a uid.
+  if (owned) await requireFreshSession(firestore, uid, request);
   const now = Date.now();
   // NOT rawRequest.ip: the platform-appended header entry is the only
   // address a caller cannot write (see client-ip.ts).
@@ -209,6 +214,9 @@ export async function createJarHandler(
  *                          under the uid that owns the jar, and storing a
  *                          non-owner's band next to someone else's ownerUid
  *                          would BE the cross-account route above.
+ *
+ * The secret alone makes a reader. Ownership puts the page under the account, so
+ * it needs a session that may use the account, too.
  */
 export async function claimJarHandler(request: CallableRequest): Promise<{ ok: true }> {
   const uid = requireUid(request);
@@ -230,6 +238,7 @@ export async function claimJarHandler(request: CallableRequest): Promise<{ ok: t
   if (!verifySecret(data["secret"], secretHash)) {
     throw new HttpsError("unauthenticated", "unauthorized");
   }
+  if (owned) await requireFreshSession(firestore, uid, request);
 
   // A fan's tip and other devices of the artist want the same page.
   await runTransactionWithRetry(firestore, async (tx) => {
@@ -316,10 +325,14 @@ export const REQUESTS_OPEN_MS = 12 * 3_600_000;
  * profile re-push, and a request flow that stamped it would keep abandoned
  * jars alive.
  *
- * `resetBy` names the fresh set whose queue replaces last night's. That happens
- * once per set: the app repeats a call whose answer was lost, and fans may have
- * paid for songs since. In a transaction, so that no tip and no second copy of
- * the call falls between the look at the jar and the write.
+ * `resetBy` names the set that `queue` belongs to. The page of an account then
+ * takes only the verdicts from it: a device can lack tips, or have heard of one
+ * before the server. The numbers are the server's own. When the page belongs to
+ * another set so far, that one's songs go, and this set's are counted from its
+ * stored tips. The same happens when `queue` has more requests for a song than
+ * the page: a fan paid through a page that the band has no more. In a
+ * transaction on the version of the page that was read, so that no tip and no
+ * second copy of the call falls between the look at the jar and the write.
  *
  * `closeOf` names the set that a late close is for. It is ignored when a newer
  * set has reset the page: that one may just have opened. The name of an older
@@ -369,13 +382,16 @@ export async function setJarRequestsHandler(request: CallableRequest): Promise<{
   if (!allowed) throw new HttpsError("resource-exhausted", "too many request updates, try later");
 
   const ref = jarRef(db(), jarId);
-  await db().runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
+  await transactOnBusy(db(), async (tx) => {
+    const snap = await ref.get();
     if (!snap.exists) throw new HttpsError("not-found", "not found");
-    const update = requestsUpdate(data, snap.data() as JarDoc, now);
+    const jar = snap.data() as JarDoc;
+    const stored = await storedRequests(tx, data, jar, now);
+    if (stored === "over") return;
+    const update = requestsUpdate(data, jar, now, stored);
     // Statuses against a jar that never armed a window is the one path that
     // produces nothing to write — and Firestore refuses an empty update().
-    if (Object.keys(update).length > 0) tx.update(ref, update);
+    if (Object.keys(update).length > 0) tx.update(ref, update, unchanged(snap));
   });
   return { ok: true };
 }
@@ -387,13 +403,79 @@ const isValidSetId = isValidBandId;
 const setStart = (id: unknown): number =>
   typeof id === "string" && /^ses_[0-9a-z]+$/.test(id) ? parseInt(id.slice(4), 36) : NaN;
 
+type Songs = RequestsLive["songs"];
+
+function queueOf(data: Record<string, unknown>): Songs | undefined {
+  const raw = data["queue"];
+  if (raw === undefined) return undefined;
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    throw new HttpsError("invalid-argument", "queue must be an object");
+  }
+  const queue = validateRequestsQueue(raw as Record<string, unknown>);
+  if (!queue.ok) throw new HttpsError("invalid-argument", queue.error);
+  return queue.value;
+}
+
+/**
+ * The stored requests of the set that the message names, when the page needs
+ * them: it belongs to another set so far, or the app has heard of more requests
+ * than the page counts. Null when it does not, or when the server does not have
+ * the tips of this page. "over" when the message is from a set that does not run
+ * any more, while the page's own does.
+ */
+async function storedRequests(
+  tx: Transaction,
+  data: Record<string, unknown>,
+  jar: JarDoc,
+  now: number,
+): Promise<RequestsOfSet | "over" | null> {
+  const queue = queueOf(data);
+  const set = data["resetBy"] as string | undefined;
+  const { ownerUid, bandId, requestsLive: live } = jar;
+  if (queue === undefined || set === undefined || ownerUid == null || bandId == null) return null;
+  if (live?.resetBy === set) {
+    const lacks = Object.entries(queue).some(([id, song]) => song.c > (live.songs?.[id]?.c ?? 0));
+    if (!lacks) return null;
+  } else if (live?.resetBy !== undefined) {
+    const current = (await tx.get(liveCurrentRef(db(), ownerUid))).data();
+    if (liveSessionId(current, bandId, now) === live.resetBy) return "over";
+  }
+  return requestsOfSet(db(), ownerUid, bandId, set);
+}
+
+/**
+ * The songs of one set: what the page has counted, with the requests in
+ * [stored] that it lacks, and the artist's verdicts from [queue]. Never fewer
+ * than before: the page also counts tips that are not in the set yet
+ * (set-settle.ts). `cards` are the card tips of the songs that were taken from
+ * [stored]. Those of the others are still to come, one by one.
+ */
+function songsOfSet(counted: Songs, stored: RequestsOfSet | null, queue: Songs): { songs: Songs; cards: string[] } {
+  const songs = { ...counted };
+  const taken: string[] = [];
+  for (const [id, { t, c, cards }] of Object.entries(stored?.songs ?? {})) {
+    const before = songs[id];
+    if (c <= (before?.c ?? 0)) continue;
+    songs[id] = { t: Math.max(t, before?.t ?? 0), c, s: before?.s ?? "q" };
+    taken.push(...cards);
+  }
+  for (const [id, { s }] of Object.entries(queue)) {
+    if (songs[id] !== undefined) songs[id] = { ...songs[id], s };
+  }
+  return { songs, cards: taken };
+}
+
 /** The fields one setJarRequests call changes on [jar]. */
-function requestsUpdate(data: Record<string, unknown>, jar: JarDoc, now: number): Record<string, unknown> {
+function requestsUpdate(
+  data: Record<string, unknown>,
+  jar: JarDoc,
+  now: number,
+  stored: RequestsOfSet | null,
+): Record<string, unknown> {
   const configRaw = data["config"];
   const openRaw = data["open"];
   const resetBy = data["resetBy"];
-  let queueRaw = data["queue"];
-  let statusesRaw = data["statuses"];
+  const statusesRaw = data["statuses"];
 
   const update: Record<string, unknown> = {};
 
@@ -411,30 +493,30 @@ function requestsUpdate(data: Record<string, unknown>, jar: JarDoc, now: number)
     update["requestsConfig"] = config.value;
   }
 
-  if (queueRaw !== undefined) {
-    if (typeof queueRaw !== "object" || queueRaw === null || Array.isArray(queueRaw)) {
-      throw new HttpsError("invalid-argument", "queue must be an object");
+  const queue = queueOf(data);
+  if (queue !== undefined) {
+    if (statusesRaw !== undefined) {
+      throw new HttpsError("invalid-argument", "queue and statuses are mutually exclusive");
     }
-    const queue = validateRequestsQueue(queueRaw as Record<string, unknown>);
-    if (!queue.ok) throw new HttpsError("invalid-argument", queue.error);
-    if (resetBy !== undefined && jar.requestsLive?.resetBy === resetBy) {
-      // Done before: the page counts this set by itself since, and only the
-      // artist's verdicts are news.
-      if (statusesRaw === undefined) {
-        statusesRaw = Object.fromEntries(Object.entries(queue.value).map(([id, song]) => [id, song.s]));
-        queueRaw = undefined;
-      }
-    } else if (resetBy !== undefined) {
-      update["requestsLive.resetBy"] = resetBy;
+    const live = jar.requestsLive;
+    // Named before: the page counts this set by itself since.
+    const same = resetBy !== undefined && live?.resetBy === resetBy;
+    const ofSet = same || stored !== null ? songsOfSet(same ? live?.songs ?? {} : {}, stored, queue) : null;
+    update["requestsLive.songs"] = ofSet?.songs ?? queue;
+    if (resetBy !== undefined) update["requestsLive.resetBy"] = resetBy;
+    if (ofSet !== null && stored !== null) {
+      update["requestsLive.counted"] = [...new Set([...(same ? live?.counted ?? [] : []), ...ofSet.cards])];
+      if (!same) update["requestsLive.bumped"] = [];
     }
-    if (queueRaw !== undefined) update["requestsLive.songs"] = queue.value;
     update["requestsLive.currency"] = jar.profile.currency;
     update["requestsLive.updatedAtMs"] = now;
     // A queue push while open (or opened by this very call) re-arms the
     // deadline: a publishing leader is alive, so the window should not lapse
     // mid-show.
-    if ((jar.requestsLive?.openUntilMs ?? 0) > now || openRaw === true) {
+    if ((live?.openUntilMs ?? 0) > now || openRaw === true) {
       update["requestsLive.openUntilMs"] = now + REQUESTS_OPEN_MS;
+    } else if (live?.openUntilMs === undefined) {
+      update["requestsLive.openUntilMs"] = 0;
     }
   }
 
@@ -447,9 +529,6 @@ function requestsUpdate(data: Record<string, unknown>, jar: JarDoc, now: number)
     // the fan page, and the full map is resent on every publish, so a
     // race-skipped one lands next time. Mutually exclusive with `queue` —
     // a wholesale set and a dot path under it cannot share one update().
-    if (queueRaw !== undefined) {
-      throw new HttpsError("invalid-argument", "queue and statuses are mutually exclusive");
-    }
     if (typeof statusesRaw !== "object" || statusesRaw === null || Array.isArray(statusesRaw)) {
       throw new HttpsError("invalid-argument", "statuses must be an object");
     }
@@ -482,7 +561,7 @@ function requestsUpdate(data: Record<string, unknown>, jar: JarDoc, now: number)
     // Go-live arms `open` before the leader has published any queue; without
     // this a fresh doc holds requestsLive with no `songs` and the page/queue
     // readers would meet an undefined map.
-    if (openRaw === true && queueRaw === undefined && jar.requestsLive?.songs === undefined) {
+    if (openRaw === true && queue === undefined && jar.requestsLive?.songs === undefined) {
       update["requestsLive.songs"] = {};
       update["requestsLive.currency"] = jar.profile.currency;
     }

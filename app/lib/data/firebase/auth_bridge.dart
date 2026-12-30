@@ -14,7 +14,7 @@
 /// back as a Firebase custom token in a URL fragment:
 ///
 ///   out:  https://auth.live.tips/signin#req={provider, return, state, linkToken?}
-///   back: `<return>`#signin={v, state, token?, error?}
+///   back: `<return>`#signin={v, state, token?, linkedId?, mintError?, error?}
 ///
 /// `state` is a nonce written into the PendingRedirect record before leaving;
 /// a response that does not echo it is not ours and is ignored. A fragment
@@ -32,7 +32,12 @@ import 'auth_bridge_stub.dart'
 /// (failed) — or neither, which is the user backing out on the provider's
 /// page (not an error, nothing to show).
 class BridgeResponse {
-  const BridgeResponse({required this.nonce, this.token, this.error});
+  const BridgeResponse({
+    required this.nonce,
+    this.token,
+    this.linkedId,
+    this.error,
+  });
 
   /// The `state` the request carried, echoed verbatim.
   final String nonce;
@@ -41,7 +46,12 @@ class BridgeResponse {
   /// account — the session, carried across origins.
   final String? token;
 
-  /// A firebase error code (`auth/...`) when the bridge flow failed.
+  /// After a link: the id of the Google or Apple account that this very trip
+  /// linked. Null from a sign-in page of before.
+  final String? linkedId;
+
+  /// A firebase error code (`auth/...`), or the reason of our server
+  /// (`method-off`), when the bridge flow failed.
   final String? error;
 
   bool get cancelled => token == null && error == null;
@@ -66,6 +76,7 @@ BridgeResponse? parseBridgeResponse(String url) {
     return BridgeResponse(
       nonce: nonce,
       token: decoded['token'] as String?,
+      linkedId: decoded['linkedId'] as String?,
       error: decoded['error'] as String?,
     );
   } catch (_) {
@@ -110,3 +121,15 @@ Future<void> pageBroughtBack() => impl.pageBroughtBack();
 
 /// Loads the page again. Does nothing in the phone apps.
 void reloadPage() => impl.reloadPage();
+
+/// Which tab of the browser left for the sign-in page. All of them find the
+/// [PendingRedirect], and only that one gets the answer.
+class SignInTab {
+  const SignInTab();
+
+  /// This tab leaves with [nonce]. False when the browser cannot keep that.
+  bool note(String nonce) => impl.noteSignInTab(nonce);
+
+  /// The nonce this tab left with last.
+  String? get noted => impl.notedSignIn();
+}

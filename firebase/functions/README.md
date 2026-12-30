@@ -32,9 +32,16 @@ users/{uid}/devices/{deviceId}   app-written device registry (name, platform,
                                  model?, createdAtMs, lastSeenAtMs); the
                                  revoked/revokedAtMs fields are function-only
                                  (rules pin them; create must say revoked:false)
-users/{uid}/private/security     { sessionsValidAfterMs } — function-written
-                                 revocation watermark; rules gate all of
-                                 users/** on auth_time·1000 ≥ watermark
+users/{uid}/private/security     { sessionsValidAfterMs, seenRequiredAfterMs,
+                                 signInMethods?: {google?, apple?: {id,
+                                 sinceMs}} }
+                                 — function-written revocation watermark;
+                                 rules gate all of users/** on
+                                 auth_time·1000 ≥ watermark. The second field
+                                 is equal to the first: the tokens made since
+                                 then carry seenValidAfterMs, see Callables.
+                                 signInMethods: the kept Google and Apple
+                                 accounts, missing until the artist chose them
 linkCodes/{codeId}               QR add-device handshake (top-level: the
                                  redeeming device is unauthenticated); uid,
                                  status pending→claimed→confirmed→used |
@@ -97,10 +104,12 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
     opened before they existed.
 - Callables: `createJar`, `claimJar`, `updateJarProfile`, `deleteJar`,
   `rotateJarSecret`, `jarSeen`. All require Firebase Auth (anonymous ok);
-  update/delete/seen accept owner-uid OR the jar secret. An owner's `claimJar`
-  also moves what waits in `pendingTips` into the account
-  (`src/waiting-tips.ts`), on every call: into the running set when it was paid
-  since its start, otherwise into `relayTips` with `unassignedAtMs`.
+  update/delete/seen accept owner-uid OR the jar secret. `createJar` and
+  `claimJar` with `owned: true` ask `requireFreshSession`, like the owner path of the
+  others. An owner's `claimJar` also moves what waits in `pendingTips` into the
+  account (`src/waiting-tips.ts`), on every call, once the artist has accepted the
+  terms of 30 December 2026 (`users/{uid}.termsAcceptance`): into the running set when
+  it was paid since its start, otherwise into `relayTips` with `unassignedAtMs`.
 - Device linking (QR handshake, see `src/linkcodes.ts` for the lifecycle):
   `createLinkCode` (auth, NON-anonymous) → `{code, expiresAtMs}`;
   `redeemLinkCode {code, deviceName, devicePlatform}` (no auth, IP-limited)
@@ -114,7 +123,43 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
   devices cannot be listed or marked within three seconds each, the watermark is
   written alone and the flags get a second try. A step that fails or hangs never
   costs the caller its token: `unfinished` is true then, and calling again
-  finishes the job.
+  finishes the job. With `methods: {keep: [{kind, id}], remove: [{kind, id}]}` the same
+  write replaces the list `signInMethods` with what is kept. Everything else that is
+  linked at Firebase is unlinked, whatever its kind, and named in `removed`. Then the
+  account's email becomes one of a kept account, unless it is one already, the sessions are ended once more, and
+  a last look at Firebase decides about `unfinished`. Refused before anything is
+  written: a kept account that is not linked like that (`methods-changed`), and an
+  account that would be left without one (`no-method-left`). Only an account without a
+  list and without an email passes as a guest. Without `methods` the list and the
+  linked accounts stay as they are.
+- The list of sign-in methods (`src/sign-in-methods.ts`): an account with
+  `signInMethods` takes a session straight from Google or Apple only with the listed
+  id and an `auth_time` not before `sinceMs`. Our own tokens are judged by the
+  watermark alone, everything else is refused. The rules ask the same, and a callable
+  answers `unauthenticated` with `details.reason: "method-off"`.
+  `keepSignInMethod {kind, id}` → `{listed}` lists the account that the artist is
+  about to link or has just linked; without a list it does nothing.
+  `removeSignInMethod {kind, forReplacement?, newId?}` takes one off and unlinks it,
+  but not the last one that opens the account, unless it is being replaced. Both
+  refuse the kind the calling session signed in with (`own-session`) and an account
+  that opens another live.tips account (`in-use`).
+- `readmitDevice {deviceId}` (auth) → `{signedOut}`: may a device that is marked
+  `revoked: true` stay? `false` clears the mark. It takes a sign-in with Google or
+  Apple that is newer than the mark and than the last `revokeAllOtherDevices`. For
+  the web app `mintSessionToken` notes provider and time of the sign-in in the
+  token (`signedInWith`, `signedInAtS`). Guests and devices that came in by "Add
+  device" have no such sign-in and get `true`. A device without a mark gets `false`,
+  as long as its session was not ended.
+- Custom tokens come from `mintSessionToken`, `collectLinkToken` and
+  `revokeAllOtherDevices`, all through `mintToken` (`src/devices.ts`). Each carries
+  `seenValidAfterMs`: the account's `sessionsValidAfterMs` that the server saw when it
+  made the token, 0 when there was none.
+- Every callable that works for an account asks `requireFreshSession`. What a caller
+  may do with a jar's secret alone does not ask it. After a `revokeAllOtherDevices`
+  a session needs an `auth_time` and a `seenValidAfterMs` that are not older. Sessions
+  straight from Google, Apple or a guest's sign-in have no `seenValidAfterMs` and need
+  none, and neither does any session while `seenRequiredAfterMs` is not equal to
+  `sessionsValidAfterMs`.
 - `accountExists {uid, deviceId}` (no auth, IP-limited) → `{exists, signedOut}`.
   `signedOut` is true only when the account's entry of that device says
   `revoked: true`: a device whose session was ended cannot read it itself, and
@@ -594,7 +639,7 @@ They need Java (used here: 25) and
 functions emulator fails with "socket hang up", set `TMPDIR=/tmp`.
 
 ```sh
-npm run test:emulator   # test-emulator/: the webhook scenarios, about a minute
+npm run test:emulator   # test-emulator/: webhooks, the way back for a signed-out device, about a minute
 npm run emulator        # auth, firestore and functions, to try things
 ```
 

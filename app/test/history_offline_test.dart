@@ -468,23 +468,43 @@ void main() {
   });
 
   for (final twoBands in [false, true]) {
-    testWidgets('a card-reader tip is in the offline list only, '
+    testWidgets('a card-reader tip that is in no set is listed, '
         '${twoBands ? 'two bands' : 'one band'}', (tester) async {
       await tester.runAsync(() async {
         await c.start(twoBands: twoBands);
         await c.store('Tap', 2, inPerson: true);
         if (twoBands) await c.store('Tap', 2, band: _other, inPerson: true);
+        // The one in a set is listed there.
+        final at = DateTime.fromMillisecondsSinceEpoch(c.first * 1000);
+        await c.w.bandDoc().collection('sessions').doc('set').set(LiveSession(
+              id: 'set',
+              startedAt: at,
+              currency: 'eur',
+              goalMinor: 1000,
+              tips: [
+                Tip(
+                  id: 'cs_InSet',
+                  amountMinor: 500,
+                  currency: 'eur',
+                  createdAt: at.add(const Duration(seconds: 3)),
+                  name: 'InSet',
+                  livemode: false,
+                  inPerson: true,
+                ),
+              ],
+              endedAt: at.add(const Duration(seconds: 9)),
+            ).toJson());
       });
       c.pay('Link', 1);
       await c.open(tester);
       await c.openTips(tester);
-      expect(_shown(tester), ['Link']);
+      expect(_shown(tester), ['Tap', 'Link']);
       if (twoBands) {
         await tester.runAsync(() => c.device.container
             .read(appStateProvider.notifier)
             .switchAccount(_other));
         await c.settle(tester);
-        expect(_shown(tester), isNot(contains('Tap')));
+        expect(_shown(tester), isNot(contains('InSet')));
         await tester.runAsync(() => c.device.container
             .read(appStateProvider.notifier)
             .switchAccount(StripeWorld.band));
@@ -493,7 +513,7 @@ void main() {
       c.w.stripe.offline = true;
       await c.goTo(tester, 0);
       await c.goTo(tester, 1);
-      expect(_shown(tester), ['Tap', 'Link']);
+      expect(_shown(tester), containsAllInOrder(['Tap', 'Link']));
     });
   }
 

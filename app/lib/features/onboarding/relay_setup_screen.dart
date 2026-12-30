@@ -10,6 +10,7 @@ import '../../state/auth_providers.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/legal_notice.dart';
+import '../account/signed_out_dialog.dart';
 
 /// Connected-mode helpers shared across the app. The dedicated relay setup
 /// screen was retired in favour of per-method editors (onboarding steps and
@@ -116,6 +117,8 @@ Future<void> confirmAndRegenerateRelayJar(
     ),
   );
   if (confirmed != true || !context.mounted) return;
+  // The sign-in can have ended while the question was open.
+  if (!await ensureSignedIn(context, ref) || !context.mounted) return;
 
   if (noAccount) {
     unawaited(ref.read(recordLocalTermsAcceptanceProvider)(
@@ -139,20 +142,30 @@ Future<void> confirmAndRegenerateRelayJar(
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  // The sign-in can turn out to have ended only by this very change.
+  Future<bool> signedIn() async =>
+      !context.mounted || await ensureSignedIn(context, ref);
+
   try {
     final replaced = await keys.replaceTipPage(repo, app.accountId, client);
-    // Removed on another device meanwhile.
-    if (replaced == null) return;
+    if (replaced == null) {
+      // Removed on another device meanwhile.
+      await signedIn();
+      return;
+    }
     say(successMessage);
-    unawaited(replaced.confirmed.then((_) {}, onError: (Object _) {
-      if (notifier.hasBand(repo, app.accountId)) say(failedMessage);
+    unawaited(replaced.confirmed.then((_) {}, onError: (Object _) async {
+      if (await signedIn() && notifier.hasBand(repo, app.accountId)) {
+        say(failedMessage);
+      }
     }));
   } on BandGone {
     // Deleted meanwhile, and its page with it.
+    await signedIn();
   } on RelayNetworkException {
-    say(offlineMessage);
+    if (await signedIn()) say(offlineMessage);
   } catch (_) {
-    say(failedMessage);
+    if (await signedIn()) say(failedMessage);
   } finally {
     renewing.end(app.accountId);
   }

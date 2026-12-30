@@ -48,13 +48,20 @@ class _Db extends FakeFirebaseFirestore {
   /// Runs before each read of the doc; throw to be offline, wait to be slow.
   Future<void> Function()? onRead;
 
-  /// Runs before each write of the doc, and before each transaction.
+  /// Runs before each write of the doc, in a transaction or not.
   Future<void> Function()? onWrite;
 
-  /// Answers reads from the cache, as an unreachable server makes it.
-  bool cached = false;
+  /// What the app itself is writing to the doc. Until the server confirms it, a
+  /// plain read answers with these fields alone, also with [Source.server], and
+  /// does not call that the cache. Only a transaction sees the doc.
+  Map<String, dynamic>? unconfirmed;
 
-  final sources = <Source?>[];
+  /// How often the doc was read in a transaction.
+  int asked = 0;
+
+  /// How many attempts of a transaction fail because the doc changed between
+  /// its read and its end.
+  int changes = 0;
 
   DocumentReference<Map<String, dynamic>> get inner => super.doc(_doc);
 
@@ -68,8 +75,52 @@ class _Db extends FakeFirebaseFirestore {
   Future<T> runTransaction<T>(TransactionHandler<T> transactionHandler,
       {Duration timeout = const Duration(seconds: 30),
       int maxAttempts = 5}) async {
-    await onWrite?.call();
-    return super.runTransaction(transactionHandler);
+    var tx = _UserTransaction(this);
+    var result = await transactionHandler(tx);
+    for (var attempt = 1; changes > 0; attempt++) {
+      changes--;
+      if (attempt == maxAttempts) {
+        throw FirebaseException(
+            plugin: 'cloud_firestore', code: 'failed-precondition');
+      }
+      tx = _UserTransaction(this);
+      result = await transactionHandler(tx);
+    }
+    if (tx.writes.isNotEmpty) await onWrite?.call();
+    for (final write in tx.writes) {
+      await write();
+    }
+    return result;
+  }
+}
+
+/// Of the doc only, which is all this file's transactions are about.
+class _UserTransaction extends Fake implements Transaction {
+  _UserTransaction(this._db);
+
+  final _Db _db;
+  final writes = <Future<void> Function()>[];
+
+  @override
+  Future<DocumentSnapshot<T>> get<T extends Object?>(
+      DocumentReference<T> document) async {
+    _db.asked++;
+    await _db.onRead?.call();
+    return await _db.inner.get() as DocumentSnapshot<T>;
+  }
+
+  @override
+  Transaction update(
+      DocumentReference<Object?> document, Map<Object, Object?> data) {
+    writes.add(() => _db.inner.update(data));
+    return this;
+  }
+
+  @override
+  Transaction set<T>(DocumentReference<T> document, T data,
+      [SetOptions? options]) {
+    writes.add(() => _db.inner.set(data as Map<String, dynamic>, options));
+    return this;
   }
 }
 
@@ -82,10 +133,12 @@ class _UserDoc extends Fake implements DocumentReference<Map<String, dynamic>> {
   @override
   Future<DocumentSnapshot<Map<String, dynamic>>> get(
       [GetOptions? options]) async {
-    _db.sources.add(options?.source);
     await _db.onRead?.call();
-    return _db.inner
-        .get(_db.cached ? const GetOptions(source: Source.cache) : options);
+    final unconfirmed = _db.unconfirmed;
+    if (unconfirmed == null) return _db.inner.get(options);
+    final own = FakeFirebaseFirestore().doc(_doc);
+    await own.set(unconfirmed);
+    return own.get();
   }
 
   @override
@@ -274,7 +327,7 @@ void main() {
       final (local, db) = await _account();
       await local.saveDeviceKind(DeviceKind.venue);
       expect(await ask(_container(local, db: db)), isNull);
-      expect(db.sources, isEmpty);
+      expect(db.asked, 0);
     });
 
     test('demo: no, whichever way it was entered', () async {
@@ -287,17 +340,31 @@ void main() {
       expect(await ask(_container(local, db: db)), isNull);
     });
 
-    test('server unreachable, or only its cache answers: no', () async {
+    test('while the name of the account is on its way to the server, it is '
+        'the server that is asked', () async {
+      // As it is after every sign-in, also after a guest linked Google.
+      for (final (accepted, owed) in [(kTermsVersion, false), (_old, true)]) {
+        final (local, db) = await _account(accepted: accepted);
+        db.unconfirmed = {'name': 'Casey', 'authProvider': 'google'};
+        expect((await ask(_container(local, db: db)))?.accountId,
+            owed ? _uid : null);
+        expect(db.asked, 1);
+      }
+    });
+
+    test('the name arrives while the terms are read: yes', () async {
+      final (local, db) = await _account();
+      db.changes = 1;
+      expect((await ask(_container(local, db: db)))?.accountId, _uid);
+      expect(db.asked, 2);
+    });
+
+    test('server unreachable: no', () async {
       final (local, db) = await _account(accepted: null);
       db.onRead = () async => throw FirebaseException(
           plugin: 'cloud_firestore', code: 'unavailable');
       expect(await ask(_container(local, db: db)), isNull);
-      expect(db.sources, [Source.server]);
-
-      db
-        ..onRead = null
-        ..cached = true;
-      expect(await ask(_container(local, db: db)), isNull);
+      expect(db.asked, 1);
     });
   });
 

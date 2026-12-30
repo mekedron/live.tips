@@ -158,6 +158,10 @@ class _AppShellState extends ConsumerState<AppShell> {
     // still-unconnected profile is genuinely "nothing set up yet".
     final resolving = ref.watch(
         appStateProvider.select((s) => s.switching || s.accountId.isEmpty));
+    // A set can outlive the way to pay it was started with. Home leads back
+    // into it, also when the app was closed meanwhile.
+    final hasSet = ref.watch(liveSessionProvider.select((s) => s != null)) ||
+        ref.watch(storedSessionProvider.select((s) => s != null));
     // The Requests tab exists only for bands that turned the feature on —
     // everyone else keeps yesterday's nav. Selection survives the filter:
     // `tab` falls back to Home when the current tab leaves the set.
@@ -189,7 +193,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               // `resolving`. Otherwise, a still-resolving profile shows a
               // neutral loader, and only a resolved, unconnected one is the
               // genuine "nothing set up yet" that SetupHomeScreen answers.
-              ShellTab.home => connected
+              ShellTab.home => connected || hasSet
                 ? const HomeScreen()
                 : resolving
                     ? const _HomeLoading()

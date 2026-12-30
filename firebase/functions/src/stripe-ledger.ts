@@ -29,6 +29,7 @@
 /// one for every delivery. The ledgers of ALL the artist's bands are checked: a
 /// band that was disconnected since still has the taps it was given.
 
+import { randomUUID } from "node:crypto";
 import {
   FieldPath,
   FieldValue,
@@ -291,6 +292,10 @@ export function giveBack(
  */
 export type StoreResult = "stored" | "duplicate" | "waiting" | "gone";
 
+type Outcome =
+  | { result: Exclude<StoreResult, "stored"> }
+  | { result: "stored"; uid: string; bandId: string; running: boolean };
+
 /**
  * [liveOnly] is the catch-up before the ledger is complete: only a tip of the
  * set running now is stored. The webhook never waits for the ledger.
@@ -311,9 +316,12 @@ export async function storeStripeTip(
   const expired = tip.tsMs < monthsBefore(nowMs, RETENTION_MONTHS);
   const newWire = stripeTipWire(id, expired ? { ...tip, name: "", message: "" } : tip, nowMs);
 
-  const outcome = await runTransactionWithRetry(firestore, async (tx): Promise<
-    { result: Exclude<StoreResult, "stored"> } | { result: "stored"; uid: string; bandId: string; running: boolean }
-  > => {
+  // An answer of Firestore can get lost after it stored the tip. The repeat finds
+  // the entry of this very call then, and has the same result as the attempt
+  // that wrote it.
+  const callId = randomUUID();
+  let written: Outcome = { result: "duplicate" };
+  const outcome = await runTransactionWithRetry(firestore, async (tx): Promise<Outcome> => {
     const connection = (await tx.get(stripeConnectionRef(firestore, connectionId))).data() as
       | StripeConnectionDoc
       | undefined;
@@ -341,7 +349,7 @@ export async function storeStripeTip(
           }
         }
       }
-      return { result: "duplicate" };
+      return entry.get("storedBy") === callId ? written : { result: "duplicate" };
     }
 
     const live = (await tx.get(liveCurrentRef(firestore, uid))).data();
@@ -370,8 +378,10 @@ export async function storeStripeTip(
       ...(set === null ? { place: "archive" } : { place: "session", sessionId: set.sessionId }),
       paidAtMs,
       storedAtMs: nowMs,
+      storedBy: callId,
     });
-    if (known) return { result: "duplicate" };
+    written = known ? { result: "duplicate" } : { result: "stored", uid, bandId, running };
+    if (known) return written;
 
     // The bell entry triggers the push (notifications.ts), so an old tip gets
     // neither.
@@ -385,14 +395,14 @@ export async function storeStripeTip(
         ...(tip.songTitle !== undefined ? { songTitle: tip.songTitle } : {}),
       }, nowMs, tx);
     }
-    return { result: "stored", uid, bandId, running };
+    return written;
   });
 
   // The request queue on the fan page counts tonight's requests. Best effort,
   // like every other writer of it (tip-destination.ts).
   if (outcome.result === "stored" && tip.songId !== undefined && (outcome.running || fresh)) {
     try {
-      await bumpJarRequestsForBand(firestore, outcome.uid, outcome.bandId, tip.songId, tip.amountMinor, nowMs);
+      await bumpJarRequestsForBand(firestore, outcome.uid, outcome.bandId, tip.songId, tip.amountMinor, nowMs, id);
     } catch (e) {
       console.error("storeStripeTip: request bump failed", e instanceof Error ? e.message : "");
     }

@@ -8,7 +8,7 @@
 /// Turnstile solves. The quota now spends only after Turnstile vouches for
 /// the request, and its key derives from the platform-appended header entry.
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ipQuotaKey } from "../src/auth";
 
 // ---------------------------------------------------------------------------
@@ -62,17 +62,19 @@ function cloudColRef(path: string) {
 
 const fakeDb = {
   collection: (name: string) => cloudColRef(name),
+  getAll: async (...refs: unknown[]) =>
+    refs.map((ref) => {
+      const data = ref === jarDocRef ? jar : rateDoc;
+      return { ref, exists: data !== undefined, data: () => data };
+    }),
   runTransaction: (fn: (tx: unknown) => Promise<unknown>) =>
     fn({
-      getAll: async (...refs: unknown[]) =>
-        refs.map((ref) => {
-          const data = ref === jarDocRef ? jar : rateDoc;
-          return { exists: data !== undefined, data: () => data };
-        }),
+      get: (ref: { get: () => Promise<unknown> }) => ref.get(),
       // Real update() semantics: a dotted key is a field PATH, creating the
       // intermediate maps — the request-bump writes (#71 Phase 3) depend on
       // exactly that.
-      update(_ref: unknown, patch: Doc) {
+      update(ref: unknown, patch: Doc) {
+        if (ref === rateDocRef) { rateDoc = { ...patch }; return; }
         for (const [key, value] of Object.entries(patch)) {
           const parts = key.split(".");
           let node = jar!;
@@ -83,8 +85,13 @@ const fakeDb = {
           node[parts.at(-1)!] = value;
         }
       },
-      set(ref: unknown, data: Doc) { if (ref === rateDocRef) rateDoc = data; },
-      create(ref: unknown, data: Doc) { if ((ref as Doc)["pending"] === true) pendingDocs.push(data); },
+      create(ref: unknown, data: Doc) {
+        if (ref === rateDocRef) rateDoc = data;
+        if ((ref as Doc)["pending"] === true) pendingDocs.push(data);
+      },
+      set(ref: unknown, data: Doc) {
+        cloudDocs.set((ref as { path: string }).path, { ...data });
+      },
     }),
 };
 
@@ -108,6 +115,7 @@ vi.mock("../src/turnstile", () => ({
   verifyTurnstile: (...args: unknown[]) => verifyTurnstile(...args),
 }));
 
+import { TIPS_PER_MINUTE } from "../src/store";
 import { tipHandler } from "../src/tip";
 
 // ---------------------------------------------------------------------------
@@ -1072,5 +1080,75 @@ describe("tip POST: plain tips are untouched by the requests feature", () => {
     await tipHandler(tipPost(XFF, { votes: 3 }), res as never);
 
     expect(res.statusCode).toBe(422);
+  });
+});
+
+describe("the database stores the tip, but its answer gets lost", () => {
+  /** The next [times] transactions are stored, and we hear that they failed. */
+  function loseAnswers(times = 1, meanwhile = () => {}) {
+    const { runTransaction } = fakeDb;
+    const spy = vi.spyOn(fakeDb, "runTransaction");
+    for (let i = 0; i < times; i++) {
+      spy.mockImplementationOnce(async (body) => {
+        await runTransaction(body);
+        meanwhile();
+        throw Object.assign(new Error("14 UNAVAILABLE"), { code: 14 });
+      });
+    }
+    return spy;
+  }
+  const stored = (kind: string) => [...cloudDocs.keys()].filter((path) => path.includes(`/${kind}/`));
+  const send = async (body: Doc = {}) => {
+    const res = fakeRes();
+    await tipHandler(tipPost(XFF, body), res as never);
+    return res;
+  };
+  beforeEach(allowThrough);
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("page without an account: the tip waits for the artist, once", async () => {
+    loseAnswers(2);
+    expect((await send()).body).toMatchObject({ queued: true });
+    expect(pendingDocs).toHaveLength(1);
+    expect(jar).toMatchObject({ tipsTotal: 1 });
+    expect(rateDoc).toMatchObject({ minuteCount: 1, hourCount: 1 });
+    expect(stored("notifications")).toEqual([]);
+  });
+
+  it("the page moves into an account before the repeat: the tip still counts as one that waits", async () => {
+    loseAnswers(1, () => Object.assign(jar!, { ownerUid: "uid_artist", bandId: "acc_1" }));
+    expect((await send()).body).toMatchObject({ queued: true });
+    expect(pendingDocs).toHaveLength(1);
+    expect(stored("notifications")).toEqual([]);
+  });
+
+  it("page with an account: tip, vote and notification are there once", async () => {
+    jar = routedRequestsJar();
+    loseAnswers();
+    expect((await send(requestBody())).body)
+      .toMatchObject({ queued: true });
+    expect(stored("relayTips")).toHaveLength(1);
+    expect(stored("notifications")).toHaveLength(1);
+    expect(liveSongs()).toEqual({ s1: { t: 300, c: 1, s: "q" } });
+    expect(jar).toMatchObject({ tipsTotal: 1 });
+  });
+
+  it("the last tip that the limit allows is not refused by its own entry", async () => {
+    for (let i = 1; i < TIPS_PER_MINUTE; i++) await send({ message: `${i}` });
+    loseAnswers();
+    expect((await send()).statusCode).toBe(200);
+    expect(pendingDocs).toHaveLength(TIPS_PER_MINUTE);
+    expect((await send({ message: "one more" })).statusCode).toBe(429);
+  });
+
+  it("a fan who sends the same tip again is still counted once, also when that answer gets lost", async () => {
+    loseAnswers();
+    await send();
+    expect((await send()).body).toMatchObject({ queued: false });
+    loseAnswers();
+    expect((await send()).body).toMatchObject({ queued: false });
+    expect(pendingDocs).toHaveLength(1);
+    expect(jar).toMatchObject({ tipsTotal: 1 });
+    expect(rateDoc).toMatchObject({ minuteCount: 3 });
   });
 });

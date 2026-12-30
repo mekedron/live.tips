@@ -21,6 +21,7 @@ class PendingRedirect {
     this.startedAtMs = 0,
     this.nonce = '',
     this.termsLanguage,
+    this.tabNoted = false,
   });
 
   /// The [FirebaseApp] name the sign-in was started on — a fresh slot for a
@@ -61,6 +62,10 @@ class PendingRedirect {
   /// the sign-in accepts nothing.
   final String? termsLanguage;
 
+  /// Whether the tab that left keeps the [nonce], too: then a tab that does not
+  /// have it knows that this is not its own sign-in.
+  final bool tabNoted;
+
   Map<String, dynamic> toJson() => {
         'appName': appName,
         'provider': provider,
@@ -71,6 +76,7 @@ class PendingRedirect {
         'startedAtMs': startedAtMs,
         'nonce': nonce,
         if (termsLanguage != null) 'termsLanguage': termsLanguage,
+        if (tabNoted) 'tabNoted': true,
       };
 
   static PendingRedirect fromJson(Map<String, dynamic> json) => PendingRedirect(
@@ -88,6 +94,7 @@ class PendingRedirect {
         startedAtMs: (json['startedAtMs'] as num?)?.toInt() ?? 0,
         nonce: json['nonce'] as String? ?? '',
         termsLanguage: json['termsLanguage'] as String?,
+        tabNoted: json['tabNoted'] == true,
       );
 }
 
@@ -101,6 +108,10 @@ enum RedirectOrigin {
   /// Settings, the account switcher, the sign-in sheet, a re-auth: land back
   /// on the Settings tab.
   settings,
+
+  /// "Sign out everywhere else", where the artist chooses an account of their own
+  /// first: it goes on there ([SignOutNote]).
+  signOutOthers,
 
   /// Anywhere else: the app root is fine.
   app,

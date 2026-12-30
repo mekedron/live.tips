@@ -19,10 +19,10 @@ import 'relay_client.dart';
 /// nothing reads.
 ///
 /// Retry discipline inherited from the channel it replaces: transient
-/// failures (offline, timeouts) back off and retry; the relay's terminal
-/// verdicts stop for good —
+/// failures (offline, timeouts, a refused sign-in) back off and retry; the
+/// relay's terminal verdicts stop for good —
 ///
-/// * `not-found` / auth errors: the jar is gone or the secret is dead. No
+/// * [RelayApiException.losesPage]: the jar is gone or the secret is dead. No
 ///   retry can fix it; the seen-ping keepalive is the recovery road (it
 ///   recreates dead jars and warns the artist to reprint).
 /// * `resource-exhausted`: the jar's reader list is full. Permanent for this
@@ -97,7 +97,7 @@ class JarClaimer {
       _claimed = true;
     } on RelayApiException catch (e) {
       if (_disposed) return;
-      if (e.isNotFound || e.isAuthError || e.code == 'resource-exhausted') {
+      if (e.losesPage || e.isDeviceListFull) {
         // The channel's terminal verdicts, verbatim (see class doc). The
         // session keeps running — server-routed tips need no claim from us
         // to keep flowing, only NEW route installs do.

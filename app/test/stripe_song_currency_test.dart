@@ -163,8 +163,10 @@ void main() {
       expect(s.requests.defaultPriceMinor, 50);
     });
 
-    test('a running set stops taking requests', () async {
-      final s = await scene();
+    // With Stripe the currency waits for the end of the set
+    // (stripe_link_in_set_test.dart).
+    test('a running set without Stripe stops taking requests', () async {
+      final s = await scene(card: false);
       final set_ = s.phone.container.read(liveSessionProvider.notifier) as _Set
         ..begin();
       await s.save('nok');

@@ -17,13 +17,19 @@ const _code = 'AbCd1234_-ZzYyXxWwVvQq'; // 22 chars, like the server mints
 /// A scriptable [LinkCodeService]: the code it hands out, the doc updates it
 /// pushes, and whether the confirm ever landed.
 class FakeLinkCodeService extends LinkCodeService {
-  FakeLinkCodeService({this.failWith}) : super();
+  FakeLinkCodeService({this.failWith, this.lasts = const Duration(minutes: 2)})
+      : super();
+
+  final Duration lasts;
 
   /// When set, createLinkCode throws this instead of minting a code.
   final LinkCodeErrorKind? failWith;
 
   final _states = StreamController<LinkCodeState>.broadcast();
   String? confirmed;
+
+  /// When set, confirmLinkCode throws this.
+  LinkCodeErrorKind? refuses;
   int created = 0;
 
   void push(LinkCodeState state) => _states.add(state);
@@ -36,7 +42,7 @@ class FakeLinkCodeService extends LinkCodeService {
     return LinkCode(
       code: _code,
       expiresAtMs:
-          DateTime.now().add(const Duration(minutes: 2)).millisecondsSinceEpoch,
+          DateTime.now().add(lasts).millisecondsSinceEpoch,
     );
   }
 
@@ -44,17 +50,22 @@ class FakeLinkCodeService extends LinkCodeService {
   Stream<LinkCodeState> watchLinkCode(String code) => _states.stream;
 
   @override
-  Future<void> confirmLinkCode(String code) async => confirmed = code;
+  Future<void> confirmLinkCode(String code) async {
+    final kind = refuses;
+    if (kind != null) throw LinkCodeError(kind);
+    confirmed = code;
+  }
 }
 
 Future<FakeLinkCodeService> _pump(
   WidgetTester tester, {
   LinkCodeErrorKind? failWith,
+  Duration lasts = const Duration(minutes: 2),
 }) async {
   await tester.binding.setSurfaceSize(const Size(600, 1000));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final localStore = await seededStore();
-  final service = FakeLinkCodeService(failWith: failWith);
+  final service = FakeLinkCodeService(failWith: failWith, lasts: lasts);
   addTearDown(service._states.close);
   await tester.pumpWidget(
     ProviderScope(
@@ -158,6 +169,86 @@ void main() {
         find.text("Casey's iPad picked up its sign-in and is finishing up on "
             'its side. It should appear in your device list in a moment.'),
         findsOneWidget);
+  });
+
+  testWidgets('"Sign it in" that comes too late says so', (tester) async {
+    final service = await _pump(tester);
+    service
+      ..refuses = LinkCodeErrorKind.failedPrecondition
+      ..push(const LinkCodeState(
+          status: LinkCodeStatus.claimed,
+          requesterName: "Casey's iPad",
+          requesterPlatform: 'ios'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('Sign it in'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('This code expired'), findsOneWidget);
+    expect(find.textContaining('Guest accounts'), findsNothing);
+    await tester.tap(find.text('New code'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(QrBlock), findsOneWidget);
+  });
+
+  group('when the time is up', () {
+    const lasts = Duration(milliseconds: 300);
+
+    LinkCodeState state(LinkCodeStatus status) => LinkCodeState(
+        status: status, requesterName: "Casey's iPad", requesterPlatform: 'ios');
+
+    /// The countdown reads the real clock.
+    Future<void> timeUp(WidgetTester tester) async {
+      await tester.runAsync(() => Future<void>.delayed(lasts * 2));
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('a device that was let in stays let in', (tester) async {
+      final service = await _pump(tester, lasts: lasts);
+      service.push(state(LinkCodeStatus.used));
+      await tester.pump();
+      await tester.pump();
+      await timeUp(tester);
+      expect(find.text('Device let in'), findsOneWidget);
+      // The server deletes the code within the hour.
+      service.push(const LinkCodeState(status: LinkCodeStatus.unknown));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Device let in'), findsOneWidget);
+      expect(find.text('New code'), findsNothing);
+    });
+
+    testWidgets('the news that it was let in just before still counts',
+        (tester) async {
+      final service = await _pump(tester, lasts: lasts);
+      await timeUp(tester);
+      expect(find.text('New code'), findsOneWidget);
+      service.push(state(LinkCodeStatus.used));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Device let in'), findsOneWidget);
+    });
+
+    for (final status in [
+      null,
+      LinkCodeStatus.pending,
+      LinkCodeStatus.claimed,
+      LinkCodeStatus.confirmed,
+    ]) {
+      testWidgets('a code has expired: ${status?.name ?? 'no news of it'}',
+          (tester) async {
+        final service = await _pump(tester, lasts: lasts);
+        if (status != null) service.push(state(status));
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('New code'), findsNothing);
+        await timeUp(tester);
+        expect(find.textContaining('expired'), findsOneWidget);
+        expect(find.text('New code'), findsOneWidget);
+        expect(find.text('Sign it in'), findsNothing);
+      });
+    }
   });
 
   testWidgets('a guest account is told to link a provider, with no retry', (

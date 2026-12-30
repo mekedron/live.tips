@@ -1,8 +1,8 @@
 ---
 title: Politique de confidentialité
 description: live.tips ne dépose aucun cookie qui lui soit propre, n’a ni publicité ni traçage d’un site à l’autre, seulement des statistiques de visite élémentaires et sans cookies, et fonctionne sans aucun compte. Si vous choisissez de vous connecter, voici exactement ce qui est stocké, où, par qui, et pendant combien de temps.
-updated: 2026-12-28
-updated_label: Dernière mise à jour le 28 décembre 2026
+updated: 2026-12-30
+updated_label: Dernière mise à jour le 30 décembre 2026
 ---
 
 live.tips est un pot à pourboires open source pour artistes. Il est géré par **Nikita
@@ -209,6 +209,7 @@ compris en devinant des URL. À l’intérieur :
 | La **session en direct** en cours en ce moment | pour qu’un deuxième écran puisse rejoindre le set de ce soir |
 | Vos **appareils** — le nom que chacun se donne (« l’iPhone de Nikita »), sa plateforme et son modèle, sa langue d’interface, s’il s’agit d’un appareil partagé de la salle, pour quels groupes il détient une clé Stripe et les quatre derniers caractères de cette clé, s’il peut scanner un code, l’identifiant du dernier transfert de clé vers lui, la date de première et de dernière apparition, et (si vous avez activé les notifications) un **jeton push** | pour que Réglages → Sécurité puisse les lister, que l’app puisse vous dire où se trouve votre clé, qu’elle puisse transférer la clé vers un autre appareil, qu’une notification atteigne le bon appareil dans la bonne langue, et que vous puissiez en révoquer un |
 | Un petit **document de profil** — le nom de compte que vous avez choisi, le fournisseur utilisé, la version des conditions que vous avez acceptée, dans quelle langue et quand, et la date à laquelle l’app vous a montré pour la première fois une modification de ces conditions | pour que le sélecteur de compte puisse l’étiqueter, et pour que nous sachions quelles conditions s’appliquent à vous |
+| Les **moyens de connexion que vous avez conservés** la dernière fois que vous les avez choisis dans « Sign out everywhere else » — l’identifiant que Google ou Apple a donné à votre compte, et depuis quand il est valable | pour que seuls ceux-ci puissent ouvrir votre compte |
 | Un **fil de notifications** — une liste plafonnée des pourboires et demandes de chansons récents arrivés alors qu’aucun set n’était en cours | pour que vous puissiez rattraper ce que vous avez manqué |
 
 Et maintenant l’essentiel, dit clairement : **sans compte et avec Stripe seul, le nom et le

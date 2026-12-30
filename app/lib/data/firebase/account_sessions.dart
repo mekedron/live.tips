@@ -103,6 +103,7 @@ class AccountSessions {
     required Future<void> Function(Map<String, String>) saveSlots,
     List<String>? Function()? readUncleared,
     Future<void> Function(List<String>)? saveUncleared,
+    String? Function()? readReserved,
     this.maxAccounts = 5,
     Future<SessionHandles> Function(String appName)? openApp,
     Future<void> Function(String appName)? closeApp,
@@ -112,6 +113,7 @@ class AccountSessions {
         _saveSlots = saveSlots,
         _readUncleared = readUncleared ?? (() => const []),
         _saveUncleared = saveUncleared ?? ((_) async {}),
+        _readReserved = readReserved ?? (() => null),
         _openApp = openApp,
         _closeApp = closeApp;
 
@@ -129,6 +131,10 @@ class AccountSessions {
   /// Null on a device that never cleared one.
   final List<String>? Function() _readUncleared;
   final Future<void> Function(List<String>) _saveUncleared;
+
+  /// The app that a sign-in on another page comes back to ([reopen]). Another
+  /// tab of this browser may have left for it.
+  final String? Function() _readReserved;
   final Future<SessionHandles> Function(String appName)? _openApp;
   final Future<void> Function(String appName)? _closeApp;
 
@@ -142,6 +148,10 @@ class AccountSessions {
   bool disableFirestorePersistence = false;
 
   final Map<String, AccountSession> _sessions = {};
+
+  /// The slots as this copy of the app left them. [_readSlots] also has what
+  /// another tab of this browser did since.
+  final Map<String, String> _known = {};
 
   /// App names closed during THIS run. A deleted FirebaseApp is not gone from
   /// the SDK's registry: `Firebase.app(name)` hands the dead instance straight
@@ -184,6 +194,34 @@ class AccountSessions {
   /// Whether [uid] was signed in here at the last start: [isAlive], or its
   /// session failed to open this time.
   bool hasSlot(String uid) => isAlive(uid) || _readSlots().containsKey(uid);
+
+  /// Whether another tab of this browser has ended the session [uid] had here,
+  /// or put another one in its place.
+  bool endedElsewhere(String uid) =>
+      _known.containsKey(uid) && _readSlots()[uid] != _known[uid];
+
+  /// Whether another tab of this browser has signed in to [uid], also in place of
+  /// the session this one knows.
+  bool begunElsewhere(String uid) {
+    final slot = _readSlots()[uid];
+    return slot != null &&
+        slot != _known[uid] &&
+        // Its own sign-in, before the slot is written down.
+        slot != _sessions[uid]?.appName;
+  }
+
+  /// Whether somebody has signed in to [uid] since its session here was ended
+  /// ([remove]), in this tab or in another one.
+  bool isBack(String uid) => isAlive(uid) || begunElsewhere(uid);
+
+  /// Whether another tab has ended any session of this one.
+  bool get anyEndedElsewhere => _known.keys.any(endedElsewhere);
+
+  /// Whether another tab has signed in to an account that this one does not
+  /// have.
+  bool get anyBegunElsewhere =>
+      _readSlots().keys.any((uid) => !_known.containsKey(uid));
+
   List<String> get liveUids => List.unmodifiable(_sessions.keys);
 
   /// Which [FirebaseApp] holds [uid]'s session, if any — what a redirect
@@ -385,9 +423,8 @@ class AccountSessions {
   /// about its session: it stays, and the next start tries again.
   Future<void> restore() async {
     if (!available) return;
-    final slots = Map<String, String>.from(_readSlots());
-    var changed = false;
-    for (final entry in slots.entries.toList()) {
+    _known.addAll(_readSlots());
+    for (final entry in _known.entries.toList()) {
       try {
         final handles = await _open(entry.value);
         final user = await handles.auth.authStateChanges().first;
@@ -398,14 +435,12 @@ class AccountSessions {
           if (user != null) await handles.auth.signOut();
           await _clear(entry.value, handles.storedCopy);
           await _close(entry.value, handles.storedCopy);
-          slots.remove(entry.key);
-          changed = true;
+          await _forgetSlot(entry.key, entry.value);
         }
       } catch (e) {
         debugPrint('session restore failed for ${entry.key}: $e');
       }
     }
-    if (changed) await _saveSlots(slots);
   }
 
   /// Adopts the DEFAULT app's already-signed-in user as a session — the
@@ -427,12 +462,16 @@ class AccountSessions {
   Future<void> _saveSlot(String uid, String appName, StoredCopy? copy) async {
     final slots = Map<String, String>.from(_readSlots());
     final before = slots[uid];
-    if (before == appName) return;
+    if (before == appName) {
+      _known[uid] = appName;
+      return;
+    }
     if (before != null && (copy?.hasFiles ?? false)) {
       await _noteUncleared(before);
     }
     slots[uid] = appName;
     await _saveSlots(slots);
+    _known[uid] = appName;
   }
 
   /// Opens a fresh slot for a sign-in. Throws [AccountLimitException] at the
@@ -449,12 +488,14 @@ class AccountSessions {
     await _clearingLeftCopies;
     // Never a name this run has already closed: the SDK keeps deleted apps in
     // its registry and hands them back, dead ([_retired]). Nor one that still
-    // holds the copy of another account, or a session that failed to open.
+    // holds the copy of another account, or a session that failed to open. Nor
+    // the one a sign-in on another page comes back to.
     final used = {
       ..._sessions.values.map((s) => s.appName),
       ..._readSlots().values,
       ..._retired,
       ...?_readUncleared(),
+      ?_readReserved(),
     };
     var k = 0;
     while (used.contains('$_slotPrefix$k')) {
@@ -491,6 +532,13 @@ class AccountSessions {
     'user-not-found',
     'invalid-user-token',
   };
+
+  /// Whether the session of [uid] here is over, by the server's word. False
+  /// when there is none, and without an answer.
+  Future<bool> isOver(String uid) async {
+    final session = _sessions[uid];
+    return session != null && await _isOver(session);
+  }
 
   /// Whether [session] is over, by the server's word: the app itself may hear
   /// of it an hour later. Without an answer the session goes on.
@@ -601,6 +649,7 @@ class AccountSessions {
 
   /// Not when [uid] has signed in again meanwhile, in another slot.
   Future<void> _forgetSlot(String uid, String appName) async {
+    if (_known[uid] == appName) _known.remove(uid);
     final slots = Map<String, String>.from(_readSlots());
     if (slots[uid] != appName) return;
     slots.remove(uid);

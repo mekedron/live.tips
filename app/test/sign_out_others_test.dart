@@ -13,6 +13,7 @@ import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/firebase/link_codes.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/sign_in_method.dart';
 import 'package:live_tips/features/account/device_session_guard.dart';
 import 'package:live_tips/features/settings/security_screen.dart';
 import 'package:live_tips/state/auth_providers.dart';
@@ -32,7 +33,9 @@ class _SlowServer extends LinkCodeService {
   int calls = 0;
 
   @override
-  Future<RevokedSessions> revokeAllOtherDevices(String currentDeviceId) {
+  Future<RevokedSessions> revokeAllOtherDevices(String currentDeviceId,
+      {List<SignInMethod> keep = const [],
+      List<SignInMethod> remove = const []}) {
     calls++;
     return _answer.future;
   }
@@ -144,8 +147,7 @@ class _World {
     expect(_open, 'ana');
     await tester.tap(find.text('open'));
     await settle(tester);
-    await tester.tap(find.text('Sign out everywhere else'));
-    await settle(tester);
+    await askToSignOutOthers(tester, () => settle(tester));
     await tester.tap(find.text('Sign out others'));
     await settle(tester);
     expect(server.calls, 1);

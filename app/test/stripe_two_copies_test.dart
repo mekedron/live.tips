@@ -519,7 +519,7 @@ void main() {
 
     test('a sign-out from another device takes nothing', () async {
       await cutOff();
-      await phone.stripe.leaveAccount(uid, deleted: false);
+      await phone.leave(deleted: false);
       await pumpEventQueue(times: 60);
       expect(phone.local.readTipJar(band)?.paymentLinkId, tip);
       expect(phone.local.readRelayJar(band), isNotNull);

@@ -42,7 +42,7 @@ const _linked = AuthUser(
     uid: 'uid_guest',
     kind: AccountKind.google,
     email: 'casey@example.com',
-    providers: [AccountKind.google]);
+    methods: [kGoogleMethod]);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -199,7 +199,7 @@ void main() {
         uid: 'uid_guest',
         kind: AccountKind.apple,
         email: 'casey@example.com',
-        providers: [AccountKind.apple, AccountKind.google]);
+        methods: [kAppleMethod, kGoogleMethod]);
     final local = await seededStore();
     await local.savePendingRedirect(pending(link: true));
     final auth = _SlowAuth(user: _guest)..answer.complete(both);
@@ -278,12 +278,14 @@ void main() {
           'account-exists-with-different-credential',
           'credential-already-in-use',
           'user-disabled',
+          'method-off',
           'operation-not-allowed',
           'internal-error',
         ])
           FirebaseAuthException(code: code, message: raw),
       ])
         SignInError.of(error, provider: 'google'),
+      SignInError.notAdded('google'),
     };
     expect({for (final e in errors) e.kind}, SignInErrorKind.values.toSet());
 

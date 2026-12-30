@@ -10,6 +10,7 @@ import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
+import '../../widgets/page_task.dart';
 import 'stripe_connected_view.dart';
 import 'stripe_get_key_screen.dart';
 import 'stripe_key_form.dart';
@@ -31,6 +32,7 @@ class StripeSettingsView extends ConsumerStatefulWidget {
 }
 
 class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
+  final _task = PageTask();
   bool _removing = false;
   bool _testing = false;
   String? _error;
@@ -58,11 +60,17 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
     setState(() => _error = null);
     try {
       final done = await disconnectStripeWithQuestions(context, ref,
-          onStart: () => setState(() => _removing = true));
+          onBusy: (busy) => setState(() => _removing = busy));
       if (!done || !mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(context.s.t('settings.stripe_key.disconnected_snack'))));
       Navigator.of(context).pop();
+    } on SetRuns {
+      if (mounted) {
+        setState(
+            () => _error = context.s.t('settings.stripe_key.set_runs'));
+        _showError();
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -145,10 +153,7 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
     final idle = app.stripeKeyIdle;
     // The band has moved, or was connected before there was a server for it.
     final moved = app.hasStripe && !app.stripeOnServer;
-    final late = !venue &&
-        !guest &&
-        app.stripeMoved &&
-        !app.stripeConnection!.verified;
+    final late = stripeIsLate(app, venue: venue);
     final moving = StripeMoveCard.shows(ref) && !venue;
 
     return [
@@ -236,8 +241,9 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
         const SizedBox(height: 14),
         LtDangerButton(
           label: s.t('settings.stripe_key.disconnect_button'),
-          onPressed:
-              _removing || _testing || _connecting ? null : _disconnect,
+          onPressed: _removing || _testing || _connecting
+              ? null
+              : () => _task.run(context, _disconnect),
           busy: _removing,
         ),
       ],
@@ -261,18 +267,10 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
     final s = context.s;
     final here = app.apiKey != null;
     final trouble = app.stripeKeyTrouble;
-    final (status, onTap) = switch (trouble) {
-      _ when !here => (s.t('stripe.row.not_here'), null),
-      StripeKeyTrouble.unfit => (
-          s.t('stripe.row.unfit', {'band': stripeBandName(s, app.displayName)}),
-          () => showStripeKeySheet(context, ref),
-        ),
-      StripeKeyTrouble.dead => (
-          s.t('stripe.row.dead'),
-          () => showStripeKeySheet(context, ref),
-        ),
-      null => (s.t('stripe.row.here'), null),
-    };
+    final status = stripeKeyProblem(s, app) ?? s.t('stripe.row.here');
+    final onTap = here && trouble != null
+        ? () => showStripeKeySheet(context, ref)
+        : null;
     final idle = app.stripeKeyIdle;
     final tail = stripeKeyTail(
         here ? app.apiKey! : app.stripeConnection?.keyHint ?? '');

@@ -45,37 +45,27 @@ class TipTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                // On a phone the tags go below the name, not over it.
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Flexible(
-                      child: Text(
-                        tip.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: kFontBody,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: c.text,
-                        ),
+                    Text(
+                      tip.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: kFontBody,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: c.text,
                       ),
                     ),
-                    if (tip.method != TipMethod.stripe) ...[
-                      const SizedBox(width: 6),
-                      MethodBadge(tip.method),
-                    ],
-                    if (tip.inPerson) ...[
-                      const SizedBox(width: 6),
-                      const InPersonTag(),
-                    ],
-                    if (!tip.verified) ...[
-                      const SizedBox(width: 6),
-                      const UnverifiedTag(),
-                    ],
-                    if (!tip.viaService) ...[
-                      const SizedBox(width: 6),
-                      const ExternalTag(),
-                    ],
+                    if (tip.method != TipMethod.stripe) MethodBadge(tip.method),
+                    if (tip.inPerson) const InPersonTag(),
+                    if (!tip.verified) const UnverifiedTag(),
+                    if (!tip.viaService) const ExternalTag(),
                   ],
                 ),
                 Text(

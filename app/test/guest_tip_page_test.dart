@@ -27,7 +27,7 @@ const _guest = AuthUser(uid: 'uid_guest', kind: AccountKind.anonymous);
 const _google = AuthUser(
     uid: 'uid_google',
     kind: AccountKind.google,
-    providers: [AccountKind.google]);
+    methods: [kGoogleMethod]);
 
 Map<String, dynamic> _jarJson(String jarId) => {
       'jarId': jarId,
@@ -233,7 +233,10 @@ void main() {
     expect(world.claims, hasLength(2), reason: 'connected: nothing to retry');
   });
 
-  for (final code in ['unauthenticated', 'resource-exhausted']) {
+  for (final (code, message) in [
+    ('unauthenticated', 'unauthorized'),
+    ('resource-exhausted', 'refused'),
+  ]) {
     testWidgets('a page the server refused ($code) is tried again when the '
         'artist comes back', (tester) async {
       var refusing = true;
@@ -241,7 +244,7 @@ void main() {
         _guest: {'band_g': 'jar_g'},
       }, routes: {
         'claimJar': (_) =>
-            refusing ? throw FakeFunctionsException(code) : const {},
+            refusing ? throw FakeFunctionsException(code, message) : const {},
       });
       await _open(tester, world);
       await tester.pump(const Duration(minutes: 5));

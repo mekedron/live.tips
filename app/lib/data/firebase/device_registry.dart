@@ -262,7 +262,8 @@ enum DeviceEntry {
   /// The entry is on the server.
   written,
 
-  /// The server or the network refused, or the account is being signed out here.
+  /// The server or the network refused, or the account is being signed out here,
+  /// also in another tab of this browser.
   /// Worth another try.
   refused,
 
@@ -278,9 +279,8 @@ enum DeviceEntry {
 /// after a sign-out ([DeviceRegistry.pushAfterSignIn]): it has just started or
 /// just signed in, or its own sign-out did not come through.
 ///
-/// A browser can have the app open in several tabs, and none knows what the
-/// others do. A tab that has been open for a while must not take back what a
-/// sign-out in another tab is writing.
+/// A browser can have the app open in several tabs. A tab that has been open for
+/// a while must not take back what a sign-out in another tab has written.
 class ReturningAccounts {
   ReturningAccounts(this._sessionOf);
 
@@ -315,6 +315,7 @@ class DeviceRegistry {
     Future<DeviceDescription> Function()? describe,
     this.accountExists,
     this.leaving,
+    this.unlessLeftElsewhere,
     this.onPushRestored,
     ReturningAccounts? returning,
   })  : _db = db,
@@ -351,6 +352,11 @@ class DeviceRegistry {
   /// Whether the account is being signed out on this device right now.
   final bool Function(String uid)? leaving;
 
+  /// Runs the work, but not while another tab of this browser signs an account
+  /// out, nor once the account is signed out here by one. Null then.
+  final Future<DeviceEntry?> Function(
+      String uid, Future<DeviceEntry> Function() work)? unlessLeftElsewhere;
+
   bool _leaving(String uid) => leaving?.call(uid) ?? false;
 
   final ReturningAccounts _returning;
@@ -376,12 +382,23 @@ class DeviceRegistry {
   /// a network to write at some later time.
   ///
   /// It brings a device that was signed out ([leave]) back into the list, so it
-  /// writes nothing while the account is being signed out here.
+  /// writes nothing while the account is being signed out here, in this tab of
+  /// the browser or in another one.
   Future<DeviceEntry> register(String uid) async {
     final devices = _devices(uid);
     if (devices == null) return DeviceEntry.noDatabase;
-    final ref = devices.doc(deviceId);
     final description = await _describe();
+    Future<DeviceEntry> write() => _write(uid, devices.doc(deviceId), description);
+    final guarded = unlessLeftElsewhere;
+    if (guarded == null) return write();
+    return await guarded(uid, write) ?? DeviceEntry.refused;
+  }
+
+  Future<DeviceEntry> _write(
+    String uid,
+    DocumentReference<Map<String, dynamic>> ref,
+    DeviceDescription description,
+  ) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     final entry = {
       'name': description.name,
@@ -443,11 +460,13 @@ class DeviceRegistry {
   ) async {
     if (_venue || !_returning.contains(uid)) return;
     var restored = false;
+    var revoked = false;
     if (entry?[pushAfterSignIn] == true) {
       try {
         await transact<void>(_db!, [ref], (tx, docs) {
           final now = docs.single.data();
-          if (now?[pushAfterSignIn] != true || now?['revoked'] == true) return;
+          revoked = now?['revoked'] == true;
+          if (now?[pushAfterSignIn] != true || revoked) return;
           // For good: if the server's answer gets lost, the next attempt finds
           // the choice restored, or there is none.
           restored = true;
@@ -460,8 +479,9 @@ class DeviceRegistry {
         if (restored) onPushRestored?.call(uid);
       }
     }
-    // A sign-out that began meanwhile may fail and needs its turn then.
-    if (!_leaving(uid)) _returning.settle(uid);
+    // A sign-out that began meanwhile may fail and needs its turn then. So does a
+    // device that the server lets in again.
+    if (!_leaving(uid) && !revoked) _returning.settle(uid);
   }
 
   /// [register], for callers that only need to know whether the entry is there.
@@ -639,7 +659,7 @@ class DeviceRegistry {
 
   /// True once the SERVER says that THIS device's doc is revoked — the
   /// cooperative signal the app honours by signing itself out. The cache does
-  /// not count: "Add device" may have let this device in again since. A doc
+  /// not count: this device may have been let in again since. A doc
   /// that was never created reads as "not revoked".
   ///
   /// Null when the server refuses to show the doc. "Sign out everywhere else"

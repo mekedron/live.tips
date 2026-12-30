@@ -20,6 +20,7 @@ import { sha256Hex } from "../src/auth";
 import { claimJarHandler } from "../src/jars";
 import { db } from "../src/store";
 import { tipHandler } from "../src/tip";
+import { MOVE_TERMS_VERSION } from "../src/waiting-tips";
 
 const SECRET = "secret-of-the-page";
 
@@ -44,6 +45,7 @@ async function moveUnderLoad(round: number) {
     ownerUid: null, readerUids: [], createdAtMs: 0, lastSeenDay: 0, tipsDay: 0, tipsToday: 0, tipsTotal: 0,
     expiresAt: Timestamp.fromMillis(Date.now() + 86_400_000),
   });
+  await db().doc(`users/${uid}`).set({ termsAcceptance: { version: MOVE_TERMS_VERSION, language: "en" } });
   await jar.collection("private").doc("auth").set({ secretHash: sha256Hex(SECRET) });
   const claim = () => claimJarHandler({
     auth: { uid, token: {} }, data: { jarId, secret: SECRET, owned: true, bandId: "band_a" },

@@ -1,8 +1,8 @@
 ---
 title: Privatlivspolitik
 description: live.tips sætter ingen egne cookies, har ingen reklamer og ingen sporing på tværs af websites, kun enkel besøgsstatistik uden cookies, og virker helt uden konto. Vælger du at logge ind, står her præcis, hvad der gemmes, hvor, af hvem og hvor længe.
-updated: 2026-12-28
-updated_label: Sidst opdateret 28. december 2026
+updated: 2026-12-30
+updated_label: Sidst opdateret 30. december 2026
 ---
 
 live.tips er en open source-drikkepengekrukke til optrædende kunstnere. Den drives af
@@ -188,6 +188,7 @@ gætte URL'er. Indeni:
 | Den **live-session**, der kører lige nu | så en skærm nummer to kan slutte sig til aftenens sæt |
 | Dine **enheder** — det navn, hver enkelt giver sig selv (“Nikitas iPhone”), dens platform og model, dens brugerfladesprog, om den er et spillesteds enhed, hvilke bands den har en Stripe-nøgle til og de sidste fire tegn af den nøgle, om den kan scanne en kode, id'et for den seneste overførsel af en nøgle til den, hvornår den blev set første og sidste gang, og (hvis du slog notifikationer til) et **push-token** | så Indstillinger → Sikkerhed kan liste dem, så appen kan fortælle dig, hvor din nøgle er, så den kan overføre nøglen til en anden enhed, så en notifikation når den rette enhed på det rette sprog, og så du kan tilbagekalde en |
 | Et lille **profildokument** — det kontonavn, du valgte, hvilken udbyder du brugte, hvilken version af vilkårene du accepterede, på hvilket sprog og hvornår, og hvornår appen første gang viste dig en ændring af dem | så kontovælgeren kan sætte navn på den, og så vi kan se, hvilke vilkår der gælder for dig |
+| De **loginmetoder, du beholdt,** sidste gang du valgte dem i “Sign out everywhere else” — det id, Google eller Apple gav din konto, og hvornår det begyndte at gælde | så kun de kan åbne din konto |
 | Et **klokke-feed** — en begrænset liste over nylige drikkepenge og sangønsker, der ankom, mens intet sæt kørte | så du kan indhente det, du gik glip af |
 
 Og så det vigtige, ligeud: **uden en konto og kun med Stripe når en fans navn og hilsen aldrig

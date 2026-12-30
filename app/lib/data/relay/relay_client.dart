@@ -28,6 +28,19 @@ class RelayApiException implements Exception {
   bool get isAuthError =>
       code == 'unauthenticated' || code == 'permission-denied';
 
+  /// `claimJar` refused the secret. A sign-in that is refused has the same code
+  /// and can pass, so only the message tells the two apart.
+  bool get isWrongSecret =>
+      code == 'unauthenticated' && message == 'unauthorized';
+
+  /// `claimJar` would give the same answer for ever: the page is gone, or the
+  /// secret is wrong.
+  bool get losesPage => isNotFound || isWrongSecret;
+
+  /// Too many devices read the page. An answer of `claimJar` alone: elsewhere
+  /// the code means a rate limit, which passes.
+  bool get isDeviceListFull => code == 'resource-exhausted';
+
   /// The jar is gone (or its id is malformed — the server deliberately
   /// answers both the same way, so ids can't be enumerated).
   bool get isNotFound => code == 'not-found';
@@ -282,7 +295,14 @@ class RelayClient {
         jar = await read(jarId);
       } on FirebaseException catch (e) {
         if (e.code != 'permission-denied') rethrow;
-        await claimJar(jarId: jarId, secret: secret);
+        try {
+          await claimJar(jarId: jarId, secret: secret);
+        } on RelayApiException catch (e) {
+          // A wrong secret is `permission-denied` elsewhere.
+          if (!e.isWrongSecret) rethrow;
+          throw RelayApiException(
+              code: 'permission-denied', message: e.message);
+        }
         jar = await read(jarId);
       }
     } on RelayApiException {
@@ -366,8 +386,9 @@ class RelayClient {
   /// server refuses queue and statuses together: a wholesale set and a
   /// field-targeted write under it cannot share one update.
   ///
-  /// [resetBy] is the id of a fresh set whose [queue] replaces last night's.
-  /// The server does that once per set; a repeat brings only its verdicts.
+  /// [resetBy] is the id of the set that [queue] belongs to. The songs of
+  /// another set go from the page. For the page of an account the server counts
+  /// the requests from the set's stored tips and takes the verdicts from [queue].
   ///
   /// The server refuses a [config] that is on without a song. It is told that
   /// there is none.

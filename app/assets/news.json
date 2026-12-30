@@ -1,5 +1,303 @@
 [
   {
+    "id": "choose-sign-in-accounts",
+    "date": "2026-12-30",
+    "for": [
+      "account"
+    ],
+    "text": {
+      "en": {
+        "title": "Choose which accounts can open your live.tips account",
+        "body": [
+          "\"Sign out everywhere else\" now shows the Google and Apple accounts that can sign in. Tap \"Mine\" or \"Not mine\", and we remove the ones that are not yours.",
+          "In Settings you now also see the email of each linked account, and you can remove one you no longer use."
+        ]
+      },
+      "de": {
+        "title": "Wähle, welche Konten dein live.tips-Konto öffnen können",
+        "body": [
+          "„Sign out everywhere else“ zeigt jetzt die Google- und Apple-Konten, mit denen man sich anmelden kann. Tippe auf „Meins“ oder „Nicht meins“, und wir entfernen die, die nicht deine sind.",
+          "In den Einstellungen siehst du jetzt auch die E-Mail jedes verknüpften Kontos und kannst eines entfernen, das du nicht mehr nutzt."
+        ]
+      },
+      "fr": {
+        "title": "Choisissez quels comptes peuvent ouvrir votre compte live.tips",
+        "body": [
+          "« Sign out everywhere else » montre maintenant les comptes Google et Apple qui permettent de se connecter. Touchez « À moi » ou « Pas à moi », et nous supprimons ceux qui ne sont pas à vous.",
+          "Dans les réglages, vous voyez aussi l'e-mail de chaque compte associé et vous pouvez supprimer celui que vous n'utilisez plus."
+        ]
+      },
+      "es": {
+        "title": "Elige qué cuentas pueden abrir tu cuenta de live.tips",
+        "body": [
+          "«Sign out everywhere else» muestra ahora las cuentas de Google y Apple con las que se puede entrar. Toca «Es mía» o «No es mía», y quitamos las que no son tuyas.",
+          "En Ajustes ves ahora también el correo de cada cuenta vinculada y puedes quitar la que ya no uses."
+        ]
+      },
+      "it": {
+        "title": "Scegli quali account possono aprire il tuo account live.tips",
+        "body": [
+          "«Sign out everywhere else» ora mostra gli account Google e Apple con cui si può accedere. Tocca “È mio” o “Non è mio”, e noi rimuoviamo quelli che non sono tuoi.",
+          "Nelle impostazioni ora vedi anche l'email di ogni account collegato e puoi rimuovere quello che non usi più."
+        ]
+      },
+      "pt": {
+        "title": "Escolhe que contas podem abrir a tua conta live.tips",
+        "body": [
+          "«Sign out everywhere else» mostra agora as contas Google e Apple com que se pode entrar. Toca em “É minha” ou “Não é minha”, e nós removemos as que não são tuas.",
+          "Nas Definições vês agora também o e-mail de cada conta associada e podes remover uma que já não uses."
+        ]
+      },
+      "nl": {
+        "title": "Kies welke accounts je live.tips-account kunnen openen",
+        "body": [
+          "'Sign out everywhere else' toont nu de Google- en Apple-accounts waarmee je kunt inloggen. Tik op “Van mij” of “Niet van mij”, dan verwijderen wij de accounts die niet van jou zijn.",
+          "In de instellingen zie je nu ook het e-mailadres van elk gekoppeld account en kun je een account verwijderen dat je niet meer gebruikt."
+        ]
+      },
+      "pl": {
+        "title": "Wybierz, które konta mogą otworzyć Twoje konto live.tips",
+        "body": [
+          "„Sign out everywhere else” pokazuje teraz konta Google i Apple, którymi można się zalogować. Dotknij „Moje” lub „Nie moje”, a my usuniemy te, które nie są Twoje.",
+          "W Ustawieniach widać teraz także e-mail każdego połączonego konta i można usunąć to, którego już nie używasz."
+        ]
+      },
+      "uk": {
+        "title": "Виберіть, які акаунти можуть відкрити ваш акаунт live.tips",
+        "body": [
+          "«Sign out everywhere else» тепер показує акаунти Google та Apple, з якими можна ввійти. Торкніться «Мій» або «Не мій», і ми видалимо ті, що не ваші.",
+          "У налаштуваннях тепер також видно пошту кожного пов’язаного акаунта, і можна видалити той, яким ви більше не користуєтеся."
+        ]
+      },
+      "cs": {
+        "title": "Vyber, které účty můžou otevřít tvůj účet live.tips",
+        "body": [
+          "„Sign out everywhere else“ teď ukazuje účty Google a Apple, přes které se dá přihlásit. Klepni na „Je můj“ nebo „Není můj“ a my odebereme ty, které tvoje nejsou.",
+          "V nastavení teď uvidíš i e-mail každého propojeného účtu a můžeš odebrat ten, který už nepoužíváš."
+        ]
+      },
+      "hu": {
+        "title": "Válaszd ki, mely fiókok nyithatják meg a live.tips-fiókodat",
+        "body": [
+          "A „Sign out everywhere else” most megmutatja azokat a Google- és Apple-fiókokat, amelyekkel be lehet jelentkezni. Koppints erre: „Az enyém” vagy „Nem az enyém”, és mi eltávolítjuk azokat, amelyek nem a tieid.",
+          "A beállításokban most már minden összekapcsolt fiók e-mail-címét is látod, és eltávolíthatod, amelyiket már nem használod."
+        ]
+      },
+      "ro": {
+        "title": "Alege ce conturi îți pot deschide contul live.tips",
+        "body": [
+          "„Sign out everywhere else” arată acum conturile Google și Apple cu care se poate intra. Atinge „E al meu” sau „Nu e al meu”, iar noi le eliminăm pe cele care nu sunt ale tale.",
+          "În Setări vezi acum și e-mailul fiecărui cont asociat și poți elimina unul pe care nu îl mai folosești."
+        ]
+      },
+      "el": {
+        "title": "Διάλεξε ποιοι λογαριασμοί μπορούν να ανοίξουν τον λογαριασμό σου live.tips",
+        "body": [
+          "Το «Sign out everywhere else» δείχνει τώρα τους λογαριασμούς Google και Apple με τους οποίους γίνεται η σύνδεση. Πάτησε «Δικός μου» ή «Όχι δικός μου», και αφαιρούμε όσους δεν είναι δικοί σου.",
+          "Στις Ρυθμίσεις βλέπεις τώρα και το email κάθε συνδεδεμένου λογαριασμού και μπορείς να αφαιρέσεις όποιον δεν χρησιμοποιείς πια."
+        ]
+      },
+      "tr": {
+        "title": "Hangi hesapların live.tips hesabını açabileceğini seç",
+        "body": [
+          "“Sign out everywhere else” artık giriş yapabilen Google ve Apple hesaplarını gösteriyor. “Benim” veya “Benim değil” seçeneğine dokun, senin olmayanları kaldıralım.",
+          "Ayarlar’da artık bağlı her hesabın e-postasını da görürsün ve artık kullanmadığın bir hesabı kaldırabilirsin."
+        ]
+      },
+      "sv": {
+        "title": "Välj vilka konton som kan öppna ditt live.tips-konto",
+        "body": [
+          "”Sign out everywhere else” visar nu de Google- och Apple-konton som kan logga in. Tryck på ”Mitt” eller ”Inte mitt”, så tar vi bort dem som inte är dina.",
+          "I Inställningar ser du nu också e-posten för varje länkat konto, och du kan ta bort ett som du inte längre använder."
+        ]
+      },
+      "da": {
+        "title": "Vælg, hvilke konti der kan åbne din live.tips-konto",
+        "body": [
+          "\"Sign out everywhere else\" viser nu de Google- og Apple-konti, man kan logge ind med. Tryk på “Min” eller “Ikke min”, så fjerner vi dem, der ikke er dine.",
+          "I Indstillinger ser du nu også e-mailen for hver tilknyttet konto, og du kan fjerne en, du ikke længere bruger."
+        ]
+      },
+      "no": {
+        "title": "Velg hvilke kontoer som kan åpne live.tips-kontoen din",
+        "body": [
+          "«Sign out everywhere else» viser nå Google- og Apple-kontoene man kan logge inn med. Trykk på «Min» eller «Ikke min», så fjerner vi dem som ikke er dine.",
+          "I innstillingene ser du nå også e-posten til hver tilknyttede konto, og du kan fjerne en du ikke lenger bruker."
+        ]
+      },
+      "fi": {
+        "title": "Valitse, mitkä tilit voivat avata live.tips-tilisi",
+        "body": [
+          "”Sign out everywhere else” näyttää nyt Google- ja Apple-tilit, joilla voi kirjautua sisään. Napauta ”Minun” tai ”Ei minun”, niin poistamme ne, jotka eivät ole sinun.",
+          "Asetuksissa näet nyt myös jokaisen liitetyn tilin sähköpostin ja voit poistaa tilin, jota et enää käytä."
+        ]
+      },
+      "is": {
+        "title": "Veldu hvaða reikningar geta opnað live.tips-reikninginn þinn",
+        "body": [
+          "„Sign out everywhere else“ sýnir nú Google- og Apple-reikningana sem hægt er að skrá sig inn með. Ýttu á „Minn“ eða „Ekki minn“ og við fjarlægjum þá sem þú átt ekki.",
+          "Í stillingum sérðu nú líka netfang hvers tengds reiknings og getur fjarlægt þann sem þú notar ekki lengur."
+        ]
+      },
+      "ru": {
+        "title": "Выберите, какие аккаунты могут открыть ваш аккаунт live.tips",
+        "body": [
+          "«Sign out everywhere else» теперь показывает аккаунты Google и Apple, с которыми можно войти. Нажмите «Мой» или «Не мой», и мы удалим те, которые не ваши.",
+          "В настройках теперь также видна почта каждого связанного аккаунта, и можно удалить тот, которым вы больше не пользуетесь."
+        ]
+      }
+    }
+  },
+  {
+    "id": "sign-in-after-sign-out",
+    "date": "2026-12-30",
+    "for": [
+      "account"
+    ],
+    "text": {
+      "en": {
+        "title": "You can sign in again on a device you signed out",
+        "body": [
+          "Did you sign a device out from another one, for example with \"Sign out everywhere else\"? To use it again, just sign in on it with Apple or Google.",
+          "Your Stripe key is no longer on that device. If you need it there, add it again."
+        ]
+      },
+      "de": {
+        "title": "Auf einem abgemeldeten Gerät kannst du dich wieder anmelden",
+        "body": [
+          "Hast du ein Gerät von einem anderen aus abgemeldet, zum Beispiel mit „Sign out everywhere else“? Um es wieder zu nutzen, melde dich darauf einfach mit Apple oder Google an.",
+          "Dein Stripe-Schlüssel ist nicht mehr auf diesem Gerät. Wenn du ihn dort brauchst, füge ihn wieder hinzu."
+        ]
+      },
+      "fr": {
+        "title": "Vous pouvez vous reconnecter sur un appareil déconnecté",
+        "body": [
+          "Vous avez déconnecté un appareil depuis un autre, par exemple avec « Sign out everywhere else » ? Pour l'utiliser à nouveau, connectez-vous simplement dessus avec Apple ou Google.",
+          "Votre clé Stripe n'est plus sur cet appareil. Si vous en avez besoin là, ajoutez-la de nouveau."
+        ]
+      },
+      "es": {
+        "title": "Puedes volver a entrar en un dispositivo donde cerraste la sesión",
+        "body": [
+          "¿Cerraste la sesión de un dispositivo desde otro, por ejemplo con «Sign out everywhere else»? Para volver a usarlo, solo tienes que iniciar sesión en él con Apple o Google.",
+          "Tu clave de Stripe ya no está en ese dispositivo. Si la necesitas ahí, vuelve a añadirla."
+        ]
+      },
+      "it": {
+        "title": "Puoi accedere di nuovo su un dispositivo disconnesso",
+        "body": [
+          "Hai disconnesso un dispositivo da un altro, per esempio con «Sign out everywhere else»? Per usarlo di nuovo, accedi semplicemente su di esso con Apple o Google.",
+          "La tua chiave Stripe non è più su quel dispositivo. Se ti serve lì, aggiungila di nuovo."
+        ]
+      },
+      "pt": {
+        "title": "Já podes voltar a entrar num dispositivo onde a sessão foi terminada",
+        "body": [
+          "Terminaste a sessão de um dispositivo a partir de outro, por exemplo com «Sign out everywhere else»? Para o voltares a usar, basta iniciares sessão nele com a Apple ou o Google.",
+          "A tua chave Stripe já não está nesse dispositivo. Se precisares dela aí, volta a adicioná-la."
+        ]
+      },
+      "nl": {
+        "title": "Op een uitgelogd apparaat kun je weer inloggen",
+        "body": [
+          "Heb je een apparaat uitgelogd vanaf een ander, bijvoorbeeld met 'Sign out everywhere else'? Wil je het weer gebruiken, log er dan gewoon op in met Apple of Google.",
+          "Je Stripe-sleutel staat niet meer op dat apparaat. Heb je hem daar nodig, voeg hem dan weer toe."
+        ]
+      },
+      "pl": {
+        "title": "Na wylogowanym urządzeniu znów można się zalogować",
+        "body": [
+          "Urządzenie zostało wylogowane z innego urządzenia, na przykład przez „Sign out everywhere else”? Aby znów go używać, po prostu zaloguj się na nim przez Apple lub Google.",
+          "Twojego klucza Stripe nie ma już na tym urządzeniu. Jeśli jest tam potrzebny, dodaj go ponownie."
+        ]
+      },
+      "uk": {
+        "title": "На пристрої, де ви вийшли з акаунта, знову можна увійти",
+        "body": [
+          "Ви вийшли з акаунта на пристрої з іншого пристрою, наприклад через «Sign out everywhere else»? Щоб знову ним користуватися, просто увійдіть на ньому через Apple або Google.",
+          "Вашого ключа Stripe на цьому пристрої більше немає. Якщо він там потрібен, додайте його знову."
+        ]
+      },
+      "cs": {
+        "title": "Na odhlášeném zařízení se zase můžeš přihlásit",
+        "body": [
+          "Bylo zařízení odhlášeno z jiného, třeba přes „Sign out everywhere else“? Chceš-li ho znovu používat, stačí se na něm přihlásit přes Apple nebo Google.",
+          "Tvůj klíč ke Stripe už na tom zařízení není. Pokud ho tam potřebuješ, přidej ho znovu."
+        ]
+      },
+      "hu": {
+        "title": "Egy kijelentkeztetett készüléken újra be tudsz jelentkezni",
+        "body": [
+          "Kijelentkeztettél egy készüléket egy másikról, például ezzel: „Sign out everywhere else”? Ha újra használni szeretnéd, egyszerűen jelentkezz be rajta az Apple vagy a Google fiókoddal.",
+          "A Stripe-kulcsod már nincs azon a készüléken. Ha ott is kell, add hozzá újra."
+        ]
+      },
+      "ro": {
+        "title": "Te poți conecta din nou pe un dispozitiv deconectat",
+        "body": [
+          "Ai deconectat un dispozitiv de pe altul, de exemplu cu „Sign out everywhere else”? Ca să îl folosești din nou, conectează-te pur și simplu pe el cu Apple sau Google.",
+          "Cheia ta Stripe nu mai este pe acel dispozitiv. Dacă ai nevoie de ea acolo, adaug-o din nou."
+        ]
+      },
+      "el": {
+        "title": "Μπορείς να συνδεθείς ξανά σε μια συσκευή που αποσύνδεσες",
+        "body": [
+          "Αποσύνδεσες μια συσκευή από μια άλλη, για παράδειγμα με το «Sign out everywhere else»; Για να τη χρησιμοποιήσεις ξανά, απλώς συνδέσου σε αυτήν με Apple ή Google.",
+          "Το κλειδί Stripe σου δεν είναι πια σε εκείνη τη συσκευή. Αν το χρειάζεσαι εκεί, πρόσθεσέ το ξανά."
+        ]
+      },
+      "tr": {
+        "title": "Oturumu kapatılan bir cihazda yeniden oturum açabilirsin",
+        "body": [
+          "Bir cihazın oturumunu başka bir cihazdan, örneğin “Sign out everywhere else” ile mi kapattın? Yeniden kullanmak için o cihazda Apple veya Google ile oturum açman yeterli.",
+          "Stripe anahtarın artık o cihazda değil. Orada gerekiyorsa yeniden ekle."
+        ]
+      },
+      "sv": {
+        "title": "Du kan logga in igen på en enhet som du har loggat ut",
+        "body": [
+          "Har du loggat ut en enhet från en annan, till exempel med ”Sign out everywhere else”? Om du vill använda den igen loggar du bara in på den med Apple eller Google.",
+          "Din Stripe-nyckel finns inte längre på den enheten. Om du behöver den där lägger du till den igen."
+        ]
+      },
+      "da": {
+        "title": "Du kan logge ind igen på en enhed, du har logget ud",
+        "body": [
+          "Har du logget en enhed ud fra en anden, for eksempel med \"Sign out everywhere else\"? Hvis du vil bruge den igen, skal du bare logge ind på den med Apple eller Google.",
+          "Din Stripe-nøgle er ikke længere på den enhed. Hvis du har brug for den der, skal du tilføje den igen."
+        ]
+      },
+      "no": {
+        "title": "Du kan logge inn igjen på en enhet du har logget ut",
+        "body": [
+          "Har du logget ut en enhet fra en annen, for eksempel med «Sign out everywhere else»? For å bruke den igjen er det bare å logge inn på den med Apple eller Google.",
+          "Stripe-nøkkelen din er ikke lenger på den enheten. Trenger du den der, legger du den til igjen."
+        ]
+      },
+      "fi": {
+        "title": "Uloskirjatulla laitteella voi taas kirjautua sisään",
+        "body": [
+          "Kirjasitko laitteen ulos toiselta laitteelta, esimerkiksi toiminnolla ”Sign out everywhere else”? Kun haluat käyttää sitä taas, kirjaudu sillä sisään Applella tai Googlella.",
+          "Stripe-avaimesi ei ole enää sillä laitteella. Jos tarvitset sitä siellä, lisää se uudelleen."
+        ]
+      },
+      "is": {
+        "title": "Þú getur skráð þig aftur inn í tæki sem var skráð út",
+        "body": [
+          "Skráðirðu tæki út úr öðru tæki, til dæmis með „Sign out everywhere else“? Til að nota það aftur skaltu einfaldlega skrá þig inn í því með Apple eða Google.",
+          "Stripe-lykillinn þinn er ekki lengur í því tæki. Ef þú þarft hann þar skaltu bæta honum aftur við."
+        ]
+      },
+      "ru": {
+        "title": "На устройстве, где вы вышли из аккаунта, снова можно войти",
+        "body": [
+          "Вы вышли из аккаунта на устройстве с другого устройства, например через «Sign out everywhere else»? Чтобы снова им пользоваться, просто войдите на нём через Apple или Google.",
+          "Вашего ключа Stripe на этом устройстве больше нет. Если он там нужен, добавьте его снова."
+        ]
+      }
+    }
+  },
+  {
     "id": "songs-can-be-paid",
     "date": "2026-12-29",
     "text": {

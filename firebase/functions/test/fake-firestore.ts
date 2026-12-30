@@ -1,12 +1,14 @@
 /// The in-memory Firestore behind the custody tests: docs, merges that
 /// understand FieldValue.delete(), and transactions that serialize the way the
 /// real ones do (a body sees what the previous one committed, and its own
-/// writes land together at the end). Queries, collection groups, batches and
+/// writes land together at the end, or it runs again when a document it read was
+/// changed meanwhile). Queries, collection groups, batches and
 /// the bulk writer work over the same docs for the triggers and the sweeps.
 
 import { FieldPath, FieldValue } from "firebase-admin/firestore";
 
 type Data = Record<string, unknown>;
+type SetOptions = { merge?: boolean; mergeFields?: string[] };
 
 /** path → doc data. Reset per test with resetDocs(). */
 export const docs = new Map<string, Data>();
@@ -90,6 +92,7 @@ function query(q: QueryState) {
           // Firestore compares within one type only.
           if (op === "<=") return typeof actual === typeof value && (actual as number) <= (value as number);
           if (op === ">=") return typeof actual === typeof value && (actual as number) >= (value as number);
+          if (op === ">") return typeof actual === typeof value && (actual as number) > (value as number);
           if (op === "<") return typeof actual === typeof value && (actual as number) < (value as number);
           throw new Error(`unsupported operator ${op}`);
         }))
@@ -112,12 +115,26 @@ const ops = {
     if (docs.has(path)) throw Object.assign(new Error(`create on existing ${path}`), { code: 6 });
     docs.set(path, { ...data });
   },
-  set(path: string, data: Data, opts?: { merge?: boolean }) {
+  set(path: string, data: Data, opts?: SetOptions) {
+    if (opts?.mergeFields !== undefined) {
+      // Each named field is replaced as a whole, a map too, and no other is touched.
+      const next = { ...docs.get(path) };
+      for (const field of opts.mergeFields) {
+        if (!(field in data)) throw new Error(`mergeFields names ${field}, which has no value`);
+        if (isDelete(data[field])) delete next[field];
+        else next[field] = copy(data[field]);
+      }
+      docs.set(path, next);
+      return;
+    }
     docs.set(path, merged(opts?.merge ? docs.get(path) ?? {} : {}, data));
   },
-  update(path: string, data: Data) {
+  update(path: string, data: Data, precondition?: { lastUpdateTime?: unknown }) {
     const existing = docs.get(path);
     if (existing === undefined) throw Object.assign(new Error(`update on missing ${path}`), { code: 5 });
+    if (precondition !== undefined && precondition.lastUpdateTime !== existing) {
+      throw Object.assign(new Error(`${path} changed since it was read`), { code: 9 });
+    }
     // A dotted key is a path into a map; any other value replaces the field.
     const next = copy(existing) as Data;
     for (const [key, value] of Object.entries(data)) {
@@ -139,7 +156,7 @@ interface Ref {
   path: string;
   collection: (name: string) => { doc: (id: string) => Ref };
   get: () => Promise<ReturnType<typeof snap>>;
-  set: (data: Data, opts?: { merge?: boolean }) => Promise<void>;
+  set: (data: Data, opts?: SetOptions) => Promise<void>;
   create: (data: Data) => Promise<void>;
   update: (data: Data) => Promise<void>;
   delete: () => Promise<void>;
@@ -175,9 +192,16 @@ export function ref(path: string): Ref {
 
 let txChain: Promise<unknown> = Promise.resolve();
 
+/** Runs once, after the next read of a transaction: what lands in the middle of it. */
+let meanwhile: (() => Promise<unknown>) | null = null;
+export function duringNextTransaction(work: () => Promise<unknown>): void {
+  meanwhile = work;
+}
+
 export const fakeDb = {
   collection: col,
   doc: ref,
+  getAll: async (...refs: Ref[]) => refs.map((r) => snap(r.path)),
   collectionGroup: (name: string) =>
     query({ ...everything, match: (p) => parentOf(p).slice(parentOf(p).lastIndexOf("/") + 1) === name }),
   recursiveDelete: async (r: { path: string }) => {
@@ -186,7 +210,8 @@ export const fakeDb = {
   batch: () => {
     const writes: (() => void)[] = [];
     return {
-      set: (r: Ref, data: Data) => writes.push(() => ops.set(r.path, data)),
+      set: (r: Ref, d: Data, o?: SetOptions) => writes.push(() => ops.set(r.path, d, o)),
+      update: (r: Ref, d: Data) => writes.push(() => ops.update(r.path, d)),
       delete: (r: Ref) => writes.push(() => ops.delete(r.path)),
       commit: async () => { for (const write of writes) write(); },
     };
@@ -204,23 +229,49 @@ export const fakeDb = {
   }),
   runTransaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
     const run = txChain.then(async () => {
-      const writes: (() => void)[] = [];
-      const read = () => {
-        // The Admin SDK refuses this for real; a fake that allowed it would
-        // hide a transaction that can never commit.
-        if (writes.length > 0) throw new Error("transaction reads must come before writes");
-      };
-      const result = await fn({
-        // A query brings its own get(); a doc reference is read by path.
-        get: async (r: Ref) => { read(); return "where" in r && !("set" in r) ? r.get() : snap(r.path); },
-        getAll: async (...refs: Ref[]) => { read(); return refs.map((r) => snap(r.path)); },
-        create: (r: Ref, d: Data) => writes.push(() => ops.create(r.path, d)),
-        set: (r: Ref, d: Data, o?: { merge?: boolean }) => writes.push(() => ops.set(r.path, d, o)),
-        update: (r: Ref, d: Data) => writes.push(() => ops.update(r.path, d)),
-        delete: (r: Ref) => writes.push(() => ops.delete(r.path)),
-      });
-      for (const write of writes) write();
-      return result;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const writes: (() => void)[] = [];
+        const seen = new Map<string, Data | undefined>();
+        const read = () => {
+          // The Admin SDK refuses this for real; a fake that allowed it would
+          // hide a transaction that can never commit.
+          if (writes.length > 0) throw new Error("transaction reads must come before writes");
+        };
+        const readDocs = async (refs: Ref[]) => {
+          read();
+          const snaps = refs.map((r) => snap(r.path));
+          for (const r of refs) if (!seen.has(r.path)) seen.set(r.path, docs.get(r.path));
+          const work = meanwhile;
+          meanwhile = null;
+          await work?.();
+          return snaps;
+        };
+        const result = await fn({
+          // A query brings its own get(); a doc reference is read by path.
+          get: async (r: Ref) => {
+            if ("where" in r && !("set" in r)) { read(); return r.get(); }
+            return (await readDocs([r]))[0];
+          },
+          getAll: async (...refs: Ref[]) => readDocs(refs),
+          create: (r: Ref, d: Data) => writes.push(() => ops.create(r.path, d)),
+          set: (r: Ref, d: Data, o?: SetOptions) => writes.push(() => ops.set(r.path, d, o)),
+          update: (r: Ref, d: Data, p?: { lastUpdateTime?: unknown }) => writes.push(() => ops.update(r.path, d, p)),
+          delete: (r: Ref) => writes.push(() => ops.delete(r.path)),
+        });
+        // Every write puts a new object in the map, see updateTime.
+        if ([...seen].some(([path, data]) => docs.get(path) !== data)) continue;
+        const before = new Map(docs);
+        try {
+          for (const write of writes) write();
+        } catch (e) {
+          // All of them or none.
+          docs.clear();
+          for (const [path, data] of before) docs.set(path, data);
+          throw e;
+        }
+        return result;
+      }
+      throw Object.assign(new Error("too much contention"), { code: 10 });
     });
     txChain = run.catch(() => undefined);
     return run;
@@ -230,5 +281,6 @@ export const fakeDb = {
 export function resetDocs(): void {
   docs.clear();
   reads.length = 0;
+  meanwhile = null;
   txChain = Promise.resolve();
 }

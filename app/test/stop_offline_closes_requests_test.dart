@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/core/one_tab.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/relay/relay_client.dart';
 import 'package:live_tips/data/secure_store.dart';
@@ -12,6 +13,8 @@ import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
+import 'package:live_tips/domain/tip.dart';
+import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
@@ -47,7 +50,7 @@ void main() {
   void accountTest(
           String name, Future<void> Function(OfflineWorld w, TipPages p) body) =>
       offlineTest(name, (w) async {
-        final pages = w.pages = TipPages();
+        final pages = w.pages = TipPages(w.db);
         w.keys['${SecureStore.kRelaySecretBase}_$band'] = 'sec_1';
         await w.db.doc('users/$uid/bands/$band').update({
           'relayJar': _page('jar_1').toJson(),
@@ -89,6 +92,45 @@ void main() {
       await w.wait();
       expect(p.open['jar_1'], isFalse);
       expect(a.store.readPagesToClose(), isEmpty);
+    });
+
+    accountTest('of a set that a closed device led, when that is over', (w, p)
+        async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final b = await w.device('dev_b');
+      await b.join();
+      a.close();
+      b.firestore.offline();
+      await b.stop();
+      b.firestore.online();
+      await w.wait(_aWhile);
+      expect(p.open['jar_1'], isTrue);
+      await w.live.update({'leaderLeaseUntilMs': 1});
+      await w.wait(_aWhile);
+      expect((await w.liveData())['active'], isFalse);
+      expect(p.open['jar_1'], isFalse);
+      expect(b.store.readPagesToClose(), isEmpty);
+    });
+
+    accountTest('but not when a new set runs by then', (w, p) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final b = await w.device('dev_b');
+      await b.join();
+      a.close();
+      b.firestore.offline();
+      await b.stop();
+      await b.goLive();
+      final id = b.stage!.session.id;
+      b.firestore.online();
+      await w.wait(_aWhile);
+      await w.live.update({'leaderLeaseUntilMs': 1});
+      await w.wait(_aWhile);
+      expect((await w.liveData())['sessionId'], id);
+      expect(p.open['jar_1'], isTrue);
+      expect(p.resetBy['jar_1'], id);
+      expect(b.store.readPagesToClose(), isEmpty);
     });
 
     accountTest('a page that cannot be reached holds up neither the end of the '
@@ -496,6 +538,62 @@ void main() {
       expect(l.pages.open['jar_1'], isFalse);
     });
 
+    group('discarding a set that was left without a Stop', () {
+      final tip = Tip(
+        id: 'relay_1',
+        amountMinor: 700,
+        currency: 'usd',
+        createdAt: DateTime.now(),
+        livemode: true,
+        verified: false,
+        viaService: true,
+        method: TipMethod.revolut,
+      );
+
+      Future<Discarded?> discard(_Local l) async {
+        await l.open();
+        await l.goLive();
+        l.close();
+        final set = l.store.readActiveSession(band)!..addTip(tip);
+        await l.store.saveActiveSession(band, set, null);
+        await l.open();
+        Discarded? answer;
+        unawaited(l.stage.discardStored(onAnswer: (how) => answer = how));
+        await l.wait();
+        expect(l.app.read(storedSessionProvider), isNull);
+        expect(l.store.readSessionHistory(band), isEmpty);
+        return answer;
+      }
+
+      List<String> singles(_Local l) =>
+          [for (final tip in l.app.read(relayHistoryProvider)) tip.id];
+
+      _localTest('closes the page and keeps the tips', (l) async {
+        expect(await discard(l), Discarded.ended);
+        expect(singles(l), ['relay_1']);
+        expect(l.pages.open['jar_1'], isFalse);
+        expect(l.store.readPagesToClose(), isEmpty);
+      });
+
+      _localTest('closes the page later without internet', (l) async {
+        l.online = false;
+        expect(await discard(l), Discarded.ended);
+        expect(singles(l), ['relay_1']);
+        expect(l.store.readPagesToClose(), hasLength(1));
+        l.online = true;
+        await l.wait(_aWhile);
+        expect(l.pages.open['jar_1'], isFalse);
+      });
+
+      _localTest('leaves the page to the tab that plays the set', (l) async {
+        l.otherTab = true;
+        expect(await discard(l), Discarded.playsOn);
+        expect(singles(l), isEmpty);
+        expect(l.pages.open['jar_1'], isTrue);
+        expect(l.store.readPagesToClose(), isEmpty);
+      });
+    });
+
     _localTest('a full storage does not hold up the close', (l) async {
       await l.open();
       await l.goLive();
@@ -524,6 +622,16 @@ void main() {
   });
 }
 
+/// What another tab of the browser does.
+class _Taken implements OneTab {
+  @override
+  Future<bool> tryTake() async => false;
+  @override
+  void take() {}
+  @override
+  void release() {}
+}
+
 /// A device without an account. Its app can be closed and opened.
 class _Local {
   _Local(this.tester);
@@ -534,6 +642,7 @@ class _Local {
   final secrets = FakeSecureStore(
       {'${SecureStore.kRelaySecretBase}_$band': 'sec_1'});
   bool online = true;
+  bool otherTab = false;
   ProviderContainer? _app;
 
   ProviderContainer get app => _app!;
@@ -555,6 +664,7 @@ class _Local {
       localStoreProvider.overrideWithValue(store),
       secureStoreProvider.overrideWithValue(secrets),
       initialRelaySecretProvider.overrideWithValue('sec_1'),
+      if (otherTab) oneTabProvider.overrideWithValue((_) => _Taken()),
       tipSourceFactoryProvider.overrideWithValue(
           ({required demo, required apiKey, required jar}) => NullTipSource()),
       relayChannelFactoryProvider.overrideWithValue(

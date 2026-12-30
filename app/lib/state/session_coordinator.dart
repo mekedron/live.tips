@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../core/one_tab.dart';
 import '../data/repository/account_data_repository.dart';
 import '../data/stripe/stripe_client.dart';
 import '../data/tip_channel.dart';
@@ -107,11 +108,12 @@ class SessionEvents {
   /// [onRemoteGoal]. Every device counts on from here.
   final void Function(VesselCount count) onRemoteCapacity;
 
-  /// Song-request state (the open flag + played/skipped statuses) from the
-  /// coordination doc (cloud sessions only). Echoes of this device's own
+  /// Song-request state (the open flag, when the artist chose it, and the
+  /// played/skipped statuses) from the coordination doc (cloud sessions only).
+  /// The time is null when an older app wrote it. Echoes of this device's own
   /// edits arrive here too — the controller drops equal values, exactly
   /// like [onRemoteGoal].
-  final void Function(bool open, Map<String, String> statuses)
+  final void Function(bool open, int? atMs, Map<String, String> statuses)
       onRemoteRequests;
 
   /// Tips ALREADY in the session whose docs were rewritten (cloud sessions
@@ -134,6 +136,12 @@ class SessionEvents {
   /// unsent. Never fires on a leading START: [SessionCoordinator.start]
   /// returns with leadership settled and the controller publishes there.
   final void Function() onLeadershipTaken;
+}
+
+/// The account did not answer, so the set that was stopped or discarded here
+/// stays so and cannot be joined yet.
+class DiscardStandsException implements Exception {
+  const DiscardStandsException();
 }
 
 /// The account's coordination doc (`users/{uid}/live/current`), decoded.
@@ -289,9 +297,9 @@ abstract interface class SessionCoordinator {
   /// Whether the SERVER computes the fan-page queue totals for this session
   /// (#71 Phase 3). On a cloud session the jar is routed — the claim installs
   /// ownerUid+bandId on every attach — and each accepted request tip bumps
-  /// requestsLive.songs inside the tip POST's own transaction; the publisher
-  /// must then send verdicts only, because a wholesale queue push could
-  /// clobber a bump that raced it. Local sessions keep publishing the whole
+  /// requestsLive.songs inside the tip POST's own transaction; the publisher's
+  /// queue then has to name its set, and the server takes only the verdicts
+  /// from it. Local sessions keep publishing the whole
   /// queue: their tips flow through pendingTips, which the server never
   /// aggregates — the leader's mirror IS the fan page's only source.
   bool get serverComputesRequestTotals;
@@ -317,6 +325,12 @@ abstract interface class SessionCoordinator {
   /// A sign-out can come right after a normal stop. Then this is called a
   /// second time, with [durable], once the first call has ended.
   Future<void> stop(LiveSession session, {bool durable = false});
+
+  /// Completes during a [stop], as soon as it is known whether that has ended
+  /// the set, for the account's other devices too. False when the account could
+  /// not be reached or refused: then the set may go on elsewhere. Not at all
+  /// when the [stop] fails before that.
+  Future<bool> get endReached;
 
   /// Redials push feeds immediately (the app returned to the foreground).
   void reconnectNow();
@@ -345,7 +359,9 @@ class LocalSessionCoordinator implements SessionCoordinator {
     required TipChannel? relay,
     required int pollIntervalSec,
     required SessionEvents events,
+    OneTab Function(String name) openTab = oneTab,
   })  : _accountId = accountId,
+        _openTab = openTab,
         _repo = repository,
         _source = source,
         _relays = [?relay],
@@ -361,6 +377,11 @@ class LocalSessionCoordinator implements SessionCoordinator {
   final List<TipChannel> _relays;
   final int _pollIntervalSec;
   final SessionEvents _events;
+
+  /// Playing the set, among the tabs of this browser. Another one asks before it
+  /// discards the set.
+  final OneTab Function(String name) _openTab;
+  OneTab? _tab;
 
   Timer? _timer;
   final _relayTipsSubs = <StreamSubscription<Tip>>[];
@@ -387,6 +408,7 @@ class LocalSessionCoordinator implements SessionCoordinator {
     SessionStartMode mode = SessionStartMode.fresh,
   }) async {
     _sessionId = session.id;
+    _tab = _openTab(session.id)..take();
     await _repo.saveActiveSession(_accountId, session, resumeCursor);
 
     _relays.forEach(_listenTo);
@@ -499,6 +521,9 @@ class LocalSessionCoordinator implements SessionCoordinator {
   // [durable] is a no-op here: prefs are the store, the write is awaited, and
   // there is no queue between this device and it.
   @override
+  Future<bool> get endReached => Future.value(_stopped);
+
+  @override
   Future<void> stop(LiveSession session, {bool durable = false}) async {
     if (_stopped) return; // saved by the first stop
     _stopped = true;
@@ -520,6 +545,7 @@ class LocalSessionCoordinator implements SessionCoordinator {
   void _teardown() {
     if (_disposed) return;
     _disposed = true;
+    _tab?.release();
     _timer?.cancel();
     _timer = null;
     for (final sub in _relayTipsSubs) {

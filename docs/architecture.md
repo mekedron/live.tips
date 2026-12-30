@@ -106,8 +106,9 @@ is verified end-to-end against a Stripe sandbox.
 Full tip history doesn't use events (30-day API retention); it pages
 `GET /v1/checkout/sessions?payment_link=…&status=complete` instead. Note that
 in-person taps are *not* Checkout Sessions, so they don't appear in that list:
-they live in the session record they arrived in (History → Sessions) and, of
-course, in the artist's own Stripe dashboard.
+they live in the session record they arrived in (History → Sessions), or in the
+general list when that set was discarded, and, of course, in the artist's own
+Stripe dashboard.
 
 Failure handling: 401 → "key revoked" message; 429 → skip a few ticks;
 network errors → keep retrying and show a status dot. The poller never
@@ -352,6 +353,9 @@ live set claims its own again. A page whose profile is still on the device waits
 the move into the account is finished. Tips that wait in the queue at that moment come along: the
 claim moves them into the account in its own transaction, with the ids the app gives them and
 without a notification (`waiting-tips.ts`). A page that comes from another account brings none.
+Only for an artist who has accepted the terms of 30 December 2026 or later
+(`users/{uid}.termsAcceptance`, read in the same transaction): for anyone else the tips stay in
+the queue until the sweep, or until a claim after the acceptance.
 
 **Signing in changes the privacy story, and the change deserves to be said out loud.** In a
 Stripe-only local profile no live.tips server sees tips, fan names, fan messages or the Stripe
@@ -440,6 +444,19 @@ because the server delivers the tips. For a guest's band it needs one to poll wi
 leader waking from a long sleep keeps polling harmlessly: its writes are idempotent and its stop
 still flips the same doc.
 
+Firestore ends a listener for good when the rules refuse it, also when that lasts only for a
+moment. So after each transaction on `live/current` that goes through, a device listens again to
+what it no longer hears.
+While the account refuses it, it does not listen anew. Tips that come again count once, by their id.
+
+The song requests of the running set are in `live/current.requests`. The switch in the settings is
+saved with the band's songs only, with the time of the tap (`songRequests.switchedAtMs`), and
+Firestore keeps that write until the connection is back. The devices in the set hear of it and take
+it over when it is newer than the last press in the set (`requests.openAtMs`). So the last tap wins,
+whichever arrives first, and an edit of the songs does not end a pause. The times come from the
+devices' own clocks. An app that does not know the two fields ignores them: its set does not hear of
+the switch, and its own presses count in the order they arrive.
+
 Stop belongs to the stopping device: it flips `active: false` — but only if the
 doc still names *its* session, because a stale-lease successor's night is not
 its to end — and finalizes `sessions/{sessionId}` with the full assembled set.
@@ -458,12 +475,38 @@ A set starts, runs and stops without the server, and is put right when it is bac
   claim again on every poll tick. Only a missing connection opens the stage. A refusal does not.
   The claim installs the set's own doc in the same transaction, so a set without a doc is one the
   account never heard of. When another set runs by then, this one ends where that one began.
+  Except when that one was stopped or discarded here and still waits for a sign of life from the
+  device that led it: then this set goes on, and tries the claim again until that is known.
 - **"Stop"** first writes a `StoppedSet` into the device's storage. `SetSettler`
   (`app/lib/state/set_settler.dart`) works through them right after a stop, at the start of the
   app, before "Go live" and every 30 s: it ends the set, writes the final list, calls `settleSet`
-  and deletes the record. A set that plays on elsewhere is left alone. An end that is already
+  and deletes the record. When a try took longer than 5 s, the next one gets 25 s: on a slow
+  connection the reads of one transaction take that long. A set that plays on elsewhere is left alone. When another device
+  leads it, its lease may be from before that one was closed. So the record waits until a device in the
+  set renews its time or the time of all has run out, as for a discard below. An end that is already
   there stays, unless this device led the set until its own later stop. A stop for a sign-out
   leaves no record, and `forgetAccountBands` deletes those that wait.
+- **History on the device that stopped the set** shows it as the stop left it, also while the account
+  still calls it running (`FirestoreRepository.readSessionHistory`). A tip sent after the stop is
+  listed on its own until the server has moved it. Other devices show the end once it is in the
+  account.
+- **"Discard it" and "Discard & start new"** leave a `StoppedSet` with `discarded`, and `SetSettler`
+  works through it like a stop, so it survives a restart. The set ends in `live/current`, its tips
+  move to `relayTips`, and the page stops taking song requests. The set's document is replaced by a
+  marker (`{id, discarded, updatedAtMs}`) that stays. It has no `startedAt`, so no list of sets finds
+  it, and a device that comes back with a copy of the set does not bring the set back. A set that
+  has an end already stays in the history. One that another tab plays goes on there.
+- **Discarding while other devices were in the set.** A device that only joined shows that it is there
+  in `live/current.watchers`, renewed like the lease. The discarding device takes itself out, and when
+  it led, the device that was there last becomes the leader. Then the record waits. When another
+  device renews its time, the set goes on there and the record goes. When the time of all has run
+  out, about three minutes after the last renewal, the set is discarded as above. A leader that was
+  cut off meanwhile hears of it by `live/current.discarded`, and its tips go to `relayTips`, too.
+  While the record of a stop or a discard waits like this, the bar with "Join" stays
+  (`leftSetsProvider`). Joining first takes the stop or discard back (`SetSettler.takeBack`): it
+  writes this device into `live/current`, so that a try that is on its way fails, and then deletes
+  the record. Without an answer from the account the record stands and the set is not joined.
+  A set without an account is discarded on the device in the same way, without a marker.
 - **Card tips nobody saw.** Without a webhook only the app asks Stripe, and a set can be stopped
   before the internet is back. So once such a set is finished in the account, `SetSettler` reads
   Stripe once more for the time of the set, with the key of the set's own band and the links in the
@@ -583,28 +626,46 @@ watches its row (`PushTokenGuard`): when that comes to say "on" without a token,
 app asks for one, whatever brought the row there. It does not when the server has just
 removed a dead token, because the phone may hand out the same one again. That waits
 for the next start or return to the front, and so does a token that could not be
-stored after three more tries. A tab that was open all the time does not put the choice back (`ReturningAccounts`): it cannot
-know that another tab is signing out. Neither does a device that was signed out from
-another one (`revoked`). The switch in Settings removes the field, too. An entry from
+stored after three more tries. A tab that was open all the time does not put
+the choice back (`ReturningAccounts`). Neither does a device that was signed out from
+another one (`revoked`), until the server lets it in again. The switch in Settings removes the field, too. An entry from
 before `pushEnabled` counts as on when it has a token. A venue device remembers no
 choice, brings none back and never gets a token. A wipe (`DeviceKindNotifier.wipeDevice`)
 gives the device a new id at once, so the next sign-in makes a new row and the old one,
-with the choice in it, is never used again. One gap is left: a tab that starts and registers while
-another tab is in the middle of a sign-out counts as started after an interrupted one,
-and switches the notifications on again.
+with the choice in it, is never used again.
+
+The tabs of a browser share the storage, but each keeps in memory what it read at its start
+(`OtherTabs`). A tab that signs out or wipes the device holds a browser lock until it is through.
+Meanwhile no other tab writes the device entry, and one that is just starting waits, 10 seconds at
+most. The browser frees the lock when the tab is closed or crashes, so a sign-out that was cut short
+still brings the device back. Afterwards the other tabs load the page again (`OtherTabsGuard`), one
+that slept as soon as it wakes up. A tab that has another account open, or none, waits until no set
+runs, no page is open on top and the first page is not the setup of the tip link: a form or the
+summary of a set would be lost. Until then it writes no entry for the account that is signed out. A
+tab without an account follows a sign-in in the same way. A tab that has the account open follows a
+new sign-in to it at once, because its own session is the old one. In a browser without such locks, a tab
+that starts during a sign-out still switches the notifications on again. The phone apps have no
+tabs.
 
 Revocation comes in two strengths, and it is worth being clear which is which:
 
 - **Revoke a device** is *cooperative*. It sets the flag; the device watches its
   own doc, and when the server shows it the flag, it removes the account's Stripe
-  keys and signs itself out. A device that never comes back online never finds
+  keys and signs itself out, unless the artist has signed in on it again since. A
+  device that never comes back online never finds
   out, and keeps the key.
 - **Sign out everywhere else** is the real kill switch. `revokeAllOtherDevices`
   stamps a watermark at `users/{uid}/private/security.sessionsValidAfterMs` and
-  calls Firebase's `revokeRefreshTokens`. Every rule under `users/**` compares
-  the caller's token `auth_time` against that watermark, so an ID token minted
-  before the revocation loses the whole subtree **immediately**, rather than
-  after the ≤1 h of cryptographic validity it has left. Accounts that never
+  calls Firebase's `revokeRefreshTokens`. Every rule under `users/**`, and the
+  rules of the account's own tip pages, compare the caller's session against that
+  watermark, so an ID token minted before the revocation loses all of it
+  **immediately**, rather than after the ≤1 h of cryptographic validity it has
+  left. Two things must not be older than the watermark: `auth_time`, and
+  `seenValidAfterMs`, the watermark that the server put into the custom token the
+  session was made from. A session straight from Google, Apple or a guest's
+  sign-in has no such field and needs none. The callables make the same check
+  (`sessionHolds` in `devices.ts` and in `firestore.rules`). A reader of a tip page
+  came in with the page's secret, so no account is asked. Accounts that never
   revoked have no security doc and short-circuit on `exists()`. The caller's own
   session dies with the rest — so the callable mints it a custom token *after*
   the revoke and returns it, and the calling device signs straight back in with
@@ -619,6 +680,18 @@ Revocation comes in two strengths, and it is worth being clear which is which:
   the artist may leave the page or open another account during the wait, and the
   token still goes to the account that tapped. A result that the page cannot
   show appears above whatever page is open, as soon as that account is.
+
+  Before the switch the app shows the Google and Apple accounts that are linked, and
+  the artist says which are theirs. The server keeps those as a list next to the
+  watermark (`signInMethods`, see `firebase/functions/README.md`) and unlinks the
+  others. From then on a session straight from Google or Apple opens the account only
+  when its id is on the list.
+  An account without a list, because its artist never answered, is not asked.
+  Linking therefore tells the server the id (`keepSignInMethod`), from the artist's
+  own sign-in there.
+  An artist with no account of their own on the list chooses one first; a note on the
+  device (`SignOutNote`) brings them back to it after an interruption, and until then
+  no sign-out is sent.
 
   The flags of the other devices are set in the same write as the watermark.
   Those devices can no longer read them, so they ask the server instead: see
@@ -650,14 +723,32 @@ entry and the watermark prove nothing: the device that signs out the others also
 has a dead session for a moment. They are a reason to ask, at once and three
 more times within the next minute, then with every heartbeat.
 
-The keys go first. The running set gets 20 seconds to be saved, because the
-server may refuse that or never answer. Then the session ends, the account
-leaves the switcher, and the pages above the first one close. The message about
-it appears only when the account was the open one. When the key storage is
-locked, the removal is finished at the next start. Until then the app does not
-use the key, and only a new key that was saved cancels the removal.
+The keys go first, and nothing else of the account. Then the app asks the server
+with the session it has: may this device stay? `readmitDevice` says yes when the
+artist has signed in on it with Google or Apple since, and lifts the flag. Then
+only the keys are gone: the session, a running set and the profiles stay, the
+artist sees no message, and the notifications come back if they were on. So one
+new sign-in is enough, and it does not matter whether the app hears of the flag
+before or after it. No session, a key that could not be removed, a no, an error
+or 10 seconds without an answer all mean that the device leaves.
 
-A code from "Add device" lifts the flag, so a device with a key asks before it
+It leaves in this order. The running set gets 20 seconds to be saved, because the
+server may refuse that or never answer. Then the session ends, the data of the
+account goes, the account leaves the switcher, and the pages above the first one
+close. The message about it appears only when the account was the open one. When
+the key storage is locked, the removal is finished at the next start. Until then
+the app does not use the key, and only a new key that was saved cancels the
+removal.
+
+A sign-out is about one session. When the artist signs in again while it is under
+way, also in another tab of the browser, the new session and what it has saved
+stay, and the app asks the server again, for that session. A second word of the
+server during a sign-out is handled after it. On a venue's tablet the account goes
+in every case. A sign-in keeps an old session that the server still accepts, so
+after "Revoke" on a device that has not heard of it yet, a sign-in there ends with
+that session, and the next one works.
+
+A code from "Add device" lifts the flag, too, so a device with a key asks before it
 uses one. It waits for a question or a sign-out that is under way, whose end
 must not meet the new session. Without an answer it does not use the code. The
 page that takes the code (`CodeEntryRoute`) stays open while the pages beneath
@@ -674,6 +765,10 @@ read, an ended session and a missing function are at most a reason to ask again.
 It asks at the start, on resume, with the heartbeat (once an hour for an account
 that is there), and at once when the server no longer has this device's entry.
 On the server side see "Deleting an account" in `firebase/functions/README.md`.
+
+The Firebase project does not let a user delete their own sign-in. The server is
+the only place that does. Sign-in with email and password is switched off in the
+project and stays off.
 
 A **profile** that was deleted elsewhere takes its key with it, too. There the
 proof is a read of the profiles from the server, followed by a write that the
@@ -903,7 +998,7 @@ the smallest server that makes this possible: Cloud Functions (2nd gen, Node
   id. The queue is bounded (`MAX_PENDING`) and swept after `PENDING_TTL_MS` = 1 h
   whether or not anyone came back for it. For a no-account jar this queue is the
   *only* place fan-written text is stored server-side, and nothing in it is a tip history: it is
-  a delivery buffer that empties itself. **A cloud jar skips the queue entirely** — the server
+  a delivery buffer that empties itself, into the account when the jar moves into one. **A cloud jar skips the queue entirely** — the server
   writes the tip straight into the account's own kept history (see [Signing in changes the
   ingestion path, not where the key
   lives](#signing-in-changes-the-ingestion-path-not-where-the-key-lives)), which is fan-written

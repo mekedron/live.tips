@@ -1,8 +1,8 @@
 ---
 title: Datenschutzerklärung
 description: live.tips setzt keine eigenen Cookies, hat keine Werbung und kein websiteübergreifendes Tracking, nur eine einfache Besuchsstatistik ohne Cookies, und funktioniert ganz ohne Konto. Wenn du dich anmeldest, steht hier genau, was gespeichert wird, wo, von wem und wie lange.
-updated: 2026-12-28
-updated_label: Zuletzt aktualisiert am 28. Dezember 2026
+updated: 2026-12-30
+updated_label: Zuletzt aktualisiert am 30. Dezember 2026
 ---
 
 live.tips ist ein quelloffenes Trinkgeldglas für Künstlerinnen und Künstler. Betrieben wird
@@ -199,6 +199,7 @@ Raten von URLs. Darin liegen:
 | Die **Live-Session**, die gerade läuft | damit ein zweiter Bildschirm zum heutigen Set dazustoßen kann |
 | Deine **Geräte** — der Name, den jedes sich selbst gibt („Nikitas iPhone"), Plattform und Modell, seine Oberflächensprache, ob es ein Gerät des Veranstaltungsorts ist, für welche Bands es einen Stripe-Schlüssel hat und die letzten vier Zeichen dieses Schlüssels, ob es einen Code scannen kann, die ID der letzten Übertragung eines Schlüssels auf dieses Gerät, wann es zuerst und zuletzt gesehen wurde, und (falls du Benachrichtigungen eingeschaltet hast) ein **Push-Token** | damit Einstellungen → Sicherheit sie auflisten kann, damit die App dir sagen kann, wo dein Schlüssel ist, damit sie den Schlüssel auf ein anderes Gerät übertragen kann, damit eine Benachrichtigung das richtige Gerät in der richtigen Sprache erreicht und damit du eines widerrufen kannst |
 | Ein kleines **Profildokument** — der Kontoname, den du gewählt hast, über welchen Anbieter du dich angemeldet hast, welche Fassung der Bedingungen du akzeptiert hast, in welcher Sprache und wann, und wann die App dir erstmals eine Änderung daran angezeigt hat | damit der Kontowechsler es beschriften kann und damit wir wissen, welche Bedingungen für dich gelten |
+| Die **Anmeldearten, die du behalten hast,** als du sie zuletzt in „Sign out everywhere else“ ausgewählt hast — die ID, die Google oder Apple deinem Konto gegeben hat, und seit wann sie gilt | damit nur diese dein Konto öffnen können |
 | Ein **Glocken-Feed** — eine begrenzte Liste jüngster Trinkgelder und Songwünsche, die eingingen, während kein Set lief | damit du nachholen kannst, was du verpasst hast |
 
 Und jetzt das Wichtige, ganz nüchtern: **Ohne Konto und nur mit Stripe erreichen Name und

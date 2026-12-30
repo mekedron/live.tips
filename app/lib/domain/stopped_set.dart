@@ -17,6 +17,7 @@ class StoppedSet {
     required this.led,
     required this.serverKeepsCards,
     this.links,
+    this.discarded = false,
   });
 
   /// The account it belongs to. Two accounts can hold a band with the same id.
@@ -36,6 +37,20 @@ class StoppedSet {
   /// Null when this device did not read the set's card tips from Stripe.
   final SetLinks? links;
 
+  /// The artist does not want the set in the history. Its tips stay there one by
+  /// one.
+  final bool discarded;
+
+  /// The same end without the wish to discard the set.
+  StoppedSet get kept => StoppedSet(
+        uid: uid,
+        bandId: bandId,
+        session: session,
+        led: led,
+        serverKeepsCards: serverKeepsCards,
+        links: links,
+      );
+
   /// What may stay on the device after a sign-out.
   StoppedSetNote get note => StoppedSetNote(
         uid: uid,
@@ -44,12 +59,14 @@ class StoppedSet {
         startedAt: session.startedAt,
         endedAt: session.endedAt!,
         led: led,
+        discarded: discarded,
       );
 
   Map<String, dynamic> toJson() => {
         'uid': uid,
         'bandId': bandId,
         'session': session.toJson(),
+        if (discarded) 'discarded': true,
         'led': led,
         'serverKeepsCards': serverKeepsCards,
         if (links case final links?) ...{
@@ -73,6 +90,7 @@ class StoppedSet {
         session: session,
         led: json['led'] == true,
         serverKeepsCards: json['serverKeepsCards'] == true,
+        discarded: json['discarded'] == true,
         links: switch (json['paymentLinkId']) {
           final String link => (
               paymentLinkId: link,
@@ -107,6 +125,7 @@ class StoppedSetNote {
     required this.startedAt,
     required this.endedAt,
     required this.led,
+    this.discarded = false,
   });
 
   final String uid;
@@ -118,6 +137,9 @@ class StoppedSetNote {
   /// See [StoppedSet.led].
   final bool led;
 
+  /// See [StoppedSet.discarded].
+  final bool discarded;
+
   Map<String, dynamic> toJson() => {
         'uid': uid,
         'bandId': bandId,
@@ -125,6 +147,7 @@ class StoppedSetNote {
         'startedAt': startedAt.millisecondsSinceEpoch,
         'endedAt': endedAt.millisecondsSinceEpoch,
         'led': led,
+        if (discarded) 'discarded': true,
       };
 
   /// Null for anything unreadable.
@@ -144,6 +167,7 @@ class StoppedSetNote {
         startedAt: DateTime.fromMillisecondsSinceEpoch(startedAt),
         endedAt: DateTime.fromMillisecondsSinceEpoch(endedAt),
         led: json['led'] == true,
+        discarded: json['discarded'] == true,
       );
     }
     return null;

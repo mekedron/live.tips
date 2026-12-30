@@ -102,6 +102,35 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
     }
   }
 
+  /// What ends each listener of live/current and, with [missesTips], of the tips.
+  final _refusals = <void Function()>[];
+
+  /// The server refuses the listeners. The real one tells each of them once, and
+  /// none ever hears anything again, whatever becomes of the sign-in.
+  void refuseListeners() {
+    refuse = firestoreError('permission-denied');
+    for (final end in [..._refusals]) {
+      end();
+    }
+    _refusals.clear();
+  }
+
+  /// How many listeners asked while the server refused them.
+  int refusedListens = 0;
+
+  /// Ends [out], which listens with [sub], at the next [refuseListeners], or
+  /// at once when the server refuses already.
+  void _mayRefuse<T>(StreamController<T> out, StreamSubscription<T> sub) {
+    void end() {
+      unawaited(sub.cancel());
+      if (!out.isClosed) out.addError(refuse!);
+    }
+
+    if (refuse?.code != 'permission-denied') return _refusals.add(end);
+    refusedListens++;
+    end();
+  }
+
   /// Reading a band's sets from the server fails.
   bool setsUnread = false;
 
@@ -118,7 +147,10 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
   static const _livePath = 'users/$uid/live/current';
 
   void offline() => refuse = firestoreError('unavailable');
-  void online() => refuse = null;
+  void online() {
+    refuse = null;
+    unawaited(_saveAll());
+  }
 
   /// The listeners of live/current answer once more, now from there.
   Future<void> hear({required bool fromCache}) async {
@@ -167,6 +199,31 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
     return result;
   }
 
+  /// The band's settings are saved as the real one does it: a write waits for
+  /// the internet, and they reach the account in the order they were made. With
+  /// [savesTake] each takes that long.
+  Duration? savesTake;
+  final _saves = <Future<void> Function()>[];
+  bool _saving = false;
+
+  Future<void> _save(Future<void> Function() write) {
+    final done = Completer<void>();
+    _saves.add(() => write().then(done.complete, onError: done.completeError));
+    unawaited(_saveAll());
+    return done.future;
+  }
+
+  Future<void> _saveAll() async {
+    if (_saving) return;
+    _saving = true;
+    while (_saves.isNotEmpty && refuse?.code != 'unavailable') {
+      if (savesTake case final time?) await Future<void>.delayed(time);
+      if (refuse?.code == 'unavailable') break;
+      await _saves.removeAt(0)();
+    }
+    _saving = false;
+  }
+
   @override
   DocumentReference<Map<String, dynamic>> doc(String documentPath) =>
       documentPath == _livePath
@@ -182,6 +239,8 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
           ? throw firestoreError('unavailable')
           : switch (slow[collectionPath.split('/').last]) {
               final gate? => _Slow(inner.collection(collectionPath), gate),
+              null when collectionPath == 'users' =>
+                _Users(inner.collection(collectionPath), this),
               null => inner.collection(collectionPath),
             };
 
@@ -250,6 +309,7 @@ class _Tx extends Fake implements Transaction {
       switch (ref) {
         final _LiveRef live => live.inner as DocumentReference<T>,
         final _SetRef set => set.inner as DocumentReference<T>,
+        final _BandRef band => band.inner as DocumentReference<T>,
         _ => ref,
       };
 
@@ -276,6 +336,81 @@ class _Tx extends Fake implements Transaction {
     inner.update(_real(documentReference), data);
     return this;
   }
+}
+
+// ignore: subtype_of_sealed_class
+class _Users extends Fake implements CollectionReference<Map<String, dynamic>> {
+  _Users(this.inner, this.db);
+  final CollectionReference<Map<String, dynamic>> inner;
+  final DeviceFirestore db;
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc([String? path]) =>
+      _UserRef(inner.doc(path), db);
+}
+
+// ignore: subtype_of_sealed_class
+class _UserRef extends Fake implements DocumentReference<Map<String, dynamic>> {
+  _UserRef(this.inner, this.db);
+  final DocumentReference<Map<String, dynamic>> inner;
+  final DeviceFirestore db;
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) {
+    final all = inner.collection(path);
+    return path == 'bands' ? _Bands(all, db) : all;
+  }
+
+  @override
+  Future<DocumentSnapshot<Map<String, dynamic>>> get([GetOptions? options]) =>
+      inner.get(options);
+}
+
+// ignore: subtype_of_sealed_class
+class _Bands extends Fake implements CollectionReference<Map<String, dynamic>> {
+  _Bands(this.inner, this.db);
+  final CollectionReference<Map<String, dynamic>> inner;
+  final DeviceFirestore db;
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc([String? path]) =>
+      _BandRef(inner.doc(path), db);
+
+  @override
+  Future<QuerySnapshot<Map<String, dynamic>>> get([GetOptions? options]) =>
+      inner.get(options);
+
+  @override
+  Stream<QuerySnapshot<Map<String, dynamic>>> snapshots({
+    bool includeMetadataChanges = false,
+    ListenSource source = ListenSource.defaultSource,
+  }) =>
+      inner.snapshots(includeMetadataChanges: includeMetadataChanges);
+}
+
+// ignore: subtype_of_sealed_class
+class _BandRef extends Fake implements DocumentReference<Map<String, dynamic>> {
+  _BandRef(this.inner, this.db);
+  final DocumentReference<Map<String, dynamic>> inner;
+  final DeviceFirestore db;
+
+  @override
+  String get id => inner.id;
+
+  @override
+  String get path => inner.path;
+
+  @override
+  Future<void> set(Map<String, dynamic> data, [SetOptions? options]) =>
+      db._save(() => inner.set(data, options));
+
+  @override
+  Future<DocumentSnapshot<Map<String, dynamic>>> get([GetOptions? options]) =>
+      inner.get(options);
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      inner.collection(path);
 }
 
 // ignore: subtype_of_sealed_class
@@ -353,15 +488,18 @@ class _Far extends Fake implements CollectionReference<Map<String, dynamic>> {
     late final StreamController<QuerySnapshot<Map<String, dynamic>>> out;
     StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? sub;
     out = StreamController(
-      onListen: () => sub = (_query ?? inner).snapshots().listen((snap) {
-        void tell() {
-          if (out.isClosed) return;
-          db._tipsHeard[_question] = snap;
-          out.add(snap);
-        }
+      onListen: () {
+        sub = (_query ?? inner).snapshots().listen((snap) {
+          void tell() {
+            if (out.isClosed) return;
+            db._tipsHeard[_question] = snap;
+            out.add(snap);
+          }
 
-        _reached && _missed.isEmpty ? tell() : _missed.add(tell);
-      }),
+          _reached && _missed.isEmpty ? tell() : _missed.add(tell);
+        });
+        db._mayRefuse(out, sub!);
+      },
       onCancel: () {
         db._tipsHeard.remove(_question);
         return sub?.cancel();
@@ -372,6 +510,10 @@ class _Far extends Fake implements CollectionReference<Map<String, dynamic>> {
 
   @override
   Future<QuerySnapshot<Map<String, dynamic>>> get([GetOptions? options]) async {
+    if (db.slow['tips'] case final gate?) {
+      gate.asked = true;
+      await gate.open.future;
+    }
     // Over a connection that is dead without anybody knowing, the real one
     // answers with what a listener for the same question heard last, and says
     // that it comes from the server.
@@ -399,15 +541,18 @@ class _LiveRef extends Fake implements DocumentReference<Map<String, dynamic>> {
     late final StreamController<DocumentSnapshot<Map<String, dynamic>>> out;
     StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? sub;
     out = StreamController(
-      onListen: () => sub = inner.snapshots().listen((snap) async {
-        if (db.newsTake != null) await db._arrives();
-        if (out.isClosed) return;
-        // Offline, nothing new comes in.
-        if (db.refuse == null && db.silence == null && !db.deaf) {
-          db._heard = snap;
-          out.add(_Snap(snap, false));
-        }
-      }),
+      onListen: () {
+        sub = inner.snapshots().listen((snap) async {
+          if (db.newsTake != null) await db._arrives();
+          if (out.isClosed) return;
+          // Offline, nothing new comes in.
+          if (db.refuse == null && db.silence == null && !db.deaf) {
+            db._heard = snap;
+            out.add(_Snap(snap, false));
+          }
+        });
+        db._mayRefuse(out, sub!);
+      },
       onCancel: () => sub?.cancel(),
     );
     db._live.add(out);
@@ -461,8 +606,61 @@ class _Meta extends Fake implements SnapshotMetadata {
   bool get hasPendingWrites => false;
 }
 
+/// What the server counts for the page of an account from the stored tips of the
+/// set [id] (`requestsOfSet`).
+Future<Map<String, dynamic>> storedRequests(
+    FirebaseFirestore db, String id) async {
+  final tips =
+      await db.collection('users/$uid/bands/$band/sessions/$id/tips').get();
+  final songs = <String, Map<String, dynamic>>{};
+  for (final tip in tips.docs) {
+    final song = tip.data()['songId'] as String?;
+    final amount = tip.data()['amountMinor'] as int;
+    if (song == null) continue;
+    final before = songs[song] ?? const {'t': 0, 'c': 0};
+    songs[song] = {
+      't': (before['t'] as int) + amount,
+      'c': (before['c'] as int) + 1,
+      's': 'q',
+    };
+  }
+  return songs;
+}
+
+/// The songs of a page after a message with the [queue] of its set
+/// (`songsOfSet`): [counted] so far, what [stored] has more, and the verdicts.
+Map<String, dynamic> songsOfSet(Map<String, dynamic> counted,
+    Map<String, dynamic> stored, Map<String, dynamic> queue) {
+  int c(Object? song) => song is Map ? song['c'] as int : 0;
+  final songs = {
+    ...counted,
+    for (final MapEntry(:key, :value) in stored.entries)
+      if (c(value) > c(counted[key]))
+        key: {...value as Map, 's': (counted[key] as Map?)?['s'] ?? 'q'},
+  };
+  return {
+    for (final MapEntry(:key, :value) in songs.entries)
+      key: switch (queue[key]) {
+        final Map said => {...value as Map, 's': said['s']},
+        _ => value,
+      },
+  };
+}
+
+/// Whether the page has fewer requests for a song than the app has heard of.
+bool lacksRequests(Map<String, dynamic> songs, Map<String, dynamic> queue) =>
+    queue.entries.any((song) =>
+        ((song.value as Map)['c'] as int) >
+        ((songs[song.key] as Map?)?['c'] as int? ?? 0));
+
 /// The tip pages as the server keeps them (`setJarRequestsHandler`).
 class TipPages {
+  /// With the database of the account the server counts a set's requests from
+  /// its stored tips. Without one it takes what the app says, as it does for a
+  /// page without an account, and as every server did before.
+  TipPages([this.account]);
+  final FirebaseFirestore? account;
+
   /// Until when nobody is asked: open or not, by page.
   final open = <String, bool>{'jar_1': false};
 
@@ -487,10 +685,28 @@ class TipPages {
   /// How long the next message takes.
   Duration Function()? messagesTake;
 
+  /// A fan asks for a song on [page] while [set] runs: the server stores the tip
+  /// and counts it in one step (`tipHandler`).
+  Future<void> request(String page, String set, String tipId,
+      {String song = 'sng_1'}) async {
+    await account!
+        .doc('users/$uid/bands/$band/sessions/$set/tips/$tipId')
+        .set(fanTip(tipId, song: song).toJson());
+    final before = songs[page]?[song] as Map?;
+    songs[page] = {
+      ...?songs[page],
+      song: {
+        't': (before?['t'] as int? ?? 0) + 700,
+        'c': (before?['c'] as int? ?? 0) + 1,
+        's': before?['s'] ?? 'q',
+      },
+    };
+  }
+
   static int _start(String set) => int.parse(set.substring(4), radix: 36);
 
   CallableInvoker from(Device device) =>
-      reach(() => device.firestore.refuse == null);
+      reach(() => device.firestore.refuse?.code != 'unavailable');
 
   CallableInvoker reach(bool Function() online) => (name, args) async {
         if (!online()) {
@@ -514,9 +730,26 @@ class TipPages {
           return const {};
         }
         final reset = args['resetBy'] as String?;
-        if (args['queue'] case final Map<String, dynamic> queue
-            when reset == null || reset != last) {
-          songs[page] = {...queue};
+        final db = account;
+        if (args['queue'] case final Map<String, dynamic> queue) {
+          final counted =
+              reset == last ? {...?songs[page]} : <String, dynamic>{};
+          if (db == null || reset == null) {
+            if (reset == null || reset != last) songs[page] = {...queue};
+          } else {
+            if (reset != last && last != null) {
+              final live = (await db.doc('users/$uid/live/current').get()).data();
+              if (live?['active'] == true && live?['sessionId'] == last) {
+                return const {};
+              }
+            }
+            songs[page] = songsOfSet(
+                counted,
+                reset != last || lacksRequests(counted, queue)
+                    ? await storedRequests(db, reset)
+                    : const {},
+                queue);
+          }
         }
         if (reset != null) resetBy[page] = reset;
         if (args['open'] case final bool said) open[page] = said;
@@ -675,6 +908,9 @@ class OfflineWorld {
   /// Which tab does what only one of a device does. Tabs have the same id.
   final _tabs = <String, _Tab>{};
 
+  /// The set that a test is about.
+  String setId = '';
+
   DocumentReference<Map<String, dynamic>> get live =>
       db.doc('users/$uid/live/current');
   DocumentReference<Map<String, dynamic>> setDoc(String id) =>
@@ -736,11 +972,14 @@ class OfflineWorld {
 
   /// With [stage3d] its stage is the 3D one, and the page in it never answers.
   /// With [realPublisher] it speaks to the fan page while it has internet, and
-  /// [Device.saidOpen] is what the page heard.
+  /// [Device.saidOpen] is what the page heard. With [ownSession] its sign-in
+  /// can end by itself ([Device.signInEnds]).
   Future<Device> device(String id,
       {MemoryPrefs? prefs,
       bool stage3d = false,
-      bool realPublisher = false}) async {
+      bool realPublisher = false,
+      bool ownSession = false,
+      bool offline = false}) async {
     final kind = guest ? AccountKind.anonymous : AccountKind.google;
     final own = prefs ?? MemoryPrefs();
     final store = LocalStore(own);
@@ -753,12 +992,16 @@ class OfflineWorld {
     ));
     await store.saveActiveCloudBand(uid, band);
     final device = Device(this, own, store, DeviceFirestore(db));
+    if (offline) device.firestore.offline();
     final container = ProviderContainer(overrides: [
       if (!follow) repoRevisionProvider.overrideWith(_NoopRevision.new),
       localStoreProvider.overrideWithValue(store),
       secureStoreProvider.overrideWithValue(FakeSecureStore({...keys})),
       firestoreProvider.overrideWithValue(device.firestore),
-      if (others.isNotEmpty)
+      if (ownSession)
+        accountSessionsProvider.overrideWithValue(
+            _OtherAccounts({uid: device.firestore}, device._ended))
+      else if (others.isNotEmpty)
         accountSessionsProvider.overrideWithValue(_OtherAccounts(others, ended)),
       authServiceProvider.overrideWithValue(FakeAuthService(
           user: AuthUser(uid: uid, kind: kind))),
@@ -867,6 +1110,15 @@ class Device {
   final DeviceFirestore firestore;
   final stripe = ScriptedStripe();
 
+  final _ended = <String>{};
+
+  /// The account's sign-in ends here, for example by "Sign out everywhere else"
+  /// on another device. The internet is there.
+  void signInEnds() {
+    _ended.add(uid);
+    firestore.refuse = firestoreError('permission-denied');
+  }
+
   /// Firestore's server answers a plain question, whatever Firestore does.
   bool serverAnswers = false;
 
@@ -932,9 +1184,9 @@ class Device {
     container.dispose();
   }
 
-  Future<Device> restart(String id) {
+  Future<Device> restart(String id, {bool offline = false}) {
     close();
-    return world.device(id, prefs: prefs);
+    return world.device(id, prefs: prefs, offline: offline);
   }
 }
 
@@ -946,7 +1198,7 @@ Tip card(String id, {DateTime? at, int amount = 500}) => Tip(
       livemode: false,
     );
 
-Tip fanTip(String id, {DateTime? at, int amount = 700}) => Tip(
+Tip fanTip(String id, {DateTime? at, int amount = 700, String? song}) => Tip(
       id: id,
       amountMinor: amount,
       currency: 'usd',
@@ -955,6 +1207,8 @@ Tip fanTip(String id, {DateTime? at, int amount = 700}) => Tip(
       verified: false,
       viaService: true,
       method: TipMethod.revolut,
+      songId: song,
+      songTitle: song == null ? null : 'Wonderwall',
     );
 
 /// Runs [body] in a world whose clock the test moves.

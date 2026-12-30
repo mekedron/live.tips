@@ -26,7 +26,8 @@
 /// Arrival is still bounded upstream — the per-jar rate transaction for
 /// relay tips, the per-uid flood valve for Stripe tips.
 
-import type { DocumentReference, Firestore } from "firebase-admin/firestore";
+import type { DocumentReference, Firestore, Transaction } from "firebase-admin/firestore";
+import { transactOnBusy, unchanged } from "./busy";
 import type { StripeTipData } from "./stripe-events";
 import type { RequestsLive } from "./types";
 import { isValidJarId, MAX_QUEUE_ENTRY_COUNT, MAX_QUEUE_ENTRY_TOTAL, SONG_ID } from "./validate";
@@ -149,7 +150,8 @@ export function stillPlays(
  * one read of live/current, then [liveSessionId] decides. The write itself
  * stays with the caller — the relay POST set()s (fresh uuid ids cannot
  * collide), the webhook create()s inside its tombstone batch (the Stripe
- * object id is the idempotency key).
+ * object id is the idempotency key). With [tx] the read belongs to the
+ * transaction that stores the tip, so a set cannot end in between.
  */
 export async function routedTipRef(
   firestore: Firestore,
@@ -157,8 +159,10 @@ export async function routedTipRef(
   bandId: string,
   tipId: string,
   nowMs: number,
+  tx?: Transaction,
 ): Promise<{ ref: DocumentReference; live: boolean }> {
-  const snap = await liveCurrentRef(firestore, uid).get();
+  const current = liveCurrentRef(firestore, uid);
+  const snap = await (tx ? tx.get(current) : current.get());
   const sessionId = liveSessionId(snap.data() as Record<string, unknown> | undefined, bandId, nowMs);
   return sessionId !== null
     ? { ref: sessionTipRef(firestore, uid, bandId, sessionId, tipId), live: true }
@@ -250,8 +254,19 @@ export function stripeTipWire(id: string, tip: StripeTipData, updatedAtMs: numbe
 // leader-published mirror of the session — every accepted request tip bumps
 // its own entry at write time, so /queue keeps counting with nobody leading.
 // The app's leader keeps owning ONLY the verdicts (played/skipped), published
-// through setJarRequests' statuses map, and the one wholesale reset at a
-// fresh session's start.
+// through setJarRequests. When a set names itself there, its songs are counted
+// from its stored tips (requestsOfSet), whatever the device has heard of them.
+//
+// EACH TIP COUNTS ONCE. A fan-page tip is stored and counted in one
+// transaction (tip.ts). A card tip is stored first and counted right after, so
+// that a display aggregate cannot hold up the money. The page names the card tips
+// that its songs have already: `counted` from a list made in between, `bumped`
+// from a first attempt whose answer got lost.
+
+/** How many card tips `bumped` names at most, about 35 KB. Each set starts it
+ * again; this is for a page where no set names itself. The newest stay, because
+ * only those can still come a second time. */
+const MAX_BUMPED = 500;
 
 /**
  * The dot-path update that folds one accepted request tip into
@@ -266,21 +281,66 @@ export function stripeTipWire(id: string, tip: StripeTipData, updatedAtMs: numbe
  * Totals clamp at the published wire bounds (validate.ts) instead of
  * refusing: the tip itself is already accepted, only the display aggregate
  * saturates. An existing verdict survives the bump; a first request queues.
+ *
+ * [cardTipId] is given for a tip that was stored before this: null, too, when
+ * the songs have it already.
  */
 export function requestBumpFields(
   live: RequestsLive | undefined,
   songId: string,
   amountMinor: number,
   nowMs: number,
+  cardTipId?: string,
 ): Record<string, unknown> | null {
   if (live === undefined || !SONG_ID.test(songId)) return null;
+  if (cardTipId !== undefined && [...(live.counted ?? []), ...(live.bumped ?? [])].includes(cardTipId)) return null;
   const prev = live.songs?.[songId];
   return {
     [`requestsLive.songs.${songId}.t`]: Math.min((prev?.t ?? 0) + amountMinor, MAX_QUEUE_ENTRY_TOTAL),
     [`requestsLive.songs.${songId}.c`]: Math.min((prev?.c ?? 0) + 1, MAX_QUEUE_ENTRY_COUNT),
     [`requestsLive.songs.${songId}.s`]: prev?.s ?? "q",
+    ...(cardTipId !== undefined ? { "requestsLive.bumped": [...(live.bumped ?? []), cardTipId].slice(-MAX_BUMPED) } : {}),
     "requestsLive.updatedAtMs": nowMs,
   };
+}
+
+/** What fans asked for in one set, by its stored tips. */
+export interface RequestsOfSet {
+  /** `cards` are the ids of the card tips among them. */
+  songs: Record<string, { t: number; c: number; cards: string[] }>;
+}
+
+/**
+ * Counts the requests of a set from its stored tips. To be read after the page,
+ * and written only when the page is still the same: every tip of a fan changes
+ * it, so one that arrives meanwhile makes the count start again. It locks
+ * nothing, because a fan's tip must not wait for it. One read per request tip
+ * of the set.
+ */
+export async function requestsOfSet(
+  firestore: Firestore,
+  uid: string,
+  bandId: string,
+  sessionId: string,
+): Promise<RequestsOfSet> {
+  const tips = firestore
+    .collection("users").doc(uid)
+    .collection("bands").doc(bandId)
+    .collection("sessions").doc(sessionId)
+    .collection("tips");
+  // Every text: a plain tip has no songId.
+  const found = await tips.where("songId", ">=", "").get();
+  const songs: RequestsOfSet["songs"] = {};
+  for (const doc of found.docs) {
+    const { songId, amountMinor } = doc.data();
+    if (typeof songId !== "string" || !SONG_ID.test(songId) || typeof amountMinor !== "number") continue;
+    const { t, c, cards } = songs[songId] ?? { t: 0, c: 0, cards: [] };
+    if (!doc.id.startsWith("relay_")) cards.push(doc.id);
+    songs[songId] = {
+      t: Math.min(t + amountMinor, MAX_QUEUE_ENTRY_TOTAL), c: Math.min(c + 1, MAX_QUEUE_ENTRY_COUNT), cards,
+    };
+  }
+  return { songs };
 }
 
 /** The route half the connection doc lacks: users/{uid}/bands/{bandId}'s
@@ -298,7 +358,8 @@ interface JarRouteDoc {
  * would silently stop counting Stripe requests the day the leader stopped
  * publishing totals. Called AFTER the webhook's tip batch commits — the
  * batch is the exactly-once arbiter (a redelivery that loses the create()
- * race never gets here), so the bump is at-most-once per Stripe object.
+ * race never gets here), so the bump is at-most-once per Stripe object. The
+ * page can have the tip already (requestBumpFields).
  *
  * Best-effort by contract: the caller must not fail the webhook over a
  * display aggregate. Every hop distrusts its input — the band blob may name
@@ -312,6 +373,7 @@ export async function bumpJarRequestsForBand(
   songId: string,
   amountMinor: number,
   nowMs: number,
+  tipId: string,
 ): Promise<void> {
   const band = await firestore
     .collection("users").doc(uid)
@@ -320,11 +382,11 @@ export async function bumpJarRequestsForBand(
   const jarId = (band.get("relayJar") as { jarId?: unknown } | undefined)?.jarId;
   if (typeof jarId !== "string" || !isValidJarId(jarId)) return;
   const ref = firestore.collection("jars").doc(jarId);
-  await firestore.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
+  await transactOnBusy(firestore, async (tx) => {
+    const snap = await ref.get();
     const jar = snap.data() as JarRouteDoc | undefined;
     if (jar === undefined || jar.ownerUid !== uid || jar.bandId !== bandId) return;
-    const bump = requestBumpFields(jar.requestsLive, songId, amountMinor, nowMs);
-    if (bump !== null) tx.update(ref, bump);
+    const bump = requestBumpFields(jar.requestsLive, songId, amountMinor, nowMs, tipId);
+    if (bump !== null) tx.update(ref, bump, unchanged(snap));
   });
 }

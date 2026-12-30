@@ -29,6 +29,7 @@ import { claimJarHandler } from "../src/jars";
 import { settleSetHandler } from "../src/set-settle";
 import { MAX_PENDING } from "../src/store";
 import { tipHandler } from "../src/tip";
+import { MOVE_TERMS_VERSION } from "../src/waiting-tips";
 
 const SEC = 1_000;
 const MIN = 60 * SEC;
@@ -72,6 +73,9 @@ const connect = (uid = UID) => claimJarHandler(call(uid, { jarId: JAR, secret: S
 /** A device without an account opens its feed, and so does readPendingTips. */
 const join = (uid = "uid_transport") => claimJarHandler(call(uid, { jarId: JAR, secret: SECRET }));
 
+/** The artist accepts the terms in the app. */
+const accept = (version: unknown, uid = UID) => docs.set(`users/${uid}`, { termsAcceptance: { version, language: "en" } });
+
 function startSet(set: string, startedAtMs: number) {
   docs.set(`users/${UID}/live/current`, {
     active: true, bandId: BAND, sessionId: set, startedAtMs, leaderLeaseUntilMs: Date.now() + 45 * SEC,
@@ -95,10 +99,49 @@ beforeEach(() => {
   });
   docs.set(`${jarPath}/private/auth`, { secretHash: sha256Hex(SECRET) });
   docs.set(`users/${UID}/bands/${BAND}`, { name: "Ana" });
+  for (const uid of [UID, OTHER]) accept(MOVE_TERMS_VERSION, uid);
 });
 afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
+});
+
+describe("only for an artist who has accepted the terms that say so", () => {
+  it.each([
+    ["no account document", undefined],
+    ["nothing accepted", {}],
+    ["the terms before", { termsAcceptance: { version: "2026-12-28", language: "en" } }],
+    ["a version that is no text", { termsAcceptance: { version: 20270101 } }],
+  ])("%s: the page is connected, and the tips stay in the queue", async (_, account) => {
+    if (account) docs.set(`users/${UID}`, account);
+    else docs.delete(`users/${UID}`);
+    const ada = await fanTips("Ada");
+
+    await connect();
+
+    expect(waiting()).toEqual([ada]);
+    expect(archive()).toEqual([]);
+    expect(docs.get(jarPath)).toMatchObject({ ownerUid: UID, bandId: BAND });
+  });
+
+  it("accepted later: the next opening of the app takes along what still waits", async () => {
+    accept("2026-12-28");
+    const ada = await fanTips("Ada");
+    await connect();
+    accept(MOVE_TERMS_VERSION);
+
+    await connect();
+
+    expect(waiting()).toEqual([]);
+    expect(archive()).toEqual([`relay_${ada}`]);
+  });
+
+  it("later terms include it", async () => {
+    accept("2027-03-01");
+    const ada = await fanTips("Ada");
+    await connect();
+    expect(archive()).toEqual([`relay_${ada}`]);
+  });
 });
 
 describe("a page moves into an account", () => {

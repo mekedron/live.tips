@@ -19,6 +19,8 @@ import '../../state/stripe_leftovers.dart';
 import '../../state/stripe_move.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
+import '../../widgets/page_task.dart';
+import '../account/signed_out_dialog.dart';
 import 'stripe_clean_up_list.dart';
 import 'stripe_get_key_screen.dart';
 import 'stripe_key_sheet.dart';
@@ -285,20 +287,28 @@ Future<void> offerToReplaceStripeKeys(
 // --- Disconnecting ---
 
 /// "Disconnect Stripe", from the question to what is left to do. True when the
-/// band is disconnected. Throws the app's Stripe exceptions with nothing
-/// changed. [onStart] is called when the work begins. [confirmed] when the
-/// artist has answered the first question before.
+/// band is disconnected. Throws the app's Stripe exceptions, or [SetRuns], with
+/// nothing changed. [onBusy] says when it works, and when it asks the artist instead.
+/// [confirmed] when the artist has answered the first question before.
 Future<bool> disconnectStripeWithQuestions(
   BuildContext context,
   WidgetRef ref, {
-  required VoidCallback onStart,
+  required ValueChanged<bool> onBusy,
   bool confirmed = false,
 }) async {
   if (ref.read(venueModeActiveProvider)) {
     await showStripeKeySheet(context, ref);
     return false;
   }
+  final bandId = ref.read(appStateProvider).accountId;
+  // The account would keep what is switched off here.
+  onBusy(true);
+  if (!await ensureSignedIn(context, ref, asks: true) || !context.mounted) {
+    return false;
+  }
   final app = ref.read(appStateProvider);
+  if (app.accountId != bandId) return false;
+  onBusy(false);
   final notifier = ref.read(appStateProvider.notifier);
   // After the end date the server has no key any more either.
   final serverCleansUp = app.stripeOnServer &&
@@ -306,9 +316,9 @@ Future<bool> disconnectStripeWithQuestions(
   if (serverCleansUp || (!app.stripeOnServer && app.canChangeStripe)) {
     if (!confirmed && !await _confirmDisconnect(context)) return false;
     if (!context.mounted) return false;
-    onStart();
+    onBusy(true);
     try {
-      return await _disconnect(context, ref, app.accountId);
+      return await _disconnect(context, ref, app);
     } on StripeApiException catch (e) {
       // Stripe turned the key down, so it cannot clean up.
       if (e.statusCode != 401 || app.stripeOnServer) rethrow;
@@ -330,8 +340,8 @@ Future<bool> disconnectStripeWithQuestions(
   if (!context.mounted) return false;
   if (!nothingStays && !await _confirmWithoutKey(context, ref)) return false;
   if (!context.mounted) return false;
-  onStart();
-  return _disconnect(context, ref, app.accountId);
+  onBusy(true);
+  return _disconnect(context, ref, app);
 }
 
 /// On Home while a disconnect is not finished and the tip link is already off.
@@ -346,6 +356,7 @@ class StripeDisconnectCard extends ConsumerStatefulWidget {
 }
 
 class _StripeDisconnectCardState extends ConsumerState<StripeDisconnectCard> {
+  final _task = PageTask();
   bool _busy = false;
 
   Future<void> _finish() async {
@@ -357,7 +368,7 @@ class _StripeDisconnectCardState extends ConsumerState<StripeDisconnectCard> {
       ..showSnackBar(SnackBar(content: Text(s.t(key))));
     try {
       final done = await disconnectStripeWithQuestions(context, ref,
-          confirmed: true, onStart: () => setState(() => _busy = true));
+          confirmed: true, onBusy: (busy) => setState(() => _busy = busy));
       if (done) say('settings.stripe_key.disconnected_snack');
     } catch (e) {
       // This card stands as long as the link is off.
@@ -377,7 +388,7 @@ class _StripeDisconnectCardState extends ConsumerState<StripeDisconnectCard> {
       title: s.t('stripe.card_link_off.title'),
       body: s.t('stripe.card_link_off.body'),
       action: s.t('stripe.card_link_off.button'),
-      onAction: _busy ? null : _finish,
+      onAction: _busy ? null : () => _task.run(context, _finish),
       link: s.t('onboarding.connect.title'),
       onLink: _busy ? null : () => openStripeSteps(context),
     );
@@ -385,9 +396,19 @@ class _StripeDisconnectCardState extends ConsumerState<StripeDisconnectCard> {
 }
 
 Future<bool> _disconnect(
-    BuildContext context, WidgetRef ref, String bandId) async {
+    BuildContext context, WidgetRef ref, AppState app) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final data = ref.read(accountDataRepositoryProvider);
+  final keys = ref.read(stripeKeyProvider.notifier);
   final leftovers = ref.read(stripeLeftoversProvider.notifier);
-  final kept = await ref.read(stripeKeyProvider.notifier).disconnect(bandId);
+  // It can have ended while a question was open. An artist who has answered can
+  // leave the page: the work goes on, unless another account is open by now.
+  if (!await ensureSignedIn(context, ref, asks: true) ||
+      container.read(accountDataRepositoryProvider) != data) {
+    return false;
+  }
+  if (app.tipJar != null) await keys.keepTipLink(data, app.accountId);
+  final kept = await keys.disconnect(app.accountId);
   if (kept == null) return true;
   final answered =
       context.mounted && await askStripeCleanUp(context, ref, [kept]);

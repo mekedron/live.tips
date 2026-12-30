@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +8,7 @@ import '../../state/auth_providers.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
+import '../../state/sign_in_error.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
 import '../onboarding/account_name_screen.dart';
@@ -14,6 +17,8 @@ import '../settings/settings_screen.dart';
 import '../shell/app_shell.dart';
 import '../../domain/device_kind.dart';
 import '../../domain/pending_redirect.dart';
+import 'sign_out_flow_gate.dart';
+import 'sign_out_others_screen.dart';
 
 /// The return leg of a web sign-in.
 ///
@@ -58,11 +63,27 @@ class _RedirectSignInGateState extends ConsumerState<RedirectSignInGate> {
     }
   }
 
+  /// The page that follows would close when the profile arrives after it. Not
+  /// for ever: without internet the page says so itself.
+  Future<void> _profileArrived() async {
+    if (!mounted) return;
+    final arrived = Completer<void>();
+    final sub = ref.listenManual(profileArrivedProvider, (_, now) {
+      if (now && !arrived.isCompleted) arrived.complete();
+    }, fireImmediately: true);
+    await arrived.future
+        .timeout(const Duration(seconds: 10), onTimeout: () {});
+    sub.close();
+  }
+
   Future<void> _resume() async {
     RedirectResume? resume;
     try {
       resume = await ref.read(authControllerProvider.notifier)
           .consumePendingRedirect();
+      if (resume?.record.origin == RedirectOrigin.signOutOthers) {
+        await _profileArrived();
+      }
     } finally {
       if (mounted) setState(() => _resuming = false);
     }
@@ -79,12 +100,26 @@ class _RedirectSignInGateState extends ConsumerState<RedirectSignInGate> {
           .set(OnboardingDraft.fromJson(draft));
     }
 
+    // Whatever came of it, the artist goes on where they left.
+    if (record.origin == RedirectOrigin.signOutOthers) {
+      if (ref.read(accountsDirectoryProvider).activeAccountId == record.uid) {
+        await signOutEverywhereElse(context, ref, resume: resume);
+      }
+      return;
+    }
+
     final error = resume.error;
     if (error != null) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(error.text(context.s))),
+        SnackBar(
+          content: Text(error.text(context.s)),
+          // Long enough to read all of it.
+          duration: error.kind == SignInErrorKind.removed ||
+                  error.kind == SignInErrorKind.notAdded
+              ? const Duration(seconds: 10)
+              : const Duration(seconds: 4),
+        ),
       );
-      return;
     }
     final user = resume.user;
     if (user == null) return; // cancelled on the provider's page — stay put
@@ -127,7 +162,7 @@ class _RedirectSignInGateState extends ConsumerState<RedirectSignInGate> {
         } else {
           ref.read(shellTabRequestProvider.notifier).request(ShellTab.settings);
         }
-      case RedirectOrigin.app:
+      case RedirectOrigin.app || RedirectOrigin.signOutOthers:
         break;
     }
   }

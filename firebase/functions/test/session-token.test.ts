@@ -8,7 +8,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CallableRequest } from "firebase-functions/v2/https";
 
-const createCustomToken = vi.fn<(uid: string) => Promise<string>>();
+const createCustomToken = vi.fn<(uid: string, claims?: object) => Promise<string>>();
 vi.mock("firebase-admin/auth", () => ({
   getAuth: () => ({ createCustomToken }),
 }));
@@ -36,12 +36,15 @@ import { mintSessionTokenHandler } from "../src/session-token";
 
 /** auth_time is seconds; omit it to model a caller/token that carries none. */
 function request(
-  auth: { uid: string; authTimeSec?: number } | undefined,
+  auth: { uid: string; authTimeSec?: number; provider?: string; claims?: object } | undefined,
 ): CallableRequest {
   const built =
     auth === undefined
       ? undefined
-      : { uid: auth.uid, token: { auth_time: auth.authTimeSec } };
+      : {
+          uid: auth.uid,
+          token: { ...auth.claims, auth_time: auth.authTimeSec, firebase: { sign_in_provider: auth.provider } },
+        };
   return { auth: built, data: {}, rawRequest: {} } as unknown as CallableRequest;
 }
 
@@ -95,4 +98,29 @@ describe("mintSessionToken", () => {
       );
       expect(res).toEqual({ token: "custom-token-for:uid_artist" });
     });
+
+  it("puts the account's sessionsValidAfterMs in the token, whatever the caller's own token says", async () => {
+    const validAfterMs = Date.now() - 60_000;
+    watermarks.set("uid_artist", validAfterMs);
+    await mintSessionTokenHandler(request({
+      uid: "uid_artist", authTimeSec: nowSec(), claims: { seenValidAfterMs: validAfterMs + 1 },
+    }));
+    expect(createCustomToken.mock.calls).toEqual([["uid_artist", { seenValidAfterMs: validAfterMs }]]);
+  });
+
+  // readmitDevice lets a signed-out device back in on this note alone.
+  it.each(["google.com", "apple.com"])("notes a sign-in with %s and its time in the token", async (provider) => {
+    await mintSessionTokenHandler(request({ uid: "uid_artist", authTimeSec: 1_800_000_000, provider }));
+    expect(createCustomToken.mock.calls).toEqual([
+      ["uid_artist", { signedInWith: provider, signedInAtS: 1_800_000_000, seenValidAfterMs: 0 }],
+    ]);
+  });
+
+  it.each(["custom", "anonymous", undefined])("notes nothing for a session from %s, whatever its own token says", async (provider) => {
+    await mintSessionTokenHandler(request({
+      uid: "uid_artist", authTimeSec: nowSec(), provider,
+      claims: { signedInWith: "google.com", signedInAtS: nowSec() },
+    }));
+    expect(createCustomToken.mock.calls).toEqual([["uid_artist", { seenValidAfterMs: 0 }]]);
+  });
 });

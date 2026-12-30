@@ -81,7 +81,18 @@ class _StripeKeyGuardState extends ConsumerState<StripeKeyGuard>
     });
     ref.listen(liveSessionProvider.select((live) => live != null),
         (previous, live) {
-      live ? unawaited(_check()) : _forgetDeletedBands();
+      if (live) {
+        unawaited(_check());
+      } else {
+        ref.read(stripeKeyProvider.notifier).setEnded();
+        _forgetDeletedBands();
+      }
+    });
+    // Also one on another device.
+    ref.listen(liveBandIdProvider, (previous, band) {
+      if (previous == null || band != null) return;
+      ref.read(stripeKeyProvider.notifier).setEnded();
+      if (_due) unawaited(_check());
     });
     // What waited for the terms goes on once they are accepted.
     ref.listen(termsAcceptedProvider.select((accepted) => accepted.value),

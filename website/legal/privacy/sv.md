@@ -1,8 +1,8 @@
 ---
 title: Integritetspolicy
 description: live.tips sätter inga egna kakor, har inga annonser och ingen spårning mellan webbplatser, bara enkel besöksstatistik utan kakor, och fungerar helt utan konto. Om du väljer att logga in — här är exakt vad som lagras, var, av vem och hur länge.
-updated: 2026-12-28
-updated_label: Senast uppdaterad 28 december 2026
+updated: 2026-12-30
+updated_label: Senast uppdaterad 30 december 2026
 ---
 
 live.tips är en dricksburk med öppen källkod för artister. Den drivs av **Nikita Rabykin**, en
@@ -179,6 +179,7 @@ Därinne:
 | Den **livesession** som pågår just nu | så att en andra skärm kan haka på kvällens set |
 | Dina **enheter** — namnet var och en ger sig själv (”Nikitas iPhone”), dess plattform och modell, dess gränssnittsspråk, om den är en delad enhet för spelstället, för vilka band den håller en Stripe-nyckel och den nyckelns fyra sista tecken, om den kan skanna en kod, id:t för den senaste flytten av en nyckel till den, när den sågs första och senaste gången, och (om du slog på notiser) en **push-token** | så att Inställningar → Säkerhet kan lista dem, så att appen kan tala om för dig var din nyckel finns, så att den kan flytta nyckeln till en annan enhet, så att en notis når rätt enhet på rätt språk, och så att du kan återkalla en |
 | Ett litet **profildokument** — kontonamnet du valde, vilken leverantör du använde, vilken version av villkoren du accepterade, på vilket språk och när, och när appen första gången visade dig en ändring av dem | så att kontoväxlaren kan sätta en etikett på det, och så att vi vet vilka villkor som gäller för dig |
+| De **inloggningssätt du behöll** senast du valde dem i ”Sign out everywhere else” — det id som Google eller Apple gav ditt konto, och sedan när det gäller | så att bara de kan öppna ditt konto |
 | Ett **klockflöde** — en begränsad lista över nyliga dricksar och låtönskningar som kom in medan inget set pågick | så att du kan ta igen det du missade |
 
 Och nu det viktiga, rakt ut: **utan konto och med bara Stripe når ett fans namn och hälsning

@@ -123,6 +123,61 @@ class CloudSessionCoordinator implements SessionCoordinator {
     return leaderLeaseUntilMs > now - staleMs;
   }
 
+  /// Until when each device but [deviceId] counts as being in the running set of
+  /// [live], the data of `live/current`: the one that leads it, and those that
+  /// have joined it. A device whose time grows is still there.
+  static Map<String, int> othersIn(Map<String, dynamic> live, String deviceId) {
+    final others = <String, int>{};
+    void add(Object? device, Object? until) {
+      if (device is! String || device == deviceId || until is! num) return;
+      final ms = until.toInt();
+      if (leaseAlive(ms) && ms > (others[device] ?? 0)) others[device] = ms;
+    }
+
+    (live[_watchers] as Map? ?? const {}).forEach(add);
+    add(live['leaderDeviceId'], live['leaderLeaseUntilMs']);
+    return others;
+  }
+
+  /// What takes [deviceId] out of the running set of [live], which goes on. When
+  /// it leads the set, the device that was there last becomes the leader.
+  /// Otherwise nobody could end the set before the lease is stale.
+  static Map<String, dynamic> letGo(
+      Map<String, dynamic> live, String deviceId) {
+    final watchers = live[_watchers] as Map? ?? const {};
+    final others = othersIn(live, deviceId).entries.toList()
+      ..sort((a, b) => a.value.compareTo(b.value));
+    return {
+      if (watchers.containsKey(deviceId))
+        '$_watchers.$deviceId': FieldValue.delete(),
+      if (live['leaderDeviceId'] == deviceId && others.isNotEmpty) ...{
+        'leaderDeviceId': others.last.key,
+        'leaderLeaseUntilMs': others.last.value,
+      },
+    };
+  }
+
+  /// What brings [deviceId] back into the running set of [live] after [letGo].
+  /// It leads the set again if the device that got the lead then has not shown
+  /// up since: its time is still the one it had as one that only joined.
+  static Map<String, dynamic> comeBack(
+      Map<String, dynamic> live, String deviceId) {
+    final until = DateTime.now().millisecondsSinceEpoch + leaseMs;
+    final leader = live['leaderDeviceId'];
+    final joined = (live[_watchers] as Map?)?[leader];
+    return leader == deviceId ||
+            joined != null && joined == live['leaderLeaseUntilMs']
+        ? {'leaderDeviceId': deviceId, 'leaderLeaseUntilMs': until}
+        : {'$_watchers.$deviceId': until};
+  }
+
+  /// In `live/current`: the set was not stopped but discarded.
+  static const discardedField = 'discarded';
+
+  /// Until when each device that only joined the set counts as being there. It
+  /// is renewed like the lease of the leader, and nothing else depends on it.
+  static const _watchers = 'watchers';
+
   final FirebaseFirestore _db;
   final String _uid;
   final String _bandId;
@@ -160,6 +215,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   bool _sawOwnSession = false;
   bool _disposed = false;
   bool _stopping = false;
+  final _endReached = Completer<bool>();
   bool _takingOver = false;
   bool _polling = false;
   int _skipTicks = 0;
@@ -269,18 +325,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
     // regardless of what this call does.
     _claimer?.start();
 
-    // Every device ingests from the tips listener — the leader's own polls
-    // come back through it too (latency-compensated, so not delayed).
-    _tipsSub = _tipsCol
-        .orderBy('createdAt')
-        .snapshots()
-        .listen(_onTipsSnapshot, onError: _ignore);
-    // With the metadata, Firestore also says when it answers from the cache
-    // because the connection is gone, and when it is back.
-    _docSub = _liveDoc.snapshots(includeMetadataChanges: true).listen((snap) {
-      onSource(fromCache: snap.metadata.isFromCache);
-      _onLiveDoc(snap);
-    }, onError: _ignore);
+    _listen();
 
     if (!_claimed) {
       _timer = Timer.periodic(_every,
@@ -295,6 +340,45 @@ class CloudSessionCoordinator implements SessionCoordinator {
     }
   }
 
+  /// Listens to the tips and to the set, as far as nobody does.
+  ///
+  /// Firestore ends a listener for good when the server refuses it, also when
+  /// that lasts only for a moment. So this is called again after each transaction
+  /// on the set that went through: the account lets this device in. While it does
+  /// not, nobody listens anew.
+  void _listen() {
+    if (_disposed) return;
+    // Every device ingests from the tips listener — the leader's own polls
+    // come back through it too (latency-compensated, so not delayed).
+    _tipsSub ??= _tipsCol
+        .orderBy('createdAt')
+        .snapshots()
+        .listen(_onTipsSnapshot, onError: (Object e) {
+      unawaited(_tipsSub?.cancel());
+      _tipsSub = null;
+      _refused(e);
+    });
+    if (_docSub != null) return;
+    // The first answer comes from the cache and says nothing.
+    _heardServer = false;
+    // With the metadata, Firestore also says when it answers from the cache
+    // because the connection is gone, and when it is back.
+    _docSub = _liveDoc.snapshots(includeMetadataChanges: true).listen((snap) {
+      onSource(fromCache: snap.metadata.isFromCache);
+      _onLiveDoc(snap);
+    }, onError: (Object e) {
+      unawaited(_docSub?.cancel());
+      _docSub = null;
+      _refused(e);
+    });
+  }
+
+  void _refused(Object error) {
+    debugPrint('cloud session: listener ended: ${error.runtimeType}');
+    // A device that only joined writes seldom. The leader does with every tick.
+    _presentUntilMs = 0;
+  }
+
   Duration get _every => Duration(seconds: _pollIntervalSec.clamp(2, 60));
 
   /// Out of the five seconds a start may take, what older sets get.
@@ -306,10 +390,21 @@ class CloudSessionCoordinator implements SessionCoordinator {
   /// leader stops writing, so staleness needs its own clock.
   void _startFollowing() {
     _timer?.cancel();
+    _sayPresent();
     _timer = Timer.periodic(_every, (_) {
+      _sayPresent();
       unawaited(_write());
       _maybeTakeOver();
     });
+  }
+
+  int _presentUntilMs = 0;
+
+  /// So that discarding the set on another device does not end it here.
+  void _sayPresent() {
+    if (_presentUntilMs > _nowMs) return;
+    _presentUntilMs = _nowMs + leaseMs;
+    _send({'$_watchers.$_deviceId': _presentUntilMs});
   }
 
   Future<void> _restore(LiveSession? kept, String? cursor) async {
@@ -377,6 +472,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
       final active = data?['active'] == true;
       final docSessionId = data?['sessionId'] as String?;
       final ours = docSessionId == session.id;
+      final discarded = data != null && data[discardedField] == true;
       final leaseUntil = (data?['leaderLeaseUntilMs'] as num?)?.toInt() ?? 0;
       final leaseFresh = leaseAlive(leaseUntil, nowMs: now);
       final startedAtMs = (data?['startedAtMs'] as num?)?.toInt() ?? 0;
@@ -402,13 +498,16 @@ class CloudSessionCoordinator implements SessionCoordinator {
       if (active &&
           leaseFresh &&
           !(data?['leaderDeviceId'] == _deviceId &&
-              _settler.stoppedHere(_uid, docSessionId ?? ''))) {
+              _settler.stoppedHere(_uid, docSessionId ?? '') &&
+              !(_settler.discards(_uid, docSessionId ?? '') &&
+                  othersIn(data!, _deviceId).isNotEmpty))) {
         // Someone else's session, alive and led — the UI shows the Join
         // banner instead. One that was stopped on this device is not: only
         // the account has not heard of it. The device id cannot tell the two
         // apart, because the tabs of a browser share it.
         return _Refused(
           bandId: data?['bandId'] as String? ?? _bandId,
+          sessionId: docSessionId ?? '',
           startedAtMs: startedAtMs,
           newer: newer,
           seen: seen,
@@ -420,7 +519,8 @@ class CloudSessionCoordinator implements SessionCoordinator {
         // stopped (and archived) elsewhere while this device was away.
         return _Superseded(
           endedAtMs: ours
-              ? (data?['endedAtMs'] as num?)?.toInt()
+              // Nothing is cut off: its tips are listed one by one.
+              ? (discarded ? null : (data?['endedAtMs'] as num?)?.toInt())
               : newer
                   ? startedAtMs
                   : null,
@@ -470,6 +570,12 @@ class CloudSessionCoordinator implements SessionCoordinator {
       final claim = await _claim(session, mode, kTransactionPatience);
       if (_disposed) return;
       switch (claim) {
+        // A set that was stopped or discarded here, and waits for a sign of life
+        // from the device that led it. This one goes on until that is known: it
+        // is refused when the other one plays on, and otherwise its turn comes.
+        case _Refused(:final sessionId)
+            when _settler.stoppedHere(_uid, sessionId):
+          return;
         case _Refused(:final startedAtMs, :final newer, :final seen):
           _teardown();
           await _giveUp(session, startedAtMs, seen: seen);
@@ -482,6 +588,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
           elsewhere ? _events.onRemoteEnded() : _events.onRefused();
         case _Won(:final leads):
           _claimed = true;
+          _listen();
           _markBack();
           if (!leads) return _startFollowing();
           // From the start of the set, or tips paid before a set that began
@@ -668,6 +775,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
         final lease = _leaseDue;
         _leaseDue = false;
         VesselCount? count;
+        ({Map<String, dynamic>? changed, Object? now})? requests;
         var took = false;
         try {
           final ours = await transact<bool>(_db, [_liveDoc], (tx, docs) {
@@ -687,12 +795,17 @@ class CloudSessionCoordinator implements SessionCoordinator {
                     : !leaseAlive(
                         (data['leaderLeaseUntilMs'] as num?)?.toInt() ?? 0,
                         nowMs: _nowMs));
+            final asked = requests = _requestsToSend(fields, data['requests']);
             final changes = {
               ...fields,
+              'requests': ?asked.changed,
               if (took) 'leaderDeviceId': _deviceId,
               if (lease && (leads || took))
                 'leaderLeaseUntilMs': _nowMs + leaseMs,
-            }..remove('capacityMinor');
+            }
+              ..remove('capacityMinor')
+              ..remove(_open)
+              ..remove(_statuses);
             count = null;
             if (size != null && _session != null) {
               final total = _session!.totalMinor;
@@ -721,12 +834,18 @@ class CloudSessionCoordinator implements SessionCoordinator {
             return true;
           }, wanted: () => !_disposed);
           _sending = {};
+          _listen();
           // Not ours any more: the listener ends the set here.
           if (!ours) return;
           // [_onLiveDoc] skipped the size while this one was on its way.
           if (count case final count?
               when !_disposed && !_unsent.containsKey('capacityMinor')) {
             _events.onRemoteCapacity(count);
+          }
+          // And the requests. Another device may have a newer press.
+          if (!_disposed &&
+              (fields.containsKey(_open) || fields.containsKey(_statuses))) {
+            _hearRequests(requests?.now);
           }
           // Nobody held the lease, so the server took the set for over.
           if (took) {
@@ -921,7 +1040,10 @@ class CloudSessionCoordinator implements SessionCoordinator {
     if (early.isNotEmpty) {
       final Set<String> placed;
       try {
-        placed = await _tipsOfRecentSets();
+        placed = {
+          ...await _tipsOfRecentSets(),
+          ...await _listedAlone(early),
+        };
       } catch (e) {
         debugPrint('cloud session: other sets not read: ${e.runtimeType}');
         return;
@@ -958,6 +1080,22 @@ class CloudSessionCoordinator implements SessionCoordinator {
       }
     }
     return ids;
+  }
+
+  /// Those of [tips] that are in the general list for good, like the tips of a
+  /// discarded set.
+  Future<Set<String>> _listedAlone(List<Tip> tips) async {
+    final found = await Future.wait([
+      for (final tip in tips)
+        _db
+            .doc('users/$_uid/bands/$_bandId/relayTips/${tip.id}')
+            .get(const GetOptions(source: Source.server))
+            .timeout(kTransactionPatience),
+    ]);
+    return {
+      for (final doc in found)
+        if (doc.exists && doc.data()?[_mark] == null) doc.id,
+    };
   }
 
   /// Tips the server has been offered, and when it may be offered them again.
@@ -1056,12 +1194,18 @@ class CloudSessionCoordinator implements SessionCoordinator {
     if (_disposed) return;
     final fresh = <Tip>[];
     final updated = <Tip>[];
+    final unconfirmed = {
+      for (final tip in _session?.tips ?? const <Tip>[])
+        if (!tip.verified) tip.id,
+    };
     for (final change in snap.docChanges) {
       final tip = _decodeTip(change.doc.data());
       if (tip == null) continue;
       switch (change.type) {
         case DocumentChangeType.added:
           fresh.add(tip);
+          // Confirmed elsewhere while nobody listened here ([_listen]).
+          if (tip.verified && unconfirmed.contains(tip.id)) updated.add(tip);
         case DocumentChangeType.modified:
           // A rewritten doc (onTipVerified here or elsewhere) — the same
           // money the session already holds, so it must NOT re-enter the
@@ -1117,10 +1261,14 @@ class CloudSessionCoordinator implements SessionCoordinator {
       // archive; here only the snapshot goes.
       _teardown();
       final session = _session;
-      if (!isOurs && _isLeader && session != null) {
-        // Replaced, not stopped: nobody else ends it. Home looks for a set to
-        // resume when the stage closes, so the snapshot goes first.
-        unawaited(_giveUp(session, (data['startedAtMs'] as num?)?.toInt(),
+      final discarded = isOurs && data[discardedField] == true;
+      if ((!isOurs || discarded) && _isLeader && session != null) {
+        // Replaced, not stopped: nobody else ends it. Or discarded while this
+        // device was cut off: nobody else has the tips it read meanwhile. Home
+        // looks for a set to resume when the stage closes, so the snapshot goes
+        // first.
+        unawaited(_giveUp(session,
+                discarded ? null : (data['startedAtMs'] as num?)?.toInt(),
                 seen: true)
             .catchError(_ignore)
             .whenComplete(_events.onRemoteEnded));
@@ -1159,13 +1307,15 @@ class CloudSessionCoordinator implements SessionCoordinator {
   bool _waits(String field) =>
       _unsent.containsKey(field) || _sending.containsKey(field);
 
-  /// Request state rides the doc like the goal — LWW, echo-dropped by the
-  /// controller. A doc without the field (an old build's session) stays
-  /// silent rather than resetting anything.
+  /// Request state rides the doc like the goal, echo-dropped by the
+  /// controller. A doc without the field (an old build's session) stays silent
+  /// rather than resetting anything.
   void _hearRequests(Object? requests) {
-    if (requests is! Map || _waits('requests')) return;
-    _events.onRemoteRequests(
-        requests['open'] == true, _decodeStatuses(requests['statuses']));
+    if (requests is! Map || _waits(_open) || _waits(_statuses)) return;
+    final statuses = _decodeStatuses(requests['statuses']);
+    _knownStatuses = statuses;
+    _events.onRemoteRequests(requests['open'] == true,
+        (requests[_openAt] as num?)?.toInt(), statuses);
   }
 
   /// Follower-side: claims leadership when the lease has been stale for
@@ -1273,8 +1423,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
     _send({'capacityMinor': sizeFor});
   }
 
-  /// The `requests` field on `live/current`, whole: written at claim and on
-  /// every edit — always the FULL state, LWW like the goal.
+  /// The `requests` field on `live/current`, whole.
   ///
   /// Statuses go on the wire as a LIST of `songId:status` strings, not a
   /// map, deliberately: Firestore deep-merges map fields under merge writes
@@ -1284,11 +1433,52 @@ class CloudSessionCoordinator implements SessionCoordinator {
   /// every write mode, real and fake alike, so a clear really clears.
   static Map<String, dynamic> _requestsField(LiveSession session, int now) => {
         'open': session.requestsOpen,
-        'statuses': [
-          for (final e in session.songStatuses.entries) '${e.key}:${e.value}',
-        ],
+        _openAt: ?session.requestsOpenAtMs,
+        'statuses': _encodeStatuses(session),
         'updatedAtMs': now,
       };
+
+  static List<String> _encodeStatuses(LiveSession session) => [
+        for (final e in session.songStatuses.entries) '${e.key}:${e.value}',
+      ];
+
+  /// When the artist chose `requests.open`. A press and a status of a song go
+  /// their own ways: neither may bring back an old value of the other.
+  static const _openAt = 'openAtMs';
+
+  /// Among [_unsent]: the last press on this device, with its time, and the
+  /// statuses of the songs.
+  static const _open = 'requests.open';
+  static const _statuses = 'requests.statuses';
+
+  /// The statuses that this device last sent or heard.
+  Map<String, String> _knownStatuses = const {};
+
+  /// What the requests in the account, [there], become with [fields], and what
+  /// is to be written for that. The last press counts, by its time. One of an
+  /// older app has none, and any press counts after it.
+  static ({Map<String, dynamic>? changed, Object? now}) _requestsToSend(
+      Map<String, dynamic> fields, Object? there) {
+    final before =
+        there is Map ? Map<String, dynamic>.from(there) : <String, dynamic>{};
+    final next = {...before};
+    if (fields[_open] case (final bool open, final int at)
+        when at > ((before[_openAt] as num?)?.toInt() ?? 0)) {
+      next['open'] = open;
+      next[_openAt] = at;
+    }
+    if (fields[_statuses] case final List<String> statuses) {
+      next['statuses'] = statuses;
+    }
+    if (next['open'] == before['open'] &&
+        next[_openAt] == before[_openAt] &&
+        mapEquals(_decodeStatuses(next['statuses']),
+            _decodeStatuses(before['statuses']))) {
+      return (changed: null, now: there);
+    }
+    next['updatedAtMs'] = _nowMs;
+    return (changed: next, now: next);
+  }
 
   /// Decodes [_requestsField]'s statuses list; garbage entries cost only
   /// themselves ([LiveSession.replaceSongStatuses] re-checks the values).
@@ -1303,7 +1493,13 @@ class CloudSessionCoordinator implements SessionCoordinator {
   void onRequestsEdited(LiveSession session) {
     unawaited(_repo.saveActiveSession(
         _bandId, session, _isLeader ? _source.cursor : null));
-    _send({'requests': _requestsField(session, _nowMs)});
+    final statuses = !mapEquals(session.songStatuses, _knownStatuses);
+    _knownStatuses = {...session.songStatuses};
+    _send({
+      if (session.requestsOpenAtMs case final at?)
+        _open: (session.requestsOpen, at),
+      if (statuses) _statuses: _encodeStatuses(session),
+    });
   }
 
   @override
@@ -1329,10 +1525,13 @@ class CloudSessionCoordinator implements SessionCoordinator {
 
   /// Cloud sessions run on a ROUTED jar (the claim installs the route on
   /// every attach, [JarClaimer]) — the server bumps the fan-page totals at
-  /// tip-accept time (#71 Phase 3), and this device's publisher must speak
-  /// verdicts only.
+  /// tip-accept time (#71 Phase 3), and takes only the verdicts from this
+  /// device's publisher.
   @override
   bool get serverComputesRequestTotals => true;
+
+  @override
+  Future<bool> get endReached => _endReached.future;
 
   @override
   Future<void> stop(LiveSession session, {bool durable = false}) async {
@@ -1363,7 +1562,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
           _bandId, session, _isLeader ? _source.cursor : null);
     }
 
-    var reached = false;
+    var ended = false;
     try {
       await transact<void>(_db, [_liveDoc], (tx, docs) {
         // Flip only OUR session's doc: a stale-lease successor may already
@@ -1378,11 +1577,12 @@ class CloudSessionCoordinator implements SessionCoordinator {
           // Nothing tries again after a durable stop, so it waits as long as a
           // sign-out waits for it.
           patience: durable ? const Duration(seconds: 20) : kTransactionPatience);
-      reached = true;
+      ended = true;
     } catch (e) {
       debugPrint('cloud session: stop transaction failed: ${e.runtimeType}');
     }
-    if (reached) await _collectLastTips(session);
+    _endReached.complete(ended);
+    if (ended) await _collectLastTips(session);
     if (!durable) {
       // The settler writes the final list, which IS the history entry — no
       // repository append, or the night doubles.
@@ -1539,12 +1739,16 @@ class _Won extends _Claim {
 class _Refused extends _Claim {
   const _Refused({
     required this.bandId,
+    required this.sessionId,
     required this.startedAtMs,
     required this.newer,
     required this.seen,
   });
 
   final String bandId;
+
+  /// The set that runs.
+  final String sessionId;
   final int startedAtMs;
 
   /// It began after ours.

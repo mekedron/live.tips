@@ -3,9 +3,12 @@ import 'dart:convert';
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
+// ignore: depend_on_referenced_packages
+import 'package:firebase_auth_platform_interface/firebase_auth_platform_interface.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -99,7 +102,8 @@ void main() {
 
   /// An account with one band, whose key this device has.
   Future<(StripeWorld, StripeDevice)> connected(WidgetTester tester,
-      {EndableSession Function(StripeWorld)? through}) async {
+      {EndableSession Function(StripeWorld)? through,
+      List<Override> Function(StripeWorld)? also}) async {
     final w = StripeWorld()..stripe.allow(key);
     w.exists[uid] = true;
     late StripeDevice phone;
@@ -107,7 +111,10 @@ void main() {
       await w.addBand();
       phone = await w.device(
           through: through?.call(w),
-          also: [stageCapabilityProvider.overrideWithValue(false)]);
+          also: [
+            stageCapabilityProvider.overrideWithValue(false),
+            ...?also?.call(w),
+          ]);
       await phone.stripe.connect(key, draft: StripeDevice.draft);
       await pumpEventQueue();
     });
@@ -551,6 +558,207 @@ void main() {
       expect(ownProfiles(phone), [own]);
     });
 
+    group('and they have signed in on it again since:', () {
+      final asked = <String>[];
+      Object? answer = true;
+      setUp(() {
+        asked.clear();
+        answer = true;
+      });
+
+      /// The server takes the mark away with its yes. Null: it says nothing.
+      Override server(StripeWorld w) =>
+          mayStayProvider.overrideWithValue((uid) async {
+            asked.add(uid);
+            switch (answer) {
+              case true:
+                await w.db
+                    .doc('users/$uid/devices/phone')
+                    .update({'revoked': false});
+                return true;
+              case false:
+                return false;
+              case null:
+                return Completer<bool>().future;
+              case final error:
+                throw error;
+            }
+          });
+
+      Future<(StripeWorld, StripeDevice)> signedInAgain(WidgetTester tester) =>
+          connected(tester,
+              through: (w) => session = EndableSession(w.db),
+              also: (w) => [server(w)]);
+
+      /// It stays, without any of its keys, and says so to the others.
+      Future<void> expectIn(StripeWorld w, StripeDevice device) async {
+        expect(notice, findsNothing);
+        expect(find.byType(MaterialBanner), findsNothing);
+        expect(known(device), isTrue);
+        expect(device.container.read(authControllerProvider).user?.uid, uid);
+        expect(device.container.read(accountsDirectoryProvider).activeAccountId,
+            uid);
+        expect(device.secure.values, isEmpty);
+        expect(device.local.readStripeKeyAccounts(), isEmpty);
+        final entry =
+            (await w.db.doc('users/$uid/devices/phone').get()).data()!;
+        expect(entry['revoked'], isFalse);
+        expect(entry['stripeKeyBands'], isEmpty);
+        expect(asked, [uid]);
+        expect((await w.bandData())['stripeConnection'], isNotNull);
+      }
+
+      testWidgets('it stays, only its keys go, also a half-connected one',
+          (tester) async {
+        final (w, phone) = await signedInAgain(tester);
+        await start(tester, phone);
+        await tester.runAsync(() async {
+          await phone.secure.writePendingKey(band, key);
+          await phone.local.saveActiveCloudBand(uid, band);
+          await phone.container
+              .read(liveSessionProvider.notifier)
+              .start(goalMinor: 1000);
+          await mark(w);
+        });
+        // Not for a moment.
+        for (var i = 0; i < 10; i++) {
+          await tester.runAsync(pumpEventQueue);
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(notice, findsNothing);
+        }
+        await settle(tester);
+        await expectIn(w, phone);
+        expect(phone.local.readActiveCloudBand(uid), band);
+        final set = phone.container.read(liveSessionProvider);
+        expect(set?.session.endedAt, isNull);
+        expect(set?.session.goalMinor, 1000);
+        await tester.runAsync(
+            phone.container.read(liveSessionProvider.notifier).stop);
+
+        // It still hears when it is its turn.
+        answer = false;
+        await tester.runAsync(() => mark(w));
+        await settle(tester);
+        expect(notice, findsOneWidget);
+        await expectOut(w, phone);
+      });
+
+      for (final again in [false, true]) {
+        testWidgets(
+            'marked again before the app saw the mark go: it is asked once '
+            'more, and ${again ? 'stays' : 'leaves'}', (tester) async {
+          late StripeWorld world;
+          final (w, phone) = await connected(tester,
+              through: (w) => session = EndableSession(w.db),
+              also: (w) => [
+                    mayStayProvider.overrideWithValue((uid) async {
+                      asked.add(uid);
+                      final first = asked.length == 1;
+                      if (!first && !again) return false;
+                      session.deaf = first;
+                      await world.db
+                          .doc('users/$uid/devices/phone')
+                          .update({'revoked': false});
+                      await pumpEventQueue();
+                      session.deaf = false;
+                      if (first) await mark(world);
+                      return true;
+                    }),
+                  ]);
+          world = w;
+          await start(tester, phone);
+          await tester.runAsync(() => mark(w));
+          await settle(tester);
+          expect(asked, [uid, uid]);
+          await tester.pump(const Duration(minutes: 20));
+          await settle(tester);
+          expect(asked, [uid, uid], reason: 'it does not go on asking');
+          if (again) {
+            expect(notice, findsNothing);
+            expect(known(phone), isTrue);
+            expect(phone.secure.values, isEmpty);
+          } else {
+            expect(notice, findsOneWidget);
+            await expectOut(w, phone);
+          }
+        });
+      }
+
+      testWidgets('it stays when only the hourly question finds it',
+          (tester) async {
+        final (w, phone) = await signedInAgain(tester);
+        await tester.runAsync(() => mark(w));
+        await tester.runAsync(
+            () => phone.container.read(deletedAccountsProvider).look());
+        await start(tester, phone);
+        await expectIn(w, phone);
+      });
+
+      testWidgets('a key the profile without an account has, too, stays with '
+          'that one', (tester) async {
+        final (w, phone) = await signedInAgain(tester);
+        const own = kTestAccountId;
+        await phone.local.noteStripeKeyBand(uid, own);
+        phone.secure.values['${SecureStore.kDeviceKeyBase}_$own'] = key;
+        await start(tester, phone);
+        await tester.runAsync(() => mark(w));
+        await settle(tester);
+        expect(known(phone), isTrue);
+        expect(phone.secure.values, {'${SecureStore.kApiKeyBase}_$own': key});
+        expect(phone.local.readStripeKeyAccounts(), isEmpty);
+        expect(ownProfiles(phone), [own]);
+      });
+
+      for (final (name, value) in [
+        ('no', false),
+        ('an error', StateError('offline')),
+        ('nothing for 10 seconds', null),
+      ]) {
+        testWidgets('the server says $name: signed out', (tester) async {
+          final (w, phone) = await signedInAgain(tester);
+          answer = value;
+          await start(tester, phone);
+          await tester.runAsync(() => mark(w));
+          await settle(tester);
+          if (value == null) {
+            expect(phone.secure.values, isEmpty, reason: 'the keys go first');
+            expect(known(phone), isTrue);
+            await tester.pump(const Duration(seconds: 10));
+            await settle(tester);
+          }
+          expect(asked, [uid]);
+          expect(notice, findsOneWidget);
+          await expectOut(w, phone);
+        });
+      }
+
+      testWidgets('without a session there is no question', (tester) async {
+        final (w, phone) = await signedInAgain(tester);
+        await tester.runAsync(() => mark(w));
+        final again = (await tester.runAsync(() => w.device(
+            restarts: phone,
+            signedIn: false,
+            through: session,
+            also: [server(w)])))!;
+        await start(tester, again);
+        expect(asked, isEmpty);
+        expect(notice, findsOneWidget);
+        await expectOut(w, again);
+      });
+
+      testWidgets('with its key storage locked there is no question',
+          (tester) async {
+        final (w, phone) = await signedInAgain(tester);
+        await start(tester, phone);
+        phone.secure.failing = true;
+        await tester.runAsync(() => mark(w));
+        await settle(tester);
+        expect(asked, isEmpty);
+        expect(known(phone), isFalse);
+        expect(notice, findsOneWidget);
+      });
+    });
+
     group('and lets it in again with a code:', () {
       for (final (name, page) in [
         ('"Add device"', const ScanDeviceScreen() as Widget),
@@ -688,7 +896,7 @@ void main() {
     final w = StripeWorld();
     final end = Completer<void>();
     final phone = await w.device(also: [
-      leaveAccountProvider.overrideWith((ref) => (uid) async {
+      ...leavingBy((ref, uid) async {
             await ref.read(accountsDirectoryProvider.notifier).remove(uid);
             // Its session is still there.
             await end.future;
@@ -1263,6 +1471,40 @@ void main() {
       expect(await fetchAccountStanding(null, uid, 'dev_phone'), isNull);
     });
 
+    test('whether the device may stay: only a clear yes counts', () async {
+      final before = FirebaseAuthPlatform.instance;
+      FirebaseAuthPlatform.instance = _NobodyAuth();
+      addTearDown(() => FirebaseAuthPlatform.instance = before);
+      Future<bool> ask(Future<http.Response> Function(http.Request) server) =>
+          http.runWithClient(() => fetchMayStay(_Functions(), 'dev_phone'),
+              () => MockClient(server));
+      late http.Request sent;
+      expect(await ask((request) async {
+        sent = request;
+        return json({
+          'result': {'signedOut': false}
+        });
+      }), isTrue);
+      expect(sent.url.path, '/readmitDevice');
+      expect(jsonDecode(sent.body), {
+        'data': {'deviceId': 'dev_phone'}
+      });
+      for (final other in [
+        {'signedOut': true},
+        {'signedOut': 'false'},
+        <String, Object?>{},
+        null,
+      ]) {
+        expect(await ask((_) async => json({'result': other})), isFalse,
+            reason: '$other');
+      }
+      expect(await ask((_) async => throw http.ClientException('offline')),
+          isFalse);
+      expect(await ask((_) async => http.Response('<html>404</html>', 404)),
+          isFalse);
+      expect(await fetchMayStay(null, 'dev_phone'), isFalse);
+    });
+
     test('goes through the default app, with the session gone', () async {
       final container = ProviderContainer(overrides: [
         deviceIdProvider.overrideWithValue('dev_phone'),
@@ -1307,7 +1549,33 @@ class _Functions extends Fake implements FirebaseFunctions {
   FirebaseApp get app => _App();
 }
 
+/// Nobody is signed in, and nobody asks the phone about it.
+class _NobodyAuth extends FirebaseAuthPlatform {
+  @override
+  FirebaseAuthPlatform delegateFor(
+          {required FirebaseApp app, Persistence? persistence}) =>
+      this;
+
+  @override
+  FirebaseAuthPlatform setInitialValues(
+          {InternalUserDetails? currentUser, String? languageCode}) =>
+      this;
+
+  @override
+  UserPlatform? get currentUser => null;
+}
+
 class _App extends Fake implements FirebaseApp {
+  @override
+  String get name => 'app';
+
+  @override
+  T? getService<T extends FirebaseService>() => null;
+
+  @override
+  void registerService<T extends FirebaseService>(T service,
+      {Future<void> Function(T service)? dispose}) {}
+
   @override
   FirebaseOptions get options => const FirebaseOptions(
       apiKey: 'a', appId: 'a', messagingSenderId: 'a', projectId: 'demo');

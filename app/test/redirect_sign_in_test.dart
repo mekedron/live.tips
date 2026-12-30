@@ -79,6 +79,7 @@ Future<
   void Function()? reload,
   PendingRedirect? pending,
   AccountsDirectory? directory,
+  SignInTab? tab,
 }) async {
   final local = await seededStore();
   if (directory != null) await local.saveAccountsDirectory(directory);
@@ -105,12 +106,25 @@ Future<
     }),
     if (broughtBack != null)
       pageBroughtBackProvider.overrideWithValue(broughtBack),
+    if (tab != null) signInTabProvider.overrideWithValue(tab),
     if (reload != null) pageReloaderProvider.overrideWithValue(reload),
     // A link's outbound token, without Cloud Functions underneath.
     linkTokenMinterProvider.overrideWithValue((_) async => 'token_guest_out'),
   ]);
   addTearDown(container.dispose);
   return (container: container, local: local, auth: auth, launched: launched);
+}
+
+/// A tab of a browser, which remembers its own sign-in.
+class _Tab implements SignInTab {
+  @override
+  String? noted;
+
+  @override
+  bool note(String nonce) {
+    noted = nonce;
+    return true;
+  }
 }
 
 void main() {
@@ -192,6 +206,34 @@ void main() {
     expect(directory.activeAccountId, 'uid_casey');
     // Consumed exactly once.
     expect(h.local.readPendingRedirect(), isNull);
+  });
+
+  test('an acceptance beside the button is known before the account is '
+      'published', () async {
+    for (final language in ['en', null]) {
+      final h = await _harness(
+        bridge: const BridgeResponse(nonce: 'n1', token: 'token_casey'),
+        pending: PendingRedirect(
+          appName: 'acct_slot_0',
+          provider: 'google',
+          link: false,
+          origin: RedirectOrigin.settings,
+          nonce: 'n1',
+          termsLanguage: language,
+        ),
+      );
+      bool? known;
+      h.container.listen(authControllerProvider.select((s) => s.user),
+          (_, user) {
+        if (user != null) {
+          known ??= h.container.read(termsSettledProvider).contains(user.uid);
+        }
+      });
+      await h.container
+          .read(authControllerProvider.notifier)
+          .consumePendingRedirect();
+      expect(known, language != null);
+    }
   });
 
   test('a response whose nonce does not match is NOT ours — no token is '
@@ -384,6 +426,67 @@ void main() {
     expect(resume.error, isNull);
     expect(h.container.read(authControllerProvider).busy, isFalse);
     expect(h.local.readPendingRedirect(), isNull);
+  });
+
+  group('with live.tips open in a second tab', () {
+    Future<PendingRedirect> left(_Tab first) async {
+      final h = await _harness(tab: first);
+      await h.container
+          .read(authControllerProvider.notifier)
+          .signInWithGoogle();
+      return h.local.readPendingRedirect()!;
+    }
+
+    test('a reload of that one leaves the sign-in to the tab it began in',
+        () async {
+      final first = _Tab();
+      final record = await left(first);
+
+      final second = await _harness(pending: record, tab: _Tab());
+      expect(
+          await second.container
+              .read(authControllerProvider.notifier)
+              .consumePendingRedirect(),
+          isNull);
+      expect(second.container.read(authControllerProvider).busy, isFalse);
+
+      final back = await _harness(
+        pending: second.local.readPendingRedirect(),
+        bridge: BridgeResponse(nonce: record.nonce, token: 'token_casey'),
+        tab: first,
+      );
+      final resume = await back.container
+          .read(authControllerProvider.notifier)
+          .consumePendingRedirect();
+      expect(resume!.user?.uid, 'uid_casey');
+      expect(back.local.readPendingRedirect(), isNull);
+    });
+
+    test('the tab it began in clears it when the artist walked back',
+        () async {
+      final first = _Tab();
+      final h = await _harness(pending: await left(first), tab: first);
+      await h.container
+          .read(authControllerProvider.notifier)
+          .consumePendingRedirect();
+      expect(h.local.readPendingRedirect(), isNull);
+    });
+
+    test('nobody waits longer than an hour for a tab that never came back',
+        () async {
+      final record = await left(_Tab());
+      final h = await _harness(
+        pending: PendingRedirect.fromJson({
+          ...record.toJson(),
+          'startedAtMs': record.startedAtMs - 3600 * 1000,
+        }),
+        tab: _Tab(),
+      );
+      await h.container
+          .read(authControllerProvider.notifier)
+          .consumePendingRedirect();
+      expect(h.local.readPendingRedirect(), isNull);
+    });
   });
 
   test('no redirect pending: a normal boot, and nothing to spin about',
@@ -622,7 +725,7 @@ void main() {
       if (uid == null) return;
       Future.microtask(() => h.container
           .read(stripeKeyProvider.notifier)
-          .leaveAccount(uid, deleted: false));
+          .leaveSignedOut(uid, const {}, const {}));
     });
     await tester.pumpWidget(UncontrolledProviderScope(
       container: h.container,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -439,12 +440,34 @@ class StatusBarStyle extends StatelessWidget {
 /// Forced dark regardless of the app's light/dark setting: the stage is meant
 /// to be read from a distance during a live performance, not to match the
 /// device's ambient chrome.
-class StageTheme extends StatelessWidget {
+class StageTheme extends StatefulWidget {
   const StageTheme({super.key, required this.child});
 
   final Widget child;
 
+  /// How many stages are on the screen, one that is still closing included.
+  /// It changes while the tree is built or taken down.
+  static ValueListenable<int> get onScreen => _onScreen;
+  static final _onScreen = ValueNotifier(0);
+
+  @override
+  State<StageTheme> createState() => _StageThemeState();
+}
+
+class _StageThemeState extends State<StageTheme> {
+  @override
+  void initState() {
+    super.initState();
+    StageTheme._onScreen.value++;
+  }
+
+  @override
+  void dispose() {
+    StageTheme._onScreen.value--;
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) =>
-      Theme(data: buildDarkTheme(), child: StatusBarStyle(child: child));
+      Theme(data: buildDarkTheme(), child: StatusBarStyle(child: widget.child));
 }

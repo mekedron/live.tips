@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
+import '../../domain/app_account.dart';
+import '../../domain/sign_in_method.dart';
 import 'callables.dart';
+import 'sign_in_methods.dart';
 
 /// The QR add-device handshake, client side. See firebase/functions/src/
 /// linkcodes.ts for the lifecycle this mirrors:
@@ -51,13 +54,16 @@ enum LinkCodeErrorKind {
 }
 
 class LinkCodeError implements Exception {
-  const LinkCodeError(this.kind, [this.message]);
+  const LinkCodeError(this.kind, [this.message, this.refusal]);
 
   final LinkCodeErrorKind kind;
 
   /// The server's sentence, when it had one. Diagnostics only — the UI shows
   /// its own localized copy, chosen by [kind].
   final String? message;
+
+  /// About the sign-in methods, when that was the reason.
+  final MethodRefusal? refusal;
 
   @override
   String toString() => 'LinkCodeError(${kind.name}: ${message ?? ''})';
@@ -76,17 +82,27 @@ class LinkCode {
   String get url => 'https://tip.live.tips/link#c=$code';
 }
 
+/// A sign-in method that is gone. The kind is null for a password or the like.
+typedef RemovedMethod = ({AccountKind? kind, String? email});
+
 /// What the kill switch gives back: how many devices it flagged, and this
 /// device's own way back in.
 class RevokedSessions {
   const RevokedSessions(
-      {required this.revokedCount, this.token, this.unfinished = false});
+      {required this.revokedCount,
+      this.token,
+      this.unfinished = false,
+      this.removed = const []});
 
   final int revokedCount;
 
   /// A step got no answer or an error on the server, so another device may not
   /// have been reached. The switch has to be pulled again, with the new session.
   final bool unfinished;
+
+  /// The sign-in methods that are gone. Besides those the artist marked it can
+  /// be one that appeared since.
+  final List<RemovedMethod> removed;
 
   /// A custom token for the caller's own uid, minted by the server AFTER it
   /// revoked every refresh token this account had — including ours. Redeeming
@@ -163,7 +179,7 @@ class LinkCodeService {
     try {
       return await callCallable(functions, name, args);
     } on FirebaseFunctionsException catch (e) {
-      throw LinkCodeError(_kindOf(e.code), e.message);
+      throw LinkCodeError(_kindOf(e.code), e.message, MethodRefusal.of(e));
     } catch (e) {
       throw LinkCodeError(LinkCodeErrorKind.network, '$e');
     }
@@ -199,7 +215,8 @@ class LinkCodeService {
   /// this device ever holds (it is never in the QR).
   ///
   /// [deviceId] is how B names itself: a device this account once revoked is
-  /// re-admitted by A's confirm, and by nothing else (#36). Without it, a
+  /// re-admitted by A's confirm (#36), or by a new sign-in with Google or Apple
+  /// on it. Without it, a
   /// revoked device would sign in on the collected token and be signed straight
   /// back out by its own tombstone.
   Future<String> redeemLinkCode({
@@ -299,14 +316,37 @@ class LinkCodeService {
   /// what makes it real — and hands back a custom token minted after the
   /// revoke, which the caller redeems to stay signed in. Guests included: the
   /// token needs no provider (#34).
-  Future<RevokedSessions> revokeAllOtherDevices(String currentDeviceId) async {
-    final data = await _call(
-        'revokeAllOtherDevices', {'currentDeviceId': currentDeviceId});
+  ///
+  /// [keep] and [remove] are the artist's answer about the linked Google and
+  /// Apple accounts. Only what is in [keep] opens the account afterwards.
+  Future<RevokedSessions> revokeAllOtherDevices(
+    String currentDeviceId, {
+    List<SignInMethod> keep = const [],
+    List<SignInMethod> remove = const [],
+  }) async {
+    List<Map<String, String>> wire(List<SignInMethod> methods) =>
+        [for (final m in methods) {'kind': m.kind.name, 'id': m.id}];
+    final data = await _call('revokeAllOtherDevices', {
+      'currentDeviceId': currentDeviceId,
+      'methods': {'keep': wire(keep), 'remove': wire(remove)},
+    });
     final token = data['token'] as String?;
     return RevokedSessions(
       revokedCount: (data['revokedCount'] as num?)?.toInt() ?? 0,
       token: token == null || token.isEmpty ? null : token,
       unfinished: data['unfinished'] == true,
+      removed: [
+        for (final entry in data['removed'] as List? ?? const [])
+          if (entry is Map)
+            (
+              kind: switch (entry['kind']) {
+                'google' => AccountKind.google,
+                'apple' => AccountKind.apple,
+                _ => null,
+              },
+              email: entry['email'] as String?,
+            ),
+      ],
     );
   }
 }

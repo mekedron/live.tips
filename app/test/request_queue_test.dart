@@ -23,10 +23,10 @@ Tip request(
       verified: verified,
     );
 
-LiveSession session({List<Tip>? tips}) => LiveSession(
+LiveSession session({List<Tip>? tips, String currency = 'usd'}) => LiveSession(
       id: 'ses_1',
       startedAt: DateTime(2026, 7, 3, 20),
-      currency: 'usd',
+      currency: currency,
       goalMinor: 10000,
       tips: tips,
     );
@@ -142,6 +142,25 @@ void main() {
         'sng_1': {'t': 800, 'c': 2, 's': 'q'},
         'sng_2': {'t': 700, 'c': 1, 's': 'p'},
       });
+    });
+
+    // The page of a band that an account has, too, can be in euros while the set
+    // on this device is in kronor.
+    test('fans pay in another currency than that of the set: the page gets what '
+        'they paid, and the set counts by the exchange rate', () {
+      final s = session(currency: 'sek', tips: [
+        request('a', 500, songId: 'sng_1', songTitle: 'W', currency: 'eur'),
+        request('b', 300, songId: 'sng_1', songTitle: 'W', currency: 'eur'),
+      ])
+        ..fx = FxRates.builtin();
+      final kronor = FxRates.builtin().convertMinor(500, 'eur', 'sek')! +
+          FxRates.builtin().convertMinor(300, 'eur', 'sek')!;
+      expect(kronor, greaterThan(5000));
+      expect(s.totalMinor, kronor);
+      expect(s.progress, kronor / 10000);
+      final queue = RequestQueue.fromSession(s);
+      expect(queue.entries.single.totalMinor, kronor);
+      expect((queue.toWirePayload()['sng_1'] as Map)['t'], 800);
     });
 
     test('caps at 150 entries BY RANK and clamps t/c to server bounds', () {

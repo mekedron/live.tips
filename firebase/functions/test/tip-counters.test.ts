@@ -43,25 +43,24 @@ const rateDocRef = { rate: true };
 
 function fakeTx() {
   return {
-    getAll: async (...refs: unknown[]) =>
-      refs.map((ref) => {
-        const data = ref === jarDocRef ? serverJar : serverRate;
-        return { exists: data !== undefined, data: () => data };
-      }),
     update(ref: unknown, data: Doc) {
+      if (ref === rateDocRef) { serverRate = data; return; }
       if (ref !== jarDocRef || serverJar === undefined) throw new Error("5 NOT_FOUND");
       Object.assign(serverJar, data);
     },
-    set(ref: unknown, data: Doc) {
-      if (ref === rateDocRef) serverRate = data;
-    },
     create(ref: unknown, data: Doc) {
+      if (ref === rateDocRef) serverRate = data;
       if ((ref as Doc)["pending"] === true) pendingWrites.push(data);
     },
   };
 }
 
 const firestore = {
+  getAll: async (...refs: unknown[]) =>
+    refs.map((ref) => {
+      const data = ref === jarDocRef ? serverJar : serverRate;
+      return { ref, exists: data !== undefined, data: () => data };
+    }),
   runTransaction: (fn: (tx: ReturnType<typeof fakeTx>) => Promise<unknown>) => fn(fakeTx()),
 };
 

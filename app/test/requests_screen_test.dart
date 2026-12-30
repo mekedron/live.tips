@@ -1,4 +1,10 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
@@ -6,7 +12,10 @@ import 'package:live_tips/data/tip_channel.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/tip.dart';
+import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/requests/requests_screen.dart';
+import 'package:live_tips/l10n/app_localizations.dart';
+import 'package:live_tips/l10n/en_strings.g.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
@@ -54,6 +63,9 @@ class _FakeCoordinator implements SessionCoordinator {
   bool get passesOnTips => false;
 
   @override
+  Future<bool> get endReached async => true;
+
+  @override
   bool get serverComputesRequestTotals => false;
 
   @override
@@ -66,10 +78,25 @@ class _FakeCoordinator implements SessionCoordinator {
   Future<void> dispose() async {}
 }
 
+class _Strings extends LocalizationsDelegate<AppLocalizations> {
+  const _Strings(this.strings);
+  final AppLocalizations strings;
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<AppLocalizations> load(Locale locale) => SynchronousFuture(strings);
+
+  @override
+  bool shouldReload(_Strings old) => false;
+}
+
 Tip request(String id, int amount,
         {String songId = 'sng_1',
         String songTitle = 'Wonderwall',
         bool verified = true,
+        TipMethod method = TipMethod.stripe,
         String? name}) =>
     Tip(
       id: id,
@@ -78,6 +105,7 @@ Tip request(String id, int amount,
       createdAt: DateTime(2026, 7, 3, 21),
       livemode: false,
       verified: verified,
+      method: method,
       songId: songId,
       songTitle: songTitle,
       name: name,
@@ -88,7 +116,9 @@ void main() {
   late SessionEvents events;
 
   Future<void> pumpRequests(WidgetTester tester,
-      {ActiveSessionInfo? activeInfo}) async {
+      {ActiveSessionInfo? activeInfo,
+      Locale locale = const Locale('en'),
+      AppLocalizations? strings}) async {
     final store = await seededStore();
     container = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(store),
@@ -115,8 +145,12 @@ void main() {
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-        localizationsDelegates: kTestL10nDelegates,
-        locale: const Locale('en'),
+        localizationsDelegates: [
+          if (strings != null) _Strings(strings),
+          ...kTestL10nDelegates,
+        ],
+        locale: locale,
+        supportedLocales: {const Locale('en'), locale},
         theme: buildLightTheme(),
         home: const Scaffold(body: RequestsScreen()),
       ),
@@ -290,5 +324,65 @@ void main() {
           tester.getTopLeft(find.text('Hey Jude')).dy,
       isTrue,
     );
+  });
+
+  group('on a phone', () {
+    // The font of the tests is much wider than the real ones.
+    setUpAll(() async {
+      for (final (family, files) in [
+        ('Outfit', ['Outfit-600', 'Outfit-700']),
+        ('Noto Sans', ['NotoSans-Regular', 'NotoSans-600', 'NotoSans-Bold']),
+      ]) {
+        final loader = FontLoader(family);
+        for (final file in files) {
+          loader.addFont(rootBundle.load('assets/fonts/$file.ttf'));
+        }
+        await loader.load();
+      }
+    });
+
+    for (final file in Directory('assets/i18n').listSync().whereType<File>()) {
+      final locale = Locale(file.uri.pathSegments.last.split('.').first);
+      testWidgets('the fan is named and nothing is cut off, $locale',
+          (tester) async {
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        // This screen is in English only, so far.
+        final words = {
+          ...kEnStrings,
+          ...(jsonDecode(File('assets/i18n/${locale.languageCode}.json')
+                  .readAsStringSync()) as Map)
+              .cast<String, String>(),
+          'requests.mark_verified': 'Als bestätigte Zahlung kennzeichnen',
+          'requests.played': 'Bereits gespielt',
+          'requests.skip': 'Überspringen',
+        };
+        await pumpRequests(tester,
+            locale: locale, strings: AppLocalizations(locale, words));
+        await tester.pumpAndSettle();
+        await container
+            .read(liveSessionProvider.notifier)
+            .start(goalMinor: 10000);
+        const long = 'Maximiliana Oppenheimer-Schmidt';
+        events.onTips([
+          request('a', 123400,
+              verified: false, method: TipMethod.mobilepay, name: 'Annabelle'),
+          request('b', 900,
+              verified: false, method: TipMethod.revolut, name: long),
+        ]);
+        await tester.pump();
+        await tester.tap(find.text('Wonderwall'));
+        for (final width in [390.0, 320.0]) {
+          tester.view.physicalSize = Size(width, 844);
+          await tester.pump();
+          expect(tester.takeException(), isNull, reason: '$width');
+          final short =
+              tester.renderObject<RenderParagraph>(find.text('Annabelle'));
+          expect(short.didExceedMaxLines, isFalse, reason: '$width');
+          expect(tester.getSize(find.text(long)).width, greaterThan(100),
+              reason: '$width');
+        }
+      });
+    }
   });
 }

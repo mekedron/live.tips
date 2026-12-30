@@ -23,13 +23,14 @@ import 'package:live_tips/state/session_coordinator.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
 
 import 'helpers.dart';
-import 'offline_world.dart' show DeviceFirestore, uid;
+import 'offline_world.dart'
+    show DeviceFirestore, lacksRequests, songsOfSet, storedRequests, uid;
 
 /// TIP-78: "New tip page link" while a set runs. The new page takes requests
 /// like the old one did, and shows what fans have asked for so far.
 
 const _maya = AuthUser(
-    uid: uid, kind: AccountKind.google, providers: [AccountKind.google]);
+    uid: uid, kind: AccountKind.google, methods: [kGoogleMethod]);
 const _band = 'band_1';
 const _songs = SongRequestSettings(
   enabled: true,
@@ -56,6 +57,9 @@ class _Page {
 }
 
 class _Server {
+  _Server(this.db);
+  final FirebaseFirestore db;
+
   final pages = {'jar_1': _Page()};
 
   /// Who spoke about the window or the queue of which page.
@@ -72,8 +76,8 @@ class _Server {
     return answer(device, name, args);
   }
 
-  Map<String, dynamic> answer(
-      String device, String name, Map<String, dynamic> args) {
+  Future<Map<String, dynamic>> answer(
+      String device, String name, Map<String, dynamic> args) async {
     if (name == 'createJar') {
       final id = 'jar_${pages.length + 1}';
       pages[id] = _Page();
@@ -93,10 +97,17 @@ class _Server {
     }
     voices.add((device, args['jarId'] as String));
     final reset = args['resetBy'] as String?;
-    if (args['queue'] case final Map<String, dynamic> queue
-        when reset == null || reset != page.resetBy) {
-      page.songs = {...queue};
-      page.resetBy = reset ?? page.resetBy;
+    if (args['queue'] case final Map<String, dynamic> queue) {
+      if (reset == null) {
+        page.songs = {...queue};
+      } else {
+        final same = reset == page.resetBy;
+        final stored = !same || lacksRequests(page.songs, queue)
+            ? await storedRequests(db, reset)
+            : const <String, dynamic>{};
+        page.songs = songsOfSet(same ? page.songs : {}, stored, queue);
+        page.resetBy = reset;
+      }
     }
     if (args['open'] case final bool open) page.open = open;
     return const {};
@@ -147,7 +158,8 @@ void main() {
       db.doc('users/${_maya.uid}/live/current');
 
   /// The server writes a fan's request into the set, and counts it on the page.
-  Future<void> request(String page) async {
+  /// Without a [page] the fan paid on the old one, which is deleted by now.
+  Future<void> request(String? page, {String id = 'fan_1'}) async {
     final sessionId = (await live().get()).data()!['sessionId'];
     final tip = Tip.relayTip(
       amountMinor: 700,
@@ -157,7 +169,7 @@ void main() {
       message: null,
       ts: DateTime.now().millisecondsSinceEpoch,
       serial: 0,
-      relayId: 'fan_1',
+      relayId: id,
       songId: 'sng_1',
       songTitle: 'Wonderwall',
     );
@@ -165,9 +177,16 @@ void main() {
         .doc('users/${_maya.uid}/bands/$_band/sessions/$sessionId'
             '/tips/${tip.id}')
         .set({...tip.toJson(), 'updatedAtMs': 1});
-    server.pages[page]!.songs = {
-      'sng_1': {'t': 700, 'c': 1, 's': 'q'},
-    };
+    if (page != null) {
+      final before = server.pages[page]!.songs['sng_1'] as Map?;
+      server.pages[page]!.songs = {
+        'sng_1': {
+          't': (before?['t'] as int? ?? 0) + 700,
+          'c': (before?['c'] as int? ?? 0) + 1,
+          's': 'q',
+        },
+      };
+    }
     await _settle();
   }
 
@@ -186,8 +205,8 @@ void main() {
   }
 
   setUp(() async {
-    server = _Server();
     db = FakeFirebaseFirestore();
+    server = _Server(db);
     store = await seededStore();
     await db.doc('users/${_maya.uid}/bands/$_band').set({
       'name': 'Maya',
@@ -224,6 +243,27 @@ void main() {
     await set.stop();
     await _settle();
     expect(server.pages['jar_2']!.open, isFalse);
+  });
+
+  test('a fan pays through the old page while the new one gets its list: the '
+      'vote comes over, once', () async {
+    final a = await device('dev_a');
+    await a.read(liveSessionProvider.notifier).start(goalMinor: 10000);
+    await _settle();
+    await newLink(a);
+    expect(server.pages['jar_2']!.songs, isEmpty);
+    await request(null);
+    // The queue goes out at most every five seconds.
+    await Future<void>.delayed(const Duration(milliseconds: 5100));
+    await _settle();
+    expectSameRequests();
+
+    await request('jar_2', id: 'fan_2');
+    await Future<void>.delayed(const Duration(milliseconds: 5100));
+    await _settle();
+    expect(server.pages['jar_2']!.songs, {
+      'sng_1': {'t': 1400, 'c': 2, 's': 'q'},
+    });
   });
 
   test('on another device: the leader tells the new page, and its stage shows '
@@ -339,6 +379,30 @@ void main() {
       await newLink(a);
       expectSameRequests();
       expect(voicesOf('jar_2'), {'dev_b'});
+    });
+
+    test('a pause on a former leader that has not heard of it, right after its '
+        'new link, does not take the song off', () async {
+      await takeover(deaf: true);
+      // The set has the new page, and the account does not answer who leads.
+      final asked = Completer<void>(), answer = Completer<void>();
+      ofA.beforeTransaction = () async {
+        if (a.read(appStateProvider).relayJar?.jarId != 'jar_2') return;
+        if (!asked.isCompleted) asked.complete();
+        await answer.future;
+      };
+      final made = newLink(a);
+      await asked.future;
+      a.read(liveSessionProvider.notifier).setRequestsOpen(false);
+      await _settle();
+      expect(voicesOf('jar_2'), contains('dev_a'));
+      ofA.beforeTransaction = null;
+      answer.complete();
+      await made;
+      await _settle();
+      expect(server.pages['jar_2']!.songs, {
+        'sng_1': {'t': 700, 'c': 1, 's': 'q'},
+      });
     });
 
     test('the new leader is gone before it tells the new page: a pause on the '

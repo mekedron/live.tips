@@ -1,8 +1,8 @@
 ---
 title: Tietosuojaseloste
 description: live.tips ei aseta omia evästeitä, siinä ei ole mainoksia eikä sivustojen välistä seurantaa, ainoastaan evästeettömiä peruskävijätilastoja, ja se toimii täysin ilman tiliä. Jos päätät kirjautua sisään, tässä on tarkalleen se, mitä tallennetaan, minne, kenen toimesta ja kuinka kauan.
-updated: 2026-12-28
-updated_label: Päivitetty viimeksi 28. joulukuuta 2026
+updated: 2026-12-30
+updated_label: Päivitetty viimeksi 30. joulukuuta 2026
 ---
 
 live.tips on avoimen lähdekoodin tippipurkki esiintyjille. Sitä ylläpitää **Nikita Rabykin**,
@@ -188,6 +188,7 @@ URL-osoitteita arvaamalla. Sen sisällä on:
 | Parhaillaan käynnissä oleva **live-sessio** | jotta toinen ruutu voi liittyä tämän illan settiin |
 | **Laitteesi** — nimi, jonka kukin niistä itselleen antaa (”Nikitan iPhone”), sen alusta ja malli, sen käyttöliittymän kieli, onko se keikkapaikan yhteiskäyttölaite, minkä bändien Stripe-avain sillä on ja kyseisen avaimen neljä viimeistä merkkiä, pystyykö se skannaamaan koodin, viimeisimmän sille tehdyn avaimen siirron tunniste, milloin se nähtiin ensimmäisen ja viimeisen kerran, ja (jos kytkit ilmoitukset päälle) **push-token** | jotta Asetukset → Turvallisuus voi listata ne, jotta sovellus voi kertoa sinulle, missä avaimesi on, jotta se voi siirtää avaimen toiselle laitteelle, jotta ilmoitus tavoittaa oikean laitteen oikealla kielellä ja jotta voit perua jonkin niistä |
 | Pieni **profiilidokumentti** — valitsemasi tilinimi, käyttämäsi palveluntarjoaja, minkä version ehdoista hyväksyit, millä kielellä ja milloin, sekä milloin sovellus näytti sinulle ensimmäisen kerran niiden muutoksen | jotta tilinvaihdin osaa nimetä sen ja jotta tiedämme, mitkä ehdot koskevat sinua |
+| **Kirjautumistavat, jotka säilytit,** kun viimeksi valitsit ne kohdassa ”Sign out everywhere else” — tunniste, jonka Google tai Apple antoi tilillesi, ja mistä lähtien se on voimassa | jotta vain ne voivat avata tilisi |
 | **Ilmoitussyöte** — rajattu lista viimeaikaisista tipeistä ja biisitoiveista, jotka saapuivat, kun mikään setti ei ollut käynnissä | jotta voit katsoa jälkikäteen, mitä jäi näkemättä |
 
 Ja nyt se tärkeä osa, suoraan sanottuna: **ilman tiliä ja pelkällä Stripellä fanin nimi ja

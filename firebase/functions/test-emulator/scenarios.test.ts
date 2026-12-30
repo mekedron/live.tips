@@ -7,8 +7,19 @@
 
 import { createHmac, randomBytes } from "node:crypto";
 import { initializeApp } from "firebase-admin/app";
-import { getFirestore, type DocumentData } from "firebase-admin/firestore";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { getFirestore, Timestamp, type DocumentData } from "firebase-admin/firestore";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../src/turnstile", () => ({ verifyTurnstile: async () => true }));
+vi.mock("../src/params", async (original) => ({
+  ...(await original<object>()),
+  IP_HASH_SALT: { value: () => "test-salt" },
+  TURNSTILE_SECRET: { value: () => "test-secret" },
+}));
+
+import { storeStripeTip } from "../src/stripe-ledger";
+import { tipHandler } from "../src/tip";
+import { bumpJarRequestsForBand } from "../src/tip-destination";
 
 const PROJECT = process.env["GCLOUD_PROJECT"] ?? "demo-livetips";
 const FUNCTIONS = `http://127.0.0.1:${process.env["FUNCTIONS_PORT"] ?? 5001}/${PROJECT}/europe-west1`;
@@ -24,7 +35,8 @@ const B = "band_b";
 // Assembled, never written whole (see test/stripe-api.test.ts).
 const KEY = `rk_test_51${"Stored"}BCDEFGHJKLMNPQRSTUVWXYZ0123`;
 
-const app = initializeApp({ projectId: PROJECT });
+// A name of its own: the handlers bring the app without a name.
+const app = initializeApp({ projectId: PROJECT }, "test");
 const db = getFirestore(app);
 
 let uid = "";
@@ -403,6 +415,151 @@ describe("settleSet: tips that came while the artist's device was offline", () =
     expect((await call("settleSet", input, guest.token)).result).toEqual({ ok: true, more: false });
     await db.doc(`users/${uid}/private/security`).set({ sessionsValidAfterMs: Date.now() + DAY });
     expect((await call("settleSet", input)).error?.status).toBe("UNAUTHENTICATED");
+  });
+});
+
+describe("the votes of a set on the fan page", () => {
+  const LAST_NIGHT = "ses_mk0a1b2c";
+  const SET = "ses_mkb3d4e5";
+  let page = "";
+  /** The address of all fans of a page: one venue, one Wi-Fi. */
+  let wifi = "";
+  const jar = () => db.doc(`jars/${page}`);
+  const live = async () => (await jar().get()).get("requestsLive") as DocumentData;
+  const says = (queue: object, extra: object = {}) =>
+    ok("setJarRequests", { jarId: page, queue, resetBy: SET, ...extra });
+  /** A request tip as `tipHandler` writes it, together with its vote. */
+  const fanPays = (id: string, song: string, counted = true) => db.runTransaction(async (tx) => {
+    const songs = (await tx.get(jar())).get("requestsLive.songs") as DocumentData;
+    const { t = 0, c = 0 } = songs[song] ?? {};
+    tx.set(band(A).collection("sessions").doc(SET).collection("tips").doc(`relay_${id}`), {
+      id: `relay_${id}`, amountMinor: 300, currency: "eur", createdAt: NOW, songId: song, songTitle: "Hey",
+    });
+    if (counted) tx.update(jar(), { [`requestsLive.songs.${song}`]: { t: t + 300, c: c + 1, s: "q" } });
+  });
+
+  /** A fan pays for a song through the real handler. It runs here and not in the
+   * functions emulator, which would ask Cloudflare about the fan. */
+  async function tipPage(fan: string, songId: string) {
+    let status = 0;
+    const res = { status: (code: number) => { status = code; return res; }, set: () => res, send: () => res };
+    await tipHandler({
+      path: `/t/${page}/tips`, method: "POST", protocol: "https", get: (header: string) => (header === "host" ? "tip.live.tips" : undefined),
+      headers: { "x-forwarded-for": `${wifi}, 216.239.36.53` }, socket: {},
+      rawBody: Buffer.from(JSON.stringify({ method: "revolut", songId, name: `Fan ${fan}`, message: "", turnstileToken: "tok" })),
+    } as never, res as never);
+    expect(status, `fan ${fan}`).toBe(200);
+  }
+
+  beforeEach(async () => {
+    page = randomBytes(13).toString("hex");
+    wifi = `10.${[...randomBytes(3)].join(".")}`;
+    await jar().set({
+      profile: { artistName: "Ana", message: "", currency: "eur", methods: { revolutUsername: "ana" } },
+      ownerUid: uid, bandId: A, readerUids: [uid],
+      expiresAt: Timestamp.fromMillis(NOW + DAY), tipsTotal: 0, tipsToday: 0, tipsDay: 0,
+      requestsConfig: { enabled: true, defaultPriceMinor: 300, methods: ["revolut"], songs: [{ id: "s1", title: "Hey" }] },
+      requestsLive: { openUntilMs: 0, updatedAtMs: 1, currency: "eur", resetBy: LAST_NIGHT, songs: { old: { t: 900, c: 3, s: "q" } } },
+    });
+    await db.doc(`jars/${page}/private/auth`).set({ secretHash: "0".repeat(64) });
+    await band(A).update({ relayJar: { jarId: page } });
+    await startSet(A, SET, NOW - 10 * MIN);
+  });
+
+  it("the first list comes from the stored tips, and last night's songs go", async () => {
+    await fanPays("1", "s1");
+    await fanPays("2", "s2");
+    await band(A).collection("sessions").doc(SET).collection("tips").doc("relay_plain").set({ id: "relay_plain", amountMinor: 500 });
+    await says({ s1: { t: 1, c: 1, s: "p" } }, { open: true });
+    expect(await live()).toMatchObject({ resetBy: SET, songs: { s1: { t: 300, c: 1, s: "p" }, s2: { t: 300, c: 1, s: "q" } } });
+    expect((await live())["songs"]).not.toHaveProperty("old");
+  });
+
+  it("a request paid through the old page comes over once a device has heard of it", async () => {
+    await says({}, { open: true });
+    await fanPays("1", "s1", false);
+    await says({});
+    expect((await live())["songs"]).toEqual({});
+    for (let i = 0; i < 2; i++) {
+      await says({ s1: { t: 300, c: 1, s: "q" } });
+      expect((await live())["songs"]).toEqual({ s1: { t: 300, c: 1, s: "q" } });
+    }
+  });
+
+  /** Firestore stores a transaction, but its answer does not reach us. The
+   * [before] ones that come first go well. */
+  function loseAnAnswer(before: number, error: Error = Object.assign(new Error("14 UNAVAILABLE"), { code: 14 })) {
+    const firestore = Object.getPrototypeOf(db) as typeof db;
+    const { runTransaction } = firestore;
+    const spy = vi.spyOn(firestore, "runTransaction");
+    for (let i = 0; i < before; i++) spy.mockImplementationOnce(runTransaction);
+    spy.mockImplementationOnce(async function (this: typeof db, ...args) {
+      await runTransaction.apply(this, args);
+      throw error;
+    });
+    return spy;
+  }
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("the answer to a fan's tip gets lost: tip, vote and notification are there once", async () => {
+    await says({}, { open: true });
+    const spy = loseAnAnswer(1); // the first transaction is the quota of the Wi-Fi
+    await tipPage("1", "s1");
+    expect(spy).toHaveBeenCalledTimes(3);
+    expect((await live())["songs"]).toEqual({ s1: { t: 300, c: 1, s: "q" } });
+    expect(await count(`users/${uid}/bands/${A}/sessions/${SET}/tips`)).toBe(1);
+    expect(await count(`users/${uid}/notifications`)).toBe(1);
+    expect(await data(`jars/${page}/private/rate`)).toMatchObject({ minuteCount: 1, hourCount: 1 });
+  });
+
+  it("and on a page without an account the tip waits for the artist, once", async () => {
+    await jar().update({ ownerUid: null, bandId: null, "requestsLive.openUntilMs": Date.now() + 60 * MIN });
+    const spy = loseAnAnswer(1);
+    await tipPage("1", "s1");
+    expect(spy).toHaveBeenCalledTimes(3);
+    expect(await count(`jars/${page}/pendingTips`)).toBe(1);
+    expect((await jar().get()).get("tipsTotal")).toBe(1);
+  });
+
+  it("the answer to the vote of a card tip gets lost: it counts once", async () => {
+    await says({}, { open: true });
+    const spy = loseAnAnswer(0);
+    await bumpJarRequestsForBand(db, uid, A, "s1", 500, Date.now(), "cs_lost");
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(await live()).toMatchObject({ songs: { s1: { t: 500, c: 1, s: "q" } }, bumped: ["cs_lost"] });
+  });
+
+  it("the answer to a stored card tip gets lost: tip, vote and notification are there once", async () => {
+    await says({}, { open: true });
+    const hook = await connect(A);
+    const spy = loseAnAnswer(0, new Error("3 INVALID_ARGUMENT: Transaction is invalid or closed."));
+    const tip = {
+      tsMs: NOW - MIN, amountMinor: 500, currency: "eur", name: "", message: "", livemode: false,
+      paymentIntentId: null, inPerson: false, songId: "s1", songTitle: "Hey",
+    };
+    const store = () => storeStripeTip(db, hook.id, { id: "cs_lost", tip, paidAtMs: NOW - MIN }, Date.now());
+    expect(await store()).toBe("stored");
+    expect(spy).toHaveBeenCalledTimes(3); // the tip, its repeat and the vote
+    expect(await store()).toBe("duplicate");
+    expect((await live())["songs"]).toEqual({ s1: { t: 500, c: 1, s: "q" } });
+    expect(await copiesOf("cs_lost")).toEqual([`${A}/${SET}`]);
+    expect(await count(`users/${uid}/notifications`)).toBe(1);
+  });
+
+  it("card tips, fans' tips and messages at the same moment: every request counts once", async () => {
+    const hook = await connect(A);
+    const cards = Array.from({ length: 6 }, (_, i) => `cs_song${i}`);
+    const fans = Array.from({ length: 6 }, (_, i) => `${i}`);
+    await jar().update({ "requestsLive.openUntilMs": Date.now() + 60 * MIN });
+    // Nobody tries again here: neither a fan nor the app may see an error.
+    await Promise.all([
+      ...cards.map((id) => deliver(hook, checkout(id, NOW - MIN, SONG))),
+      ...fans.map((id) => tipPage(id, "s1")),
+      ...Array.from({ length: 6 }, (_, i) =>
+        says({ s1: { t: 1, c: 2 * i, s: "q" } }, i % 2 === 0 ? { open: true } : {})),
+    ]);
+    await says({ s1: { t: 1, c: 12, s: "p" } });
+    expect((await live())["songs"]).toEqual({ s1: { t: 6 * 500 + 6 * 300, c: 12, s: "p" } });
   });
 });
 

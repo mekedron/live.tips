@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' show UserInfo;
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -88,7 +89,17 @@ MockFirebaseAuth _signedIn(String uid, {bool hidden = false}) =>
         mockUser: MockUser(
             uid: uid,
             isAnonymous: hidden,
-            email: hidden ? null : '$uid@example.com'));
+            email: hidden ? null : '$uid@example.com',
+            providerData: [
+              if (!hidden)
+                UserInfo.fromJson({
+                  'providerId': 'google.com',
+                  'uid': 'google_$uid',
+                  'email': '$uid@example.com',
+                  'isAnonymous': false,
+                  'isEmailVerified': true,
+                }),
+            ]));
 
 /// "Security" with uid_A open, on the real session code. uid_B is on the device,
 /// too.
@@ -188,7 +199,8 @@ class _Device {
   /// the database stops: the session is gone, and the page and the list of
   /// accounts say uid_A all the same.
   Future<void> beginSignOut() async {
-    unawaited(container.read(leaveAccountProvider)('uid_A'));
+    unawaited(
+        container.read(leaveSignedOutProvider)('uid_A', const {}, const {}));
     await tester.pump();
     await tester.pump();
     expect(sessions.isAlive('uid_A'), isFalse);
@@ -230,13 +242,14 @@ void main() {
         await device.tester.enterText(find.byType(TextField), 'DELETE');
         await device.settle();
       },
-      refusal: 'This session is too old to delete an account. '
-          'Sign in again, then try.',
+      refusal: 'Your account was not deleted, because you signed in too long ago. '
+          'Sign in again, then delete it.',
     ),
     _Act(
       'signing out all other devices',
       () => find.widgetWithText(FilledButton, 'Sign out others'),
-      before: (device) => device.tap(find.text('Sign out everywhere else')),
+      before: (device) =>
+          askToSignOutOthers(device.tester, device.settle),
       refusal: "Couldn't sign the other devices out.",
     ),
     _Act(
@@ -308,6 +321,20 @@ void main() {
     });
   }
 
+  testWidgets('whether this device may stay in an account: that one signs it, '
+      'also when another one is open', (tester) async {
+    final device = await _Device.open(tester, inDefaultApp: _signedIn('uid_B'));
+    final ask = device.container.read(mayStayProvider);
+    await device.container
+        .read(accountsDirectoryProvider.notifier)
+        .setActive('uid_B');
+    expect(await ask('uid_A'), isFalse);
+    expect(device.requests, [_slot]);
+    expect(await ask('uid_nobody'), isFalse);
+    expect(device.requests, [_slot]);
+    await device.close();
+  });
+
   testWidgets(
       'a deletion that nobody can sign leaves the list of an earlier try as it '
       'was', (tester) async {
@@ -347,10 +374,15 @@ void main() {
           .setActive('uid_B'));
       await device.settle();
       expect(device.container.read(authControllerProvider).user?.uid, 'uid_B');
-      await device.tap(act.last());
-      // The new session after "Sign out everywhere else" would have to land in
-      // an account that is not open any more, so nothing is sent.
-      expect(device.requests, act == acts[1] ? isEmpty : [_slot]);
+      if (act == acts[1]) {
+        // Its page is about the account, and closes with it. The question goes
+        // along, so nothing is sent.
+        expect(act.last(), findsNothing);
+        expect(device.requests, isEmpty);
+      } else {
+        await device.tap(act.last());
+        expect(device.requests, [_slot]);
+      }
       await device.close();
     });
   }

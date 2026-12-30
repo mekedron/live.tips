@@ -14,10 +14,12 @@ import '../data/firebase/emulators.dart';
 import '../data/firebase/auth_service.dart';
 import '../data/firebase/device_registry.dart';
 import '../data/firebase/callables.dart';
+import '../data/firebase/sign_in_methods.dart';
 import '../data/secure_store.dart';
 import '../domain/app_account.dart';
 import '../domain/device_kind.dart';
 import '../domain/pending_redirect.dart';
+import '../domain/sign_in_method.dart';
 import '../domain/stripe_connection.dart';
 import '../domain/tip_jar.dart';
 import 'device_providers.dart';
@@ -107,6 +109,9 @@ final pageBroughtBackProvider =
 /// Starts the app anew. A seam like the one above.
 final pageReloaderProvider = Provider<void Function()>((ref) => reloadPage);
 
+/// A seam like the ones above.
+final signInTabProvider = Provider<SignInTab>((ref) => const SignInTab());
+
 /// Mints the custom token a LINK carries to the bridge — the session of account
 /// [uid] itself ([accountFunctionsProvider]), riding along so
 /// `linkWithRedirect` upgrades that uid instead of signing somebody new in. A
@@ -143,6 +148,49 @@ final accountFunctionsProvider =
               : null;
         });
 
+/// The sign-in methods of account [uid], which signs the requests itself.
+final signInMethodServiceProvider =
+    Provider<SignInMethodService Function(String uid)>(
+        (ref) => (uid) => SignInMethodService(
+              uid,
+              functions: () => ref.read(accountFunctionsProvider)(uid),
+              db: ref.read(accountSessionsProvider).sessionFor(uid)?.firestore ??
+                  ref.read(firestoreProvider),
+            ));
+
+/// Which accounts open the open one, to show it. Null without a list.
+final keptMethodsProvider = StreamProvider<KeptMethods?>((ref) {
+  final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
+  ref.watch(firestoreProvider);
+  return uid == null
+      ? Stream.value(null)
+      : ref.read(signInMethodServiceProvider)(uid).watch();
+});
+
+/// Whether [answer], of a server that was asked by a new Google or Apple sign-in,
+/// says that the account does not take this one any more. Only that clear word
+/// counts: any other answer, or none within a few seconds, must not stop a
+/// sign-in.
+@visibleForTesting
+Future<bool> saysMethodOff(Future<void> answer) async {
+  try {
+    await answer.timeout(const Duration(seconds: 5));
+    return false;
+  } catch (e) {
+    return MethodRefusal.of(e) == MethodRefusal.off;
+  }
+}
+
+/// Whether the account that has just signed in to [PendingSession] refuses this
+/// sign-in: see [saysMethodOff].
+final methodOffProvider =
+    Provider<Future<bool> Function(PendingSession)>((ref) => (pending) async {
+          final functions =
+              pending.handles.functionsFor?.call(kFunctionsRegion);
+          return functions != null &&
+              await saysMethodOff(callCallable(functions, 'mintSessionToken'));
+        });
+
 /// The account-level callables (deleteAccount today) of account [uid], see
 /// [accountFunctionsProvider].
 final accountServiceProvider = Provider<AccountService Function(String uid)>(
@@ -164,6 +212,12 @@ final accountStandingProvider =
                 .defaultFunctions(kFunctionsRegion),
             uid,
             ref.read(deviceIdProvider)));
+
+/// Whether this device may stay in account [uid], from which the artist signed it
+/// out: [fetchMayStay], signed by the session of [uid] here. No without one.
+final mayStayProvider = Provider<Future<bool> Function(String uid)>((ref) =>
+    (uid) => fetchMayStay(
+        ref.read(accountFunctionsProvider)(uid), ref.read(deviceIdProvider)));
 
 /// Every profile this device knows (the local one plus signed-in Firebase
 /// accounts) and which is active. Persisted device-wide in prefs.
@@ -266,6 +320,29 @@ class AuthState {
       );
 }
 
+/// How adding a Google or Apple account ended ([AuthController.linkAccount]).
+enum LinkEnd {
+  /// On the web: the page is leaving for the sign-in page.
+  away,
+  cancelled,
+
+  /// The artist picked the very account that was to be replaced. Nothing changed.
+  same,
+  failed,
+  linked,
+}
+
+class LinkResult {
+  const LinkResult(this.end, {this.user, this.added, this.error});
+
+  final LinkEnd end;
+  final AuthUser? user;
+
+  /// What the artist's own sign-in linked.
+  final SignInMethod? added;
+  final SignInError? error;
+}
+
 /// Owns the Firebase Auth session: sign-in (Apple/Google/anonymous), account
 /// linking, the account name, and sign-out. Mirrors every signed-in user
 /// into the accounts directory so the switcher can list it, and keeps a
@@ -279,6 +356,40 @@ class AuthController extends Notifier<AuthState> {
   /// directory — and [_asAccount] would read that half-finished moment as
   /// "not an account" and wipe the user out from under us.
   bool _signingIn = false;
+
+  /// How often "Sign out everywhere else" has begun here, by account. It ends all
+  /// sessions from before, also the one that an older token would open.
+  final _cuts = <String, int>{};
+
+  int _cutOf(String uid) => _cuts[uid] ?? 0;
+
+  /// The last sign-in with a token of each account that is on its way.
+  final _turns = <String, Future<void>>{};
+
+  /// "Sign out everywhere else" of account [uid] begins: no token that was asked
+  /// for until now is used any more.
+  void beginCut(String uid) => _cuts[uid] = _cutOf(uid) + 1;
+
+  /// Runs [signIn] for account [uid] after the one before it, whose answer may
+  /// come at any time: the last one asked for is the session that stays.
+  Future<AuthUser?> _inTurn(
+      String uid, Future<AuthUser?> Function() signIn) {
+    final before = _turns[uid];
+    final mine = before == null ? signIn() : before.then((_) => signIn());
+    final done = mine.then<void>((_) {}, onError: (Object _) {});
+    _turns[uid] = done;
+    unawaited(done.then((_) {
+      if (identical(_turns[uid], done)) _turns.remove(uid);
+    }));
+    return mine;
+  }
+
+  /// A token for the open account [uid], good for [signInAgain] until the next
+  /// [beginCut].
+  Future<({String token, int cut})> _ownToken(String uid) async {
+    final cut = _cutOf(uid);
+    return (token: await ref.read(linkTokenMinterProvider)(uid), cut: cut);
+  }
 
   @override
   AuthState build() {
@@ -347,26 +458,235 @@ class AuthController extends Notifier<AuthState> {
     RedirectOrigin origin = RedirectOrigin.app,
     String? termsLanguage,
   }) =>
-      ref.read(webRedirectSignInProvider)
-          ? _startRedirect(OAuthProviderKind.apple,
-              linkTo: linkTo, origin: origin, termsLanguage: termsLanguage)
-          : _run((s) => s.signInWithApple(link: linkTo != null),
-              provider: OAuthProviderKind.apple,
-              linkTo: linkTo,
-              termsLanguage: termsLanguage);
+      _signInWith(OAuthProviderKind.apple, linkTo, origin, termsLanguage);
 
   Future<AuthUser?> signInWithGoogle({
     String? linkTo,
     RedirectOrigin origin = RedirectOrigin.app,
     String? termsLanguage,
   }) =>
-      ref.read(webRedirectSignInProvider)
-          ? _startRedirect(OAuthProviderKind.google,
-              linkTo: linkTo, origin: origin, termsLanguage: termsLanguage)
-          : _run((s) => s.signInWithGoogle(link: linkTo != null),
-              provider: OAuthProviderKind.google,
-              linkTo: linkTo,
-              termsLanguage: termsLanguage);
+      _signInWith(OAuthProviderKind.google, linkTo, origin, termsLanguage);
+
+  Future<AuthUser?> _signInWith(OAuthProviderKind kind, String? linkTo,
+      RedirectOrigin origin, String? termsLanguage) async {
+    if (linkTo != null) {
+      final result = await linkAccount(linkTo, kind,
+          origin: origin, termsLanguage: termsLanguage);
+      return result.user;
+    }
+    if (ref.read(webRedirectSignInProvider)) {
+      return _startRedirect(kind,
+          linkTo: null, origin: origin, termsLanguage: termsLanguage);
+    }
+    return _run(
+        (s) => kind == OAuthProviderKind.apple
+            ? s.signInWithApple()
+            : s.signInWithGoogle(),
+        provider: kind,
+        termsLanguage: termsLanguage);
+  }
+
+  /// Adds an account of this [kind] to account [uid], the open one: the only way
+  /// a sign-in method is added.
+  ///
+  /// An account with a list of its methods ([KeptMethods]) refuses a session
+  /// that came in with any other. So the server is told first, with the id from
+  /// the artist's own choice, and then the account is linked. On the web the id
+  /// is known only after the trip: [consumePendingRedirect] tells it then.
+  ///
+  /// [replaces] is one of the same kind that goes for it. Firebase holds one of
+  /// each kind, so it has to go first. Where the phone knows the new one before
+  /// that, the server checks that it is free. The caller notes on the device what
+  /// is going on ([SignOutNote]).
+  Future<LinkResult> linkAccount(
+    String uid,
+    OAuthProviderKind provider, {
+    RedirectOrigin origin = RedirectOrigin.app,
+    SignInMethod? replaces,
+    String? termsLanguage,
+  }) async {
+    if (state.busy) return const LinkResult(LinkEnd.cancelled);
+    final kind = AccountKind.values.byName(provider.name);
+    if (ref.read(webRedirectSignInProvider)) {
+      String? token;
+      if (replaces != null) {
+        state = state.copyWith(busy: true, clearError: true);
+        try {
+          _toLink(uid);
+          // First, so that nothing is removed when there is no way on.
+          token = await ref.read(linkTokenMinterProvider)(uid);
+          await ref
+              .read(signInMethodServiceProvider)(uid)
+              .remove(kind, forReplacement: true);
+        } catch (e) {
+          return _linkFailed(e, provider);
+        } finally {
+          state = state.copyWith(busy: false);
+        }
+      }
+      await _startRedirect(provider,
+          linkTo: uid,
+          origin: origin,
+          linkToken: token,
+          termsLanguage: termsLanguage);
+      final error = state.error;
+      return error == null
+          ? const LinkResult(LinkEnd.away)
+          : LinkResult(LinkEnd.failed, error: error);
+    }
+
+    state = state.copyWith(busy: true, clearError: true);
+    _signingIn = true;
+    try {
+      final service = _toLink(uid);
+      final methods = ref.read(signInMethodServiceProvider)(uid);
+      // Without an answer as if there were one: that way is right for both.
+      final listed = await methods.kept().then((list) => list != null,
+          onError: (Object _) => true);
+      // As long as the artist is on the page of Google or Apple.
+      void stillHere() {
+        if (_signedIn(uid) == null) throw const LinkRefusedException();
+      }
+
+      final AuthUser? user;
+      SignInMethod? added;
+      if (!listed && replaces == null) {
+        user = await (kind == AccountKind.apple
+            ? service.signInWithApple(link: true)
+            : service.signInWithGoogle(link: true));
+        if (user == null) return const LinkResult(LinkEnd.cancelled);
+        added = user.methodOf(kind);
+      } else {
+        // The phone's own session came in with Google or Apple, maybe with the
+        // very account that goes. This one is good whatever is linked.
+        final own = await _ownToken(uid);
+        Future<void> ownSession() async {
+          stillHere();
+          if (!await signInAgain(service, uid, own.token, cut: own.cut)) {
+            throw TimeoutException('no new session');
+          }
+        }
+
+        if (service.canPick(kind)) {
+          final picked = await service.pick(kind);
+          if (picked == null) return const LinkResult(LinkEnd.cancelled);
+          if (picked.method == replaces) return const LinkResult(LinkEnd.same);
+          stillHere();
+          if (replaces != null) await ownSession();
+          final kept = listed && await methods.keep(picked.method);
+          if (replaces != null && !kept) {
+            await methods.remove(kind,
+                forReplacement: true, newId: picked.method.id);
+          }
+          // Firebase's library on the phone refuses a second account of a kind
+          // that it still remembers.
+          if (replaces != null) await service.refresh();
+          user = await service.link(picked, uid: uid);
+          added = picked.method;
+        } else {
+          // Its page links at once, so the server could only be told afterwards,
+          // and the session would be refused in between.
+          if (listed) {
+            return _linkFailed(
+                const MethodRefusedException(MethodRefusal.ownSession), provider);
+          }
+          await ownSession();
+          await methods.remove(kind, forReplacement: true);
+          await service.refresh();
+          user = await service.signInWithApple(link: true);
+          if (user == null) return const LinkResult(LinkEnd.cancelled);
+          added = user.methodOf(kind);
+        }
+        stillHere();
+        // The link made this a session of the new account. It opens the account,
+        // so a failure here costs nothing.
+        await signInAgain(service, uid, own.token, cut: own.cut);
+      }
+      stillHere();
+      if (user == null) return const LinkResult(LinkEnd.cancelled);
+      if (termsLanguage != null) _settleTerms(uid);
+      state = state.copyWith(user: user, busy: false);
+      await _adopt(user);
+      if (termsLanguage != null) {
+        unawaited(_recordTermsAcceptance(uid, termsLanguage));
+      }
+      return LinkResult(LinkEnd.linked, user: user, added: added);
+    } catch (e) {
+      return _linkFailed(e, provider);
+    } finally {
+      _signingIn = false;
+      if (state.busy) state = state.copyWith(busy: false);
+    }
+  }
+
+  LinkResult _linkFailed(Object e, OAuthProviderKind provider) {
+    debugPrint('link failed: $e');
+    // Android reports the closed page of Apple as an error.
+    if (e is FirebaseException && SignInError.isCancel(e.code)) {
+      return const LinkResult(LinkEnd.cancelled);
+    }
+    final error = SignInError.of(e, provider: provider.name);
+    state = state.copyWith(busy: false, error: error);
+    return LinkResult(LinkEnd.failed, error: error);
+  }
+
+  /// Asks Firebase about account [uid] on [service]. In a browser a reload only
+  /// adds: Firebase's web library keeps every sign-in it has ever seen on this
+  /// session, also one that was removed since. A new session starts clean.
+  Future<AuthUser?> _reread(AuthService service, String uid) async {
+    final user = await service.refresh();
+    if (user?.uid != uid || !ref.read(webRedirectSignInProvider)) return user;
+    final own = await _ownToken(uid);
+    if (!await signInAgain(service, uid, own.token, cut: own.cut)) {
+      throw TimeoutException('no new session');
+    }
+    return service.currentUser;
+  }
+
+  /// Account [uid] as the server knows it now, for a decision that would be wrong
+  /// with an old answer. Throws without one. When the server says that the
+  /// session here is over, it ends, and this returns null.
+  ///
+  /// An answer from before "Sign out everywhere else" says nothing about the
+  /// session after it, so it counts as none.
+  Future<AuthUser?> refreshUser(String uid) async {
+    final service = _signedIn(uid);
+    if (service == null) return null;
+    final cut = _cutOf(uid);
+    final AuthUser? user;
+    try {
+      user = await _reread(service, uid).timeout(const Duration(seconds: 15));
+    } on FirebaseException catch (e) {
+      if (cut != _cutOf(uid) ||
+          !const {
+            'user-token-expired',
+            'invalid-user-token',
+            'user-not-found',
+            'user-disabled',
+          }.contains(e.code)) {
+        rethrow;
+      }
+      if (service.currentUser?.uid == uid) await service.signOut();
+      if (state.user?.uid == uid) state = state.copyWith(clearUser: true);
+      return null;
+    }
+    if (cut != _cutOf(uid)) throw TimeoutException('an answer from before');
+    if (user != null && state.user?.uid == user.uid) {
+      state = state.copyWith(user: user);
+      // The row in the switcher names the sign-in, too.
+      final row = ref
+          .read(accountsDirectoryProvider)
+          .accounts
+          .where((a) => a.id == uid)
+          .firstOrNull;
+      if (row != null && (row.kind != user.kind || row.email != user.email)) {
+        await ref
+            .read(accountsDirectoryProvider.notifier)
+            .upsert(row.copyWith(kind: user.kind, email: user.email));
+      }
+    }
+    return user;
+  }
 
   /// A guest account needs no provider page, so it never redirects — the same
   /// in-page sign-in on every platform.
@@ -383,10 +703,16 @@ class AuthController extends Notifier<AuthState> {
   /// holds, the kill switch's way back in (#34): account [uid] signs in again
   /// on its own instance, [service]. Nothing is adopted, so whichever account
   /// is open stays open.
-  Future<bool> signInAgain(
-      AuthService service, String uid, String token) async {
+  ///
+  /// [cut] is what [_ownToken] said. Without it the token is good in any case.
+  Future<bool> signInAgain(AuthService service, String uid, String token,
+      {int? cut}) async {
     try {
-      final user = await service.signInWithCustomToken(token);
+      final user = await _inTurn(
+          uid,
+          () async => cut != null && cut != _cutOf(uid)
+              ? null
+              : await service.signInWithCustomToken(token));
       if (user == null) return false;
       // The SDK may have dropped the ended session, and its news of the new
       // one is lost while another sign-in runs.
@@ -405,15 +731,13 @@ class AuthController extends Notifier<AuthState> {
   /// for comes through here, and only what comes through here is adopted.
   ///
   /// A fresh sign-in runs on a NEW slot ([AccountSessions.begin]) so the
-  /// accounts already signed in on this device are never disturbed. [linkTo]
-  /// runs on that account's own instance instead — a link, upgrading the
-  /// current anonymous user. Where slots don't exist (no Firebase, tests that
+  /// accounts already signed in on this device are never disturbed. For a link see
+  /// [linkAccount]. Where slots don't exist (no Firebase, tests that
   /// stub [authServiceProvider]) the active service is the only door there is
   /// — today's single-session behavior, unchanged.
   Future<AuthUser?> _run(
     Future<AuthUser?> Function(AuthService) attempt, {
     OAuthProviderKind? provider,
-    String? linkTo,
     String? termsLanguage,
   }) async {
     if (state.busy) return null;
@@ -423,9 +747,7 @@ class AuthController extends Notifier<AuthState> {
     PendingSession? pending;
     try {
       final AuthService service;
-      if (linkTo != null) {
-        service = _toLink(linkTo);
-      } else if (sessions.available) {
+      if (sessions.available) {
         pending = await sessions.begin();
         service = ref.read(slotAuthServiceFactoryProvider)(pending.auth);
       } else {
@@ -438,9 +760,12 @@ class AuthController extends Notifier<AuthState> {
         state = state.copyWith(busy: false);
         return null;
       }
-      // Signed out here while the provider's page was open.
-      if (linkTo != null && _signedIn(linkTo) == null) {
-        throw const LinkRefusedException();
+      // Before anything on this device knows of the account: a sign-in that it
+      // refuses must leave no trace, and no stored key may go with it.
+      if (pending != null &&
+          provider != null &&
+          await ref.read(methodOffProvider)(pending)) {
+        throw const MethodRefusedException(MethodRefusal.off);
       }
       // Before the commit: when it replaces the ended session of the open
       // account, that alone publishes the user.
@@ -492,6 +817,7 @@ class AuthController extends Notifier<AuthState> {
     OAuthProviderKind kind, {
     required String? linkTo,
     required RedirectOrigin origin,
+    String? linkToken,
     String? termsLanguage,
   }) async {
     if (state.busy) return null;
@@ -502,7 +828,6 @@ class AuthController extends Notifier<AuthState> {
     PendingSession? pending;
     try {
       final String appName;
-      String? linkToken;
       if (linkTo == null && sessions.available) {
         // A fresh sign-in gets its OWN app, same as the native path — and
         // begin() enforces the account cap HERE, before the page leaves, so
@@ -518,7 +843,7 @@ class AuthController extends Notifier<AuthState> {
         appName = (linkTo == null ? null : sessions.appNameFor(linkTo)) ??
             AccountSessions.defaultSlot;
         if (linkTo != null) {
-          linkToken = await ref.read(linkTokenMinterProvider)(linkTo);
+          linkToken ??= await ref.read(linkTokenMinterProvider)(linkTo);
         }
       }
       final nonce = newBridgeNonce();
@@ -532,6 +857,7 @@ class AuthController extends Notifier<AuthState> {
         startedAtMs: DateTime.now().millisecondsSinceEpoch,
         nonce: nonce,
         termsLanguage: termsLanguage,
+        tabNoted: ref.read(signInTabProvider).note(nonce),
       ));
       await ref.read(bridgeLauncherProvider)(bridgeSignInUri(
         bridgeUrl: authBridgeUrl,
@@ -586,6 +912,8 @@ class AuthController extends Notifier<AuthState> {
       await store.clearPendingRedirect();
       return null;
     }
+    // Another tab is on the sign-in page and needs the record when it is back.
+    if (_isOfOtherTab(record)) return null;
     state = state.copyWith(busy: true, clearError: true);
     _signingIn = true;
     final sessions = ref.read(accountSessionsProvider);
@@ -608,6 +936,8 @@ class AuthController extends Notifier<AuthState> {
       if (failure != null) {
         final user = _signedIn(record.uid)?.currentUser;
         if (failure == 'auth/provider-already-linked' &&
+            // There it matters which account it is, and nobody has said so.
+            record.origin != RedirectOrigin.signOutOthers &&
             user != null &&
             _hasLinked(record, user)) {
           // An attempt before this one went through after its time limit.
@@ -639,14 +969,17 @@ class AuthController extends Notifier<AuthState> {
       } else {
         service = ref.read(authServiceProvider);
       }
-      // A hard ceiling on the one await that stands between the user and the
-      // app: whatever happens to the network, the boot spinner ends.
-      final signIn = service.signInWithCustomToken(response.token!);
-      final user = await signIn.timeout(const Duration(seconds: 30),
-          onTimeout: () {
+      // A hard ceiling on what stands between the user and the app: whatever
+      // happens to the network, the boot spinner ends.
+      const limit = Duration(seconds: 30);
+      final waited = Stopwatch()..start();
+      Future<AuthUser?> redeem() =>
+          service.signInWithCustomToken(response.token!);
+      final signIn = record.link ? _inTurn(record.uid!, redeem) : redeem();
+      final user = await signIn.timeout(limit, onTimeout: () {
         // Only a link: the app of a new sign-in is closed below, and with it
         // nothing can come of the answer any more.
-        if (record.link) unawaited(_linkedLate(signIn, record));
+        if (record.link) unawaited(_linkedLate(signIn, record, response));
         throw TimeoutException('no answer to the sign-in');
       });
       if (user == null) {
@@ -654,26 +987,41 @@ class AuthController extends Notifier<AuthState> {
         state = state.copyWith(busy: false);
         return RedirectResume(record: record, user: null);
       }
+      SignInError? notAdded;
       if (record.link) {
         // Honesty checks on an upgrade: the token must resolve to the SAME
         // guest uid, now actually carrying the provider. Claiming success on
         // anything less would tell someone their guest account became a
         // Google/Apple account when it did not.
-        if (!_hasLinked(record, user)) {
+        if (!_hasLinked(record, user, linkedId: response.linkedId)) {
           state = state.copyWith(busy: false);
           return RedirectResume(record: record, user: null);
         }
         // Signed out here while the answer was on its way.
         if (_signedIn(user.uid) == null) throw const LinkRefusedException();
+        notAdded =
+            await _keepLinked(record, user, response, limit - waited.elapsed);
       }
-      if (pending != null) await sessions.commit(pending, user.uid);
+      final termsLanguage = record.termsLanguage;
+      if (termsLanguage != null) _settleTerms(user.uid);
+      if (pending != null) {
+        await sessions.commit(pending, user.uid);
+        // As in [_run]: a sign-out has ended the session that was kept.
+        if (!sessions.isAlive(user.uid)) {
+          state = state.copyWith(busy: false);
+          return RedirectResume(record: record, user: null);
+        }
+      }
       state = state.copyWith(user: user, busy: false);
       await _adopt(user);
-      final termsLanguage = record.termsLanguage;
       if (termsLanguage != null) {
         unawaited(_recordTermsAcceptance(user.uid, termsLanguage));
       }
-      return RedirectResume(record: record, user: user);
+      return RedirectResume(
+          record: record,
+          user: user,
+          linkedId: response.linkedId,
+          error: notAdded);
     } catch (e) {
       if (pending != null) unawaited(sessions.abandon(pending));
       await store.clearPendingRedirect();
@@ -685,6 +1033,15 @@ class AuthController extends Notifier<AuthState> {
       _signingIn = false;
     }
   }
+
+  /// Whether another tab of this browser left with [record] and may still come
+  /// back. An answer in this tab counts wherever the sign-in began.
+  bool _isOfOtherTab(PendingRedirect record) =>
+      record.tabNoted &&
+      ref.read(bridgeResponseProvider) == null &&
+      ref.read(signInTabProvider).noted != record.nonce &&
+      DateTime.now().millisecondsSinceEpoch - record.startedAtMs <
+          const Duration(hours: 1).inMilliseconds;
 
   /// The sign-in of account [uid] on this device, and of nobody else: the
   /// default app may hold another account, or the hidden sign-in for tip pages.
@@ -709,26 +1066,77 @@ class AuthController extends Notifier<AuthState> {
   }
 
   /// Whether [user] is the account that [record] wanted to link, with the
-  /// sign-in it wanted.
-  bool _hasLinked(PendingRedirect record, AuthUser user) =>
+  /// sign-in it wanted: the very account [linkedId], if that is known.
+  bool _hasLinked(PendingRedirect record, AuthUser user, {String? linkedId}) =>
       record.link &&
       user.uid == record.uid &&
-      {user.kind, ...user.providers}
-          .any((kind) => kind.name == record.provider);
+      (linkedId == null || user.methods.isEmpty
+          ? {user.kind, ...user.providers}
+              .any((kind) => kind.name == record.provider)
+          : user.methods.any(
+              (m) => m.kind.name == record.provider && m.id == linkedId));
+
+  /// Tells the server which account this trip has linked, when the live.tips
+  /// account has a list. Only the sign-in page can say which one: another device
+  /// may link one of the same kind meanwhile. And never one that the artist has
+  /// just called somebody else's.
+  ///
+  /// The artist gets in whatever comes of it, and after [limit] at the latest.
+  /// Returns what to tell them when the account may be missing on the list.
+  Future<SignInError?> _keepLinked(PendingRedirect record, AuthUser user,
+      BridgeResponse response, Duration limit) async {
+    final id = response.linkedId;
+    if (id == null) return null;
+    final method =
+        SignInMethod(kind: AccountKind.values.byName(record.provider), id: id);
+    if (record.origin == RedirectOrigin.signOutOthers &&
+        (ref
+                .read(localStoreProvider)
+                .readSignOutNote(user.uid)
+                ?.marked
+                .contains(method) ??
+            false)) {
+      return null;
+    }
+    final methods = ref.read(signInMethodServiceProvider)(user.uid);
+    Future<void> keep() async {
+      // Without an answer as if there were a list: that way is right for both.
+      final listed = await methods.kept().then((list) => list != null,
+          onError: (Object _) => true);
+      if (listed) await methods.keep(method);
+    }
+
+    try {
+      await keep().timeout(limit);
+      return null;
+    } catch (e) {
+      debugPrint('$method not kept yet: $e');
+      // The sign-out that follows writes the whole list itself.
+      return record.origin == RedirectOrigin.signOutOthers
+          ? null
+          : SignInError.notAdded(record.provider);
+    }
+  }
 
   /// The answer to a link that came after the time limit. The sign-in page had
   /// linked the account before the app even asked, so it counts. Not when
   /// another account is open by now.
-  Future<void> _linkedLate(
-      Future<AuthUser?> signIn, PendingRedirect record) async {
+  Future<void> _linkedLate(Future<AuthUser?> signIn, PendingRedirect record,
+      BridgeResponse response) async {
+    final uid = record.uid!;
+    final cut = _cutOf(uid);
     try {
       final user = await signIn;
       if (!ref.mounted ||
           user == null ||
-          !_hasLinked(record, user) ||
+          cut != _cutOf(uid) ||
+          !_hasLinked(record, user, linkedId: response.linkedId) ||
           ref.read(accountsDirectoryProvider).activeAccountId != user.uid) {
         return;
       }
+      // They have read that it takes too long. "Sign-in methods" shows the rest.
+      await _keepLinked(record, user, response, const Duration(seconds: 30));
+      if (!ref.mounted || cut != _cutOf(uid)) return;
       state = state.copyWith(user: user, clearError: true);
       await _adopt(user);
     } catch (e) {
@@ -758,6 +1166,8 @@ class AuthController extends Notifier<AuthState> {
     );
     await directory.upsert(entry);
     await directory.setActive(user.uid);
+    // Signed in: the way back in need not be named any more.
+    unawaited(ref.read(localStoreProvider).clearSignOutPress(user.uid));
     // The sign-in that just succeeded is PROOF under one-account-per-email:
     // no other signable account holds this email, so any other row claiming
     // it is an account that was deleted and re-created under the same address
@@ -779,34 +1189,71 @@ class AuthController extends Notifier<AuthState> {
     unawaited(_writeProfileDoc(entry));
   }
 
-  /// Whether [kind] may be detached from the signed-in account right now.
-  ///
-  /// Only while ANOTHER permanent method remains. Unlinking the last one turns
-  /// the account back into a guest — no way to sign in, no kill switch, no
-  /// recovery — and Firebase will do it without a murmur. The refusal is ours.
-  bool canUnlink(AccountKind kind) {
-    final providers = state.user?.providers ?? const [];
-    return providers.contains(kind) && providers.length > 1;
+  /// The page that asked has said it. Elsewhere it would be about nothing.
+  void forgetError() {
+    if (state.error != null) state = state.copyWith(clearError: true);
   }
 
-  /// Detaches [kind]. Returns false when it was refused ([canUnlink]) or the
-  /// provider call failed — the error is on [AuthState.error] either way.
+  /// Whether the open account can get an account of this [kind] here. See
+  /// [linkAccount] for the one that cannot.
+  bool canAdd(AccountKind kind, KeptMethods? kept) =>
+      kept == null ||
+      ref.read(webRedirectSignInProvider) ||
+      ref.read(authServiceProvider).canPick(kind);
+
+  /// Whether [kind] may be detached from the signed-in account right now.
+  ///
+  /// Only while ANOTHER permanent method remains that opens the account ([kept]).
+  /// Without one there is no way to sign in and no recovery. One that opens
+  /// nothing can always go. The server refuses the same.
+  bool canUnlink(AccountKind kind, KeptMethods? kept) {
+    final methods = state.user?.methods ?? const <SignInMethod>[];
+    final own = methods.where((m) => m.kind == kind).firstOrNull;
+    return own != null &&
+        (!kept.opens(own) ||
+            methods.any((m) => m.kind != kind && kept.opens(m)));
+  }
+
+  /// Detaches [kind]. Returns false when it was refused or failed — the error is
+  /// on [AuthState.error] either way, and nothing was removed.
   Future<bool> unlinkProvider(AccountKind kind) async {
     final user = state.user;
     if (user == null || state.busy) return false;
-    if (!canUnlink(kind)) return false;
     state = state.copyWith(busy: true, clearError: true);
     try {
-      final updated =
-          await ref.read(authServiceProvider).unlinkProvider(kind);
-      if (updated == null) {
-        state = state.copyWith(busy: false);
-        return false;
+      final service = ref.read(authServiceProvider);
+      if (!ref.read(webRedirectSignInProvider)) {
+        // The session on a phone came in with Google or Apple, maybe with the one
+        // that goes, and would end with it. This one stays.
+        final own = await _ownToken(user.uid);
+        if (!await signInAgain(service, user.uid, own.token, cut: own.cut)) {
+          throw TimeoutException('no new session');
+        }
       }
-      state = state.copyWith(user: updated, busy: false);
+      await ref.read(signInMethodServiceProvider)(user.uid).remove(kind);
+      AuthUser? updated;
+      try {
+        updated = await _reread(service, user.uid);
+      } catch (e) {
+        debugPrint('account not read after the unlink: $e');
+      }
+      final left = updated?.uid == user.uid
+          ? updated!
+          : AuthUser(
+              uid: user.uid,
+              kind: user.providers.where((k) => k != kind).firstOrNull ??
+                  AccountKind.anonymous,
+              displayName: user.displayName,
+              email: user.email,
+              methods: [
+                for (final m in user.methods)
+                  if (m.kind != kind) m,
+              ],
+            );
+      state = state.copyWith(user: left, busy: false);
       // The switcher shows the account's method — an unlink that left the row
       // saying "Google" would be a lie about how you get back in.
-      await _adopt(updated);
+      await _adopt(left);
       return true;
     } catch (e) {
       debugPrint('unlink failed: $e');
@@ -958,6 +1405,15 @@ Map<String, TipJar?> _settledTipLinks(
         id: link?.paymentLinkId == before[id]?.paymentLinkId ? link : null,
     };
 
+/// What the bands of account [uid], with the tip links they had [before], keep
+/// in it after a sign-out: for [forgetAccountBands]. The account may have changed
+/// since, or another one is open.
+Map<String, TipJar?> _keptLinks(
+        Ref ref, String uid, Map<String, TipJar?> before) =>
+    ref.read(authControllerProvider).user?.uid == uid
+        ? _settledTipLinks(before, cloudTipLinks(ref, uid))
+        : {for (final id in before.keys) id: null};
+
 /// The accounts that are being signed out on this device right now. Shared by
 /// every [DeviceRegistry]: a new one can come during the sign-out.
 final leavingAccountsProvider = Provider<Set<String>>((ref) => {});
@@ -989,90 +1445,101 @@ final leavingAccountsProvider = Provider<Set<String>>((ref) => {});
 /// Until the session ends, the account is still signed in, and the sign-out
 /// ends it all the same. After that the new sign-in wins: the rest stays as it
 /// is. Not on a venue's tablet, where the account always goes.
+///
+/// The other tabs of the browser keep out of it, and follow when it is through
+/// ([OtherTabsGuard]).
 final signOutProvider = Provider<Future<void> Function()>((ref) => () async {
-      final uid = ref.read(authControllerProvider).user?.uid ??
-          ref.read(accountsDirectoryProvider).activeAccountId;
-      if (uid == kLocalAccountId) return;
-      // Named while the account's repository is still standing: the sign-out
-      // below swaps it for the local profile's, and the only list of the
-      // profiles this device cached goes with it.
-      final bandIds = cloudBandIds(ref, uid);
-      final linksBefore = cloudTipLinks(ref, uid);
-      // A guest cannot sign in again, so nobody would ever need the notes.
-      final guest = ref.read(authControllerProvider).user?.kind ==
-          AccountKind.anonymous;
-      // Changes the server does not have yet get the same few seconds: the
-      // sign-out deletes them with the rest of the stored copy.
-      // So does the end of a set that was stopped here: it is no change
-      // Firestore waits with, and its record goes with the sign-out as well.
-      final sent = ref.read(accountSessionsProvider).flush(uid);
-      final settler = ref.read(setSettlerProvider);
-      final ended = settler.finish(uid, patience: AccountSessions.patience);
-      // This device leaves the account's list and drops its push registration
-      // while the account's session can still write it (afterwards the handle is
-      // dead and the rules say no). Until the end of the sign-out nothing may
-      // register it again. Best-effort with a short leash: an offline sign-out
-      // must not hang on Firestore, and the server prunes dead tokens on the
-      // first failed send anyway (functions/src/notifications.ts).
-      final leaving = ref.read(leavingAccountsProvider)..add(uid);
+      final alone = ref.read(otherTabsProvider).startLeaving();
       try {
-        await ref
-            .read(deviceRegistryProvider)
-            .leave(uid)
-            .timeout(const Duration(seconds: 3));
-      } catch (e) {
-        debugPrint('device entry not marked on sign-out: $e');
-      }
-      await sent;
-      await ended;
-      try {
-        // Fans' names go first of all: stopping Firestore can take a while, and
-        // the app may be closed meanwhile.
-        await forgetSetsOf(ref, uid, bandIds, leaveNotes: !guest);
-        // The artist may have opened another account during the wait. From here
-        // on everything names [uid], and the open account stays as it is.
-        final open = ref.read(accountsDirectoryProvider).activeAccountId == uid;
-        // The account may have changed during the wait, too.
-        final keeps = ref.read(authControllerProvider).user?.uid == uid
-            ? _settledTipLinks(linksBefore, cloudTipLinks(ref, uid))
-            : {for (final id in linksBefore.keys) id: null};
-        if (open) {
-          // The artist tapped "Sign out" — they are LEAVING this account, not
-          // choosing where to land. The local mode must not have its lone profile
-          // auto-opened under them: they are owed the chooser, so they can see
-          // where they now are. Set BEFORE the flip, because that is what
-          // schedules the reload this guards.
-          ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
-          // Before the session ends, so that the screens let go of it first.
-          await ref
-              .read(accountsDirectoryProvider.notifier)
-              .setActive(kLocalAccountId);
-        }
-        final unlessBack =
-            ref.read(localStoreProvider).readDeviceKind() != DeviceKind.venue;
-        await ref
-            .read(authControllerProvider.notifier)
-            .endSession(uid, unlessBack: unlessBack);
-        await forgetCloudAccountOnDevice(ref, uid, bandIds,
-            keeps: keeps, leaveNotes: !guest, unlessBack: unlessBack);
-        // The open profile may be one that just got its key back.
-        if (!open) await ref.read(appStateProvider.notifier).refreshStripe();
+        await _signOut(ref, alone);
       } finally {
-        settler.left(uid);
-        leaving.remove(uid);
-        // Signed in again already, or the sign-out failed: whichever account is
-        // open, this device can still see the tips of [uid].
-        if (ref.read(accountSessionsProvider).isAlive(uid)) {
-          unawaited(ref.read(accountRegistryProvider)(uid).undoLeave(uid));
-        } else if (ref.read(authControllerProvider).user?.uid == uid) {
-          // An open account without a slot of its own: the legacy session.
-          unawaited(ref.read(deviceRegistryProvider).register(uid));
-        }
+        (await alone)();
       }
     });
 
-/// Account [uid] was deleted on the server, or the artist signed this device
-/// out of it from another one: it goes from this device, and its session ends.
+/// Writes to the account's device list once [alone] is there.
+Future<void> _signOut(Ref ref, Future<void> alone) async {
+  final uid = ref.read(authControllerProvider).user?.uid ??
+      ref.read(accountsDirectoryProvider).activeAccountId;
+  if (uid == kLocalAccountId) return;
+  // Named while the account's repository is still standing: the sign-out
+  // below swaps it for the local profile's, and the only list of the
+  // profiles this device cached goes with it.
+  final bandIds = cloudBandIds(ref, uid);
+  final linksBefore = cloudTipLinks(ref, uid);
+  // A guest cannot sign in again, so nobody would ever need the notes.
+  final guest = ref.read(authControllerProvider).user?.kind ==
+      AccountKind.anonymous;
+  // Changes the server does not have yet get the same few seconds: the
+  // sign-out deletes them with the rest of the stored copy.
+  // So does the end of a set that was stopped here: it is no change
+  // Firestore waits with, and its record goes with the sign-out as well.
+  final sent = ref.read(accountSessionsProvider).flush(uid);
+  final settler = ref.read(setSettlerProvider);
+  final ended = settler.finish(uid, patience: AccountSessions.patience);
+  // This device leaves the account's list and drops its push registration
+  // while the account's session can still write it (afterwards the handle is
+  // dead and the rules say no). Until the end of the sign-out nothing may
+  // register it again. Best-effort with a short leash: an offline sign-out
+  // must not hang on Firestore, and the server prunes dead tokens on the
+  // first failed send anyway (functions/src/notifications.ts).
+  final leaving = ref.read(leavingAccountsProvider)..add(uid);
+  await alone;
+  try {
+    await ref
+        .read(deviceRegistryProvider)
+        .leave(uid)
+        .timeout(const Duration(seconds: 3));
+  } catch (e) {
+    debugPrint('device entry not marked on sign-out: $e');
+  }
+  await sent;
+  await ended;
+  try {
+    // Fans' names go first of all: stopping Firestore can take a while, and
+    // the app may be closed meanwhile.
+    await forgetSetsOf(ref, uid, bandIds, leaveNotes: !guest);
+    // The artist may have opened another account during the wait. From here
+    // on everything names [uid], and the open account stays as it is.
+    final open = ref.read(accountsDirectoryProvider).activeAccountId == uid;
+    final keeps = _keptLinks(ref, uid, linksBefore);
+    if (open) {
+      // The artist tapped "Sign out" — they are LEAVING this account, not
+      // choosing where to land. The local mode must not have its lone profile
+      // auto-opened under them: they are owed the chooser, so they can see
+      // where they now are. Set BEFORE the flip, because that is what
+      // schedules the reload this guards.
+      ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
+      // Before the session ends, so that the screens let go of it first.
+      await ref
+          .read(accountsDirectoryProvider.notifier)
+          .setActive(kLocalAccountId);
+    }
+    final unlessBack =
+        ref.read(localStoreProvider).readDeviceKind() != DeviceKind.venue;
+    await ref
+        .read(authControllerProvider.notifier)
+        .endSession(uid, unlessBack: unlessBack);
+    await forgetCloudAccountOnDevice(ref, uid, bandIds,
+        keeps: keeps, leaveNotes: !guest, unlessBack: unlessBack);
+    // The open profile may be one that just got its key back.
+    if (!open) await ref.read(appStateProvider.notifier).refreshStripe();
+  } finally {
+    settler.left(uid);
+    leaving.remove(uid);
+    // Signed in again already, or the sign-out failed: whichever account is
+    // open, this device can still see the tips of [uid].
+    if (ref.read(accountSessionsProvider).isAlive(uid)) {
+      unawaited(ref.read(accountRegistryProvider)(uid).undoLeave(uid));
+    } else if (ref.read(authControllerProvider).user?.uid == uid) {
+      // An open account without a slot of its own: the legacy session.
+      unawaited(ref.read(deviceRegistryProvider).register(uid));
+    }
+  }
+}
+
+/// Account [uid] was deleted on the server: it goes from this device, and its
+/// session ends.
 /// The artist may have opened another account meanwhile, which stays as it is.
 /// Returns whether [uid] was still the open one.
 ///
@@ -1107,6 +1574,74 @@ final leaveAccountProvider =
           if (!open) await ref.read(appStateProvider.notifier).refreshStripe();
           return open;
         });
+
+/// The artist signed this device out of account [uid] from another one: its
+/// session here ends, and only then the account goes from this device. [bandIds]
+/// are its bands and [linksBefore] their tip links, as [forgetAccountKeys] found
+/// them: nobody can name them later.
+///
+/// Whoever calls this knows which session it is about, and nothing may be waited
+/// for in between. After it has ended, a new sign-in wins, in another tab of the
+/// browser as well: the rest stays, and this returns null. Otherwise it returns
+/// whether [uid] was still the open account. A venue's tablet keeps nothing in any
+/// case.
+final leaveSignedOutProvider = Provider<
+        Future<bool?> Function(String uid, Set<String> bandIds,
+            Map<String, TipJar?> linksBefore)>(
+    (ref) => (uid, bandIds, linksBefore) async {
+          final local = ref.read(localStoreProvider);
+          final sessions = ref.read(accountSessionsProvider);
+          final directory = ref.read(accountsDirectoryProvider.notifier);
+          final venue = local.readDeviceKind() == DeviceKind.venue;
+          bool back() => !venue && sessions.isBack(uid);
+          final bands = {...bandIds, ...cloudBandIds(ref, uid)}.toList();
+          final keeps = _keptLinks(ref, uid, linksBefore);
+          await ref
+              .read(authControllerProvider.notifier)
+              .endSession(uid, unlessBack: !venue);
+          await forgetAccountBands(ref, uid, bands,
+              keeps: keeps, unlessBack: !venue);
+          if (back()) return null;
+          await local.endCloudUpload(uid);
+          if (back()) return null;
+          // Land on the chooser, as after a sign-out: see [leaveAccountProvider].
+          final open =
+              ref.read(accountsDirectoryProvider).activeAccountId == uid;
+          if (open) {
+            ref.read(appStateProvider.notifier).holdPickerAfterAccountExit();
+          }
+          await directory.remove(uid);
+          if (venue && sessions.isAlive(uid)) {
+            await forgetCloudAccountOnDevice(ref, uid, bands);
+          }
+          // The open profile may be one that just got its key back.
+          if (!open) await ref.read(appStateProvider.notifier).refreshStripe();
+          return open;
+        });
+
+/// Removes the Stripe keys of [bandIds], bands of account [uid], from this
+/// device, and nothing else of them. A band that something else here has, too,
+/// keeps its key there ([returnKey]), with its link in [tipLinks]. Returns whether
+/// all of them are gone. One that is not stays noted.
+Future<bool> forgetAccountKeys(Ref ref, String uid, Set<String> bandIds,
+    Map<String, TipJar?> tipLinks) async {
+  final local = ref.read(localStoreProvider);
+  final shared = local.readDeviceKind() == DeviceKind.venue
+      ? const <String>{}
+      : local.bandsBesides(uid);
+  var gone = true;
+  for (final id in bandIds) {
+    try {
+      shared.contains(id)
+          ? await returnKey(ref, id, from: uid, tipLink: tipLinks[id])
+          : await ref.read(secureStoreProvider).removeAccountKey(id);
+      await local.forgetStripeKeyBand(uid, id);
+    } catch (_) {
+      gone = false; // Locked keychain.
+    }
+  }
+  return gone;
+}
 
 /// Drops the sets of account [uid] that this device holds, the running one of
 /// each of [bandIds] included. For [leaveNotes] see [forgetAccountBands].
@@ -1150,7 +1685,7 @@ Future<void> forgetAccountBands(
   bool unlessBack = false,
 }) async {
   final local = ref.read(localStoreProvider);
-  bool back() => unlessBack && ref.read(accountSessionsProvider).isAlive(uid);
+  bool back() => unlessBack && ref.read(accountSessionsProvider).isBack(uid);
   if (back()) return;
   await forgetSetsOf(ref, uid, bandIds, leaveNotes: leaveNotes);
   // A venue tablet keeps nothing of anybody.
@@ -1195,6 +1730,9 @@ Future<void> forgetAccountBands(
   await local.clearHeldSettings(uid);
   if (back()) return;
   await local.clearPendingTermsAcceptance(uid);
+  if (back()) return;
+  await local.clearSignOutNote(uid);
+  await local.clearSignOutPress(uid);
 }
 
 /// Band [id] is gone from account [from] and stays here, because something else
@@ -1291,10 +1829,14 @@ Future<void> forgetCloudAccountOnDevice(
 /// caller needs the RECORD, not just the user: only it knows whether this was
 /// a link, and where in the app the flow started.
 class RedirectResume {
-  const RedirectResume({required this.record, this.user, this.error});
+  const RedirectResume(
+      {required this.record, this.user, this.linkedId, this.error});
 
   final PendingRedirect record;
   final AuthUser? user;
+
+  /// After a link: see [BridgeResponse.linkedId].
+  final String? linkedId;
   final SignInError? error;
 }
 

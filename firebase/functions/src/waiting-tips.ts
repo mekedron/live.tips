@@ -10,6 +10,9 @@
 /// (Tip.relayTip), so a set or a history that a device uploads names the same
 /// tip. One that the account has already is only taken off the queue.
 ///
+/// ONLY WITH THE TERMS that say so. For an artist who has not accepted them the
+/// tips stay in the queue, and the first claim after that takes what is left.
+///
 /// Nobody is notified: the money came a while ago.
 
 import type { DocumentReference, Firestore, Transaction } from "firebase-admin/firestore";
@@ -25,6 +28,18 @@ import {
 
 /** The page's queue. */
 export const waitingTips = (jar: DocumentReference) => jar.collection("pendingTips");
+
+/**
+ * The first terms that say waiting tips move into the account. It stays when
+ * the app's kTermsVersion goes up: whoever accepts later terms accepts this, too.
+ */
+export const MOVE_TERMS_VERSION = "2026-12-30";
+
+/** What the app notes on the account when the artist accepts (termsAcceptance). */
+function acceptsMove(account: Record<string, unknown> | undefined): boolean {
+  const version = (account?.["termsAcceptance"] as { version?: unknown } | undefined)?.version;
+  return typeof version === "string" && version >= MOVE_TERMS_VERSION;
+}
 
 interface Home {
   uid: string;
@@ -48,6 +63,8 @@ export async function readMove(
     (doc) => (doc.data() as PendingTipDoc).tsMs >= sinceMs,
   );
   if (waiting.length === 0) return () => {};
+  const account = await tx.get(firestore.collection("users").doc(uid));
+  if (!acceptsMove(account.data())) return () => {};
 
   const live = (await tx.get(liveCurrentRef(firestore, uid))).data() as Record<string, unknown> | undefined;
   const set = liveSessionId(live, bandId, nowMs);

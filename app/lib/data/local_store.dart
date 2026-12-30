@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/other_tabs.dart';
 import '../domain/app_account.dart';
 import '../domain/app_settings.dart';
 import '../domain/band_account.dart';
@@ -17,6 +18,7 @@ import '../domain/live_session.dart';
 import '../domain/news.dart';
 import '../domain/other_copy.dart';
 import '../domain/pending_redirect.dart';
+import '../domain/sign_out_note.dart';
 import '../domain/relay_jar.dart';
 import '../domain/stripe_device_state.dart';
 import '../domain/song_request_settings.dart';
@@ -26,8 +28,9 @@ import '../domain/tip_jar.dart';
 import 'local_cipher.dart';
 
 /// A tip page that band [bandId] had until it got a new link during set
-/// [sessionId]. The tips that still wait on it belong to that set.
-typedef OldTipPage = ({String bandId, String jarId, String sessionId});
+/// [sessionId]. The tips that still wait on it belong to that set. Without a set
+/// the band was deleted, and the page only has to go.
+typedef OldTipPage = ({String bandId, String jarId, String? sessionId});
 
 /// The tip page of band [bandId] still has to hear that set [sessionId] was
 /// stopped here at [endedAt]. [owner] is the account of the set, or
@@ -50,9 +53,10 @@ typedef PageToClose = ({
 /// and string lists stay plain: they are timestamps, flags and band-id
 /// tombstones, not profile data.
 class LocalStore {
-  LocalStore(this._prefs);
+  LocalStore(this._prefs, {OtherTabs? tabs}) : _tabs = tabs ?? otherTabs;
 
   final SharedPreferences _prefs;
+  final OtherTabs _tabs;
 
   static Future<LocalStore> init() async =>
       LocalStore(await SharedPreferences.getInstance());
@@ -66,8 +70,13 @@ class LocalStore {
   // downstream may branch on whether encryption is on.
   set cipher(LocalCipher? cipher) => _cipher = cipher;
 
-  String? _getString(String key) {
-    final raw = _prefs.getString(key);
+  String? _getString(String key) => _open(_prefs.getString(key));
+
+  /// [_getString], with what another tab of this browser wrote since the start.
+  String? _getShared(String key) =>
+      _tabs.possible ? _open(_tabs.stored(key)) : _getString(key);
+
+  String? _open(String? raw) {
     if (raw == null) return null;
     final cipher = _cipher;
     if (cipher == null) {
@@ -229,6 +238,18 @@ class LocalStore {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Keeps [id] the open account for the next start, although another tab of this
+  /// browser opened another one meanwhile.
+  Future<void> reopenAccount(String id) async {
+    final raw = _getShared(kAccountsDirectory);
+    if (raw == null) return;
+    try {
+      final now = AccountsDirectory.fromJson(
+          jsonDecode(raw) as Map<String, dynamic>);
+      if (now.contains(id)) await saveAccountsDirectory(now.withActive(id));
+    } catch (_) {}
   }
 
   Future<void> saveAccountsDirectory(AccountsDirectory directory) =>
@@ -399,15 +420,29 @@ class LocalStore {
   /// read-back is immediate; only the disk write is deferred.
   String deviceId() {
     final existing = _getString(_kDeviceId);
-    if (existing != null) return existing;
+    if (existing != null) return _seen(existing);
     final random = Random.secure();
     final id = 'dev_${List.generate(
       20,
       (_) => random.nextInt(16).toRadixString(16),
     ).join()}';
     _setString(_kDeviceId, id);
+    return _seen(id);
+  }
+
+  /// The id this copy of the app has seen in the storage. A browser may refuse
+  /// to store one at all.
+  String? _seenDeviceId;
+
+  String _seen(String id) {
+    if (_getShared(_kDeviceId) == id) _seenDeviceId = id;
     return id;
   }
+
+  /// Whether a wipe in another tab of this browser has taken away [id], which
+  /// was the id of this device.
+  bool lostDeviceId(String id) =>
+      _seenDeviceId == id && _getShared(_kDeviceId) != id;
 
   // --- Cloud profile: device-local prefs ---
   //
@@ -445,6 +480,12 @@ class LocalStore {
           if (key.startsWith(_kStoppedSetBase))
             if (_readMap(key) case final json?) ?StoppedSet.fromJson(json),
       ]..sort((a, b) => a.session.startedAt.compareTo(b.session.startedAt));
+
+  StoppedSet? readStoppedSet(String uid, String sessionId) =>
+      switch (_readMap(_stoppedSetKey(uid, sessionId))) {
+        final json? => StoppedSet.fromJson(json),
+        null => null,
+      };
 
   bool hasStoppedSet(String uid, String sessionId) =>
       _prefs.containsKey(_stoppedSetKey(uid, sessionId));
@@ -490,6 +531,18 @@ class LocalStore {
           if (key.startsWith(_kStoppedSetNoteBase))
             if (_readMap(key) case final json?) ?StoppedSetNote.fromJson(json),
       ];
+
+  StoppedSetNote? readStoppedSetNote(String uid, String sessionId) =>
+      switch (_readMap(_stoppedSetNoteKey(uid, sessionId))) {
+        final json? => StoppedSetNote.fromJson(json),
+        null => null,
+      };
+
+  /// Whether the set waits here because the artist discarded it.
+  bool isSetDiscarded(String uid, String sessionId) =>
+      readStoppedSet(uid, sessionId)?.discarded ??
+      readStoppedSetNote(uid, sessionId)?.discarded ??
+      false;
 
   bool hasStoppedSetNote(String uid, String sessionId) =>
       _prefs.containsKey(_stoppedSetNoteKey(uid, sessionId));
@@ -608,7 +661,7 @@ class LocalStore {
   static const _kPendingRedirect = 'pending_redirect_v1';
 
   PendingRedirect? readPendingRedirect() {
-    final raw = _getString(_kPendingRedirect);
+    final raw = _getShared(_kPendingRedirect);
     if (raw == null) return null;
     try {
       return PendingRedirect.fromJson(jsonDecode(raw) as Map<String, dynamic>);
@@ -622,6 +675,40 @@ class LocalStore {
 
   Future<void> clearPendingRedirect() async {
     await _prefs.remove(_kPendingRedirect);
+  }
+
+  // --- "Sign out everywhere else" that is not finished ---
+
+  static String _signOutNote(String uid) => 'sign_out_note_v1_$uid';
+  static const _kSignOutPress = 'sign_out_press_v1';
+
+  SignOutNote? readSignOutNote(String uid) =>
+      _readJson(_signOutNote(uid), SignOutNote.fromJson);
+
+  Future<void> saveSignOutNote(String uid, SignOutNote note) =>
+      _setString(_signOutNote(uid), jsonEncode(note.toJson()));
+
+  Future<void> clearSignOutNote(String uid) => _prefs.remove(_signOutNote(uid));
+
+  SignOutPress? readSignOutPress() =>
+      _readJson(_kSignOutPress, SignOutPress.fromJson);
+
+  Future<void> saveSignOutPress(SignOutPress press) =>
+      _setString(_kSignOutPress, jsonEncode(press.toJson()));
+
+  /// Forgets the press for account [uid], and with it the email it names.
+  Future<void> clearSignOutPress(String uid) async {
+    if (readSignOutPress()?.uid == uid) await _prefs.remove(_kSignOutPress);
+  }
+
+  T? _readJson<T>(String key, T Function(Map<String, dynamic>) fromJson) {
+    final raw = _getShared(key);
+    if (raw == null) return null;
+    try {
+      return fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// The local profiles [uid] was already offered the local→cloud upload
@@ -1397,7 +1484,7 @@ class LocalStore {
 
   static const _kOldTipPages = 'old_tip_pages_v1';
 
-  /// The pages that wait to be emptied, see [OldTipPage]. Not a band's own data:
+  /// The pages that wait to be emptied or deleted, see [OldTipPage]. Not a band's own data:
   /// a band that moves into an account takes its sets along, and the tips have
   /// to find them there.
   List<OldTipPage> readOldTipPages() {
@@ -1407,7 +1494,7 @@ class LocalStore {
           (
             bandId: page['bandId'] as String,
             jarId: page['jarId'] as String,
-            sessionId: page['sessionId'] as String,
+            sessionId: page['sessionId'] as String?,
           ),
       ];
     } catch (_) {
@@ -1427,7 +1514,7 @@ class LocalStore {
             {
               'bandId': page.bandId,
               'jarId': page.jarId,
-              'sessionId': page.sessionId,
+              'sessionId': ?page.sessionId,
             },
         ]));
   }
@@ -1767,7 +1854,7 @@ class LocalStore {
   static const _kAccountSessionSlots = 'account_session_slots_v1';
 
   Map<String, String> readAccountSessionSlots() {
-    final raw = _getString(_kAccountSessionSlots);
+    final raw = _getShared(_kAccountSessionSlots);
     if (raw == null) return const {};
     try {
       return Map<String, String>.from(jsonDecode(raw) as Map);
