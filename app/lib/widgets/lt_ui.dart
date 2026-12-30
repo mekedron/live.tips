@@ -60,6 +60,20 @@ class LtSectionLabel extends StatelessWidget {
   }
 }
 
+/// [text] as a [Text] in this place lays it out.
+TextPainter _measureText(BuildContext context, String text, TextStyle style,
+        [double width = double.infinity]) =>
+    TextPainter(
+      text: TextSpan(
+          text: text,
+          style: DefaultTextStyle.of(context).style.merge(style).merge(
+              MediaQuery.boldTextOf(context)
+                  ? const TextStyle(fontWeight: FontWeight.bold)
+                  : null)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: width);
+
 /// Status of the connected account: green Live, soft-accent Test, neutral
 /// Demo, amber-dotted Relay (a live.tips jar with no Stripe key).
 enum LtKeyStatus { live, test, demo, relay }
@@ -70,30 +84,32 @@ class StatusPill extends StatelessWidget {
   final LtKeyStatus status;
   final bool compact;
 
+  static const _dotSize = 7.0;
+  static const _dotGap = 6.0;
+
+  double get _side => compact ? 10 : 12;
+
+  String _label(BuildContext context) =>
+      context.s.t('widgets.lt_ui.status_${status.name}');
+
+  TextStyle _style(Color color) => outfitStyle(compact ? 11 : 12, color);
+
+  /// How wide the pill is with its words on one line.
+  double widthIn(BuildContext context) {
+    final label =
+        _measureText(context, _label(context), _style(context.lt.text));
+    final width = label.width.ceilToDouble();
+    label.dispose();
+    return 2 * _side + _dotSize + _dotGap + width;
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.lt;
-    final (bg, fg, label) = switch (status) {
-      LtKeyStatus.live => (
-        c.successContainer,
-        c.onSuccessContainer,
-        context.s.t('widgets.lt_ui.status_live'),
-      ),
-      LtKeyStatus.test => (
-        c.warningContainer,
-        c.onWarningContainer,
-        context.s.t('widgets.lt_ui.status_test'),
-      ),
-      LtKeyStatus.demo => (
-        c.chip,
-        c.textSecondary,
-        context.s.t('widgets.lt_ui.status_demo'),
-      ),
-      LtKeyStatus.relay => (
-        c.chip,
-        c.textSecondary,
-        context.s.t('widgets.lt_ui.status_relay'),
-      ),
+    final (bg, fg) = switch (status) {
+      LtKeyStatus.live => (c.successContainer, c.onSuccessContainer),
+      LtKeyStatus.test => (c.warningContainer, c.onWarningContainer),
+      LtKeyStatus.demo || LtKeyStatus.relay => (c.chip, c.textSecondary),
     };
     final dot = switch (status) {
       LtKeyStatus.live => c.success,
@@ -103,7 +119,7 @@ class StatusPill extends StatelessWidget {
     };
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 10 : 12,
+        horizontal: _side,
         vertical: compact ? 4 : 5,
       ),
       decoration: BoxDecoration(
@@ -114,12 +130,12 @@ class StatusPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 7,
-            height: 7,
+            width: _dotSize,
+            height: _dotSize,
             decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 6),
-          Text(label, style: outfitStyle(compact ? 11 : 12, fg)),
+          const SizedBox(width: _dotGap),
+          Flexible(child: Text(_label(context), style: _style(fg))),
         ],
       ),
     );
@@ -499,10 +515,13 @@ class LtRow extends StatelessWidget {
     this.subtitle,
     this.error,
     this.value,
+    this.badge,
     this.trailing,
     this.chevron = false,
     this.onTap,
-  }) : assert(value == null || (trailing == null && leading == null));
+  }) : assert((value == null && badge == null) ||
+            (trailing == null && leading == null)),
+        assert(value == null || badge == null);
 
   final IconData? icon;
   final Color? iconColor;
@@ -521,6 +540,10 @@ class LtRow extends StatelessWidget {
   /// title never has to break inside a word. Where that would take more than
   /// two lines or break the value inside a word, it stands under the title.
   final String? value;
+
+  /// What kind of key the row is about, on the right. Where the title or the
+  /// subtitle would have to break inside a word for it, it stands under them.
+  final LtKeyStatus? badge;
   final Widget? trailing;
   final bool chevron;
   final VoidCallback? onTap;
@@ -529,7 +552,7 @@ class LtRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      child: value == null
+      child: value == null && badge == null
           ? _content(context)
           : LayoutBuilder(
               builder: (context, box) => _content(context, width: box.maxWidth),
@@ -540,11 +563,15 @@ class LtRow extends StatelessWidget {
   }
 
   /// What the right side may take of a row that is [width] wide: everything but
-  /// the longest word of the title.
-  double _sideWidth(BuildContext context, double width) {
-    final title = _measure(context, this.title, _titleStyle);
-    final word = title.minIntrinsicWidth.ceilToDouble();
-    title.dispose();
+  /// the longest word of [texts].
+  double _sideWidth(BuildContext context, double width,
+      List<(String, TextStyle)> texts) {
+    var word = 0.0;
+    for (final (text, style) in texts) {
+      final painter = _measureText(context, text, style);
+      word = math.max(word, painter.minIntrinsicWidth.ceilToDouble());
+      painter.dispose();
+    }
     final taken = (connected == null ? 0 : _dotSize + _dotGap) +
         (icon == null ? 0 : _iconSize + _iconGap) +
         word +
@@ -556,27 +583,12 @@ class LtRow extends StatelessWidget {
   /// Whether [value] reads well in [width]: on two lines at most, no word
   /// broken.
   bool _valueFits(BuildContext context, double width) {
-    final value = _measure(context, this.value!, _valueStyle, width);
+    final value = _measureText(context, this.value!, _valueStyle, width);
     final fits = value.minIntrinsicWidth <= width &&
         value.computeLineMetrics().length <= 2;
     value.dispose();
     return fits;
   }
-
-  /// [text] as a [Text] in this place lays it out.
-  static TextPainter _measure(
-          BuildContext context, String text, TextStyle style,
-          [double width = double.infinity]) =>
-      TextPainter(
-        text: TextSpan(
-            text: text,
-            style: DefaultTextStyle.of(context).style.merge(style).merge(
-                MediaQuery.boldTextOf(context)
-                    ? const TextStyle(fontWeight: FontWeight.bold)
-                    : null)),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-      )..layout(maxWidth: width);
 
   static const _dotSize = 9.0;
   static const _dotGap = 12.0;
@@ -589,12 +601,21 @@ class LtRow extends StatelessWidget {
     fontSize: 14.5,
     fontWeight: FontWeight.w600,
   );
+  static const _subtitleStyle =
+      TextStyle(fontFamily: kFontBody, fontSize: 12.5, height: 1.4);
   static const _valueStyle = TextStyle(fontFamily: kFontBody, fontSize: 13.5);
 
   Widget _content(BuildContext context, {double width = 0}) {
     final c = context.lt;
-    final side = value == null ? 0.0 : _sideWidth(context, width);
+    final pill = badge == null ? null : StatusPill(status: badge!, compact: true);
+    final side = value == null && pill == null
+        ? 0.0
+        : _sideWidth(context, width, [
+            (title, _titleStyle),
+            if (pill != null && subtitle != null) (subtitle!, _subtitleStyle),
+          ]);
     final below = value != null && !_valueFits(context, side);
+    final pillBelow = pill != null && pill.widthIn(context) > side;
     Widget valueText(TextAlign align) => Text(
           value!,
           textAlign: align,
@@ -633,18 +654,14 @@ class LtRow extends StatelessWidget {
                   const SizedBox(height: 1),
                   Text(
                     subtitle!,
-                    style: TextStyle(
-                      fontFamily: kFontBody,
-                      fontSize: 12.5,
-                      color: c.textSecondary,
-                      height: 1.4,
-                    ),
+                    style: _subtitleStyle.copyWith(color: c.textSecondary),
                   ),
                 ],
                 if (below) ...[
                   const SizedBox(height: 1),
                   valueText(TextAlign.start),
                 ],
+                if (pillBelow) ...[const SizedBox(height: 6), pill],
                 if (error != null) ...[
                   const SizedBox(height: 4),
                   Semantics(
@@ -669,6 +686,10 @@ class LtRow extends StatelessWidget {
               constraints: BoxConstraints(maxWidth: side),
               child: valueText(TextAlign.end),
             ),
+          ],
+          if (pill != null && !pillBelow) ...[
+            const SizedBox(width: _valueGap),
+            pill,
           ],
           if (trailing != null) ...[const SizedBox(width: 10), trailing!],
           if (chevron)

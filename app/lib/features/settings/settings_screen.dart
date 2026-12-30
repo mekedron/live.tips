@@ -389,14 +389,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       'key': app.maskedStripeKey,
                     })
                   : s.t('settings.main.stripe_add_subtitle'),
-              trailing: app.hasStripe
-                  ? StatusPill(
-                      status: app.isTestMode
-                          ? LtKeyStatus.test
-                          : LtKeyStatus.live,
-                      compact: true,
-                    )
-                  : null,
+              badge: !app.hasStripe
+                  ? null
+                  : app.isTestMode
+                      ? LtKeyStatus.test
+                      : LtKeyStatus.live,
               chevron: true,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const StripeKeyScreen()),

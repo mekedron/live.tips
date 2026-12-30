@@ -16,11 +16,14 @@ import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/history/history_screen.dart';
 import 'package:live_tips/features/home/home_screen.dart';
+import 'package:live_tips/features/settings/settings_screen.dart';
+import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/tip_page/tip_page_screen.dart';
 import 'package:live_tips/l10n/app_locale.dart';
 import 'package:live_tips/l10n/app_localizations.dart';
 import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/widgets/lt_ui.dart';
 
 import 'helpers.dart';
 import 'stripe_world.dart';
@@ -267,6 +270,44 @@ void main() {
         await tester.pumpWidget(const SizedBox());
       }
       expect(broken, isEmpty);
+    });
+
+    testWidgets('the test badge leaves room for its row at 320 px, text $scale',
+        (tester) async {
+      narrow(tester);
+      final faults = <String>[];
+      for (final (name, screen, release) in [
+        ('Tip page', const TipPageScreen(), NewFlow.everyone),
+        ('Settings', const SettingsScreen(), NewFlow.off),
+        ('Key', const StripeKeyScreen(), NewFlow.off),
+      ]) {
+        for (final locale in kAppLocales) {
+          await show(tester, screen,
+              language: locale.code, scale: scale, release: release);
+          final badge = find.byType(StatusPill);
+          final row = find.ancestor(of: badge, matching: find.byType(LtRow));
+          final card = tester.getRect(row);
+          for (final part in find
+              .descendant(of: row, matching: find.byType(RichText))
+              .evaluate()) {
+            final box = part.renderObject! as RenderBox;
+            final right = box.localToGlobal(box.size.topRight(Offset.zero)).dx;
+            if (right > card.right + .01) {
+              faults.add('${locale.code} $name: too wide');
+            }
+          }
+          if (screen is! StripeKeyScreen) {
+            final title = tester.renderObject<RenderParagraph>(find.descendant(
+                of: find.descendant(of: row, matching: find.text('Stripe')),
+                matching: find.byType(RichText)));
+            if (!whole(title, 'Stripe')) {
+              faults.add('${locale.code} $name: "Stripe" breaks');
+            }
+          }
+          await tester.pumpWidget(const SizedBox());
+        }
+      }
+      expect(faults, isEmpty);
     });
   }
 }
