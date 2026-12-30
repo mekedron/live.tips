@@ -262,7 +262,8 @@ enum DeviceEntry {
   /// The entry is on the server.
   written,
 
-  /// The server or the network refused, or the account is being signed out here.
+  /// The server or the network refused, or the account is being signed out here,
+  /// also in another tab of this browser.
   /// Worth another try.
   refused,
 
@@ -278,9 +279,8 @@ enum DeviceEntry {
 /// after a sign-out ([DeviceRegistry.pushAfterSignIn]): it has just started or
 /// just signed in, or its own sign-out did not come through.
 ///
-/// A browser can have the app open in several tabs, and none knows what the
-/// others do. A tab that has been open for a while must not take back what a
-/// sign-out in another tab is writing.
+/// A browser can have the app open in several tabs. A tab that has been open for
+/// a while must not take back what a sign-out in another tab has written.
 class ReturningAccounts {
   ReturningAccounts(this._sessionOf);
 
@@ -315,6 +315,7 @@ class DeviceRegistry {
     Future<DeviceDescription> Function()? describe,
     this.accountExists,
     this.leaving,
+    this.unlessLeftElsewhere,
     this.onPushRestored,
     ReturningAccounts? returning,
   })  : _db = db,
@@ -351,6 +352,11 @@ class DeviceRegistry {
   /// Whether the account is being signed out on this device right now.
   final bool Function(String uid)? leaving;
 
+  /// Runs the work, but not while another tab of this browser signs an account
+  /// out, nor once the account is signed out here by one. Null then.
+  final Future<DeviceEntry?> Function(
+      String uid, Future<DeviceEntry> Function() work)? unlessLeftElsewhere;
+
   bool _leaving(String uid) => leaving?.call(uid) ?? false;
 
   final ReturningAccounts _returning;
@@ -376,12 +382,23 @@ class DeviceRegistry {
   /// a network to write at some later time.
   ///
   /// It brings a device that was signed out ([leave]) back into the list, so it
-  /// writes nothing while the account is being signed out here.
+  /// writes nothing while the account is being signed out here, in this tab of
+  /// the browser or in another one.
   Future<DeviceEntry> register(String uid) async {
     final devices = _devices(uid);
     if (devices == null) return DeviceEntry.noDatabase;
-    final ref = devices.doc(deviceId);
     final description = await _describe();
+    Future<DeviceEntry> write() => _write(uid, devices.doc(deviceId), description);
+    final guarded = unlessLeftElsewhere;
+    if (guarded == null) return write();
+    return await guarded(uid, write) ?? DeviceEntry.refused;
+  }
+
+  Future<DeviceEntry> _write(
+    String uid,
+    DocumentReference<Map<String, dynamic>> ref,
+    DeviceDescription description,
+  ) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     final entry = {
       'name': description.name,

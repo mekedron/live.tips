@@ -400,6 +400,7 @@
   "settings.main.this_profile_fallback": "dieses Profil",
   "settings.main.title": "Einstellungen",
   "settings.main.your_account_fallback": "Dein Konto",
+  "settings.notifications.test_received": "Es funktioniert. Du siehst Benachrichtigungen, wenn live.tips nicht auf deinem Bildschirm ist.",
   "settings.relay_method.cancel": "Abbrechen",
   "settings.relay_method.created_snack": "Trinkgeldseite erstellt",
   "settings.relay_method.disconnect_body": "Ohne {method} schließt deine Trinkgeldseite, und ausgedruckte QR-Codes, die sie öffnen, funktionieren nicht mehr. Dein Trinkgeld-Verlauf bleibt in diesem Profil.",

@@ -385,6 +385,7 @@
   "settings.main.this_account_fallback": "questo account",
   "settings.main.title": "Impostazioni",
   "settings.main.your_account_fallback": "Il tuo account",
+  "settings.notifications.test_received": "Funziona. Vedrai le notifiche quando live.tips non è sullo schermo.",
   "settings.relay_method.cancel": "Annulla",
   "settings.relay_method.created_snack": "Pagina delle mance creata",
   "settings.relay_method.disconnect_body": "Senza {method} la tua pagina delle mance si chiude e i QR code stampati che la aprono smettono di funzionare. La cronologia delle mance resta in questo profilo.",

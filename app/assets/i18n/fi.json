@@ -385,6 +385,7 @@
   "settings.main.this_account_fallback": "tämä tili",
   "settings.main.title": "Asetukset",
   "settings.main.your_account_fallback": "Tilisi",
+  "settings.notifications.test_received": "Se toimii. Näet ilmoitukset, kun live.tips ei ole näytölläsi.",
   "settings.relay_method.cancel": "Peruuta",
   "settings.relay_method.created_snack": "Tippisivu luotu",
   "settings.relay_method.disconnect_body": "Kun {method} poistetaan, tippisivusi sulkeutuu ja sen avaavat tulostetut QR-koodit lakkaavat toimimasta. Tippihistoriasi säilyy tässä profiilissa.",

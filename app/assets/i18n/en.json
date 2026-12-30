@@ -593,7 +593,7 @@
   "settings.notifications.status_install_subtitle": "On iPhone and iPad, notifications only work once live.tips is on your Home Screen.",
   "settings.notifications.status_unsupported": "Notifications aren't available in this browser",
   "settings.notifications.test_failed": "Couldn't send the test — check the connection and try again.",
-  "settings.notifications.test_received": "Received on this device ✓",
+  "settings.notifications.test_received": "It works. You will see notifications when live.tips is not on your screen.",
   "settings.notifications.test_repairing": "That registration had gone stale — setting up a fresh one and retrying…",
   "settings.notifications.test_sending": "Sending a test notification…",
   "settings.notifications.test_sent": "Sent ✓ — with the app in the background you'd see the banner; with it open, arrival is confirmed right here.",

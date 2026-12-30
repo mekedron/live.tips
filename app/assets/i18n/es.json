@@ -400,6 +400,7 @@
   "settings.main.this_profile_fallback": "este perfil",
   "settings.main.title": "Ajustes",
   "settings.main.your_account_fallback": "Tu cuenta",
+  "settings.notifications.test_received": "Funciona. Verás las notificaciones cuando live.tips no esté en tu pantalla.",
   "settings.relay_method.cancel": "Cancelar",
   "settings.relay_method.created_snack": "Página de propinas creada",
   "settings.relay_method.disconnect_body": "Sin {method}, tu página de propinas se cierra y los códigos QR impresos que la abren dejan de funcionar. Tu historial de propinas se queda en este perfil.",
