@@ -18,6 +18,7 @@ import 'package:live_tips/domain/stripe_connection.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/settings/relay_method_screen.dart';
+import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/shell/app_shell.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
@@ -49,6 +50,7 @@ const _connection = <String, dynamic>{
   'endpointId': 'we_1',
   'connectedAtMs': 1,
 };
+const _late = 'Stripe has not reached us yet';
 
 String _running(String method) =>
     'A set is running. Stop it first, then remove $method.';
@@ -323,5 +325,52 @@ void main() {
       expect(find.text('Set it up'), findsOneWidget);
       await stop(tester, before);
     });
+  });
+
+  testWidgets('the first report of Stripe is heard during a set, and nothing '
+      'else changes', (tester) async {
+    await seed(link: _link, page: _page);
+    final phone = await device(tester, 'phone');
+    await start(tester, phone);
+    await show(tester, phone, const StripeKeyScreen());
+    expect(find.text(_late), findsOneWidget);
+    final before = phone.read(appStateProvider);
+
+    Future<void> change(Map<String, Object?> data) async {
+      await tester.runAsync(
+          () => db.doc('users/${_maya.uid}/bands/$_band').update(data));
+      await settle(tester);
+    }
+
+    // Another connection, made on another device, is not the set's.
+    await change({
+      'stripeConnection': {
+        ..._connection,
+        'connectionId': 'conn_2',
+        'verifiedAtMs': 5,
+      },
+    });
+    expect(phone.read(appStateProvider).stripeConnection,
+        before.stripeConnection);
+
+    await change({
+      'stripeConnection': {..._connection, 'verifiedAtMs': 5},
+      'tipJar': {
+        ..._link.toJson(),
+        'url': 'https://buy.stripe.com/test_other',
+        'currency': 'usd',
+      },
+      'relayJar': {..._page.toJson(), 'currency': 'usd'},
+    });
+    expect(find.text(_late), findsNothing);
+    final now = phone.read(appStateProvider);
+    expect(now.stripeConnection?.verified, isTrue);
+    expect(now.tipJar, same(before.tipJar));
+    expect(now.relayJar, same(before.relayJar));
+    expect(now.apiKey, before.apiKey);
+    expect(now.keyInUse, before.keyInUse);
+    expect(now.activeQrUrl, before.activeQrUrl);
+    expect(now.currency, before.currency);
+    await stop(tester, phone);
   });
 }
