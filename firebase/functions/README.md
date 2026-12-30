@@ -212,7 +212,7 @@ The text follows the jar's route (`isRouted`, `src/store.ts`). A jar with both
 `ownerUid` and `bandId` is **routed**: tips go into the artist's permanent
 history, and the footer says that name and message are removed after 24 months.
 Any other jar uses the `pendingTips` queue, and the footer says the tip waits
-about an hour and is deleted. The details form repeats, next to its submit
+about an hour and is deleted, unless the page moves into an account. The details form repeats, next to its submit
 button, that name and message are optional and may be shown on screen. A fan who
 pays by card never sees that form, so the footer has to say it too.
 

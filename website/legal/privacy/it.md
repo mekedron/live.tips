@@ -476,7 +476,11 @@ effettuato l'accesso:
   riconnette. Se nessuno si riconnette, viene **cancellata senza essere vista**, ripulita a
   intervalli programmati. Per un artista senza account, **quella coda è l'unico posto in cui un
   testo scritto da un fan viene memorizzato sul nostro server, e viene svuotata entro circa 70
-  minuti.** Per individuare i doppi tocchi conserviamo anche un'impronta unidirezionale di una
+  minuti.**
+  C'è un'eccezione: se in quel lasso di tempo l'artista sposta la pagina in un account, le
+  mance in attesa passano nello storico di quell'account. Lì i nomi e i messaggi vengono
+  rimossi dopo 24 mesi.
+  Per individuare i doppi tocchi conserviamo anche un'impronta unidirezionale di una
   mancia finché non arriva la mancia successiva o la pagina non viene cancellata.
 - **Se la pagina delle mance appartiene a un account con accesso effettuato**, non c'è alcuna
   coda. Il nostro server scrive la mancia **direttamente nello storico di quell'artista stesso**
@@ -632,7 +636,8 @@ In Finlandia è l'**Ufficio del Garante per la protezione dei dati**,
 
 In pratica, la maggior parte di tutto ciò è già nelle tue mani: un artista può cancellare in
 qualsiasi momento una pagina delle mance o una band dall'app, le mance dei fan non consegnate su
-una pagina senza account vengono eliminate entro circa un'ora e, se usi solo Stripe e non
+una pagina senza account vengono eliminate entro circa un'ora,
+a meno che la pagina non venga prima spostata in un account, e, se usi solo Stripe e non
 effettui mai l'accesso, noi non abbiamo mai avuto le tue mance.
 
 ## Minori

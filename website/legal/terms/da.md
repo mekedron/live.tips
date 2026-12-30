@@ -1,8 +1,8 @@
 ---
 title: Brugsvilkår
 description: live.tips er gratis open source-software. Vi er ikke en betalingsudbyder, vi holder aldrig dine penge, og vi lover intet om drikkepenge, vi ikke kan se. Detaljerne, i almindelige ord.
-updated: 2026-12-28
-updated_label: Sidst opdateret 28. december 2026
+updated: 2026-12-30
+updated_label: Sidst opdateret 30. december 2026
 ---
 
 Disse vilkår dækker live.tips-appen, dette website, den valgfrie live.tips-**konto** og det
@@ -177,7 +177,11 @@ best effort: det kan blive rate-limitet, det kan være utilgængeligt, og drikke
 forsinket eller gå tabt. Hvor længe drikkepenge gemmes, afhænger af, om kunstneren er logget
 ind: for en **drikkepengeside uden en konto bag sig** gemmer relæet med vilje intet, der ville
 lade nogen genskabe drikkepenge bagefter — leverede drikkepenge slettes i det øjeblik,
-kunstnerens skærm viser dem, og ikke-leverede ryddes inden for cirka 70 minutter. For en
+kunstnerens skærm viser dem, og ikke-leverede ryddes inden for cirka 70 minutter.
+Der er én undtagelse: Flytter kunstneren siden ind i en konto i det tidsrum, flytter de
+ventende drikkepenge med ind i den kontos historik. Der fjernes navne og hilsner efter 24
+måneder.
+For en
 **konto, man er logget ind på**, skrives drikkepengene ind i den kunstners egen historik og
 gemmes, så længe bandet består, bortset fra at navne og hilsner fjernes efter 24 måneder.
 Privatlivspolitikken redegør for begge tilfælde i sin helhed.

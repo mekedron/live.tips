@@ -1,8 +1,8 @@
 ---
 title: Terms of Use
 description: live.tips is free, open-source software. We are not a payment provider, we never hold your money, and we make no promises about tips we cannot see. The details, in plain words.
-updated: 2026-12-28
-updated_label: Last updated 28 December 2026
+updated: 2026-12-30
+updated_label: Last updated 30 December 2026
 ---
 
 These terms cover the live.tips app, this website, the optional live.tips **account**, and
@@ -169,7 +169,11 @@ best-effort: it may be rate-limited, it may be unavailable, and tips may be dela
 lost. How long a tip is kept depends on whether the artist is signed in: for a **tip page
 with no account behind it**, the relay deliberately keeps nothing that would let anyone
 recover a tip afterwards — a delivered one is deleted the instant the artist's screen shows
-it, and an undelivered one is cleared within about 70 minutes. For a **signed-in account**, the tip
+it, and an undelivered one is cleared within about 70 minutes.
+There is one exception: if the artist moves the tip page into an account in that time, the
+waiting tips move into that account's history. There, names and messages are removed after
+24 months.
+For a **signed-in account**, the tip
 is written into that artist's own history and kept as long as the band, except that names and
 messages are removed after 24 months. The Privacy Policy sets
 out both cases in full.

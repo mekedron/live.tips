@@ -1,8 +1,8 @@
 ---
 title: Bruksvilkår
 description: live.tips er gratis programvare med åpen kildekode. Vi er ingen betalingsformidler, vi holder aldri pengene dine, og vi lover ingenting om tips vi ikke kan se. Detaljene, med rene ord.
-updated: 2026-12-28
-updated_label: Sist oppdatert 28. desember 2026
+updated: 2026-12-30
+updated_label: Sist oppdatert 30. desember 2026
 ---
 
 Disse vilkårene dekker live.tips-appen, dette nettstedet, den valgfrie live.tips-**kontoen** og det
@@ -168,7 +168,11 @@ frekvensbegrenset, det kan være utilgjengelig, og tips kan bli forsinket eller 
 et tips beholdes avhenger av om artisten er innlogget: for en **tipsside uten konto bak seg**
 beholder reléet bevisst ingenting som ville latt noen gjenopprette et tips i etterkant — et levert
 tips slettes i det øyeblikket artistens skjerm viser det, og et ulevert slettes innen omtrent 70
-minutter. For en **innlogget konto** skrives tipset inn i den artistens egen historikk og beholdes
+minutter.
+Det finnes ett unntak: Flytter artisten siden inn i en konto i løpet av den tiden, flyttes
+tipsene som venter, til historikken til den kontoen. Der fjernes navn og hilsener etter 24
+måneder.
+For en **innlogget konto** skrives tipset inn i den artistens egen historikk og beholdes
 så lenge bandet, bortsett fra at navn og hilsener fjernes etter 24 måneder. Personvernerklæringen
 redegjør for begge tilfellene i sin helhet.
 

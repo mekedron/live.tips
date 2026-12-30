@@ -1,8 +1,8 @@
 ---
 title: Termos de Utilização
 description: O live.tips é software livre e open source. Não somos um prestador de serviços de pagamento, nunca detemos o seu dinheiro e não fazemos promessas sobre gorjetas que não conseguimos ver. Os detalhes, em palavras simples.
-updated: 2026-12-28
-updated_label: Última atualização em 28 de dezembro de 2026
+updated: 2026-12-30
+updated_label: Última atualização em 30 de dezembro de 2026
 ---
 
 Estes termos abrangem a app live.tips, este site, a **conta** live.tips opcional e o relé
@@ -178,7 +178,11 @@ indisponível, e as gorjetas podem atrasar-se ou perder-se. Quanto tempo uma gor
 conservada depende de o artista ter ou não sessão iniciada: para uma **página de gorjetas sem
 conta por trás**, o relé não guarda deliberadamente nada que permitisse a alguém recuperar uma
 gorjeta depois — uma gorjeta entregue é apagada no instante em que o ecrã do artista a mostra,
-e uma não entregue é apagada no prazo de cerca de 70 minutos. Para uma **conta com sessão
+e uma não entregue é apagada no prazo de cerca de 70 minutos.
+Há uma exceção: se, nesse período, o artista mover a página para uma conta, as gorjetas em
+espera passam para o histórico dessa conta. Aí, os nomes e as mensagens são removidos ao fim
+de 24 meses.
+Para uma **conta com sessão
 iniciada**, a gorjeta é escrita no histórico do próprio artista e conservada tanto tempo
 quanto a banda, exceto os nomes e as mensagens, que são removidos ao fim de 24 meses. A
 Política de Privacidade expõe ambos os casos por completo.

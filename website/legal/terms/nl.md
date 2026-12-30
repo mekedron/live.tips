@@ -1,8 +1,8 @@
 ---
 title: Gebruiksvoorwaarden
 description: live.tips is gratis, open-source software. We zijn geen betaaldienstverlener, we houden je geld nooit vast, en we doen geen beloftes over fooien die we niet kunnen zien. De details, in gewone taal.
-updated: 2026-12-28
-updated_label: Laatst bijgewerkt op 28 december 2026
+updated: 2026-12-30
+updated_label: Laatst bijgewerkt op 30 december 2026
 ---
 
 Deze voorwaarden gelden voor de live.tips-app, deze website, het optionele live.tips-**account** en
@@ -178,7 +178,11 @@ vertraagd of verloren raken. Hoe lang een fooi wordt bewaard, hangt ervan af of 
 ingelogd: voor een **fooienpagina zonder account erachter** bewaart het relay bewust niets waarmee
 iemand een fooi achteraf zou kunnen terughalen — een afgeleverde wordt verwijderd op het moment dat
 het scherm van de artiest hem toont, en een niet-afgeleverde wordt binnen ongeveer 70 minuten
-opgeruimd. Voor een **ingelogd account** wordt de fooi in de eigen geschiedenis van die artiest
+opgeruimd.
+Er is één uitzondering: verplaatst de artiest de pagina in die tijd naar een account, dan
+gaan de wachtende fooien naar de geschiedenis van dat account. Daar worden namen en
+berichten na 24 maanden verwijderd.
+Voor een **ingelogd account** wordt de fooi in de eigen geschiedenis van die artiest
 weggeschreven en bewaard zolang de band bestaat, behalve dat namen en berichten na 24 maanden
 worden verwijderd. Het Privacybeleid zet beide gevallen volledig uiteen.
 

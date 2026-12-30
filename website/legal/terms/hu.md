@@ -1,8 +1,8 @@
 ---
 title: Felhasználási feltételek
 description: A live.tips ingyenes, nyílt forráskódú szoftver. Nem vagyunk fizetési szolgáltató, soha nem tartjuk a pénzedet, és nem ígérünk semmit olyan borravalókról, amelyeket nem látunk. A részletek, egyszerű szavakkal.
-updated: 2026-12-28
-updated_label: Utoljára frissítve 2026. december 28-án
+updated: 2026-12-30
+updated_label: Utoljára frissítve 2026. december 30-án
 ---
 
 Ezek a feltételek a live.tips alkalmazásra, erre a weboldalra, az opcionális
@@ -185,7 +185,11 @@ elveszhetnek. Hogy egy borravalót meddig őrzünk meg, az attól függ, be van-
 előadó: egy **fiók nélküli borravalóoldal** esetében a továbbító szándékosan semmit nem őriz meg,
 ami alapján bárki utólag visszaszerezhetné a borravalót — a kézbesített abban a pillanatban
 törlődik, amikor az előadó képernyője megjeleníti, a kézbesítetlen pedig körülbelül 70 percen
-belül törlődik. Egy **bejelentkezett fiók** esetében a borravaló bekerül az adott előadó saját
+belül törlődik.
+Egy kivétel van: ha az előadó ez idő alatt fiókba helyezi át az oldalt, a várakozó
+borravalók átkerülnek annak a fióknak az előzményeibe. Ott a neveket és az üzeneteket 24
+hónap után eltávolítjuk.
+Egy **bejelentkezett fiók** esetében a borravaló bekerül az adott előadó saját
 előzményeibe, és addig marad meg, ameddig a zenekar, azzal a kivétellel, hogy a neveket és az
 üzeneteket 24 hónap után eltávolítjuk. Az adatvédelmi tájékoztató mindkét esetet részletesen
 kifejti.
