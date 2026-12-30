@@ -1,8 +1,8 @@
 ---
 title: Podmínky použití
 description: live.tips je svobodný, open-source software. Nejsme poskytovatel platebních služeb, nikdy nedržíme vaše peníze a nedáváme sliby o spropitném, které nevidíme. Podrobnosti, srozumitelně.
-updated: 2026-12-28
-updated_label: Naposledy aktualizováno 28. prosince 2026
+updated: 2026-12-30
+updated_label: Naposledy aktualizováno 30. prosince 2026
 ---
 
 Tyto podmínky se vztahují na aplikaci live.tips, na tento web, na volitelný **účet**
@@ -175,7 +175,10 @@ nejlepší snahy: může být omezováno co do četnosti požadavků, může bý
 spropitné se může opozdit nebo ztratit. Jak dlouho se spropitné uchovává, závisí na tom,
 jestli je umělec přihlášený: u **stránky pro spropitné, za kterou nestojí žádný účet**, relé
 záměrně neuchovává nic, co by komukoli umožnilo spropitné poté obnovit — doručené se maže v
-okamžiku, kdy ho umělcova obrazovka zobrazí, a nedoručené se smaže zhruba do 70 minut. U
+okamžiku, kdy ho umělcova obrazovka zobrazí, a nedoručené se smaže zhruba do 70 minut.
+Je tu jedna výjimka: pokud umělec stránku během této doby přesune do účtu, čekající
+spropitné se přesune do historie toho účtu. Jména a vzkazy se tam odstraňují po 24 měsících.
+U
 **přihlášeného účtu** se spropitné zapíše do umělcovy vlastní historie a uchovává se tak
 dlouho jako kapela, jen jména a vzkazy se po 24 měsících odstraní. Zásady ochrany osobních
 údajů oba případy rozvádějí v plném znění.

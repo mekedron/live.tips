@@ -1,8 +1,8 @@
 ---
 title: Användarvillkor
 description: live.tips är fri programvara med öppen källkod. Vi är inte en betaltjänst, vi håller aldrig dina pengar, och vi lovar inget om dricks vi inte kan se. Detaljerna, i klarspråk.
-updated: 2026-12-28
-updated_label: Senast uppdaterad 28 december 2026
+updated: 2026-12-30
+updated_label: Senast uppdaterad 30 december 2026
 ---
 
 Dessa villkor omfattar live.tips-appen, den här webbplatsen, det valfria live.tips-**kontot**
@@ -172,7 +172,11 @@ det kan bli hastighetsbegränsat, det kan vara otillgängligt, och dricks kan bl
 gå förlorad. Hur länge en dricks behålls beror på om artisten är inloggad: för en **drickssida
 utan konto bakom sig** behåller reläet med avsikt inget som skulle låta någon återskapa en dricks
 efteråt — en levererad raderas i samma ögonblick som artistens skärm visar den, och en ej
-levererad rensas inom cirka 70 minuter. För ett **inloggat konto** skrivs dricksen in i den
+levererad rensas inom cirka 70 minuter.
+Det finns ett undantag: om artisten flyttar in sidan i ett konto under den tiden flyttas den
+väntande dricksen till det kontots historik. Där tas namn och hälsningar bort efter 24
+månader.
+För ett **inloggat konto** skrivs dricksen in i den
 artistens egen historik och behålls så länge som bandet, förutom att namn och hälsningar tas bort
 efter 24 månader. Integritetspolicyn redogör för båda fallen i sin helhet.
 

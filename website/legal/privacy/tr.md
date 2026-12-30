@@ -468,6 +468,8 @@ sanatçının oturum açıp açmadığına bağlıdır:
   teslim edilir. Kimse yeniden bağlanmazsa, bahşiş **görülmeden silinir**; zamanlanmış bir
   görev onu temizler. Hesapsız bir sanatçı için, **hayran tarafından yazılmış metnin
   sunucumuzda saklandığı tek yer bu kuyruktur ve kuyruk yaklaşık 70 dakika içinde temizlenir.**
+  Bunun tek bir istisnası vardır: sanatçı bu süre içinde sayfayı bir hesaba taşırsa, bekleyen
+  bahşişler o hesabın geçmişine geçer. Orada adlar ve mesajlar 24 ay sonra kaldırılır.
   Çift dokunuşları fark edebilmek için, bir sonraki bahşiş gelene ya da sayfa silinene kadar bir
   bahşişin tek yönlü parmak izini de tutarız.
 - **Bahşiş sayfası oturum açmış bir hesaba aitse**, kuyruk yoktur. Sunucumuz bahşişi, o
@@ -616,8 +618,8 @@ Yaşadığınız yerdeki veri koruma otoritesine de şikâyette bulunabilirsiniz
 00531 Helsinki, tietosuoja@om.fi.
 
 Uygulamada bunların çoğu zaten sizin elinizde: bir sanatçı bir bahşiş sayfasını ya da bir grubu
-uygulamadan istediği zaman silebilir, hesapsız bir sayfadaki teslim edilmemiş hayran bahşişleri yaklaşık
-bir saat içinde temizlenir ve yalnızca Stripe kullanıp hiç oturum açmazsanız, bahşişleriniz zaten hiçbir
+uygulamadan istediği zaman silebilir, hesapsız bir sayfadaki teslim edilmemiş hayran bahşişleri sayfa önce bir hesaba
+taşınmadığı sürece yaklaşık bir saat içinde temizlenir ve yalnızca Stripe kullanıp hiç oturum açmazsanız, bahşişleriniz zaten hiçbir
 zaman bizde olmamıştır.
 
 ## Çocuklar

@@ -463,7 +463,10 @@ artisti kirjautunut sisään:
   palaa yhteyteen. Jos kukaan ei palaa yhteyteen, se **poistetaan kenenkään näkemättä**,
   ajastetusti pyyhkäistynä. Tilittömän artistin kohdalla **tuo jono on ainoa paikka, jossa fanin
   kirjoittamaa tekstiä säilytetään palvelimellamme, ja se tyhjennetään noin 70 minuutin
-  kuluessa.** Tuplanapautusten tunnistamiseksi säilytämme lisäksi tipistä yksisuuntaisen
+  kuluessa.**
+  Tästä on yksi poikkeus: jos artisti siirtää sivun tilille tuona aikana, odottavat tipit
+  siirtyvät sen tilin historiaan. Siellä nimet ja viestit poistetaan 24 kuukauden kuluttua.
+  Tuplanapautusten tunnistamiseksi säilytämme lisäksi tipistä yksisuuntaisen
   sormenjäljen, kunnes seuraava tippi saapuu tai sivu poistetaan.
 - **Jos tippisivu kuuluu kirjautuneelle tilille**, jonoa ei ole. Palvelimemme kirjoittaa tipin
   **suoraan kyseisen artistin omaan historiaan** hänen uid:nsä alle — tämän illan sessioon, jos
@@ -616,7 +619,8 @@ PL 800, 00531 Helsinki, tietosuoja@om.fi.
 
 Käytännössä suurin osa tästä on jo omissa käsissäsi: artisti voi poistaa tippisivun tai bändin
 sovelluksesta milloin tahansa, toimittamatta jääneet fanien tipit tilittömällä sivulla poistetaan
-noin tunnin kuluessa, ja jos käytät vain Stripeä etkä koskaan kirjaudu sisään, tippisi eivät ole
+noin tunnin kuluessa,
+ellei sivua sitä ennen siirretä tilille, ja jos käytät vain Stripeä etkä koskaan kirjaudu sisään, tippisi eivät ole
 koskaan olleetkaan meillä.
 
 ## Lapset

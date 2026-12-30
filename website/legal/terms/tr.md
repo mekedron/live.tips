@@ -1,8 +1,8 @@
 ---
 title: Kullanım Koşulları
 description: live.tips ücretsiz ve açık kaynaklı bir yazılımdır. Ödeme sağlayıcısı değiliz, paranızı asla elimizde tutmayız ve göremediğimiz bahşişler hakkında söz vermeyiz. Ayrıntılar, sade bir dille.
-updated: 2026-12-28
-updated_label: Son güncelleme 28 Aralık 2026
+updated: 2026-12-30
+updated_label: Son güncelleme 30 Aralık 2026
 ---
 
 Bu koşullar live.tips uygulamasını, bu web sitesini, isteğe bağlı live.tips **hesabını** ve
@@ -179,7 +179,10 @@ erişilemez olabilir ve bahşişler gecikebilir veya kaybolabilir. Bir bahşişi
 saklandığı, sanatçının oturum açıp açmadığına bağlıdır: **arkasında hesap olmayan bir bahşiş
 sayfası** için aktarıcı, sonrasında herhangi birinin bir bahşişi kurtarmasına imkân verecek
 hiçbir şeyi bilerek saklamaz — teslim edilen bir bahşiş, sanatçının ekranı onu gösterdiği anda
-silinir; teslim edilmeyen bir bahşiş ise yaklaşık 70 dakika içinde silinir. **Oturum açmış bir
+silinir; teslim edilmeyen bir bahşiş ise yaklaşık 70 dakika içinde silinir.
+Bunun tek bir istisnası vardır: sanatçı bu süre içinde sayfayı bir hesaba taşırsa, bekleyen
+bahşişler o hesabın geçmişine geçer. Orada adlar ve mesajlar 24 ay sonra kaldırılır.
+**Oturum açmış bir
 hesap** için bahşiş, o sanatçının kendi geçmişine yazılır ve grup yaşadığı sürece saklanır;
 ancak adlar ve mesajlar 24 ay sonra kaldırılır. Gizlilik Politikası her iki durumu da eksiksiz
 açıklar.

@@ -474,7 +474,10 @@ zalogowany:
   trafia na ekran w chwili, gdy ten ponownie się połączy. Jeśli nikt się nie połączy, napiwek
   jest **usuwany, nieprzeczytany**, zamiatany zgodnie z harmonogramem. Dla artysty bez konta
   **ta kolejka jest jedynym miejscem, w którym tekst napisany przez fana jest przechowywany
-  na naszym serwerze, i jest czyszczona w ciągu około 70 minut.** Żeby wychwycić podwójne
+  na naszym serwerze, i jest czyszczona w ciągu około 70 minut.**
+  Jest jeden wyjątek: jeśli w tym czasie artysta przeniesie stronę na konto, oczekujące
+  napiwki trafią do historii tego konta. Imiona i wiadomości są tam usuwane po 24 miesiącach.
+  Żeby wychwycić podwójne
   kliknięcia, przechowujemy też jednokierunkowy odcisk napiwku do czasu, aż przyjdzie
   następny napiwek albo strona zostanie usunięta.
 - **Jeśli strona napiwków należy do zalogowanego konta**, nie ma żadnej kolejki. Nasz serwer
@@ -634,7 +637,8 @@ Box 800, 00531 Helsinki, tietosuoja@om.fi.
 
 W praktyce większość tego i tak jest w Twoich rękach: artysta może w każdej chwili usunąć
 stronę napiwków lub zespół z poziomu aplikacji, niedostarczone napiwki fanów na stronie bez
-konta są usuwane w ciągu około godziny, a jeśli używasz tylko Stripe i nigdy się nie
+konta są usuwane w ciągu około godziny,
+chyba że strona zostanie wcześniej przeniesiona na konto, a jeśli używasz tylko Stripe i nigdy się nie
 zalogujesz, nigdy w ogóle nie mieliśmy Twoich napiwków.
 
 ## Dzieci

@@ -21,6 +21,7 @@ import '../first_start/country_picker.dart';
 import '../first_start/start_flow.dart';
 import '../stripe/stripe_key_sheet.dart';
 import '../stripe/stripe_leaving.dart';
+import '../stripe/stripe_widgets.dart';
 import 'songs_go_off_dialog.dart';
 import '../venue/venue_reapproval_screen.dart';
 
@@ -55,6 +56,12 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
   String? _error;
   bool _seededThanks = false;
 
+  /// What the fields showed at first. Only what differs from it is saved: another
+  /// device can have changed the rest. Null for one the artist has changed once
+  /// a save began. The band may have that by now, and then the first value is a
+  /// change, too.
+  String? _firstName, _firstCurrency, _firstThanks, _firstCountry;
+
   /// The band the fields were filled from. The page can outlive it: a band
   /// deleted on another device takes the next one to the front.
   late final String _bandId;
@@ -64,9 +71,9 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     super.initState();
     final app = ref.read(appStateProvider);
     _bandId = app.accountId;
-    _nameController.text = app.displayName;
-    _currency = app.currency;
-    _country = app.activeAccount?.country;
+    _nameController.text = _firstName = app.displayName;
+    _firstCurrency = _currency = app.currency;
+    _firstCountry = _country = app.activeAccount?.country;
   }
 
   @override
@@ -74,12 +81,9 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     super.didChangeDependencies();
     if (_seededThanks) return;
     _seededThanks = true;
-    final app = ref.read(appStateProvider);
-    _thanksController.text =
-        app.tipJar?.thankYouMessage ??
-        app.relayJar?.message ??
-        app.activeAccount?.thankYouMessage ??
-        context.s.t('settings.account_details.default_thanks');
+    _thanksController.text = _firstThanks =
+        ref.read(appStateProvider).thankYouMessage ??
+            context.s.t('settings.account_details.default_thanks');
   }
 
   @override
@@ -224,15 +228,24 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
 
   Future<void> _save() async {
     final s = context.s;
-    final app = ref.read(appStateProvider);
-    final name = _nameController.text.trim();
-    final currency = _currency;
-    final country = _country;
-    final thankYou = _thanksController.text.trim().isEmpty
-        ? s.t('settings.account_details.default_thanks')
-        : _thanksController.text.trim();
+    final data = ref.read(accountDataRepositoryProvider);
+    final notifier = ref.read(appStateProvider.notifier);
+    final usualThanks = s.t('settings.account_details.default_thanks');
+    final typedName = _nameController.text.trim();
+    final typedThanks = _thanksController.text.trim();
+    String? changed(String? now, String? first) => now == first ? null : now;
+    final newName = changed(typedName, _firstName?.trim());
+    final newCurrency = changed(_currency, _firstCurrency);
+    final newThanks = changed(
+        typedThanks.isEmpty ? usualThanks : typedThanks, _firstThanks?.trim());
+    final newCountry = changed(_country, _firstCountry);
+    // The band as the save will find it.
+    final app = notifier.asStored(data, _bandId);
+    final name = newName ?? app.displayName;
+    final currency = newCurrency ?? app.currency;
+    final thankYou = newThanks ?? app.thankYouMessage ?? usualThanks;
 
-    if (name.isEmpty) {
+    if (typedName.isEmpty) {
       setState(
         () => _error = s.t('settings.account_details.error_name_required'),
       );
@@ -249,13 +262,32 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     // Whether the page still shows the band of this save.
     bool here() =>
         mounted && ref.read(appStateProvider).accountId == _bandId;
-    final data = ref.read(accountDataRepositoryProvider);
-    final notifier = ref.read(appStateProvider.notifier);
     // Another band is open. Of a deleted one there is nothing to say.
     void lost() => notifier.hasBand(data, _bandId)
         ? setState(() => _error = notSaved)
         : Navigator.of(context).pop();
     if (!here()) return lost();
+
+    // Nobody is asked to replace a link that has to stay for a set. The save
+    // looks again: a set can start while the artist reads the question.
+    if (currencyChanged) {
+      setState(() {
+        _busy = true;
+        _error = null;
+      });
+      try {
+        await ref
+            .read(stripeKeyProvider.notifier)
+            .keepTipLink(data, _bandId);
+      } catch (e) {
+        if (mounted) setState(() => _error = stripeErrorText(context.s, e));
+        return;
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      if (!mounted) return;
+      if (!here()) return lost();
+    }
 
     // The links of the songs go off with the old currency.
     final songLinks = app.songCurrency != currency &&
@@ -310,6 +342,10 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      if (newName != null) _firstName = null;
+      if (newCurrency != null) _firstCurrency = null;
+      if (newThanks != null) _firstThanks = null;
+      if (newCountry != null) _firstCountry = null;
     });
     // Taken now: the save goes on when the artist leaves the page, and has to
     // say it when it fails then.
@@ -323,10 +359,11 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     var key = ref.read(appStateProvider).keyInUse;
     try {
       final save = await ref.read(stripeKeyProvider.notifier).saveDetails(
-            name: name,
-            currency: currency,
-            thankYouMessage: thankYou,
-            country: country,
+            name: newName,
+            currency: newCurrency,
+            thankYouMessage: newThanks,
+            country: newCountry,
+            usualThanks: usualThanks,
             using: (now) => key = now,
           );
       // Said whenever it comes. Without a network there is no answer yet.
@@ -375,6 +412,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final currencyReplacesLink =
         app.tipJar != null &&
         !(app.tipJar!.isDemo) &&
+        _currency != _firstCurrency &&
         app.tipJar!.currency != _currency;
 
     return Scaffold(

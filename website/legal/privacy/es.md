@@ -483,7 +483,11 @@ iniciado sesión:
   no se pierda sin más, y se entrega en cuanto la pantalla se reconecta. Si nadie se reconecta,
   se **borra sin haber sido vista**, barrida por una tarea programada. Para un artista sin
   cuenta, **esa cola es el único lugar donde se guarda texto escrito por un fan en nuestro
-  servidor, y se vacía en unos 70 minutos.** Para detectar los toques dobles conservamos además una
+  servidor, y se vacía en unos 70 minutos.**
+  Hay una excepción: si en ese tiempo el artista pasa la página a una cuenta, las propinas en
+  espera pasan al historial de esa cuenta. Allí, los nombres y los mensajes se eliminan a los
+  24 meses.
+  Para detectar los toques dobles conservamos además una
   huella unidireccional de una propina hasta que llega la siguiente o se borra la página.
 - **Si la página de propinas pertenece a una cuenta con sesión iniciada**, no hay cola. Nuestro
   servidor escribe la propina **directamente en el propio historial de ese artista** bajo su
@@ -638,7 +642,8 @@ es la **Oficina del Defensor de la Protección de Datos**,
 
 En la práctica, casi todo está ya en tus manos: un artista puede borrar una página de propinas
 o una banda desde la app en cualquier momento, las propinas de los fans no entregadas en una página
-sin cuenta se eliminan en alrededor de una hora y, si solo usas Stripe y nunca inicias sesión, nunca
+sin cuenta se eliminan en alrededor de una hora,
+salvo que antes la página pase a una cuenta, y, si solo usas Stripe y nunca inicias sesión, nunca
 llegamos a tener tus propinas.
 
 ## Menores

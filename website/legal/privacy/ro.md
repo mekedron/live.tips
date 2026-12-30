@@ -465,7 +465,11 @@ Unde ajunge acel text scris de fan, și pentru cât timp, depinde de dacă artis
   acea coadă aproximativ o oră**, ca să nu se piardă pur și simplu, și trece dincolo în clipa în care
   ecranul se reconectează. Dacă nu se reconectează nimeni, este **șters fără să fie văzut**, măturat
   după un orar. Pentru un artist fără cont, **acea coadă este singurul loc în care textul scris de un
-  fan este stocat pe serverul nostru, iar ea este golită în aproximativ 70 de minute.** Ca să depistăm
+  fan este stocat pe serverul nostru, iar ea este golită în aproximativ 70 de minute.**
+  Există o excepție: dacă în acest timp artistul mută pagina într-un cont, bacșișurile în
+  așteptare trec în istoricul acelui cont. Acolo, numele și mesajele sunt eliminate după 24 de
+  luni.
+  Ca să depistăm
   atingerile duble, păstrăm și o amprentă unidirecțională a unui bacșiș până când sosește următorul
   bacșiș sau până când pagina este ștearsă.
 - **Dacă pagina de bacșiș aparține unui cont autentificat**, nu există nicio coadă. Serverul nostru
@@ -618,7 +622,8 @@ Finlanda, aceasta este **Biroul Ombudsmanului pentru protecția datelor**,
 
 În practică, cea mai mare parte este deja în mâinile tale: un artist își poate șterge oricând din
 aplicație o pagină de bacșiș sau o trupă, bacșișurile nelivrate ale fanilor de pe o pagină fără cont
-sunt șterse în aproximativ o oră, iar dacă folosești doar Stripe și nu te autentifici niciodată, noi
+sunt șterse în aproximativ o oră,
+dacă pagina nu este mutată înainte într-un cont, iar dacă folosești doar Stripe și nu te autentifici niciodată, noi
 nu am avut niciodată bacșișurile tale.
 
 ## Copii

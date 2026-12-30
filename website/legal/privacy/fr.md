@@ -516,7 +516,11 @@ connecté :
   perdu, et passe dès que l’écran se reconnecte. Si personne ne se reconnecte, il est
   **supprimé sans avoir été vu**, balayé selon une planification. Pour un artiste sans
   compte, **cette file est le seul endroit où du texte écrit par un fan est stocké sur
-  notre serveur, et elle est vidée en 70 minutes environ.** Pour repérer les doubles
+  notre serveur, et elle est vidée en 70 minutes environ.**
+  Il y a une exception : si l’artiste transfère la page vers un compte pendant ce délai, les
+  pourboires en attente passent dans l’historique de ce compte. Les noms et les messages y
+  sont supprimés après 24 mois.
+  Pour repérer les doubles
   appuis, nous conservons aussi une empreinte à sens unique d’un pourboire jusqu’à
   l’arrivée du pourboire suivant ou jusqu’à la suppression de la page.
 - **Si la page de pourboires appartient à un compte connecté**, il n’y a pas de file.
@@ -686,7 +690,8 @@ Helsinki, tietosuoja@om.fi.
 
 En pratique, l’essentiel est déjà entre vos mains : un artiste peut supprimer une page de
 pourboires ou un groupe depuis l’app à tout moment, les pourboires de fans non livrés sur
-une page sans compte sont effacés en une heure environ, et si vous n’utilisez que Stripe
+une page sans compte sont effacés en une heure environ,
+sauf si la page est d’abord transférée vers un compte, et si vous n’utilisez que Stripe
 et ne vous connectez jamais, nous n’avons jamais eu vos pourboires.
 
 ## Enfants

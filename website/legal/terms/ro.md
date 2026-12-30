@@ -1,8 +1,8 @@
 ---
 title: Termeni de utilizare
 description: live.tips este software gratuit și open-source. Nu suntem furnizor de plăți, nu îți deținem niciodată banii și nu facem promisiuni despre bacșișuri pe care nu le putem vedea. Detaliile, pe scurt și pe șleau.
-updated: 2026-12-28
-updated_label: Ultima actualizare 28 decembrie 2026
+updated: 2026-12-30
+updated_label: Ultima actualizare 30 decembrie 2026
 ---
 
 Acești termeni acoperă aplicația live.tips, acest site, **contul** live.tips opțional și releul
@@ -174,7 +174,11 @@ bacșișurile pot fi întârziate sau pierdute. Cât timp este păstrat un bacș
 este autentificat: pentru o **pagină de bacșiș în spatele căreia nu stă niciun cont**, releul nu
 păstrează în mod deliberat nimic care să permită cuiva să recupereze ulterior un bacșiș — unul livrat
 este șters în clipa în care ecranul artistului îl afișează, iar unul nelivrat este șters în aproximativ
-70 de minute. Pentru un **cont autentificat**, bacșișul este scris în istoricul propriu al acelui
+70 de minute.
+Există o excepție: dacă în acest timp artistul mută pagina într-un cont, bacșișurile în
+așteptare trec în istoricul acelui cont. Acolo, numele și mesajele sunt eliminate după 24 de
+luni.
+Pentru un **cont autentificat**, bacșișul este scris în istoricul propriu al acelui
 artist și păstrat atâta timp cât trăiește trupa, cu excepția numelor și a mesajelor, care sunt
 eliminate după 24 de luni. Politica de confidențialitate detaliază pe larg ambele cazuri.
 

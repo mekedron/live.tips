@@ -1,8 +1,8 @@
 ---
 title: Verwerkersovereenkomst
 description: Als een fan een naam of een bericht achterlaat voor een artiest, bepaalt de artiest waarom, en verwerkt live.tips die gegevens voor hem. Deze overeenkomst legt vast wat we wel en niet met die gegevens mogen doen, zoals artikel 28 van de AVG vereist.
-updated: 2026-12-27
-updated_label: Laatst bijgewerkt op 27 december 2026
+updated: 2026-12-30
+updated_label: Laatst bijgewerkt op 30 december 2026
 ---
 
 Deze overeenkomst maakt deel uit van de [Gebruiksvoorwaarden](/nl/terms/). Zij geldt tussen
@@ -22,7 +22,7 @@ valt er onder deze overeenkomst niets te regelen.
 | **Wiens gegevens** | Die van je fans, en van de andere mensen die via je Stripe-account betalen |
 | **Welke gegevens** | Naam of bijnaam, bericht, bedrag, valuta, tijdstip, betaalmethode, Stripes referentie van de betaling, aangevraagd nummer |
 | **Betalingen die geen fooien zijn** | Als je inlogt met Apple of Google en Stripe in de huidige app koppelt, meldt Stripe ons elke voltooide afrekening en elke geslaagde betaling op je account, met wat het over de betaler weet. Zolang we nog een Stripe-sleutel uit een eerdere versie van de app bewaren, komt onze server deze betalingen ook tegen wanneer hij je fooien leest, en als die sleutel een webhook toestond, meldt Stripe ze ook aan ons. We lezen ze alleen om je fooien te vinden en slaan niets van de andere op. Elke betaling via een kaartlezer telt als fooi |
-| **Hoe lang** | Zolang je de dienst gebruikt. Namen en berichten worden na 24 maanden verwijderd. Op een fooienpagina zonder account worden niet-afgeleverde fooien binnen ongeveer 70 minuten gewist |
+| **Hoe lang** | Zolang je de dienst gebruikt. Namen en berichten worden na 24 maanden verwijderd. Op een fooienpagina zonder account worden niet-afgeleverde fooien binnen ongeveer 70 minuten gewist, tenzij de pagina eerst naar een account wordt verplaatst |
 
 We vragen fans niet om gevoelige gegevens. Een fan kan nog steeds iets gevoeligs in een bericht
 schrijven, dus nodig ze daar niet toe uit.
