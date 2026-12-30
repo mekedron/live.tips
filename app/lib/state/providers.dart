@@ -1452,27 +1452,31 @@ class AppStateNotifier extends Notifier<AppState> {
   /// demo's, not the band the demo happens to be standing in front of (#52).
   /// The screen follows at once: without internet no save is confirmed.
   ///
-  /// The song requests stay as they are stored, whatever [band] says of them:
-  /// during a set another device can have changed the prices, and the open band
-  /// still has the old ones. [saveSongRequests] changes them. Only while the
-  /// account is still loading nobody knows what is stored: then the open band
-  /// has the songs, and to save none would erase them.
+  /// Only what differs in [band] from the open band is saved: during a set
+  /// another device can have changed the rest, and the open band still has it
+  /// as it was. The song requests stay as they are stored, whatever [band] says
+  /// of them: [saveSongRequests] changes them. Only while the account is still
+  /// loading nobody knows what is stored: then all of [band] is saved, with the
+  /// songs of the open band, and to save none would erase them.
   Future<void> updateBand(BandSettings band) async {
     final repo = ref.read(
         state.demo ? _demoRepositoryProvider : accountDataRepositoryProvider);
     final storageId = state.storageId;
-    BandSettings withSongs(SongRequestSettings songs) {
-      final next = band.copyWith(songRequests: songs);
-      return state.demo ? next : _priced(repo, storageId, next);
-    }
+    BandSettings priced(BandSettings next) =>
+        state.demo ? next : _priced(repo, storageId, next);
 
-    final shown = state.band.songRequests;
+    final before = state.band;
+    final next =
+        priced(band.copyWith(songRequests: before.songRequests));
     final loaded = repo.listBands().any((known) => known.id == storageId);
     final saved = repo.saveBandSettings(
         storageId,
-        withSongs(
-            loaded ? repo.readBandSettings(storageId).songRequests : shown));
-    state = state.copyWith(band: withSongs(shown));
+        loaded
+            ? priced(repo
+                .readBandSettings(storageId)
+                .withChange(from: before, to: band))
+            : next);
+    state = state.copyWith(band: next);
     await saved;
   }
 

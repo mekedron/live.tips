@@ -5,9 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/secure_store.dart';
+import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/domain/band_settings.dart';
+import 'package:live_tips/domain/poster.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
+import 'package:live_tips/domain/suggested_amounts.dart';
 import 'package:live_tips/features/requests/requests_screen.dart';
 import 'package:live_tips/features/shell/app_shell.dart';
 import 'package:live_tips/state/cloud_session_coordinator.dart';
@@ -124,6 +127,100 @@ void main() {
     expect(shown().band.songRequests.defaultPriceMinor, 5900,
         reason: 'also after the set, without a restart');
   }, follow: true);
+
+  group('the band is changed on the tablet during the set of the phone, and '
+      'the phone', () {
+    final amounts =
+        SuggestedAmounts(currency: 'usd', amounts: [1000, 3000, 5000]);
+
+    /// Runs [onPhone] after the tablet's change, and gives what is stored then.
+    void phoneTest(
+            String name,
+            Future<void> Function(Device phone, AppStateNotifier app) onPhone,
+            void Function(BandSettings stored) check,
+            {BandSettings? before,
+            Map<String, Object?> theirs = const {}}) =>
+        accountTest(name, (w, p) async {
+          final doc = w.db.doc('users/$uid/bands/$band');
+          if (before != null) {
+            await doc.update({
+              'bandSettings': before.copyWith(songRequests: _songs).toJson(),
+            });
+          }
+          final phone = await w.device('dev_a');
+          await phone.goLive();
+          await doc.update({
+            'bandSettings.suggestedAmounts': amounts.toJson(),
+            'bandSettings.qrMode': QrMode.stripe.wire,
+            'bandSettings.poster.headline': 'Tip the band',
+            'bandSettings.songRequests.defaultPriceMinor': 5900,
+            ...theirs,
+          });
+          await w.wait();
+          await onPhone(
+              phone, phone.container.read(appStateProvider.notifier));
+          await w.wait();
+          final stored = BandSettings.fromJson(
+              ((await doc.get()).data()!['bandSettings'] as Map).cast());
+          expect(stored.songRequests.defaultPriceMinor, 5900);
+          check(stored);
+        }, follow: true);
+
+    BandSettings shown(Device phone) =>
+        phone.container.read(appStateProvider).band;
+
+    phoneTest('changes the goal: the amounts, the QR code and the poster stay',
+        (phone, app) async => phone.controller.editGoal(20000), (stored) {
+      expect(stored.lastGoalMinor, 20000);
+      expect(stored.suggestedAmounts, amounts);
+      expect(stored.qrMode, QrMode.stripe);
+      expect(stored.poster.headline, 'Tip the band');
+    });
+
+    phoneTest('changes the look of the poster: the tablet\'s words stay on it',
+        (phone, app) async {
+      final band = shown(phone);
+      await app.updateBand(band.copyWith(
+          poster: band.poster.copyWith(theme: PosterTheme.goldOnBlack)));
+    }, (stored) {
+      expect(stored.poster.theme, PosterTheme.goldOnBlack);
+      expect(stored.poster.headline, 'Tip the band');
+      expect(stored.suggestedAmounts, amounts);
+      expect(stored.qrMode, QrMode.stripe);
+    });
+
+    phoneTest('changes what the QR code opens: the rest stays',
+        (phone, app) =>
+            app.updateBand(shown(phone).copyWith(qrMode: QrMode.stripe)),
+        (stored) {
+      expect(stored.qrMode, QrMode.stripe);
+      expect(stored.suggestedAmounts, amounts);
+      expect(stored.poster.headline, 'Tip the band');
+      expect(stored.lastGoalMinor, 30000);
+    }, theirs: {
+      'bandSettings.qrMode': QrMode.connected.wire,
+      'bandSettings.lastGoalMinor': 30000,
+    });
+
+    phoneTest('clears the amounts and the words of the poster: they stay '
+        'cleared', (phone, app) async {
+      final band = shown(phone);
+      expect(band.suggestedAmounts, isNotNull);
+      await app.updateBand(band.copyWith(
+          suggestedAmounts: null, poster: band.poster.copyWith(headline: '')));
+      phone.controller.editGoal(20000);
+    }, (stored) {
+      expect(stored.suggestedAmounts, isNull);
+      expect(stored.poster.headline, '');
+      expect(stored.poster.footer, 'See you soon');
+      expect(stored.lastGoalMinor, 20000);
+    },
+        before: BandSettings(
+            suggestedAmounts:
+                SuggestedAmounts(currency: 'usd', amounts: [200, 500, 900]),
+            poster: const PosterSettings(headline: 'Our first words')),
+        theirs: {'bandSettings.poster.footer': 'See you soon'});
+  });
 
   accountTest(
       'the first message of a set fails and the lead is lost: a press from '

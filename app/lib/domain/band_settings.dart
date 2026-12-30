@@ -102,6 +102,9 @@ class BandSettings {
     if (changes.containsKey('lastGoalIn')) {
       changes['lastGoalMinor'] = lastGoalMinor;
     }
+    if (changes.containsKey('poster')) {
+      changes['poster'] = _changes(before.poster.toJson(), poster.toJson());
+    }
     if (changes.containsKey('songRequests')) {
       final songs = _changes(
           before.songRequests.toJson(), songRequests.toJson());
@@ -118,6 +121,19 @@ class BandSettings {
       changes['songRequests'] = songs;
     }
     return changes;
+  }
+
+  /// These settings with what the artist changed [from] one state [to] another,
+  /// but for the song requests: they stay.
+  BandSettings withChange(
+      {required BandSettings from, required BandSettings to}) {
+    final now = toJson();
+    final changes = to.changesFrom(from);
+    return BandSettings.fromJson({
+      ...now,
+      ...changes,
+      'poster': {...now['poster'] as Map, ...?changes['poster'] as Map?},
+    }).copyWith(songRequests: songRequests);
   }
 
   static Map<String, dynamic> _changes(
