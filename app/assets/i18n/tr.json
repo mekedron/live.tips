@@ -8,6 +8,7 @@
   "account.profile_upload.failed": "Profillerini taşıyamadık. Hâlâ bu cihazda duruyorlar.",
   "account.profile_upload.stripe_key": "Bir profil Stripe kullanıyorsa, Stripe anahtarı bu cihazda kalır. Biz onu asla görmeyiz.",
   "common.cancel": "İptal",
+  "common.delete": "Sil",
   "common.open": "Aç",
   "common.remove": "Kaldır",
   "enum.drink.lager": "Lager",

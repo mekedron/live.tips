@@ -8,6 +8,7 @@
   "account.profile_upload.failed": "We konden je profielen niet verplaatsen. Ze staan nog op dit apparaat.",
   "account.profile_upload.stripe_key": "Als een profiel Stripe gebruikt, blijft de Stripe-sleutel ervan op dit apparaat. Wij krijgen hem nooit te zien.",
   "common.cancel": "Annuleren",
+  "common.delete": "Verwijderen",
   "common.open": "Openen",
   "common.remove": "Verwijderen",
   "enum.drink.lager": "Lager",

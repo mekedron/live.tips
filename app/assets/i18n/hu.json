@@ -8,6 +8,7 @@
   "account.profile_upload.failed": "Nem sikerült áthelyezni a profiljaidat. Továbbra is ezen az eszközön vannak.",
   "account.profile_upload.stripe_key": "Ha egy profil a Stripe-ot használja, a Stripe-kulcsa ezen a készüléken marad. Mi soha nem látjuk.",
   "common.cancel": "Mégse",
+  "common.delete": "Törlés",
   "common.open": "Megnyitás",
   "common.remove": "Eltávolítás",
   "enum.drink.lager": "Lager",

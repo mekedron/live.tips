@@ -8,6 +8,7 @@
   "account.profile_upload.failed": "Ekki tókst að flytja prófílana þína. Þeir eru enn á þessu tæki.",
   "account.profile_upload.stripe_key": "Ef prófíll notar Stripe verður Stripe-lykill hans áfram í þessu tæki. Við sjáum hann aldrei.",
   "common.cancel": "Hætta við",
+  "common.delete": "Eyða",
   "common.open": "Opna",
   "common.remove": "Fjarlægja",
   "enum.drink.lager": "Lager",

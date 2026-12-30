@@ -8,6 +8,7 @@
   "account.profile_upload.failed": "Nu am putut muta profilurile tale. Sunt în continuare pe acest dispozitiv.",
   "account.profile_upload.stripe_key": "Dacă un profil folosește Stripe, cheia lui Stripe rămâne pe acest dispozitiv. Noi nu o vedem niciodată.",
   "common.cancel": "Anulează",
+  "common.delete": "Șterge",
   "common.open": "Deschide",
   "common.remove": "Elimină",
   "enum.drink.lager": "Lager",

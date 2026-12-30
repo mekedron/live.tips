@@ -8,6 +8,7 @@
   "account.profile_upload.failed": "Δεν μπορέσαμε να μεταφέρουμε τα προφίλ σου. Είναι ακόμα σε αυτή τη συσκευή.",
   "account.profile_upload.stripe_key": "Αν ένα προφίλ χρησιμοποιεί Stripe, το κλειδί του Stripe μένει σε αυτή τη συσκευή. Εμείς δεν το βλέπουμε ποτέ.",
   "common.cancel": "Άκυρο",
+  "common.delete": "Διαγραφή",
   "common.open": "Άνοιγμα",
   "common.remove": "Αφαίρεση",
   "enum.drink.lager": "Λάγκερ",

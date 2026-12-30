@@ -8,6 +8,7 @@
   "account.profile_upload.failed": "Profiilejasi ei voitu siirtää. Ne ovat edelleen tällä laitteella.",
   "account.profile_upload.stripe_key": "Jos profiili käyttää Stripeä, sen Stripe-avain pysyy tällä laitteella. Me emme koskaan näe sitä.",
   "common.cancel": "Peruuta",
+  "common.delete": "Poista",
   "common.open": "Avaa",
   "common.remove": "Poista",
   "enum.drink.lager": "Lager",

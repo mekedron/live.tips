@@ -52,6 +52,8 @@ void main() {
       for (final key in en.keys)
         if (key.startsWith(RegExp(r'tip_page\.|fan_view\.')) ||
             const {
+              // On the red button of "Delete tip page?".
+              'common.delete',
               'setup.leave_body_page',
               'settings.amounts.note_cards_only',
               'settings.amounts.note_no_way',
@@ -60,7 +62,7 @@ void main() {
             }.contains(key))
           key,
     ];
-    expect(keys, hasLength(33));
+    expect(keys, hasLength(34));
     for (final locale in kAppLocales) {
       expect({for (final key in keys) if (!read(locale.code).containsKey(key)) key},
           isEmpty,

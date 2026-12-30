@@ -8,6 +8,7 @@
   "account.profile_upload.failed": "Não conseguimos mover os teus perfis. Continuam neste dispositivo.",
   "account.profile_upload.stripe_key": "Se um perfil usar o Stripe, a respetiva chave Stripe fica neste dispositivo. Nós nunca a vemos.",
   "common.cancel": "Cancelar",
+  "common.delete": "Eliminar",
   "common.open": "Abrir",
   "common.remove": "Remover",
   "enum.drink.lager": "Lager",

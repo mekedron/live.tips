@@ -8,6 +8,7 @@
   "account.profile_upload.failed": "Vi kunde inte flytta dina profiler. De finns kvar på den här enheten.",
   "account.profile_upload.stripe_key": "Om en profil använder Stripe stannar dess Stripe-nyckel på den här enheten. Vi ser den aldrig.",
   "common.cancel": "Avbryt",
+  "common.delete": "Radera",
   "common.open": "Öppna",
   "common.remove": "Ta bort",
   "enum.drink.lager": "Lager",

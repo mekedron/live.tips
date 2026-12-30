@@ -8,6 +8,7 @@
   "account.profile_upload.failed": "Не удалось перенести ваши профили. Они остались на этом устройстве.",
   "account.profile_upload.stripe_key": "Если профиль использует Stripe, его ключ Stripe остаётся на этом устройстве. Мы его никогда не видим.",
   "common.cancel": "Отмена",
+  "common.delete": "Удалить",
   "common.open": "Открыть",
   "common.remove": "Удалить",
   "enum.drink.lager": "Лагер",

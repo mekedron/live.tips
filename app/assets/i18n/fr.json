@@ -8,6 +8,7 @@
   "account.profile_upload.failed": "Nous n'avons pas pu déplacer vos profils. Ils sont toujours sur cet appareil.",
   "account.profile_upload.stripe_key": "Si un profil utilise Stripe, sa clé Stripe reste sur cet appareil. Nous ne la voyons jamais.",
   "common.cancel": "Annuler",
+  "common.delete": "Supprimer",
   "common.open": "Ouvrir",
   "common.remove": "Supprimer",
   "enum.drink.lager": "Lager",
