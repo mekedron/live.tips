@@ -431,6 +431,8 @@
   "settings.relay_method.paste_tooltip": "Vložit",
   "settings.relay_method.remove_button": "Odebrat {method}",
   "settings.relay_method.save_button": "Uložit",
+  "settings.requests.card_failed": "Tvoje stránka se spropitným zatím neukazuje žádné písničky: platbu kartou se nepodařilo nastavit. Zruš zaškrtnutí u „{card}“ a pak ji znovu zaškrtni.",
+  "settings.requests.no_method": "Tvoje stránka se spropitným zatím neukazuje žádné písničky: zaškrtni tady platební metodu. Když nějakou přidáš v sekci {settings}, zaškrtni ji i tady.",
   "settings.security.intro": "Všechna zařízení přihlášená k tomuto účtu. Profily, spropitné a historie se synchronizují do každého z nich — takže starý telefon v šuplíku se vyplatí ze seznamu odebrat.",
   "settings.security.reauth_failed_unfinished": "Nepodařilo se dosáhnout na všechna zařízení a toto zařízení se nedokázalo znovu přihlásit. Klepni na „Try again“.",
   "settings.security.revoke": "Odebrat",

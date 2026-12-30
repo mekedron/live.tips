@@ -133,8 +133,10 @@ void main() {
   /// The band's song-request master switch, on.
   Future<void> enableRequests() async {
     final app = container.read(appStateProvider);
-    await container.read(appStateProvider.notifier).updateBand(app.band
-        .copyWith(songRequests: const SongRequestSettings(enabled: true)));
+    await container.read(appStateProvider.notifier).saveSongRequests(
+        container.read(accountDataRepositoryProvider),
+        app.storageId,
+        const SongRequestSettings(enabled: true));
   }
 
   test(

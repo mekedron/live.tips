@@ -160,7 +160,10 @@ void main() {
       final phone = await w.device();
       await phone.container
           .read(appStateProvider.notifier)
-          .updateBand(phone.app.band.copyWith(songRequests: songs));
+          .saveSongRequests(
+              phone.container.read(accountDataRepositoryProvider),
+              phone.app.storageId,
+              songs);
       await pumpEventQueue();
 
       await phone.stripe.connect(key, draft: StripeDevice.draft);
@@ -324,8 +327,10 @@ void main() {
     await phone.stripe.connect(other, draft: StripeDevice.draft);
     final songLink = w.stripe.addLink();
     final app = phone.container.read(appStateProvider.notifier);
-    await app.updateBand(phone.app.band.copyWith(
-        songRequests: SongRequestSettings(enabled: true, methods: const [
+    await app.saveSongRequests(
+        phone.container.read(accountDataRepositoryProvider),
+        phone.app.storageId,
+        SongRequestSettings(enabled: true, methods: const [
       'stripe'
     ], songs: [
       SongEntry(
@@ -340,7 +345,7 @@ void main() {
           title: 'Wonderwall',
         ),
       ),
-    ])));
+    ]));
     await pumpEventQueue();
     w.stripe.allow(other, denied: deniedLater);
     return (w, phone);

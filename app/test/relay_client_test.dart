@@ -239,14 +239,14 @@ void main() {
     await client.setJarRequests(
       jar: _jar,
       secret: 's',
-      config: const {'enabled': true, 'songs': []},
+      config: const {'enabled': false, 'songs': []},
     );
 
     expect(backend.names, ['setJarRequests']);
     final args = backend.argsFor('setJarRequests');
     expect(args['jarId'], 'jar_abc');
     expect(args['secret'], 's');
-    expect(args['config'], {'enabled': true, 'songs': []});
+    expect(args['config'], {'enabled': false, 'songs': []});
     // The open/queue parts belong to the session plumbing — absent here,
     // they must be absent on the wire, not null.
     expect(args.containsKey('open'), isFalse);
@@ -274,6 +274,17 @@ void main() {
     expect(args.containsKey('config'), isFalse);
   });
 
+  RelayJar page(String currency, {bool relay = true}) => RelayJar(
+        jarId: 'jar_abc',
+        tipUrl: 'https://tip.live.tips/t/jar_abc',
+        artistName: 'The Midnight Foxes',
+        currency: currency,
+        revolutUsername: relay ? 'foxes' : null,
+        mobilepayBoxId: 'box-1',
+        monzoUsername: relay ? 'foxes' : null,
+        createdAtMs: 1,
+      );
+
   test('requestsConfigWire shapes the config: currency-filtered methods, '
       'stripe blob reduced to its url', () {
     const settings = SongRequestSettings(
@@ -300,7 +311,7 @@ void main() {
       ],
     );
 
-    expect(requestsConfigWire(settings, jarCurrency: 'dkk'), {
+    expect(requestsConfigWire(settings, page: page('dkk')), {
       'enabled': true,
       'defaultPriceMinor': 700,
       'methods': ['stripe', 'revolut'],
@@ -317,13 +328,61 @@ void main() {
     });
 
     expect(
-      requestsConfigWire(settings, jarCurrency: 'eur')['methods'],
+      requestsConfigWire(settings, page: page('eur'))['methods'],
       ['stripe', 'revolut', 'mobilepay'],
     );
     expect(
-      requestsConfigWire(settings, jarCurrency: 'gbp')['methods'],
+      requestsConfigWire(settings, page: page('gbp'))['methods'],
       ['stripe', 'revolut', 'monzo'],
     );
+  });
+
+  test('requestsConfigWire offers only songs that somebody can pay for', () {
+    SongRequestSettings songs(List<String> methods) => SongRequestSettings(
+          enabled: true,
+          methods: methods,
+          songs: const [
+            SongEntry(id: 'sng_a1', title: 'Wonderwall'),
+            SongEntry(
+              id: 'sng_b2',
+              title: 'Yesterday',
+              stripe: StripeSongLink(
+                productId: 'prod_1',
+                priceId: 'price_1',
+                paymentLinkId: 'plink_1',
+                url: 'https://buy.stripe.com/song_b2',
+                priceMinor: 500,
+                title: 'Yesterday',
+              ),
+            ),
+          ],
+        );
+    List<String> offered(List<String> methods, RelayJar page) => [
+          for (final song in requestsConfigWire(songs(methods), page: page)[
+              'songs'] as List)
+            (song as Map)['id'] as String,
+        ];
+
+    // Nothing is ticked, not on the page, or not in this currency.
+    expect(offered([], page('eur')), isEmpty);
+    expect(offered(['revolut'], page('eur', relay: false)), isEmpty);
+    expect(offered(['mobilepay'], page('nok')), isEmpty);
+    // By card only the song that has a link.
+    expect(offered(['stripe'], page('eur')), ['sng_b2']);
+    expect(offered(['stripe', 'mobilepay'], page('nok')), ['sng_b2']);
+    expect(offered(['stripe', 'revolut'], page('eur')), ['sng_a1', 'sng_b2']);
+  });
+
+  test('requests that are on without a song: the wire says so, and the server '
+      'is told that there are none, because it refuses the other', () async {
+    const settings = SongRequestSettings(enabled: true, methods: ['revolut']);
+    final config = requestsConfigWire(settings, page: page('eur'));
+    expect(config['enabled'], isTrue);
+    expect(config['songs'], isEmpty);
+    final backend = FakeCallables();
+    await fakeRelayClient(backend)
+        .setJarRequests(jar: _jar, secret: 's', config: config);
+    expect(backend.argsFor('setJarRequests')['config'], kNoSongsWire);
   });
 
   test('the enforcing fake refuses a config the server would: over-long '

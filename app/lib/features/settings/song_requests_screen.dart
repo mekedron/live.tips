@@ -15,11 +15,34 @@ import '../../l10n/enum_labels.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
+import '../../state/venue_providers.dart';
 import '../../widgets/goal_editor.dart';
 import '../../widgets/lt_ui.dart';
 import '../account/signed_out.dart';
 import '../stripe/stripe_key_sheet.dart';
 import 'suggested_amounts_screen.dart';
+
+/// How many saves of song requests are under way, and may be making song links.
+/// Not the screen's own: the artist can leave it and come back meanwhile.
+class _SavesUnderWay extends Notifier<int> {
+  /// The number of the latest save.
+  int latest = 0;
+
+  @override
+  int build() => 0;
+
+  int begin() {
+    state++;
+    return ++latest;
+  }
+
+  void end() {
+    if (ref.mounted) state--;
+  }
+}
+
+final _savesUnderWayProvider =
+    NotifierProvider<_SavesUnderWay, int>(_SavesUnderWay.new);
 
 /// Edits the band's song-request setup (issue #64): the master toggle, the
 /// default price, which of the band's payment methods fans may request with,
@@ -54,6 +77,35 @@ class _SongRequestsScreenState extends ConsumerState<_SongRequestsPage> {
   void initState() {
     super.initState();
     _container;
+  }
+
+  /// Only what the band really offers appears here — a checkbox for a method
+  /// the fan page can't show would be a promise nobody keeps.
+  static List<TipMethod> _offered(AppState app) => [
+        if (app.tipJar != null) TipMethod.stripe,
+        for (final method in TipMethod.relayMethods)
+          if (app.relayJar?.takes(method.wire) ?? false) method,
+      ];
+
+  /// What [now] has ticked, for an artist who switches requests on. With no
+  /// tick among what the band offers, it is everything there that works for
+  /// songs in [currency]: a page whose songs nobody can pay for helps nobody.
+  List<String> _ticksFor(SongRequestSettings now, String currency) {
+    final app = _container.read(appStateProvider);
+    final card = !app.tipLinkOff &&
+        canUseStripeKey(app, venue: _container.read(venueModeActiveProvider));
+    final eligible = [
+      for (final method in _offered(app))
+        if (requestMethodEligible(method.wire, currency)) method,
+    ];
+    if (eligible.any((method) => now.methods.contains(method.wire))) {
+      return now.methods;
+    }
+    return [
+      ...now.methods,
+      for (final method in eligible)
+        if (method != TipMethod.stripe || card) method.wire,
+    ];
   }
 
   /// Whether the songs of [settings] have payment links to keep in step.
@@ -101,9 +153,11 @@ class _SongRequestsScreenState extends ConsumerState<_SongRequestsPage> {
   ///
   /// All of it is about the band that is open now: the artist can open another
   /// one before Stripe or the server has answered.
+  ///
+  /// With [switchesOn] the app may tick Card by itself ([_ticksFor]).
   Future<void> _apply(
       SongRequestSettings Function(SongRequestSettings now) edit,
-      {String? shownIn}) async {
+      {String? shownIn, bool switchesOn = false}) async {
     final storageId = _container.read(appStateProvider).storageId;
     SongRequestSettings edited() {
       final app = _container.read(appStateProvider);
@@ -126,24 +180,34 @@ class _SongRequestsScreenState extends ConsumerState<_SongRequestsPage> {
     final requests = _sellsThroughStripe(next)
         ? _container.read(stripeRequestsFactoryProvider)()
         : null;
-    await _container
-        .read(appStateProvider.notifier)
-        .saveSongRequests(repo, app.storageId, next);
-    // Flipping the MASTER switch while a set runs on this device must reach
-    // tonight's session too: the config publish below tells the fan page
-    // what's on the menu, but only an armed open window lets fans order —
-    // and the session is what arms it. Without this, a set that went live
-    // before the feature was enabled could never take a request until it
-    // was stopped and restarted (the owner's night, issue #68). Only the
-    // enabled TRANSITION speaks: library edits with the feature already on
-    // must not overrule the artist's go-live choice or a mid-set pause.
-    // (Profile switching is refused during a set, so a running session is
-    // always the open band's.)
-    final on = next.enabled && next.pricedIn(app.songCurrency);
-    if (app.takesSongRequests != on && _isOpen(app)) {
-      _container.read(liveSessionProvider.notifier).setRequestsOpen(on);
+    final saves = _container.read(_savesUnderWayProvider.notifier);
+    final save = saves.begin();
+    try {
+      await _container
+          .read(appStateProvider.notifier)
+          .saveSongRequests(repo, app.storageId, next);
+      // Flipping the MASTER switch while a set runs on this device must reach
+      // tonight's session too: the config publish below tells the fan page
+      // what's on the menu, but only an armed open window lets fans order —
+      // and the session is what arms it. Without this, a set that went live
+      // before the feature was enabled could never take a request until it
+      // was stopped and restarted (the owner's night, issue #68). Only the
+      // enabled TRANSITION speaks: library edits with the feature already on
+      // must not overrule the artist's go-live choice or a mid-set pause.
+      // (Profile switching is refused during a set, so a running session is
+      // always the open band's.)
+      final on = next.enabled && next.pricedIn(app.songCurrency);
+      if (app.takesSongRequests != on && _isOpen(app)) {
+        _container.read(liveSessionProvider.notifier).setRequestsOpen(on);
+      }
+      await _syncStripeLinks(requests, app, repo, now.songs, next,
+          triesCard: switchesOn &&
+              !now.methods.contains(TipMethod.stripe.wire) &&
+              next.methods.contains(TipMethod.stripe.wire),
+          isLatest: () => saves.latest == save);
+    } finally {
+      saves.end();
     }
-    await _syncStripeLinks(requests, app, repo, now.songs, next);
     if (!app.demo) await _publish(app, repo);
   }
 
@@ -156,13 +220,20 @@ class _SongRequestsScreenState extends ConsumerState<_SongRequestsPage> {
   /// card checkbox row says so), which is when there are [requests]. The diff
   /// itself lives in [StripeSongLinkSync]; this is the glue: persist what
   /// landed, surface what didn't, once.
+  ///
+  /// [triesCard] when the app ticked Card, not the artist: without a single link
+  /// the tick goes again, and nobody is bothered with it. Not when the artist
+  /// has changed something since, which [isLatest] says: the tick can be the
+  /// artist's own by then, and that save sees to the links itself.
   Future<void> _syncStripeLinks(
     StripeRequests? requests,
     AppState app,
     AccountDataRepository repo,
     List<SongEntry> previousSongs,
-    SongRequestSettings next,
-  ) async {
+    SongRequestSettings next, {
+    required bool triesCard,
+    required bool Function() isLatest,
+  }) async {
     // The save may find another key by its turn.
     var key = app.keyInUse;
     final kept = {for (final song in next.songs) song.id};
@@ -174,6 +245,30 @@ class _SongRequestsScreenState extends ConsumerState<_SongRequestsPage> {
                 if (!kept.contains(song.id)) song,
             ],
             using: (now) => key = now);
+    if (triesCard &&
+        requests != null &&
+        next.songs.isNotEmpty &&
+        (outcome?.songs.every((song) => song.stripe == null) ?? true)) {
+      if (isLatest()) {
+        final now = repo.readBandSettings(app.accountId).songRequests;
+        _container
+            .read(appStateProvider.notifier)
+            .saveSongRequests(
+                repo,
+                app.accountId,
+                now.copyWith(methods: [
+                  for (final method in now.methods)
+                    if (method != TipMethod.stripe.wire) method,
+                ]))
+            .ignore();
+      }
+      if (outcome?.keyProblem == StripeProblem.dead &&
+          _isOpen(app) &&
+          _container.read(appStateProvider).keyInUse == key) {
+        _container.read(appStateProvider.notifier).stripeKeyRefused(key);
+      }
+      return;
+    }
     if (outcome == null) {
       if (requests != null && mounted && _isOpen(app)) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -272,10 +367,12 @@ class _SongRequestsScreenState extends ConsumerState<_SongRequestsPage> {
   Future<void> _toggleRequests(bool on, String currency) => _apply(
       (now) => now.copyWith(
           enabled: on,
+          methods: on ? _ticksFor(now, currency) : null,
           currency: on && !_container.read(appStateProvider).demo
               ? currency
               : null),
-      shownIn: currency);
+      shownIn: currency,
+      switchesOn: on);
 
   Future<void> _addSong(SongRequestSettings requests, String currency) async {
     if (!await _mayAddPrice(requests) || !mounted) return;
@@ -331,17 +428,8 @@ class _SongRequestsScreenState extends ConsumerState<_SongRequestsPage> {
     final requests =
         ref.watch(appStateProvider.select((state) => state.band.songRequests));
     final app = ref.watch(appStateProvider);
-    final jar = app.relayJar;
     final currency = app.songCurrency;
-
-    // Only what the jar actually offers appears here — a checkbox for a
-    // method the fan page can't show would be a promise nobody keeps.
-    final offered = <TipMethod>[
-      if (app.tipJar != null) TipMethod.stripe,
-      if (jar?.hasRevolut ?? false) TipMethod.revolut,
-      if (jar?.hasMobilePay ?? false) TipMethod.mobilepay,
-      if (jar?.hasMonzo ?? false) TipMethod.monzo,
-    ];
+    final offered = _offered(app);
     // Ticked, offered, currency-eligible relay methods — the set the fan
     // page will really show, and the trigger for the unverified warning.
     final tickedRelay = [
@@ -351,6 +439,21 @@ class _SongRequestsScreenState extends ConsumerState<_SongRequestsPage> {
             requestMethodEligible(m.wire, currency))
           m,
     ];
+    final saving = ref.watch(_savesUnderWayProvider) > 0;
+    // While they may be getting their links, the songs count as if they had one.
+    final cardTicked = offered.contains(TipMethod.stripe) &&
+        requests.methods.contains(TipMethod.stripe.wire);
+    final byCard = cardTicked &&
+        (requests.songs.isEmpty ||
+            saving ||
+            requests.songs
+                .any((song) => requests.linkChargesPriceOf(song, currency)));
+    // Without any method the first row says what to do.
+    final nobodyCanPay = app.takesSongRequests &&
+        !app.demo &&
+        offered.isNotEmpty &&
+        tickedRelay.isEmpty &&
+        !byCard;
 
     return Scaffold(
       appBar: AppBar(title: Text(s.t('settings.requests.title'))),
@@ -406,33 +509,27 @@ class _SongRequestsScreenState extends ConsumerState<_SongRequestsPage> {
                       _methodRow(requests, method, currency),
                 ],
               ),
-              if (tickedRelay.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                // Plain words, on purpose: the app cannot see the
-                // MobilePay/Revolut/Monzo ledgers, so a request paid through
-                // them is the fan's claim, not a receipt.
-                LtCard(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.visibility_outlined,
-                          size: 20, color: c.onWarningContainer),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          s.t('settings.requests.unverified_warning'),
-                          style: TextStyle(
-                            fontFamily: kFontBody,
-                            fontSize: 13,
-                            height: 1.45,
-                            color: c.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+              if (nobodyCanPay)
+                _Note(
+                  icon: Icons.info_outline_rounded,
+                  // Without Stripe here another try would not help: the row of
+                  // Card says what is missing.
+                  text: cardTicked && app.hasStripe
+                      ? s.t('settings.requests.card_failed', {
+                          'card': TipMethod.stripe.l10nLabel(context),
+                        })
+                      : s.t('settings.requests.no_method', {
+                          'settings': s.t('settings.main.title'),
+                        }),
                 ),
-              ],
+              // Plain words, on purpose: the app cannot see the
+              // MobilePay/Revolut/Monzo ledgers, so a request paid through
+              // them is the fan's claim, not a receipt.
+              if (tickedRelay.isNotEmpty)
+                _Note(
+                  icon: Icons.visibility_outlined,
+                  text: s.t('settings.requests.unverified_warning'),
+                ),
               const SizedBox(height: 14),
               LtRowGroup(
                 header: s.t('settings.requests.songs_header'),
@@ -682,6 +779,42 @@ class _SongEditorState extends State<_SongEditor> {
             onPressed: _save,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// What the artist should know about the payment methods above it.
+class _Note extends StatelessWidget {
+  const _Note({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.lt;
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: LtCard(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 20, color: c.onWarningContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                text,
+                style: TextStyle(
+                  fontFamily: kFontBody,
+                  fontSize: 13,
+                  height: 1.45,
+                  color: c.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

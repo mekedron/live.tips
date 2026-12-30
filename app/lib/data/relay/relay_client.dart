@@ -347,6 +347,9 @@ class RelayClient {
   /// [resetBy] is the id of a fresh set whose [queue] replaces last night's.
   /// The server does that once per set; a repeat brings only its verdicts.
   ///
+  /// The server refuses a [config] that is on without a song. It is told that
+  /// there is none.
+  ///
   /// [closeOf], with [open] false, is the id of the set that is over. The
   /// server ignores the close when a newer set has reset the page.
   ///
@@ -365,7 +368,11 @@ class RelayClient {
     await _send('setJarRequests', {
       'jarId': jar.jarId,
       'secret': ?secret,
-      'config': ?config,
+      'config': ?(config != null &&
+              config['enabled'] == true &&
+              (config['songs'] as List).isEmpty
+          ? kNoSongsWire
+          : config),
       'open': ?open,
       'queue': ?queue,
       'resetBy': ?resetBy,
@@ -428,37 +435,50 @@ class RelayClient {
 }
 
 /// The `config` part of the `setJarRequests` payload, shaped for the wire:
-/// methods filtered down to what [jarCurrency] can honestly offer (the
-/// artist's raw ticks stay in [SongRequestSettings.methods] — a currency
+/// methods filtered down to what [page] has and its currency can honestly offer
+/// (the artist's raw ticks stay in [SongRequestSettings.methods] — a currency
 /// change must not rewrite them), and each song's Stripe link record reduced
 /// to the one field the fan page needs, its URL. Pure, so it can be tested
 /// without a client and reused by every publish seam.
 ///
-/// Prices that are numbers in another currency than [jarCurrency] never reach
-/// the page: it gets no songs then, and no price it could refuse. Nor does a
-/// card link that charges another price than the page would show beside it.
+/// Prices that are numbers in another currency than that of [page] never reach
+/// it: it gets no songs then, and no price it could refuse. Nor does a card link
+/// that charges another price than the page would show beside it.
+///
+/// A song that nobody can pay for is not offered: by card alone that is one
+/// without a link. Requests that are on without any song stay on here, which is
+/// something else than off for a page that has songs of an account, too
+/// (`SharedTipPageClient`). [RelayClient.setJarRequests] tells the server.
 Map<String, dynamic> requestsConfigWire(
   SongRequestSettings settings, {
-  required String jarCurrency,
+  required RelayJar page,
 }) {
-  if (!settings.pricedIn(jarCurrency)) return kNoSongsWire;
+  final currency = page.currency;
+  if (!settings.pricedIn(currency)) return kNoSongsWire;
+  final methods = [
+    for (final method in settings.methods)
+      if ((method == 'stripe' || page.takes(method)) &&
+          requestMethodEligible(method, currency))
+        method,
+  ];
+  bool payable(SongEntry song) =>
+      methods.any(page.takes) ||
+      methods.contains('stripe') && settings.linkChargesPriceOf(song, currency);
   return {
     'enabled': settings.enabled,
     'defaultPriceMinor': settings.defaultPriceMinor,
-    'methods': [
-      for (final method in settings.methods)
-        if (requestMethodEligible(method, jarCurrency)) method,
-    ],
+    'methods': methods,
     'songs': [
       for (final song in settings.songs)
-        {
-          'id': song.id,
-          'title': song.title,
-          if (song.artist != null) 'artist': song.artist,
-          if (song.priceMinor != null) 'priceMinor': song.priceMinor,
-          if (settings.linkChargesPriceOf(song, jarCurrency))
-            'stripeUrl': song.stripe!.url,
-        },
+        if (!settings.enabled || payable(song))
+          {
+            'id': song.id,
+            'title': song.title,
+            if (song.artist != null) 'artist': song.artist,
+            if (song.priceMinor != null) 'priceMinor': song.priceMinor,
+            if (settings.linkChargesPriceOf(song, currency))
+              'stripeUrl': song.stripe!.url,
+          },
     ],
   };
 }

@@ -471,8 +471,10 @@ void main() {
     Future<Device> cutOff(OfflineWorld w) async {
       final a = await w.device('dev_a', realPublisher: true);
       final app = a.container.read(appStateProvider);
-      unawaited(a.container.read(appStateProvider.notifier).updateBand(app.band
-          .copyWith(songRequests: const SongRequestSettings(enabled: true))));
+      unawaited(a.container.read(appStateProvider.notifier).saveSongRequests(
+          a.container.read(accountDataRepositoryProvider),
+          app.storageId,
+          const SongRequestSettings(enabled: true)));
       await w.wait();
       await a.goLive();
       expect(a.saidOpen, [true]);

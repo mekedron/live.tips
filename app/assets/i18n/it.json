@@ -416,6 +416,8 @@
   "settings.relay_method.paste_tooltip": "Incolla",
   "settings.relay_method.remove_button": "Rimuovi {method}",
   "settings.relay_method.save_button": "Salva",
+  "settings.requests.card_failed": "La tua pagina delle mance non mostra ancora brani: non è stato possibile configurare il pagamento con carta. Togli la spunta da «{card}», poi rimettila.",
+  "settings.requests.no_method": "La tua pagina delle mance non mostra ancora brani: spunta qui un metodo di pagamento. Se ne aggiungi uno in {settings}, spuntalo anche qui.",
   "settings.security.intro": "Ogni dispositivo che ha effettuato l'accesso a questo account. Profili, mance e cronologia si sincronizzano su tutti — quindi un vecchio telefono in un cassetto merita di essere tolto dall'elenco.",
   "settings.security.reauth_failed_unfinished": "Non tutti i dispositivi sono stati raggiunti e questo dispositivo non è riuscito ad accedere di nuovo. Tocca «Try again».",
   "settings.sign_in_methods.delete_failed": "Non siamo riusciti a verificare se il tuo account è stato eliminato. Connettiti a internet e riapri live.tips. Se il tuo account c'è ancora, eliminalo di nuovo.",

@@ -542,7 +542,7 @@ class FakeCallables {
   static final _songId = RegExp(r'^[A-Za-z0-9_-]{1,32}$');
 
   /// The `setJarRequests` contract, as the server pins it: at most 100
-  /// songs, app-minted ids, titles rejected (not truncated) over 60 code
+  /// songs, and one at least while they are on, app-minted ids, titles rejected (not truncated) over 60 code
   /// points. Like [_checkProfile], this exists so a client that ships an
   /// over-limit config fails HERE, in the suite, not only in production.
   static void _checkRequestsConfig(Map<String, dynamic> args) {
@@ -553,6 +553,10 @@ class FakeCallables {
     if (songs.length > 100) {
       throw FakeFunctionsException(
           'invalid-argument', 'too many songs (max 100)');
+    }
+    if (config['enabled'] == true && songs.isEmpty) {
+      throw FakeFunctionsException(
+          'invalid-argument', 'an enabled config needs at least one song');
     }
     for (final song in songs) {
       if (song is! Map) continue;

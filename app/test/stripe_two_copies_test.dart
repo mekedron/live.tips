@@ -21,6 +21,7 @@ import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/features/settings/account_details_screen.dart';
 import 'package:live_tips/features/settings/relay_method_screen.dart';
 import 'package:live_tips/domain/tip_method.dart';
+import 'package:live_tips/features/settings/song_requests_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/stripe/stripe_leaving.dart';
 import 'package:live_tips/l10n/en_strings.g.dart';
@@ -185,7 +186,7 @@ void main() {
     song = w.stripe.addLink();
     pages = {'jar_1'};
     fans = FakeTipPage(card: w.jar(tip).url)
-      ..requestsConfig = requestsConfigWire(songs(song), jarCurrency: 'eur');
+      ..requestsConfig = requestsConfigWire(songs(song), page: page);
     relay = FakeCallables({
       'deleteJar': (args) {
         pages.remove(args['jarId']);
@@ -879,9 +880,10 @@ void main() {
       expect(on(own), isFalse);
     });
 
-    for (final (what, act) in [
-      ('a deletion', deleteHere),
-      ('a disconnect', disconnectHere),
+    // After a disconnect nobody can pay for the song any more, and it goes, too.
+    for (final (what, act, left) in [
+      ('a deletion', deleteHere, {'sng_2': null}),
+      ('a disconnect', disconnectHere, const <String, String?>{}),
     ]) {
       testWidgets('$what takes only the link of its own song off it',
           (tester) async {
@@ -900,7 +902,7 @@ void main() {
         await act(tester);
         expect(shown(), tip);
         expect(fans.songs,
-            {'sng_1': 'https://buy.stripe.com/$song', 'sng_2': null});
+            {'sng_1': 'https://buy.stripe.com/$song', ...left});
         expect([on(song), on(own)], [true, false]);
       });
     }
@@ -1053,7 +1055,7 @@ void main() {
           fans.show(w.jar(own.tip).url, currency: 'sek');
           fans.requestsConfig = requestsConfigWire(
               without().readBandSettings(band).songRequests,
-              jarCurrency: 'sek');
+              page: page.copyWith(currency: 'sek'));
         } else {
           phone.container.invalidate(appStateProvider);
           phone.container.read(appStateProvider);
@@ -1093,7 +1095,7 @@ void main() {
       void accountsPage() {
         fans.show(w.jar(tip).url);
         fans.requestsConfig =
-            requestsConfigWire(songs(song), jarCurrency: 'eur');
+            requestsConfigWire(songs(song), page: page);
       }
 
       Future<void> profileSells(SongRequestSettings requests) async {
@@ -1259,6 +1261,16 @@ void main() {
         accountsPage();
         await refresh();
         expect(fans.prices, {'sng_1': 7000});
+        expect(wrong, isEmpty);
+      });
+
+      test('the profile has no song left: its own come off the page', () async {
+        await inKronor(withoutLink);
+        final now = open().readBandSettings(band).songRequests;
+        await profileSells(now.copyWith(songs: []));
+        await phone.stripe.publishSongs(open(), band);
+        expect(fans.profile['currency'], 'sek');
+        expect(fans.prices, isEmpty);
         expect(wrong, isEmpty);
       });
 
@@ -1451,6 +1463,76 @@ void main() {
     });
   });
 
+  group('the profile without an account has nothing left to sell, and the page '
+      'keeps only the song of the account:', () {
+    /// The profile sells a song of its own for 7 € by Revolut, the account one
+    /// by card.
+    Future<void> start(WidgetTester tester) async {
+      await tester.runAsync(() async {
+        await cutOff();
+        await signOut();
+        await phone.local.saveBandSettings(
+            band,
+            const BandSettings(
+                songRequests: SongRequestSettings(
+                    enabled: true,
+                    defaultPriceMinor: 700,
+                    currency: 'eur',
+                    methods: ['revolut'],
+                    songs: [SongEntry(id: 'sng_own', title: 'Mine')])));
+        phone.container.invalidate(appStateProvider);
+        phone.container.read(appStateProvider);
+        await pumpEventQueue();
+        await phone.stripe.publishSongs(open(), band);
+      });
+      expect(fans.prices, {'sng_1': 500, 'sng_own': 700});
+      expect(fans.requestsConfig!['methods'], ['revolut', 'stripe']);
+      await show(tester, const SongRequestsScreen());
+    }
+
+    void expectOnlyTheAccounts() {
+      expect(fans.requestsConfig!['enabled'], isTrue);
+      expect(fans.requestsConfig!['methods'], ['stripe']);
+      expect(fans.songs, {'sng_1': 'https://buy.stripe.com/$song'});
+      expect(fans.prices, {'sng_1': 500});
+    }
+
+    testWidgets('its only song is deleted', (tester) async {
+      await start(tester);
+      await tester.tap(find.byIcon(Icons.delete_outline_rounded));
+      await settle(tester);
+      expect(phone.app.band.songRequests.songs, isEmpty);
+      // The method is still ticked, and has nothing to pay for.
+      expect(fans.songs, {'sng_1': 'https://buy.stripe.com/$song'});
+      expect(fans.prices, {'sng_1': 500});
+      expect(fans.requestsConfig!['enabled'], isTrue);
+      expect(fans.requestsConfig!['methods'], contains('stripe'));
+    });
+
+    testWidgets('its only method is unticked', (tester) async {
+      await start(tester);
+      await tester.tap(find.byWidgetPredicate(
+          (widget) => widget is Checkbox && widget.value == true));
+      await settle(tester);
+      expect(phone.app.band.songRequests.methods, isEmpty);
+      expectOnlyTheAccounts();
+    });
+
+    testWidgets('a higher price, and no method is ticked', (tester) async {
+      await start(tester);
+      await tester.runAsync(() async {
+        final app = phone.container.read(appStateProvider.notifier);
+        await app.saveSongRequests(
+            open(),
+            band,
+            phone.app.band.songRequests
+                .copyWith(defaultPriceMinor: 900, methods: []));
+        await phone.stripe.publishSongs(open(), band);
+      });
+      expectOnlyTheAccounts();
+    });
+  });
+
   group('the page gets the same messages as ever:', () {
     Future<List<String>> messages() async {
       relay.calls.clear();
@@ -1480,7 +1562,7 @@ void main() {
     /// The song of the account stays as it is on the page, [priced] on its own.
     List<String> expected({bool priced = false}) {
       final link = 'eur ${w.jar(tip).url}';
-      final config = requestsConfigWire(songs(song), jarCurrency: 'eur');
+      final config = requestsConfigWire(songs(song), page: page);
       final offer = jsonEncode({
         ...config,
         'songs': [
