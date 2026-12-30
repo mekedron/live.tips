@@ -27,6 +27,9 @@ class FakeLinkCodeService extends LinkCodeService {
 
   final _states = StreamController<LinkCodeState>.broadcast();
   String? confirmed;
+
+  /// When set, confirmLinkCode throws this.
+  LinkCodeErrorKind? refuses;
   int created = 0;
 
   void push(LinkCodeState state) => _states.add(state);
@@ -47,7 +50,11 @@ class FakeLinkCodeService extends LinkCodeService {
   Stream<LinkCodeState> watchLinkCode(String code) => _states.stream;
 
   @override
-  Future<void> confirmLinkCode(String code) async => confirmed = code;
+  Future<void> confirmLinkCode(String code) async {
+    final kind = refuses;
+    if (kind != null) throw LinkCodeError(kind);
+    confirmed = code;
+  }
 }
 
 Future<FakeLinkCodeService> _pump(
@@ -162,6 +169,27 @@ void main() {
         find.text("Casey's iPad picked up its sign-in and is finishing up on "
             'its side. It should appear in your device list in a moment.'),
         findsOneWidget);
+  });
+
+  testWidgets('"Sign it in" that comes too late says so', (tester) async {
+    final service = await _pump(tester);
+    service
+      ..refuses = LinkCodeErrorKind.failedPrecondition
+      ..push(const LinkCodeState(
+          status: LinkCodeStatus.claimed,
+          requesterName: "Casey's iPad",
+          requesterPlatform: 'ios'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('Sign it in'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('This code expired'), findsOneWidget);
+    expect(find.textContaining('Guest accounts'), findsNothing);
+    await tester.tap(find.text('New code'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(QrBlock), findsOneWidget);
   });
 
   group('when the time is up', () {
