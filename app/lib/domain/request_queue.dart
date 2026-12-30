@@ -38,6 +38,14 @@ class RequestQueueEntry {
 
   bool get active => status == null;
 
+  /// The total for the tip page, which shows it in the currency fans pay in
+  /// there. That can be another one than the set's while an account has the page,
+  /// too. Tips in several currencies did not all come through the page.
+  int get pageTotalMinor =>
+      {for (final tip in tips) tip.currency.toLowerCase()}.length == 1
+          ? tips.fold(0, (sum, tip) => sum + tip.amountMinor)
+          : totalMinor;
+
   int get unverifiedCount => tips.where((t) => !t.verified).length;
 }
 
@@ -122,7 +130,7 @@ class RequestQueue {
   Map<String, dynamic> toWirePayload() => {
         for (final entry in entries.take(maxWireEntries))
           entry.songId: {
-            't': entry.totalMinor.clamp(0, _maxWireTotalMinor),
+            't': entry.pageTotalMinor.clamp(0, _maxWireTotalMinor),
             'c': entry.requesterCount.clamp(0, _maxWireCount),
             's': entry.status ?? 'q',
           },

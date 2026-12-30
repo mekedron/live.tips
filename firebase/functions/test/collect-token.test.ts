@@ -56,7 +56,7 @@ vi.mock("../src/params", () => ({
   IP_HASH_SALT: { value: () => "test-salt" },
 }));
 
-const createCustomToken = vi.fn<(uid: string) => Promise<string>>();
+const createCustomToken = vi.fn<(uid: string, claims?: object) => Promise<string>>();
 vi.mock("firebase-admin/auth", () => ({
   getAuth: () => ({ createCustomToken }),
 }));
@@ -124,7 +124,7 @@ describe("collectLinkToken: mint before burn", () => {
     const result = await collectLinkTokenHandler(linkRequest());
 
     expect(result.token).toBe("token-123");
-    expect(createCustomToken).toHaveBeenCalledWith("uid_owner");
+    expect(createCustomToken).toHaveBeenCalledWith("uid_owner", { seenValidAfterMs: 0 });
     expect(docs.get(`linkCodes/${CODE}`)!["status"]).toBe("used");
   });
 
@@ -182,12 +182,14 @@ describe("collectLinkToken vs the revocation watermark", () => {
   it("a code confirmed AFTER the watermark mints — a fresh session confirmed it", async () => {
     seedConfirmedLinkCode();
     docs.get(`linkCodes/${CODE}`)!["confirmedAtMs"] = Date.now();
-    seedWatermark("uid_owner", Date.now() - 5_000);
+    const validAfterMs = Date.now() - 5_000;
+    seedWatermark("uid_owner", validAfterMs);
     createCustomToken.mockResolvedValueOnce("token-123");
 
     const result = await collectLinkTokenHandler(linkRequest());
 
     expect(result.token).toBe("token-123");
+    expect(createCustomToken).toHaveBeenCalledExactlyOnceWith("uid_owner", { seenValidAfterMs: validAfterMs });
     expect(docs.get(`linkCodes/${CODE}`)!["status"]).toBe("used");
   });
 });

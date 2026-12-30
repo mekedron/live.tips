@@ -106,8 +106,9 @@ is verified end-to-end against a Stripe sandbox.
 Full tip history doesn't use events (30-day API retention); it pages
 `GET /v1/checkout/sessions?payment_link=…&status=complete` instead. Note that
 in-person taps are *not* Checkout Sessions, so they don't appear in that list:
-they live in the session record they arrived in (History → Sessions) and, of
-course, in the artist's own Stripe dashboard.
+they live in the session record they arrived in (History → Sessions), or in the
+general list when that set was discarded, and, of course, in the artist's own
+Stripe dashboard.
 
 Failure handling: 401 → "key revoked" message; 429 → skip a few ticks;
 network errors → keep retrying and show a status dot. The poller never
@@ -460,9 +461,31 @@ A set starts, runs and stops without the server, and is put right when it is bac
 - **"Stop"** first writes a `StoppedSet` into the device's storage. `SetSettler`
   (`app/lib/state/set_settler.dart`) works through them right after a stop, at the start of the
   app, before "Go live" and every 30 s: it ends the set, writes the final list, calls `settleSet`
-  and deletes the record. A set that plays on elsewhere is left alone. An end that is already
+  and deletes the record. When a try took longer than 5 s, the next one gets 25 s: on a slow
+  connection the reads of one transaction take that long. A set that plays on elsewhere is left alone. An end that is already
   there stays, unless this device led the set until its own later stop. A stop for a sign-out
   leaves no record, and `forgetAccountBands` deletes those that wait.
+- **History on the device that stopped the set** shows it as the stop left it, also while the account
+  still calls it running (`FirestoreRepository.readSessionHistory`). A tip sent after the stop is
+  listed on its own until the server has moved it. Other devices show the end once it is in the
+  account.
+- **"Discard it" and "Discard & start new"** leave a `StoppedSet` with `discarded`, and `SetSettler`
+  works through it like a stop, so it survives a restart. The set ends in `live/current`, its tips
+  move to `relayTips`, and the page stops taking song requests. The set's document is replaced by a
+  marker (`{id, discarded, updatedAtMs}`) that stays. It has no `startedAt`, so no list of sets finds
+  it, and a device that comes back with a copy of the set does not bring the set back. A set that
+  has an end already stays in the history. One that another tab plays goes on there.
+- **Discarding while other devices were in the set.** A device that only joined shows that it is there
+  in `live/current.watchers`, renewed like the lease. The discarding device takes itself out, and when
+  it led, the device that was there last becomes the leader. Then the record waits. When another
+  device renews its time, the set goes on there and the record goes. When the time of all has run
+  out, about three minutes after the last renewal, the set is discarded as above. A leader that was
+  cut off meanwhile hears of it by `live/current.discarded`, and its tips go to `relayTips`, too.
+  While the record waits, the bar with "Join" stays (`leftSetsProvider`). Joining first takes the
+  discard back (`SetSettler.takeBack`): it writes this device into `live/current`, so that a try of
+  the discard that is on its way fails, and then deletes the record. Without an answer from the
+  account the discard stands and the set is not joined.
+  A set without an account is discarded on the device in the same way, without a marker.
 - **Card tips nobody saw.** Without a webhook only the app asks Stripe, and a set can be stopped
   before the internet is back. So once such a set is finished in the account, `SetSettler` reads
   Stripe once more for the time of the set, with the key of the set's own band and the links in the
@@ -612,10 +635,16 @@ Revocation comes in two strengths, and it is worth being clear which is which:
   out, and keeps the key.
 - **Sign out everywhere else** is the real kill switch. `revokeAllOtherDevices`
   stamps a watermark at `users/{uid}/private/security.sessionsValidAfterMs` and
-  calls Firebase's `revokeRefreshTokens`. Every rule under `users/**` compares
-  the caller's token `auth_time` against that watermark, so an ID token minted
-  before the revocation loses the whole subtree **immediately**, rather than
-  after the ≤1 h of cryptographic validity it has left. Accounts that never
+  calls Firebase's `revokeRefreshTokens`. Every rule under `users/**`, and the
+  rules of the account's own tip pages, compare the caller's session against that
+  watermark, so an ID token minted before the revocation loses all of it
+  **immediately**, rather than after the ≤1 h of cryptographic validity it has
+  left. Two things must not be older than the watermark: `auth_time`, and
+  `seenValidAfterMs`, the watermark that the server put into the custom token the
+  session was made from. A session straight from Google, Apple or a guest's
+  sign-in has no such field and needs none. The callables make the same check
+  (`sessionHolds` in `devices.ts` and in `firestore.rules`). A reader of a tip page
+  came in with the page's secret, so no account is asked. Accounts that never
   revoked have no security doc and short-circuit on `exists()`. The caller's own
   session dies with the rest — so the callable mints it a custom token *after*
   the revoke and returns it, and the calling device signs straight back in with

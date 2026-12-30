@@ -73,11 +73,35 @@ void main() {
         reason: 'two refusals, then the claim that landed');
   });
 
-  for (final code in ['not-found', 'unauthenticated', 'permission-denied']) {
-    test('$code is terminal: the jar is gone or the secret is dead — no '
-        'retry can fix it, and reconnectNow stays quiet too', () async {
+  for (final (code, message) in passingRefusals) {
+    test('a claim refused with $code "$message" is tried again', () async {
+      var refusals = 2;
       final backend = FakeCallables({
-        'claimJar': (_) => throw FakeFunctionsException(code),
+        'claimJar': (_) {
+          if (refusals-- > 0) throw FakeFunctionsException(code, message);
+          return const {};
+        },
+      });
+      final c = claimer(backend);
+      addTearDown(c.dispose);
+
+      c.start();
+      await settle(30);
+
+      expect(c.claimed, isTrue);
+      expect(c.refused, isFalse);
+      expect(backend.calls, hasLength(3));
+    });
+  }
+
+  for (final (code, message) in [
+    ('not-found', 'not found'),
+    ('unauthenticated', 'unauthorized'),
+  ]) {
+    test('$code "$message" is terminal: the jar is gone or the secret is dead '
+        '— no retry can fix it, and reconnectNow stays quiet too', () async {
+      final backend = FakeCallables({
+        'claimJar': (_) => throw FakeFunctionsException(code, message),
       });
       final c = claimer(backend);
       addTearDown(c.dispose);
@@ -88,6 +112,7 @@ void main() {
       await settle(30);
 
       expect(c.claimed, isFalse);
+      expect(c.refused, isTrue);
       expect(backend.calls, hasLength(1),
           reason: 'a permanent verdict is asked for exactly once — the '
               'seen-ping keepalive is the recovery road, not this loop');

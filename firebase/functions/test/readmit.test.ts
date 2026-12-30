@@ -35,7 +35,10 @@ const web = (signedIn: string, session = signedIn, provider = "google.com"): Tok
   ({ ...direct("custom", session), signedInWith: provider, signedInAtS: seconds(signedIn) });
 
 const request = (token: Token, data: object) => ({ auth: { uid: UID, token }, data, rawRequest: {} }) as never;
-const readmit = (token: Token, deviceId: unknown = B) => readmitDeviceHandler(request(token, { deviceId }));
+/** A session from a custom token has seen the last sign-out, unless [token] says something else. */
+const seen = (token: Token): Token =>
+  (token["firebase"] as Token)["sign_in_provider"] === "custom" ? { seenValidAfterMs: validAfterMs() ?? 0, ...token } : token;
+const readmit = (token: Token, deviceId: unknown = B) => readmitDeviceHandler(request(seen(token), { deviceId }));
 
 const signOutB = async (time: string) => {
   vi.setSystemTime(at(time));
@@ -145,6 +148,29 @@ describe("without a usable mark", () => {
     const before = entry();
     expect(await readmit(direct("custom", time))).toEqual({ signedOut });
     expect(entry()).toBe(before);
+  });
+});
+
+describe("the token's own sessionsValidAfterMs", () => {
+  const T = at("12:00:00.500");
+  beforeEach(() => signOutOthers("12:00:00.500"));
+
+  it.each([
+    ["older than the account's", { seenValidAfterMs: T - 1 }],
+    ["not a number", { seenValidAfterMs: String(T) }],
+    ["missing in a session from a custom token", { seenValidAfterMs: undefined }],
+  ])("%s: the session stays out, and nothing is written", async (_name, claims) => {
+    const token = { ...web("12:01:00"), ...claims };
+    await staysOut(token);
+    docs.set(`users/${UID}/devices/${B}`, { revoked: false });
+    const before = entry();
+    expect(await readmit(token)).toEqual({ signedOut: true });
+    expect(entry()).toBe(before);
+  });
+
+  it("equal to the account's: the mark is cleared", async () => {
+    expect(await readmit({ ...web("12:01:00"), seenValidAfterMs: T })).toEqual({ signedOut: false });
+    expect(entry()).toMatchObject({ revoked: false });
   });
 });
 

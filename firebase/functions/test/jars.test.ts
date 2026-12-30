@@ -332,6 +332,41 @@ describe("the currency of the card link lives beside the profile, with its addre
   });
 });
 
+describe("createJar and \"Sign out everywhere else\"", () => {
+  const create = (extra: Record<string, unknown>, authTimeSec = nowSec()) =>
+    createJarHandler(signedIn(OWNER, { profile: PROFILE, ...extra }, authTimeSec));
+
+  it("a page of the account needs a session that holds, before the quota is counted", async () => {
+    revoke();
+    const before = docs.size;
+    await expect(create({ owned: true })).rejects.toMatchObject({ code: "unauthenticated" });
+    expect(bumpQuota).not.toHaveBeenCalled();
+    expect(docs.size).toBe(before);
+  });
+
+  it("a page that belongs to nobody does not", async () => {
+    revoke();
+    const { jarId } = await create({});
+    expect(docs.get(`jars/${jarId}`)).toMatchObject({ ownerUid: null, readerUids: [OWNER] });
+  });
+
+  it("an account that never signed out others makes its page", async () => {
+    const { jarId } = await create({ owned: true });
+    expect(docs.get(`jars/${jarId}`)).toMatchObject({ ownerUid: OWNER });
+  });
+
+  it("a guest makes its page after signing in again", async () => {
+    const validAfterMs = Date.now() - 60_000;
+    docs.set(`users/${OWNER}/private/security`, { sessionsValidAfterMs: validAfterMs, seenRequiredAfterMs: validAfterMs });
+    const { jarId } = await createJarHandler({
+      auth: { uid: OWNER, token: { auth_time: nowSec(), firebase: { sign_in_provider: "anonymous" } } },
+      data: { profile: PROFILE, owned: true },
+      rawRequest: { headers: {} },
+    } as never);
+    expect(docs.get(`jars/${jarId}`)).toMatchObject({ ownerUid: OWNER });
+  });
+});
+
 describe("createJar and a deleted account", () => {
   it("makes no page while the note of the deletion stands", async () => {
     docs.set(`accountDeletions/${OWNER}`, { uid: OWNER, completedAtMs: Date.now() });
@@ -884,6 +919,33 @@ describe("claimJar: bandId validation", () => {
     ).rejects.toMatchObject({ code: "unauthenticated" });
 
     expect("bandId" in jarDoc()).toBe(false);
+  });
+});
+
+describe("claimJar and \"Sign out everywhere else\"", () => {
+  const claim = (extra: Record<string, unknown>) =>
+    claimJarHandler(signedIn(OWNER, { jarId: JAR_ID, secret: SECRET, ...extra }, nowSec()));
+  beforeEach(() => seedOwnedJar({ ownerUid: null, readerUids: [] }));
+
+  it("a page of the account needs a session that holds, and does not change without one", async () => {
+    revoke();
+    const before = structuredClone(jarDoc());
+    for (const extra of [{ owned: true }, { owned: true, bandId: BAND }]) {
+      await expect(claim(extra)).rejects.toMatchObject({ code: "unauthenticated" });
+    }
+    expect(jarDoc()).toEqual(before);
+  });
+
+  it("the same session joins as a reader with the secret", async () => {
+    revoke();
+    await claim({});
+    expect(jarDoc()).toMatchObject({ ownerUid: null, readerUids: [OWNER] });
+  });
+
+  it("a session that holds claims the page for the account", async () => {
+    docs.set(`users/${OWNER}/private/security`, { sessionsValidAfterMs: Date.now() - 60_000 });
+    await claim({ owned: true, bandId: BAND });
+    expect(jarDoc()).toMatchObject({ ownerUid: OWNER, bandId: BAND, readerUids: [OWNER] });
   });
 });
 

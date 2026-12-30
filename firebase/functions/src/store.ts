@@ -194,6 +194,11 @@ export interface DeviceDoc {
  */
 export interface SecurityDoc {
   sessionsValidAfterMs: number;
+  /**
+   * Written together with sessionsValidAfterMs and equal to it. The tokens made
+   * since then carry seenValidAfterMs (mintToken in devices.ts).
+   */
+  seenRequiredAfterMs?: number;
 }
 
 /**

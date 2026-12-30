@@ -148,6 +148,9 @@ export async function createJarHandler(
   if ((await accountDeletionRef(firestore, uid).get()).exists) {
     throw new HttpsError("failed-precondition", "this account was deleted");
   }
+  // A page of the account needs a session that may use the account. A page that
+  // belongs to nobody needs only a uid.
+  if (owned) await requireFreshSession(firestore, uid, request);
   const now = Date.now();
   // NOT rawRequest.ip: the platform-appended header entry is the only
   // address a caller cannot write (see client-ip.ts).
@@ -210,6 +213,9 @@ export async function createJarHandler(
  *                          under the uid that owns the jar, and storing a
  *                          non-owner's band next to someone else's ownerUid
  *                          would BE the cross-account route above.
+ *
+ * The secret alone makes a reader. Ownership puts the page under the account, so
+ * it needs a session that may use the account, too.
  */
 export async function claimJarHandler(request: CallableRequest): Promise<{ ok: true }> {
   const uid = requireUid(request);
@@ -231,6 +237,7 @@ export async function claimJarHandler(request: CallableRequest): Promise<{ ok: t
   if (!verifySecret(data["secret"], secretHash)) {
     throw new HttpsError("unauthenticated", "unauthorized");
   }
+  if (owned) await requireFreshSession(firestore, uid, request);
 
   await firestore.runTransaction(async (tx) => {
     const ref = jarRef(firestore, jarId);

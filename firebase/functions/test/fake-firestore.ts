@@ -89,6 +89,7 @@ function query(q: QueryState) {
           // Firestore compares within one type only.
           if (op === "<=") return typeof actual === typeof value && (actual as number) <= (value as number);
           if (op === ">=") return typeof actual === typeof value && (actual as number) >= (value as number);
+          if (op === ">") return typeof actual === typeof value && (actual as number) > (value as number);
           if (op === "<") return typeof actual === typeof value && (actual as number) < (value as number);
           throw new Error(`unsupported operator ${op}`);
         }))

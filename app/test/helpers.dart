@@ -752,6 +752,13 @@ class FakeFunctionsException extends FirebaseFunctionsException {
       : super(code: code, message: message);
 }
 
+/// How `claimJar` refuses a call although the page and its secret are fine.
+const passingRefusals = [
+  ('unauthenticated', 'sign-in required'),
+  ('unauthenticated', 'Unauthenticated'),
+  ('permission-denied', 'HTTP 403'),
+];
+
 /// A tip link of an artist with this address.
 TipJar tipLink(String url, {String currency = 'eur'}) => TipJar(
       productId: 'prod_1',

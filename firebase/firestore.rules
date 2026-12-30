@@ -14,16 +14,33 @@ service cloud.firestore {
     }
 
     // Revocation watermark. revokeAllOtherDevices stamps
-    // users/{uid}/private/security.sessionsValidAfterMs; an ID token minted
-    // (auth_time, seconds) before that instant loses the whole users subtree
-    // immediately — not after its remaining ≤1h of cryptographic validity.
+    // users/{uid}/private/security.sessionsValidAfterMs; a session that does not
+    // hold against it (sessionHolds) loses the whole users subtree and the
+    // account's tip pages immediately — not after the ≤1h its ID token is still
+    // valid.
     // Accounts that never revoked have no security doc and short-circuit on
     // exists(). Cost note: exists()+get() are 2 document reads per evaluated
     // operation against the 10-doc rules limit — acceptable here.
     function notRevoked(uid) {
       return !exists(/databases/$(database)/documents/users/$(uid)/private/security)
-        || request.auth.token.auth_time * 1000
-             >= get(/databases/$(database)/documents/users/$(uid)/private/security).data.sessionsValidAfterMs;
+        || sessionHolds(get(/databases/$(database)/documents/users/$(uid)/private/security).data);
+    }
+
+    // The twin of sessionHolds() in functions/src/devices.ts, where the fields
+    // are explained: both have to give the same answer. auth_time and
+    // seenValidAfterMs must not be older than the watermark. A session without
+    // seenValidAfterMs holds when it comes straight from Google, Apple or a
+    // guest's sign-in, or when seenRequiredAfterMs is not equal to the watermark.
+    // A missing seenRequiredAfterMs counts as not equal; reading it without a
+    // default would be an error, which refuses.
+    function sessionHolds(security) {
+      let token = request.auth.token;
+      let validAfterMs = security.sessionsValidAfterMs;
+      return token.auth_time * 1000 >= validAfterMs
+        && ('seenValidAfterMs' in token
+            ? token.seenValidAfterMs is number && token.seenValidAfterMs >= validAfterMs
+            : (token.firebase.get('sign_in_provider', null) in ['google.com', 'apple.com', 'anonymous']
+               || security.get('seenRequiredAfterMs', null) != validAfterMs));
     }
 
     // A new or changed document. An ID token outlives its account by up to an
@@ -181,17 +198,24 @@ service cloud.firestore {
     // function-mediated (the callables + tip endpoint hold the invariants —
     // validation, quotas, hashed secrets — that rules cannot express).
     match /jars/{jarId} {
-      allow read: if request.auth != null &&
-        (resource.data.ownerUid == request.auth.uid || request.auth.uid in resource.data.readerUids);
+      // The owner reads through the account, so the session has to hold. A
+      // reader came in with the jar's secret, and no account is asked. An owner
+      // is usually in readerUids, too, and still counts as the owner. Cost note:
+      // the watermark is one more document read, for an owner only.
+      function mayRead(jar) {
+        return request.auth != null
+          && (jar.get('ownerUid', null) == request.auth.uid
+              ? notRevoked(request.auth.uid)
+              : request.auth.uid in jar.readerUids);
+      }
+      allow read: if mayRead(resource.data);
       allow write: if false;
 
       // Pending tips: the artist's devices read them and delete them once
       // shown (delivery IS deletion — the relay keeps no tip history). Only
       // the tip function creates them; nobody edits one in place.
       match /pendingTips/{tipId} {
-        allow read, delete: if request.auth != null &&
-          (get(/databases/$(database)/documents/jars/$(jarId)).data.ownerUid == request.auth.uid
-           || request.auth.uid in get(/databases/$(database)/documents/jars/$(jarId)).data.readerUids);
+        allow read, delete: if mayRead(get(/databases/$(database)/documents/jars/$(jarId)).data);
         allow create, update: if false;
       }
 

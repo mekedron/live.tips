@@ -834,7 +834,8 @@ class OfflineWorld {
       {MemoryPrefs? prefs,
       bool stage3d = false,
       bool realPublisher = false,
-      bool ownSession = false}) async {
+      bool ownSession = false,
+      bool offline = false}) async {
     final kind = guest ? AccountKind.anonymous : AccountKind.google;
     final own = prefs ?? MemoryPrefs();
     final store = LocalStore(own);
@@ -847,6 +848,7 @@ class OfflineWorld {
     ));
     await store.saveActiveCloudBand(uid, band);
     final device = Device(this, own, store, DeviceFirestore(db));
+    if (offline) device.firestore.offline();
     final container = ProviderContainer(overrides: [
       if (!follow) repoRevisionProvider.overrideWith(_NoopRevision.new),
       localStoreProvider.overrideWithValue(store),
@@ -1038,9 +1040,9 @@ class Device {
     container.dispose();
   }
 
-  Future<Device> restart(String id) {
+  Future<Device> restart(String id, {bool offline = false}) {
     close();
-    return world.device(id, prefs: prefs);
+    return world.device(id, prefs: prefs, offline: offline);
   }
 }
 
