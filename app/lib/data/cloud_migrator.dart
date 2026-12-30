@@ -385,7 +385,7 @@ class CloudMigrator {
         sent: [for (final id in sent) if (!gone.contains(id)) id]));
     // Nor is an older note about one that the account does not have any more.
     for (final id in gone) {
-      await _local.forgetInAccount(uid, id);
+      await _local.forgetCopyIn(uid, id);
     }
     for (final id in {...ids, ...gone}) {
       await _local.clearSentProfile(id);

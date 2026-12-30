@@ -41,4 +41,13 @@ class OtherCopy {
   /// Whether [id] stays only because nobody knows better.
   bool inDoubt(String id) =>
       !uses.contains(id) && (unknown || maybe.contains(id));
+
+  /// The same copy when nobody can say whether it is still there. What it used
+  /// stays, and the artist reads why.
+  OtherCopy get unconfirmed => OtherCopy(
+      maybe: {...uses, ...maybe},
+      exists: exists,
+      unknown: unknown,
+      tipJar: tipJar,
+      songLinks: songLinks);
 }

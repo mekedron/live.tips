@@ -7,6 +7,7 @@ import '../../data/stripe/stripe_requests.dart';
 import '../../domain/stripe_leftovers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/new_flow.dart';
+import '../../state/profile_save.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
@@ -131,8 +132,13 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
   /// ([StripeLeftoversNotifier]). The Stripe account itself is untouched.
   Future<void> _disconnect() async {
     final app = ref.read(appStateProvider);
-    final inAccount =
-        ref.read(accountCopyProvider)(app.accountId).exists;
+    setState(() => _busy = true);
+    final (:copy, :unsure) = await ref
+        .read(profileSaveProvider.notifier)
+        .copyOfEarlierMove(app.accountId);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final inAccount = copy != AccountCopy.none;
 
     final ok = await showDialog<bool>(
       context: context,
@@ -173,7 +179,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
     });
     try {
       // The links go off while there is still a key to do it with.
-      final cleanUp = await keys.cleanUpFor(app.accountId);
+      final cleanUp = await keys.cleanUpFor(app.accountId, unsure: unsure);
       if (!cleanUp.all.isEmpty) {
         attempt = await leftovers.begin(StripeLeaving.disconnect, [cleanUp]);
         await keys.leavePage(repo, app.accountId,

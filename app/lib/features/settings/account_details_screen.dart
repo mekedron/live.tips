@@ -154,20 +154,22 @@ class _AccountDetailsScreenState extends ConsumerState<_AccountDetailsPage> {
     // Deleting takes the account's copy along only when "Save your profile" put
     // it there. One that an earlier move left behind stays in the account.
     final inAccount = cloud || copy == AccountCopy.there;
+    // Read first: a note that turns out to be old goes with the question.
+    final movedBefore = ref
+        .read(localStoreProvider)
+        .accountsWithCopy(app.accountId)
+        .isNotEmpty;
     // A copy is promised only when our server has just confirmed it.
-    final earlier = inAccount
-        ? AccountCopy.none
+    final (copy: earlier, :unsure) = inAccount
+        ? (copy: AccountCopy.none, unsure: false)
         : await keeper.copyOfEarlierMove(app.accountId);
     if (!mounted) return;
     final accountKeeps = earlier == AccountCopy.there;
     // The artist has moved or saved it once and may count on that copy.
-    final local = ref.read(localStoreProvider);
-    final notConfirmed = !inAccount &&
-        !accountKeeps &&
-        local.accountsWithCopy(app.accountId).isNotEmpty;
+    final notConfirmed = !inAccount && !accountKeeps && movedBefore;
     // Gathered now: the key goes with the profile.
     final keys = ref.read(stripeKeyProvider.notifier);
-    var cleanUp = await keys.cleanUpFor(app.accountId);
+    var cleanUp = await keys.cleanUpFor(app.accountId, unsure: unsure);
     if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,

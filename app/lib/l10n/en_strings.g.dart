@@ -535,7 +535,7 @@ const Map<String, String> kEnStrings = {
   "settings.main.delete_body_cloud": "This deletes {name} from your account ({account}) — here and on every other device you sign in on. Its payment keys, settings, tip history, tip page and notifications are gone for good. The tip page and the notifications go shortly after the rest. This cannot be undone.",
   "settings.main.delete_body_in_account": "{name} is in your account, too, and stays there. This deletes the copy on this device, with its tip history and its Stripe connection. In your account you may have to connect Stripe again. This cannot be undone.",
   "settings.main.delete_body_local": "This profile is only on this device, and there is no other copy. Deleting it removes its live.tips page, its payment keys and its tip history for good. This cannot be undone.",
-  "settings.main.delete_body_not_checked": "We cannot check whether {name} is in your account, too. This may be the only copy. Deleting it removes its live.tips page, its payment keys and its tip history for good. This cannot be undone.",
+  "settings.main.delete_body_not_checked": "We cannot check whether {name} is in your account, too. This may be the only copy. Deleting it removes its payment keys and its tip history for good. This cannot be undone.",
   "settings.main.delete_body_others_suffix": " Your other profiles stay.",
   "settings.main.delete_body_part_in_account": "Your account may have only a part of this profile. What is there stays and goes on working. This deletes the copy on this device for good, with its tip history and its Stripe connection. This cannot be undone.",
   "settings.main.delete_confirm_hint": "Type {word} to confirm",

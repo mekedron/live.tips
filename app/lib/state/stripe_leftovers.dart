@@ -88,9 +88,10 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
         ? left
         : left.withLinks([
             for (final link in left.linkList)
-              if (!copy.uses.contains(link.id))
+              if (link.inAccount || !copy.uses.contains(link.id))
                 StripeLeftLink(link.id,
-                    song: link.song, inAccount: copy.inDoubt(link.id)),
+                    song: link.song,
+                    inAccount: link.inAccount || copy.inDoubt(link.id)),
           ]);
   }
 

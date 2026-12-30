@@ -695,6 +695,67 @@ void main() {
     });
   });
 
+  group('the copy in the account was deleted later on another device:', () {
+    Future<void> deletedThere({bool older = false}) async {
+      await cutOff();
+      if (older) {
+        // As a version left it that did not note what the account's copy uses.
+        await phone.local.clearCloudUploadPending();
+        await phone.local.forgetInAccount(uid, band);
+        await phone.local.noteInAccount(uid, band);
+      }
+      await phone.local.noteStripeKeyBand(uid, band);
+      await openWithout();
+      await w.bandDoc().delete();
+    }
+
+    for (final (what, act) in [
+      ('a deletion', deleteHere),
+      ('a disconnect', disconnectHere),
+    ]) {
+      for (final older in [false, true]) {
+        testWidgets('$what switches everything off'
+            '${older ? ', also after a move of an older version' : ''}',
+            (tester) async {
+          await tester.runAsync(() => deletedThere(older: older));
+          await act(tester);
+          expect([on(tip), on(song)], [false, false]);
+          if (act == deleteHere) expect(pages, isEmpty);
+          expect(cleanUp, findsNothing);
+        });
+      }
+    }
+
+    for (final (what, act) in [
+      ('a deletion', deleteHere),
+      ('a disconnect', disconnectHere),
+    ]) {
+      testWidgets('$what without internet at Stripe puts the links into the '
+          'list', (tester) async {
+        await tester.runAsync(deletedThere);
+        w.stripe.offline = true;
+        await act(tester);
+        expect(cleanUp, findsOneWidget);
+        expect(find.text(_t('stripe.warn.left_body_links')), findsOneWidget);
+        expect(find.text('Tips — Neon Foxes'), findsOneWidget);
+        expect(find.text('Request — Wonderwall'), findsOneWidget);
+      });
+
+      testWidgets('$what when nobody can ask the account leaves the links on, '
+          'and the list says why', (tester) async {
+        await tester.runAsync(() async {
+          await cutOff();
+          await signOut();
+          await w.bandDoc().delete();
+        });
+        await act(tester);
+        expect([on(tip), on(song)], [true, true]);
+        expect(pages, {'jar_1'});
+        expectMaybeListed();
+      });
+    }
+  });
+
   group('the questions say no more than what happens:', () {
     testWidgets('the account has all of it', (tester) async {
       await tester.runAsync(() async {

@@ -999,8 +999,8 @@ void main() {
         (tester) async {
       final app = await details(tester, deletedThere: true);
       expect(app.local.readSentProfile(_luna), isNotNull);
-      expect(app.local.accountsThatTookAll(_luna), [_uid],
-          reason: 'the old note');
+      expect(app.local.accountsThatTookAll(_luna), isEmpty,
+          reason: 'the old note is wrong');
       _expectToType(tester);
       expect(find.textContaining('is in your account, too'), findsNothing);
       expect(find.textContaining('there is no other copy'), findsOneWidget);

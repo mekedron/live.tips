@@ -330,7 +330,7 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
     for (final id in own) {
       if (_local.readSentProfile(id)?.uid == uid &&
           !bands.docs.any((doc) => doc.id == id)) {
-        await _local.forgetInAccount(uid, id);
+        await _local.forgetCopyIn(uid, id);
         await _local.clearSentProfile(id);
       }
     }
@@ -539,22 +539,31 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
   }
 
   /// Whether an account still has profile [bandId] that an earlier move took
-  /// there. Only our server knows: the note of the move can be old.
-  Future<AccountCopy> copyOfEarlierMove(String bandId) async {
+  /// there, and whether one of them could not be asked ([unsure]). Only our
+  /// server knows: the note of the move can be old. It goes when it is.
+  Future<({AccountCopy copy, bool unsure})> copyOfEarlierMove(
+      String bandId) async {
     final whole = _local.accountsThatTookAll(bandId);
-    final found = {
-      for (final uid in _local.accountsWithCopy(bandId))
-        switch ((await _copyIn(uid, bandId)).copy) {
-          AccountCopy.none => AccountCopy.none,
-          AccountCopy.there when whole.contains(uid) => AccountCopy.there,
-          AccountCopy.there => AccountCopy.part,
-          _ => AccountCopy.unknown,
-        },
-    };
-    return const [AccountCopy.there, AccountCopy.unknown, AccountCopy.part]
-            .where(found.contains)
-            .firstOrNull ??
-        AccountCopy.none;
+    final found = <AccountCopy>{};
+    for (final uid in _local.accountsWithCopy(bandId)) {
+      final copy = (await _copyIn(uid, bandId)).copy;
+      final gone =
+          copy == AccountCopy.none && !_local.isOnItsWay(uid, bandId);
+      if (gone) await _local.forgetCopyIn(uid, bandId);
+      found.add(switch (copy) {
+        _ when gone => AccountCopy.none,
+        AccountCopy.there when whole.contains(uid) => AccountCopy.there,
+        AccountCopy.there => AccountCopy.part,
+        _ => AccountCopy.unknown,
+      });
+    }
+    return (
+      copy: const [AccountCopy.there, AccountCopy.unknown, AccountCopy.part]
+              .where(found.contains)
+              .firstOrNull ??
+          AccountCopy.none,
+      unsure: found.contains(AccountCopy.unknown),
+    );
   }
 
   Future<({AccountCopy copy, String account})> _copyIn(
@@ -566,16 +575,12 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
       return (copy: AccountCopy.signedOut, account: account);
     }
     try {
-      final doc = await db
-          .doc('users/$uid/bands/$bandId')
-          .get(const GetOptions(source: Source.server))
-          .timeout(kTransactionPatience);
+      // In a transaction: over a dead connection a plain question gets an old
+      // answer when something listens to the same document.
+      final there = await transact(db, [db.doc('users/$uid/bands/$bandId')],
+          (_, docs) => docs.single.exists);
       return (
-        copy: doc.metadata.isFromCache
-            ? AccountCopy.unknown
-            : doc.exists
-                ? AccountCopy.there
-                : AccountCopy.none,
+        copy: there ? AccountCopy.there : AccountCopy.none,
         account: account,
       );
     } catch (e) {

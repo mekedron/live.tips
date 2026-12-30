@@ -3077,10 +3077,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// key that can do it when this device has one. The webhook of a band that
   /// has not moved is missing: only the server knows it ([askForWebhook]).
   /// Without an account nothing the account's copy uses is in it, and a link in
-  /// doubt is only listed ([OtherCopy]). The band is one of [data], or of what
-  /// is open.
+  /// doubt is only listed ([OtherCopy]). Everything the account's copy uses is
+  /// in doubt when nobody could say whether it is still there ([unsure],
+  /// [ProfileSaveNotifier.copyOfEarlierMove]). The band is one of [data], or of
+  /// what is open.
   Future<StripeCleanUp> cleanUpFor(String bandId,
-      {AccountDataRepository? data}) async {
+      {AccountDataRepository? data, bool unsure = false}) async {
     final AccountDataRepository repo =
         data ?? ref.read(accountDataRepositoryProvider);
     final name = repo
@@ -3094,16 +3096,18 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
       return StripeCleanUp(
           requests: null, all: StripeLeftovers(bandName: name));
     }
-    return _cleanUpOfBand(repo, bandId, name, _stripeHere(repo, bandId));
+    return _cleanUpOfBand(repo, bandId, name, _stripeHere(repo, bandId),
+        unsure: unsure);
   }
 
   Future<StripeCleanUp> _cleanUpOfBand(AccountDataRepository repo, String bandId,
-      String name, StripeBand band) async {
+      String name, StripeBand band, {bool unsure = false}) async {
     final (:connection, tipJar: jar, :settings) = band;
     final notes = ref.read(localStoreProvider).readStripeDeviceState(bandId);
     final songLinks = settings.songRequests.stripeLinkTargets;
     // The second ones when a change of the Stripe account is not finished.
-    final copy = _otherCopy(repo, bandId);
+    final known = _otherCopy(repo, bandId);
+    final copy = unsure ? known.unconfirmed : known;
     // An account lets go of all its links, whoever else has them.
     final spares = repo is FirestoreRepository ? const OtherCopy() : copy;
     final replaced = {...notes.replacedLinks, ...notes.leavingLinks}

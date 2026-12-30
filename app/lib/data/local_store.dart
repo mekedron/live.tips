@@ -1375,21 +1375,34 @@ class LocalStore {
   /// The server says that account [uid] has only the bands in [ids]. One that is
   /// being uploaded may still be on its way, unless it was there already.
   Future<void> noteAccountBands(String uid, Set<String> ids) async {
-    final upload = readCloudUploadPending();
     for (final band
         in readAccountsRegistry()?.accounts ?? const <BandAccount>[]) {
       final copy = _accountCopies(band.id)[uid];
-      final onItsWay = upload != null &&
-          upload.uid == uid &&
-          upload.bandIds.contains(band.id) &&
-          (copy?.uses.isEmpty ?? true);
       if (ids.contains(band.id) ||
-          onItsWay ||
+          isOnItsWay(uid, band.id) ||
           copy == null && !_inAccounts(band.id).containsKey(uid)) {
         continue;
       }
       await letGoInAccount(uid, band.id);
     }
+  }
+
+  /// Whether an upload may still bring band [bandId] into account [uid]. When
+  /// the account had it already, it was deleted there since.
+  bool isOnItsWay(String uid, String bandId) {
+    final upload = readCloudUploadPending();
+    return upload != null &&
+        upload.uid == uid &&
+        upload.bandIds.contains(bandId) &&
+        (_accountCopies(bandId)[uid]?.uses.isEmpty ?? true);
+  }
+
+  /// The server says that account [uid] has no band [bandId]. What the band uses
+  /// here belongs to nobody else then. It stays for the moment: whoever deletes
+  /// the band has to switch it off ([letGoInAccount] would drop it).
+  Future<void> forgetCopyIn(String uid, String bandId) async {
+    await forgetInAccount(uid, bandId);
+    await forgetStripeKeyBand(uid, bandId);
   }
 
   /// Band [bandId] is deleted in account [uid], and with it the links it used
