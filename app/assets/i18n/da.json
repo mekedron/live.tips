@@ -395,6 +395,7 @@
   "settings.main.stop_session_remove": "Stop live-sessionen, før du fjerner en konto.",
   "settings.main.stripe_add_subtitle": "Verificerede kortdrikkepenge",
   "settings.main.stripe_connected_subtitle": "{key} — verificerede kortdrikkepenge",
+  "settings.main.stripe_no_key_here": "Kortdrikkepenge kommer ind. Nøglen er ikke på denne enhed.",
   "settings.main.switch_account": "Skift konto",
   "settings.main.switch_account_subtitle": "Arbejd med en anden konto på denne enhed",
   "settings.main.theme_auto": "Auto",

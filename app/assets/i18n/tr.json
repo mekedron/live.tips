@@ -395,6 +395,7 @@
   "settings.main.stop_session_remove": "Bir hesabı kaldırmadan önce canlı oturumu durdur.",
   "settings.main.stripe_add_subtitle": "Doğrulanmış kart bahşişleri",
   "settings.main.stripe_connected_subtitle": "{key} — doğrulanmış kart bahşişleri",
+  "settings.main.stripe_no_key_here": "Kart bahşişleri geliyor. Anahtar bu cihazda değil.",
   "settings.main.switch_account": "Hesap değiştir",
   "settings.main.switch_account_subtitle": "Bu cihazda başka bir hesapla çalış",
   "settings.main.theme_auto": "Otomatik",

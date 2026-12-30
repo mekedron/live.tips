@@ -39,6 +39,9 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
   bool _creating = true;
   bool _confirming = false;
   bool _denied = false;
+
+  /// The server took the code for expired before this device's clock did.
+  bool _tooLate = false;
   Timer? _ticker;
   Duration _remaining = Duration.zero;
 
@@ -60,6 +63,7 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
       _creating = true;
       _error = null;
       _denied = false;
+      _tooLate = false;
       _code = null;
       _codeStream = null;
     });
@@ -69,7 +73,7 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
       if (!mounted) return;
       setState(() {
         _code = code;
-        _codeStream = service.watchLinkCode(code.code);
+        _codeStream = _untilUsed(service.watchLinkCode(code.code));
         _creating = false;
       });
       _startTicker();
@@ -79,6 +83,18 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
         _error = e.kind;
         _creating = false;
       });
+    }
+  }
+
+  /// Nothing comes after "used": the server deletes the code within the hour,
+  /// and the screen would take that for a code nobody has scanned.
+  Stream<LinkCodeState> _untilUsed(Stream<LinkCodeState> states) async* {
+    await for (final state in states) {
+      yield state;
+      if (state.status == LinkCodeStatus.used) {
+        _ticker?.cancel();
+        return;
+      }
     }
   }
 
@@ -97,7 +113,8 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => tick());
   }
 
-  bool get _expired => _code != null && _remaining == Duration.zero;
+  bool get _expired =>
+      _code != null && (_tooLate || _remaining == Duration.zero);
 
   Future<void> _confirm(String code) async {
     setState(() => _confirming = true);
@@ -105,7 +122,13 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
       await ref.read(accountLinkCodesProvider)(_uid).confirmLinkCode(code);
     } on LinkCodeError catch (e) {
       if (!mounted) return;
-      setState(() => _error = e.kind);
+      setState(() {
+        if (e.kind == LinkCodeErrorKind.failedPrecondition) {
+          _tooLate = true;
+        } else {
+          _error = e.kind;
+        }
+      });
     } finally {
       if (mounted) setState(() => _confirming = false);
     }
@@ -150,17 +173,20 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
     if (_denied) return _deniedCard(context);
     final code = _code;
     if (code == null) return _errorCard(context, LinkCodeErrorKind.unknown);
-    if (_expired) return _expiredCard(context);
-
-    // The code is live: the doc tells us the moment somebody scans it.
+    // The doc tells us the moment somebody scans it.
     return StreamBuilder<LinkCodeState>(
+      // A new code knows nothing of the one before.
+      key: ObjectKey(code),
       stream: _codeStream,
       builder: (context, snapshot) {
         final state = snapshot.data;
         return switch (state?.status) {
+          LinkCodeStatus.used => _successCard(context, state!),
+          // The server lets nobody in after the time is up, not even a device
+          // that was confirmed. That it did just before can be heard late.
+          _ when _expired => _expiredCard(context),
           LinkCodeStatus.claimed => _claimedCard(context, code, state!),
           LinkCodeStatus.confirmed => _waitingCard(context),
-          LinkCodeStatus.used => _successCard(context, state!),
           LinkCodeStatus.expired => _expiredCard(context),
           _ => _qrCard(context, code),
         };

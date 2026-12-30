@@ -395,6 +395,7 @@
   "settings.main.stop_session_remove": "Zatrzymaj sesję na żywo przed usunięciem konta.",
   "settings.main.stripe_add_subtitle": "Zweryfikowane napiwki kartą",
   "settings.main.stripe_connected_subtitle": "{key} — zweryfikowane napiwki kartą",
+  "settings.main.stripe_no_key_here": "Napiwki kartą docierają. Klucza nie ma na tym urządzeniu.",
   "settings.main.switch_account": "Przełącz konto",
   "settings.main.switch_account_subtitle": "Pracuj z innym kontem na tym urządzeniu",
   "settings.main.theme_auto": "Auto",

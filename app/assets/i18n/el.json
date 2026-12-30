@@ -381,6 +381,7 @@
   "settings.main.stop_session_remove": "Διέκοψε τη ζωντανή συνεδρία πριν αφαιρέσεις έναν λογαριασμό.",
   "settings.main.stripe_add_subtitle": "Επαληθευμένα φιλοδωρήματα με κάρτα",
   "settings.main.stripe_connected_subtitle": "{key} — επαληθευμένα φιλοδωρήματα με κάρτα",
+  "settings.main.stripe_no_key_here": "Τα φιλοδωρήματα με κάρτα έρχονται. Το κλειδί δεν είναι σε αυτή τη συσκευή.",
   "settings.main.switch_account": "Αλλαγή λογαριασμού",
   "settings.main.switch_account_subtitle": "Δούλεψε με άλλον λογαριασμό σε αυτή τη συσκευή",
   "settings.main.theme_auto": "Αυτόματο",

@@ -733,6 +733,10 @@ It asks at the start, on resume, with the heartbeat (once an hour for an account
 that is there), and at once when the server no longer has this device's entry.
 On the server side see "Deleting an account" in `firebase/functions/README.md`.
 
+The Firebase project does not let a user delete their own sign-in. The server is
+the only place that does. Sign-in with email and password is switched off in the
+project and stays off.
+
 A **profile** that was deleted elsewhere takes its key with it, too. There the
 proof is a read of the profiles from the server, followed by a write that the
 server takes. It takes none while the whole account is being deleted.

@@ -395,6 +395,7 @@
   "settings.main.stop_session_remove": "Před odebráním účtu zastav živé vystoupení.",
   "settings.main.stripe_add_subtitle": "Ověřené spropitné kartou",
   "settings.main.stripe_connected_subtitle": "{key} — ověřené spropitné kartou",
+  "settings.main.stripe_no_key_here": "Spropitné kartou chodí. Klíč není na tomto zařízení.",
   "settings.main.switch_account": "Přepnout účet",
   "settings.main.switch_account_subtitle": "Pracuj na tomto zařízení s jiným účtem",
   "settings.main.theme_auto": "Auto",

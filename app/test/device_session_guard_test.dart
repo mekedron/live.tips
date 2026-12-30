@@ -26,6 +26,7 @@ import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
 import 'package:live_tips/state/set_settler.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
+import 'package:live_tips/state/stripe_leftovers.dart';
 import 'package:live_tips/state/venue_providers.dart';
 
 import 'helpers.dart';
@@ -391,6 +392,50 @@ void main() {
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
       expect(notice, findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('its button leads to the sign-in, and then to the first page',
+        (tester) async {
+      final standing = await signedOut(tester);
+      await open(tester, const Scaffold(body: Text('a page')));
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in with Google'), findsOneWidget);
+      // A sign-in that is given up leaves everything as it was.
+      nav(tester).pop();
+      await tester.pumpAndSettle();
+      expect(notice, findsOneWidget);
+      expect(find.text('a page'), findsOneWidget);
+
+      standing[uid] = AccountStanding.stands;
+      await container
+          .read(dbSwitch.notifier)
+          .state!
+          .doc('users/$uid/devices/$deviceId')
+          .update({'revoked': false});
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sign in with Google'));
+      await tester.pumpAndSettle();
+      expect(container.read(authControllerProvider).user?.uid, uid);
+      expect(notice, findsNothing);
+      expect(find.text('a page'), findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('on a venue device it has no button to sign in',
+        (tester) async {
+      await signedOut(tester);
+      expect(find.text('Sign in'), findsOneWidget);
+      // The session of the artist there has ended by now.
+      await container.read(deviceKindProvider.notifier).choose(DeviceKind.venue);
+      expect(container.read(venueModeActiveProvider), isFalse);
+      container.read(signedOutHereProvider.notifier).tell();
+      await tester.pumpAndSettle();
+      expect(notice, findsOneWidget);
+      expect(find.text('Close'), findsOneWidget);
+      expect(find.text('Sign in'), findsNothing);
       await unmount(tester);
     });
 

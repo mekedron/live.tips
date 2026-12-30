@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/platform_support.dart';
 import '../../core/theme.dart';
 import '../../data/firebase/device_registry.dart';
 import '../../domain/device_kind.dart';
+import '../../domain/pending_redirect.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/deleted_accounts.dart';
@@ -18,6 +20,8 @@ import '../../state/sign_out_others.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../state/venue_providers.dart';
+import '../../widgets/profile_switcher.dart';
+import '../../widgets/sign_in_sheet.dart';
 import 'sign_out_others_result.dart';
 
 /// Invisible root widget that keeps this device's entry in the account's
@@ -295,8 +299,31 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
               child: Text(MaterialLocalizations.of(context).closeButtonLabel),
             ),
           ),
+          // On a venue device the artist signs in from their own phone.
+          if (ref.read(deviceKindProvider) != DeviceKind.venue &&
+              platformSupportsCloudAccounts &&
+              ref.read(authControllerProvider.notifier).available)
+            Builder(
+              builder: (context) => TextButton(
+                onPressed: () => unawaited(_signInAgain()),
+                child: Text(
+                    context.s.t('widgets.account_switcher.sign_in_title')),
+              ),
+            ),
         ],
       ));
+  }
+
+  /// The way back in, from whatever page the banner stands on. That page is not
+  /// about the account that opens, so the artist lands on the first one.
+  Future<void> _signInAgain() async {
+    // It opens another account, as a switch does.
+    if (!switchActionAllowed(context, ref)) return;
+    final navigator = Navigator.of(context);
+    final user = await showSignInSheet(context, origin: RedirectOrigin.app);
+    if (user != null && navigator.mounted) {
+      navigator.popUntil((route) => route.isFirst);
+    }
   }
 
   void _dropBanner() {

@@ -153,10 +153,7 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
     final idle = app.stripeKeyIdle;
     // The band has moved, or was connected before there was a server for it.
     final moved = app.hasStripe && !app.stripeOnServer;
-    final late = !venue &&
-        !guest &&
-        app.stripeMoved &&
-        !app.stripeConnection!.verified;
+    final late = stripeIsLate(app, venue: venue);
     final moving = StripeMoveCard.shows(ref) && !venue;
 
     return [
@@ -270,18 +267,10 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
     final s = context.s;
     final here = app.apiKey != null;
     final trouble = app.stripeKeyTrouble;
-    final (status, onTap) = switch (trouble) {
-      _ when !here => (s.t('stripe.row.not_here'), null),
-      StripeKeyTrouble.unfit => (
-          s.t('stripe.row.unfit', {'band': stripeBandName(s, app.displayName)}),
-          () => showStripeKeySheet(context, ref),
-        ),
-      StripeKeyTrouble.dead => (
-          s.t('stripe.row.dead'),
-          () => showStripeKeySheet(context, ref),
-        ),
-      null => (s.t('stripe.row.here'), null),
-    };
+    final status = stripeKeyProblem(s, app) ?? s.t('stripe.row.here');
+    final onTap = here && trouble != null
+        ? () => showStripeKeySheet(context, ref)
+        : null;
     final idle = app.stripeKeyIdle;
     final tail = stripeKeyTail(
         here ? app.apiKey! : app.stripeConnection?.keyHint ?? '');
