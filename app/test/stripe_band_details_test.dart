@@ -565,7 +565,15 @@ void main() {
             n,
             const JarSetupScreen(recreate: true),
             (_) => tester.tap(find.byType(LtPrimaryButton)));
-        if (!reached) break;
+        if (!reached) {
+          // It is shown now, and the page goes away without "Done".
+          expect(payable(s, 'A'), hasLength(2));
+          s.onWait = null;
+          await tester.pumpWidget(const SizedBox());
+          await turns(tester);
+          expect(payable(s, 'A'), [s.oldLink]);
+          break;
+        }
         final at = 'at wait $n (${s.stoppedAt})';
         await expectBandBUntouched(s, at);
         expect(payable(s, 'A'), [s.oldLink], reason: at);
