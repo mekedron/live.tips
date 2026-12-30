@@ -175,8 +175,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         ref.watch(liveSessionProvider.select((live) =>
             live != null &&
             (live.session.requestsOpen ||
-                takesRequests &&
-                    live.session.tips.any((tip) => tip.songId != null))));
+                live.session.tips.any((tip) => tip.songId != null))));
     final requestsEnabled = requestsInSet ||
         (newFlow
             ? ref.watch(appStateProvider.select((s) => s.offersSongs))

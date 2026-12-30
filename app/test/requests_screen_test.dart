@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -15,6 +16,7 @@ import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/domain/tip_method.dart';
+import 'package:live_tips/features/first_start/qr_ready_screen.dart';
 import 'package:live_tips/features/live/stage/stage_resolver.dart';
 import 'package:live_tips/features/requests/requests_screen.dart';
 import 'package:live_tips/features/shell/app_shell.dart';
@@ -505,6 +507,25 @@ void main() {
       });
     }
 
+    testWidgets('stays with a paid song when song requests are switched off',
+        (tester) async {
+      await open(tester, page: true);
+      await container.read(live.notifier).start(goalMinor: 10000);
+      events.onTips([request('1', 500, currency: 'eur')]);
+      container.read(live.notifier).setRequestsOpen(false);
+      final band = container.read(appStateProvider).band;
+      await container.read(appStateProvider.notifier).updateBand(band.copyWith(
+          songRequests: band.songRequests.copyWith(enabled: false)));
+      await tester.pumpAndSettle();
+      expect(container.read(appStateProvider).takesSongRequests, isFalse);
+      expect(tab, findsOneWidget);
+
+      await container.read(live.notifier).stop();
+      await tester.pumpAndSettle();
+      expect(tab, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('goes with Revolut when no set is running', (tester) async {
       await open(tester, page: true);
       expect(tab, findsOneWidget);
@@ -531,6 +552,28 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 5));
     });
+
+    for (final page in [true, false]) {
+      testWidgets(
+          'a set from the new QR code takes songs '
+          '${page ? 'with a page for them' : 'not with only Stripe'}',
+          (tester) async {
+        await open(tester, page: page);
+        unawaited(Navigator.of(tester.element(find.byType(AppShell))).push(
+            MaterialPageRoute<void>(builder: (_) => const QrReadyScreen())));
+        await tester.pumpAndSettle();
+        final button = find.descendant(
+            of: find.byType(QrReadyScreen), matching: find.text('Go live'));
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(container.read(live)!.session.requestsOpen, page);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+      });
+    }
 
     testWidgets('is there for artists of today, as before', (tester) async {
       await open(tester, page: false, flow: NewFlow.off);
