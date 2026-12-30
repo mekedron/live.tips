@@ -6,14 +6,19 @@ import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/firebase/account_service.dart';
 import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/firebase/device_registry.dart';
 import 'package:live_tips/data/tip_source.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/device_kind.dart';
 import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/features/account/device_session_guard.dart';
+import 'package:live_tips/features/first_start/start_welcome_screen.dart';
+import 'package:live_tips/features/onboarding/onboarding_flow.dart';
+import 'package:live_tips/features/onboarding/welcome_screen.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/device_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
@@ -21,6 +26,7 @@ import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
 import 'package:live_tips/state/set_settler.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
+import 'package:live_tips/state/venue_providers.dart';
 
 import 'helpers.dart';
 
@@ -201,6 +207,7 @@ void main() {
       child: MaterialApp(
         localizationsDelegates: kTestL10nDelegates,
         locale: const Locale('en'),
+        theme: buildLightTheme(),
         // A Scaffold under the guard: the "signed out" snackbar
         // needs one registered with the messenger.
         home: const DeviceSessionGuard(child: Scaffold(body: SizedBox())),
@@ -334,34 +341,162 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('signing in on a device that was signed out from another one: '
-      'the message why it led nowhere stays until it is closed',
-      (tester) async {
-    final db = FakeFirebaseFirestore();
-    await db
-        .doc('users/$uid/devices/$deviceId')
-        .set({'name': 'Test phone', 'revoked': true, 'lastSeenAtMs': 1});
-    final container = await pumpGuard(tester,
-        initialDb: db,
-        auth: FakeAuthService(
-            nextUser: const AuthUser(uid: uid, kind: AccountKind.google)),
-        standing: {uid: AccountStanding.signedOut});
+  group('signing in on a device that was signed out from another one', () {
     final notice = find.textContaining('add it back with "Add device"');
-    expect(notice, findsNothing);
-    for (final attempt in ['first', 'second']) {
+    late ProviderContainer container;
+
+    Future<void> signIn(WidgetTester tester) async {
       await container
           .read(authControllerProvider.notifier)
           .signInWithCustomToken('token');
       await tester.pumpAndSettle();
+    }
+
+    /// The sign-in led nowhere, and the banner says why.
+    Future<Map<String, AccountStanding>> signedOut(WidgetTester tester) async {
+      final db = FakeFirebaseFirestore();
+      final entry = db.doc('users/$uid/devices/$deviceId');
+      await entry
+          .set({'name': 'Test phone', 'revoked': true, 'lastSeenAtMs': 1});
+      final standing = {uid: AccountStanding.signedOut};
+      container = await pumpGuard(tester,
+          initialDb: db,
+          auth: FakeAuthService(
+              nextUser: const AuthUser(uid: uid, kind: AccountKind.google)),
+          standing: standing);
+      expect(notice, findsNothing);
+      await signIn(tester);
       expect(container.read(authControllerProvider).user, isNull);
+      expect(notice, findsOneWidget);
+      return standing;
+    }
+
+    NavigatorState nav(WidgetTester tester) =>
+        tester.state<NavigatorState>(find.byType(Navigator));
+
+    Future<void> open(WidgetTester tester, Widget page) async {
+      unawaited(nav(tester)
+          .push(MaterialPageRoute<void>(builder: (_) => page)));
+      await tester.pumpAndSettle();
+    }
+
+    const stage = StageTheme(child: Scaffold(body: Text('on stage')));
+
+    testWidgets('the message why stays until it is closed', (tester) async {
+      await signedOut(tester);
+      await signIn(tester);
       await tester.pump(const Duration(minutes: 1));
       await tester.pumpAndSettle();
-      expect(notice, findsOneWidget, reason: attempt);
+      expect(notice, findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(notice, findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('a screen reader finds it', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await signedOut(tester);
+      final text = find.semantics.byLabel(RegExp('add it back with'));
+      expect(text, findsOne);
+      expect(text.evaluate().single.childrenCount, 0);
+      expect(find.semantics.byLabel('Close'), findsOne);
+      semantics.dispose();
+      await unmount(tester);
+    });
+
+    testWidgets('it holds back no later message', (tester) async {
+      await signedOut(tester);
+      ScaffoldMessenger.of(tester.element(notice)).showSnackBar(
+          const SnackBar(content: Text('later')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('later'), findsOneWidget);
+      expect(notice, findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('it is gone on the stage, and after it', (tester) async {
+      await signedOut(tester);
+      await open(tester, stage);
+      expect(find.text('on stage'), findsOneWidget);
+      expect(notice, findsNothing);
+      nav(tester).pop();
+      await tester.pumpAndSettle();
+      expect(notice, findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('one that comes on the stage waits until that has closed',
+        (tester) async {
+      await signedOut(tester);
+      await open(tester, stage);
+      await signIn(tester);
+      expect(container.read(authControllerProvider).user, isNull);
+      expect(notice, findsNothing);
+      nav(tester).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('on stage'), findsOneWidget);
+      expect(notice, findsNothing);
+      await tester.pumpAndSettle();
+      expect(notice, findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('it goes when the artist signs in', (tester) async {
+      final standing = await signedOut(tester);
+      standing[uid] = AccountStanding.stands;
+      await container
+          .read(dbSwitch.notifier)
+          .state!
+          .doc('users/$uid/devices/$deviceId')
+          .update({'revoked': false});
+      await signIn(tester);
+      expect(container.read(authControllerProvider).user?.uid, uid);
+      expect(notice, findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('it goes when the artist opens the demo', (tester) async {
+      await signedOut(tester);
+      await container.read(deviceKindProvider.notifier).choose(DeviceKind.demo);
+      await tester.pumpAndSettle();
+      expect(notice, findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('it goes when the artist starts without an account',
+        (tester) async {
+      await signedOut(tester);
+      await open(tester, const Scaffold());
+      expect(notice, findsOneWidget);
+      await open(tester, firstBandSetupScreen());
+      expect(notice, findsNothing);
+      await unmount(tester);
+    });
+
+    for (final (name, screen) in [
+      ('today', const WelcomeScreen()),
+      ('the new one', const StartWelcomeScreen()),
+    ]) {
+      testWidgets('on a small phone it takes the place of the logo on the first '
+          'screen, not that of the buttons: $name', (tester) async {
+        tester.view
+          ..physicalSize = const Size(375, 667)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final logo = find.byIcon(Icons.volunteer_activism);
+        await signedOut(tester);
+        await open(tester, screen);
+        expect(notice, findsOneWidget);
+        expect(logo, findsNothing);
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+        expect(logo, findsOneWidget);
+        await unmount(tester);
+      });
     }
-    await tester.tap(find.byTooltip('Close'));
-    await tester.pumpAndSettle();
-    expect(notice, findsNothing);
-    await unmount(tester);
   });
 
   group('a refused registration', () {

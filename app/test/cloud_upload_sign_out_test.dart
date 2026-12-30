@@ -969,7 +969,7 @@ void main() {
     p.revoke();
     await p.settle();
     expect(find.textContaining(_revoked), findsOneWidget);
-    await tester.tap(find.byTooltip('Close'));
+    await tester.tap(find.widgetWithText(TextButton, 'Close'));
     await tester.pump(const Duration(minutes: 2));
     await p.settle();
     p.expectFirstScreen();
