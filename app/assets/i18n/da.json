@@ -400,6 +400,7 @@
   "settings.main.this_profile_fallback": "denne profil",
   "settings.main.title": "Indstillinger",
   "settings.main.your_account_fallback": "Din konto",
+  "settings.notifications.test_received": "Det virker. Du ser notifikationer, når live.tips ikke er på din skærm.",
   "settings.relay_method.cancel": "Annuller",
   "settings.relay_method.created_snack": "Drikkepengeside oprettet",
   "settings.relay_method.disconnect_body": "Dette er din sidste drikkepengeside-metode, så at rydde den afbryder din drikkepengeside, og dens QR holder op med at virke. Din drikkepengehistorik bliver i denne profil.",

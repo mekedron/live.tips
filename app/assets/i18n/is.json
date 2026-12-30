@@ -400,6 +400,7 @@
   "settings.main.this_profile_fallback": "þessi prófíll",
   "settings.main.title": "Stillingar",
   "settings.main.your_account_fallback": "Reikningurinn þinn",
+  "settings.notifications.test_received": "Þetta virkar. Þú sérð tilkynningar þegar live.tips er ekki á skjánum þínum.",
   "settings.relay_method.cancel": "Hætta við",
   "settings.relay_method.created_snack": "Þjórfjársíða búin til",
   "settings.relay_method.disconnect_body": "Þetta er síðasta þjórfjársíðuleiðin þín, svo að hreinsa hana aftengir þjórfjársíðuna þína og QR-inn hennar hættir að virka. Þjórfjársagan þín helst í þessum prófíl.",

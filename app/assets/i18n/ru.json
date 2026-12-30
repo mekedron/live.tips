@@ -400,6 +400,7 @@
   "settings.main.this_profile_fallback": "этот профиль",
   "settings.main.title": "Настройки",
   "settings.main.your_account_fallback": "Ваш аккаунт",
+  "settings.notifications.test_received": "Всё работает. Вы увидите уведомления, когда live.tips не открыт на экране.",
   "settings.relay_method.cancel": "Отмена",
   "settings.relay_method.created_snack": "Страница чаевых создана",
   "settings.relay_method.disconnect_body": "Это ваш последний способ на странице чаевых, поэтому его удаление отключает страницу, и её QR перестаёт работать. История чаевых остаётся в этом профиле.",

@@ -400,6 +400,7 @@
   "settings.main.this_profile_fallback": "este perfil",
   "settings.main.title": "Definições",
   "settings.main.your_account_fallback": "A tua conta",
+  "settings.notifications.test_received": "Funciona. Vais ver as notificações quando o live.tips não estiver no teu ecrã.",
   "settings.relay_method.cancel": "Cancelar",
   "settings.relay_method.created_snack": "Página de gorjetas criada",
   "settings.relay_method.disconnect_body": "Este é o teu último método da página de gorjetas, por isso limpá-lo desliga a tua página de gorjetas e o QR dela deixa de funcionar. O teu histórico de gorjetas mantém-se neste perfil.",

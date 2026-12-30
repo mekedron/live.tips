@@ -385,6 +385,7 @@
   "settings.main.this_account_fallback": "ce compte",
   "settings.main.title": "Réglages",
   "settings.main.your_account_fallback": "Votre compte",
+  "settings.notifications.test_received": "Ça marche. Vous verrez les notifications quand live.tips n'est pas à l'écran.",
   "settings.relay_method.cancel": "Annuler",
   "settings.relay_method.created_snack": "Page de pourboires créée",
   "settings.relay_method.disconnect_body": "C'est votre dernier moyen sur la page de pourboires, le retirer déconnecte donc votre page de pourboires et son QR cesse de fonctionner. Votre historique de pourboires reste dans ce profil.",

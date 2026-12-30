@@ -400,6 +400,7 @@
   "settings.main.this_profile_fallback": "tento profil",
   "settings.main.title": "Nastavení",
   "settings.main.your_account_fallback": "Tvůj účet",
+  "settings.notifications.test_received": "Funguje to. Oznámení uvidíš, když live.tips nebudeš mít na obrazovce.",
   "settings.relay_method.cancel": "Zrušit",
   "settings.relay_method.created_snack": "Stránka se spropitným vytvořena",
   "settings.relay_method.disconnect_body": "Tohle je tvoje poslední metoda pro stránku se spropitným, takže jejím odebráním se stránka odpojí a její QR přestane fungovat. Historie spropitného zůstane v tomto profilu.",

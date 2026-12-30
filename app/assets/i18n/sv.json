@@ -400,6 +400,7 @@
   "settings.main.this_profile_fallback": "den här profilen",
   "settings.main.title": "Inställningar",
   "settings.main.your_account_fallback": "Ditt konto",
+  "settings.notifications.test_received": "Det fungerar. Du ser aviseringar när live.tips inte är på skärmen.",
   "settings.relay_method.cancel": "Avbryt",
   "settings.relay_method.created_snack": "Drickssida skapad",
   "settings.relay_method.disconnect_body": "Detta är ditt sista dricksside-betalsätt, så att rensa det kopplar från din drickssida och dess QR slutar fungera. Din dricks-historik finns kvar i den här profilen.",

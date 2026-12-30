@@ -400,6 +400,7 @@
   "settings.main.this_profile_fallback": "цей профіль",
   "settings.main.title": "Налаштування",
   "settings.main.your_account_fallback": "Ваш акаунт",
+  "settings.notifications.test_received": "Усе працює. Ви побачите сповіщення, коли live.tips не відкрито на екрані.",
   "settings.relay_method.cancel": "Скасувати",
   "settings.relay_method.created_snack": "Сторінку чайових створено",
   "settings.relay_method.disconnect_body": "Це ваш останній спосіб для сторінки чайових, тож його видалення відключає сторінку чайових, і її QR перестає працювати. Історія чайових лишається в цьому профілі.",
