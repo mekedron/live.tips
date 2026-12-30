@@ -261,6 +261,95 @@ void main() {
     expect((args['config'] as Map)['enabled'], isTrue);
   });
 
+  group('the default price in forint', () {
+    final jar = _relayJar.copyWith(currency: 'huf');
+    SongRequestSettings saved(LocalStore store) =>
+        store.readBandSettings(kTestAccountId).songRequests;
+
+    testWidgets('is a usual amount, and the first song goes out for it',
+        (tester) async {
+      final (store: store, backend: backend) = await _pump(tester, jar: jar);
+      expect(find.text('Ft2,000'), findsOneWidget);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(find.text('Ft2,000'), findsOneWidget);
+      expect(saved(store).defaultPriceMinor, 500,
+          reason: 'the band can still get another currency');
+
+      await tester.tap(find.text('Add a song'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Ft2,000'), findsNWidgets(2));
+      await tester.enterText(
+          find.widgetWithText(TextField, 'Song title'), 'Wonderwall');
+      await tester.tap(find.text('Save song'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      expect(saved(store).defaultPriceMinor, 200000);
+      expect(_lastSongs(backend)['enabled'], isTrue);
+      expect(_lastSongs(backend)['defaultPriceMinor'], 200000);
+    });
+
+    testWidgets('of songs that are switched on again is the one on the screen',
+        (tester) async {
+      final (store: store, backend: backend) = await _pump(tester,
+          jar: jar,
+          songs: const SongRequestSettings(
+              methods: ['revolut'], songs: [_song], currency: 'huf'));
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(saved(store).defaultPriceMinor, 200000);
+      expect(_lastSongs(backend)['defaultPriceMinor'], 200000);
+    });
+
+    testWidgets('is changed twice while the songs are off', (tester) async {
+      final (store: store, backend: _) = await _pump(tester, jar: jar);
+      for (final (typed, minor) in [('3000', 300000), ('4000', 400000)]) {
+        await tester.tap(find.text('Default price'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), typed);
+        await tester.tap(find.text('Save price'));
+        await tester.pumpAndSettle();
+        expect(saved(store).defaultPriceMinor, minor);
+      }
+      expect(find.text('Ft4,000'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('of songs on offer stays until the artist changes it',
+        (tester) async {
+      final (store: store, backend: backend) = await _pump(tester,
+          jar: jar,
+          songs: const SongRequestSettings(
+              enabled: true,
+              methods: ['revolut'],
+              songs: [_song],
+              currency: 'huf'));
+      expect(find.text('Ft5'), findsOneWidget);
+      await tester.tap(find.text('Add a song'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.widgetWithText(TextField, 'Song title'), 'Blackbird');
+      await tester.tap(find.text('Save song'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      expect(saved(store).songs, hasLength(2));
+      expect(saved(store).defaultPriceMinor, 500);
+      expect(_lastSongs(backend)['defaultPriceMinor'], 500);
+    });
+
+    testWidgets('of 5 is kept when the artist types it', (tester) async {
+      final (store: store, backend: _) = await _pump(tester, jar: jar);
+      await tester.tap(find.text('Ft2,000'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '5');
+      await tester.tap(find.text('Save price'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      expect(saved(store).defaultPriceMinor, 500);
+      expect(find.text('Ft5'), findsOneWidget);
+    });
+  });
+
   testWidgets('a song price outside of the limits is not saved, and the artist '
       'reads what is possible', (tester) async {
     for (final (currency, bad, error, good, saved) in [

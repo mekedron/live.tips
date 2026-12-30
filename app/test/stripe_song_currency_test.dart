@@ -1259,14 +1259,15 @@ void main() {
       final s = (await tester.runAsync(() async {
         final s = await scene();
         await s.save('nok');
-        s.w.stripe.lowestPrice = 600;
+        // Between its own price and the usual one of the other song.
+        s.w.stripe.lowestPrice = 800;
         return s;
       }))!;
       await open(tester, s.phone.container, const SongRequestsScreen());
       await tester.tap(find.byType(Switch));
       await turns(tester);
       expect(
-          find.text('Too low for card payments: Blackbird. '
+          find.text('Too low for card payments: Yesterday. '
               'Set a higher price.'),
           findsOneWidget);
       expect(s.requests.stripeLinkTargets, hasLength(1));

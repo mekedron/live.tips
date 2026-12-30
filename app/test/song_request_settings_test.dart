@@ -87,6 +87,59 @@ void main() {
     });
   });
 
+  group('the default price of an artist who chose none', () {
+    const song = SongEntry(id: 'sng_a1', title: 'Wonderwall');
+    int start(SongRequestSettings s, String currency) =>
+        s.startingIn(currency).defaultPriceMinor;
+
+    test('is a usual amount, and stays 5 in euro, dollar and pound', () {
+      const none = SongRequestSettings();
+      expect({
+        for (final c in ['eur', 'usd', 'gbp', 'huf', 'sek', 'jpy', 'HUF'])
+          c: start(none, c),
+      }, {
+        'eur': 500,
+        'usd': 500,
+        'gbp': 500,
+        'huf': 2000 * 100,
+        'sek': 50 * 100,
+        'jpy': 500,
+        'HUF': 2000 * 100,
+      });
+      expect(start(const SongRequestSettings(songs: [song]), 'huf'), 200000,
+          reason: 'not on offer');
+      expect(start(const SongRequestSettings(enabled: true), 'huf'), 200000,
+          reason: 'no song to offer');
+    });
+
+    test('stays as it is for songs on offer', () {
+      for (final currency in [null, 'huf']) {
+        final offered = SongRequestSettings(
+            enabled: true, songs: const [song], currency: currency);
+        expect(offered.startingIn('huf'), same(offered));
+      }
+    });
+
+    test('a price the artist chose never changes', () {
+      expect(start(const SongRequestSettings(defaultPriceMinor: 700), 'huf'),
+          700);
+      final five = const SongRequestSettings()
+          .copyWith(defaultPriceMinor: 500, defaultPriceCurrency: 'SEK');
+      final read = SongRequestSettings.fromJson(five.toJson());
+      expect(read, five);
+      expect(start(read, 'sek'), 500);
+      expect(start(read, 'huf'), 200000, reason: 'it was 5 kronor');
+    });
+
+    test('the usual price of one currency is not the number of another', () {
+      const forint = SongRequestSettings(
+          defaultPriceMinor: 200000, songs: [song], currency: 'huf');
+      expect(start(forint, 'huf'), 200000);
+      expect(start(forint, 'eur'), 500);
+      expect(start(forint.copyWith(enabled: true), 'eur'), 500);
+    });
+  });
+
   group('SongEntry', () {
     test('mintId is id-shaped and unique-ish', () {
       final seen = <String>{};

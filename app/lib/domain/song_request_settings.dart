@@ -8,6 +8,8 @@ library;
 
 import 'dart:math';
 
+import 'suggested_amounts.dart';
+
 /// The record of a Stripe payment link minted for one song — product, price
 /// and link ids plus the public URL. Modelled now so the schema is stable;
 /// the minting flow that fills it comes later. [priceMinor] and [title] are
@@ -236,11 +238,16 @@ bool requestMethodEligible(String methodWire, String jarCurrency) {
 class SongRequestSettings {
   const SongRequestSettings({
     this.enabled = false,
-    this.defaultPriceMinor = 500,
+    this.defaultPriceMinor = _untouchedPrice,
+    this.defaultPriceCurrency,
     this.methods = const [],
     this.songs = const [],
     this.currency,
   });
+
+  /// The default price of a band whose artist chose none, whatever its currency:
+  /// 5 euros, and 5 forint. What the artist sees is in [startingIn].
+  static const _untouchedPrice = 500;
 
   /// The relay caps the library at this; the editor refuses the 101st song.
   static const maxSongs = 100;
@@ -251,6 +258,10 @@ class SongRequestSettings {
   /// What a request costs unless the song overrides it (minor units of the
   /// jar currency).
   final int defaultPriceMinor;
+
+  /// The currency the artist chose [defaultPriceMinor] in, in lower case. Null
+  /// when nobody did, or an older app saved it.
+  final String? defaultPriceCurrency;
 
   /// [TipMethod] wire names fans may request with, as the artist ticked them.
   /// Stored unfiltered; the currency rule ([requestMethodEligible]) is
@@ -270,6 +281,25 @@ class SongRequestSettings {
   /// song may be offered and no link made.
   bool pricedIn(String other) =>
       currency == null || currency == other.toLowerCase();
+
+  /// Whether fans can have songs for these prices in [currency].
+  bool offersIn(String currency) =>
+      enabled && songs.isNotEmpty && pricedIn(currency);
+
+  /// These settings with a [smallTip] as the default price when the artist chose
+  /// none in [currency]: 2000 forint, not 5. Songs that are on offer keep their
+  /// price, whatever it is.
+  SongRequestSettings startingIn(String currency) {
+    if (offersIn(currency) || defaultPriceCurrency == currency.toLowerCase()) {
+      return this;
+    }
+    final before = defaultPriceCurrency ?? this.currency;
+    final untouched = defaultPriceMinor == _untouchedPrice ||
+        before != null && defaultPriceMinor == smallTip(before);
+    return untouched
+        ? copyWith(defaultPriceMinor: smallTip(currency))
+        : this;
+  }
 
   /// Whether the link of [song] charges what the song costs in [currency], as
   /// far as its record says. After a change of the price it does not, until the
@@ -299,6 +329,7 @@ class SongRequestSettings {
   SongRequestSettings copyWith({
     bool? enabled,
     int? defaultPriceMinor,
+    String? defaultPriceCurrency,
     List<String>? methods,
     List<SongEntry>? songs,
     String? currency,
@@ -306,6 +337,8 @@ class SongRequestSettings {
       SongRequestSettings(
         enabled: enabled ?? this.enabled,
         defaultPriceMinor: defaultPriceMinor ?? this.defaultPriceMinor,
+        defaultPriceCurrency:
+            defaultPriceCurrency?.toLowerCase() ?? this.defaultPriceCurrency,
         methods: methods ?? this.methods,
         songs: songs ?? this.songs,
         currency: currency?.toLowerCase() ?? this.currency,
@@ -319,6 +352,7 @@ class SongRequestSettings {
         // Left out when null: the account's database merges, and a device that
         // does not know it must not erase what another one noted.
         'currency': ?currency,
+        'defaultPriceCurrency': ?defaultPriceCurrency,
       };
 
   /// Tolerant like the rest of the settings tree: garbage falls back to the
@@ -329,9 +363,11 @@ class SongRequestSettings {
     final methods = json['methods'];
     final songs = json['songs'];
     final currency = json['currency'];
+    final priceCurrency = json['defaultPriceCurrency'];
     return SongRequestSettings(
       enabled: enabled is bool && enabled,
-      defaultPriceMinor: price is num ? price.toInt() : 500,
+      defaultPriceMinor: price is num ? price.toInt() : _untouchedPrice,
+      defaultPriceCurrency: priceCurrency is String ? priceCurrency : null,
       methods: methods is List
           ? [
               for (final m in methods)
@@ -350,6 +386,7 @@ class SongRequestSettings {
     if (other is! SongRequestSettings) return false;
     if (other.enabled != enabled ||
         other.defaultPriceMinor != defaultPriceMinor ||
+        other.defaultPriceCurrency != defaultPriceCurrency ||
         other.currency != currency ||
         other.methods.length != methods.length ||
         other.songs.length != songs.length) {
@@ -365,6 +402,6 @@ class SongRequestSettings {
   }
 
   @override
-  int get hashCode => Object.hash(enabled, defaultPriceMinor,
+  int get hashCode => Object.hash(enabled, defaultPriceMinor, defaultPriceCurrency,
       Object.hashAll(methods), songs.length, currency);
 }
