@@ -652,9 +652,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
             page != null &&
             TipMethod.relayMethods
                 .any((m) => now.takes(m.wire) != page.takes(m.wire)) &&
-            data.readBandSettings(bandId).songRequests.enabled) {
+            (data.readBandSettings(bandId).songRequests.enabled ||
+                pageClient(data, bandId) is SharedPageClient)) {
           // With another method there can be songs that nobody could pay for
-          // before, or the other way round.
+          // before, or the other way round. Also those of the other copy.
           await _tellPageSongs(data, bandId);
         }
         return done;
@@ -896,10 +897,10 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   }
 
   /// Band [bandId] of the profile without an account, [data], has another page
-  /// now, and the account's copy goes on with [old]: the songs of the profile
-  /// come off that one.
+  /// now or none, and the account's copy goes on with [old]: the songs of the
+  /// profile come off that one.
   Future<void> leaveOldPage(AccountDataRepository data, String bandId,
-          RelayJar old, String secret) async =>
+          RelayJar old, String? secret) async =>
       _sharedPageClient(data, bandId, leaves: true)
           .setJarRequests(jar: old, secret: secret, config: kNoSongsWire);
 

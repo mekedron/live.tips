@@ -132,7 +132,7 @@ class OwnSongs {
       {this.prices = const {},
       this.links = const {},
       this.methods = const {},
-      this.page});
+      this.pages = const {}});
 
   /// What each song costs there. While nobody knows whether a message has arrived,
   /// a song can have two prices.
@@ -144,11 +144,12 @@ class OwnSongs {
 
   /// Marks the songs that this device has left on the page, those of both copies.
   /// With any others another device has written the page since, all of it for the
-  /// account. Null while nobody knows whether a message has arrived.
-  final String? page;
+  /// account. While a message is on its way there are two: the page before it and
+  /// after it. Empty when nobody knows.
+  final Set<String> pages;
 
-  OwnSongs left(String? page) => OwnSongs(
-      prices: prices, links: links, methods: methods, page: page);
+  OwnSongs left(Set<String> pages) => OwnSongs(
+      prices: prices, links: links, methods: methods, pages: pages);
 
   /// Whether the profile can have put song [id] there for [price].
   bool has(String id, Object? price) => prices[id]?.contains(price) ?? false;
@@ -179,7 +180,7 @@ class OwnSongs {
             },
             links: {...links.cast<String>()},
             methods: {...methods.cast<String>()},
-            page: json['page'] as String?,
+            pages: {...(json['pages'] as List? ?? const []).cast<String>()},
           ),
         _ => null,
       };
@@ -191,6 +192,6 @@ class OwnSongs {
         },
         'links': links.toList(),
         'methods': methods.toList(),
-        'page': ?page,
+        if (pages.isNotEmpty) 'pages': pages.toList(),
       };
 }

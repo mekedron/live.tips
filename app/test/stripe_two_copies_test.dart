@@ -193,7 +193,7 @@ void main() {
     tip = w.stripe.addLink();
     song = w.stripe.addLink();
     pages = {'jar_1'};
-    fans = FakeTipPage(card: w.jar(tip).url)
+    fans = FakeTipPage(card: w.jar(tip).url, revolut: page.revolutUsername)
       ..requestsConfig = requestsConfigWire(songs(song), page: page);
     relay = FakeCallables({
       'deleteJar': (args) {
@@ -2214,6 +2214,82 @@ void main() {
       });
     }
 
+    testWidgets('the old page is out of reach until the profile is deleted: its '
+        'own song leaves that one, too', (tester) async {
+      await tester.runAsync(both);
+      final set = phone.container.read(liveSessionProvider.notifier);
+      unawaited(set.start(goalMinor: 10000, requestsOpen: true));
+      await settle(tester);
+      var down = true;
+      await tester.runAsync(() async {
+        // `fans` is the old page alone.
+        for (final MapEntry(key: name, value: change)
+            in fans.routes.entries.toList()) {
+          relay.routes[name] = (args) {
+            if (args['jarId'] != 'jar_1') return const {'ok': true};
+            if (down) throw const RelayNetworkException('down');
+            return change(args);
+          };
+        }
+        relay.routes['createJar'] = (_) => const {
+              'jarId': 'jar_2',
+              'secret': 'secret',
+              'tipUrl': 'https://tip.live.tips/t/jar_2',
+            };
+        await phone.stripe.replaceTipPage(
+            open(), band, phone.container.read(relayClientProvider));
+        await pumpEventQueue(times: 200);
+      });
+      await settle(tester);
+      unawaited(set.stop());
+      await settle(tester);
+      expect(phone.local.readOldTipPages().single.jarId, 'jar_1');
+      expect(fans.prices['sng_own'], 700);
+      down = false;
+      await deleteHere(tester);
+      expect(fans.prices, accounts);
+      expectAccounts();
+      expect(pages, contains('jar_1'));
+      expect(phone.local.readOldTipPages(), isEmpty);
+    });
+
+    for (final (what, giveUp) in <(String, Future<void> Function(WidgetRef))>[
+      (
+        'its last way to pay is removed',
+        (ref) async {
+          await changeRelayMethod(ref, phone.app, open(),
+              method: TipMethod.revolut,
+              value: null,
+              language: 'en',
+              retires: true);
+        }
+      ),
+      (
+        '"Delete tip page"',
+        (ref) async {
+          await phone.local
+              .saveRelayJar(band, page.copyWith(revolutUsername: ''));
+          expect(await deleteTipPage(ref, phone.app, open()), isTrue);
+        }
+      ),
+    ]) {
+      testWidgets('the profile gives up its page, $what: its own song leaves the '
+          'page', (tester) async {
+        await tester.runAsync(both);
+        late WidgetRef ref;
+        await show(tester, Consumer(builder: (_, it, _) {
+          ref = it;
+          return const SizedBox();
+        }));
+        await tester.runAsync(() => giveUp(ref));
+        await settle(tester);
+        expect(open().readRelayJar(band), isNull);
+        expect(pages, {'jar_1'});
+        expect(fans.prices, accounts);
+        expectAccounts();
+      });
+    }
+
     testWidgets('a profile that was never on Stripe is deleted: its own song '
         'leaves the page', (tester) async {
       await tester.runAsync(() async {
@@ -2446,6 +2522,97 @@ void main() {
         check('off');
       });
     }
+
+    for (final (what, arrives) in [('message', false), ('answer', true)]) {
+      test('the $what about a new price is lost, and the account raises its own, '
+          'too: the old one does not come back after the profile', () async {
+        await byRevolut({x: (900, 'a'), accounts: (900, 'c')}, {x: (900, 'b')});
+        await save(sells({x: (1200, 'b')}, ['revolut']));
+        final change = fans.routes['setJarRequests']!;
+        relay.routes['setJarRequests'] = (args) {
+          if (arrives) change(args);
+          throw const RelayNetworkException('lost');
+        };
+        await expectLater(publish(), throwsA(isA<RelayNetworkException>()));
+        relay.routes['setJarRequests'] = change;
+        await elsewhere(sells(
+            {accounts: (900, 'c'), x: (1200, 'a')}, ['revolut']));
+        await save(sells({x: (1200, 'b')}, ['revolut'], on: false));
+        await publish();
+        expect(fans.prices, {x: 1200, accounts: 900});
+        check('off');
+      });
+    }
+
+    /// The artist takes Revolut off the page in the copy that is open.
+    Future<void> withoutRevolut() async {
+      await phone.stripe.changeTipPage(open(), band, (now, secret, link) async {
+        final bare = RelayJar(
+            jarId: now!.jarId,
+            tipUrl: now.tipUrl,
+            artistName: now.artistName,
+            currency: now.currency,
+            createdAtMs: now.createdAtMs);
+        await phone.stripe.pageClient(open(), band).updateJar(
+            jar: bare,
+            secret: secret,
+            artistName: now.artistName,
+            stripeLink: link);
+        await notifier().updateRelayJarLocal(open(), band, bare);
+      });
+      await pumpEventQueue();
+      expect(fans.profile['methods'], isNot(contains('revolutUsername')));
+    }
+
+    for (final on in [true, false]) {
+      test('the account, requests ${on ? 'on' : 'off'}, takes Revolut off the '
+          "page: the profile's song that has only that goes", () async {
+        await byRevolut({}, {profiles: (700, 'b')}, signedIn: true);
+        await openAccount();
+        await saveInAccount(
+            sells({accounts: (900, song)}, ['stripe', 'revolut'], on: on));
+        await publish();
+        expect(fans.prices[profiles], 700);
+        await withoutRevolut();
+        expect(fans.requestsConfig!['enabled'], on);
+        if (!on) return;
+        expect(fans.requestsConfig!['methods'], ['stripe']);
+        expect(fans.prices, {accounts: 900});
+      });
+
+      test('the profile, requests ${on ? 'on' : 'off'}, takes Revolut off the '
+          "page: the account's song that has only that goes", () async {
+        await byRevolut({accounts: (900, 'a')},
+            {profiles: (700, w.stripe.addLink())});
+        await save(sells({profiles: (700, w.stripe.addLink())},
+            ['stripe', 'revolut'], on: on));
+        await publish();
+        expect(fans.prices[accounts], 900);
+        await withoutRevolut();
+        expect(fans.requestsConfig!['enabled'], on);
+        if (!on) return;
+        expect(fans.requestsConfig!['methods'], ['stripe']);
+        expect(fans.prices, {profiles: 700});
+      });
+    }
+
+    test('the profile goes off, and has no Revolut itself: the account sells by '
+        'it as before', () async {
+      await byRevolut({accounts: (900, 'a')}, {profiles: (700, 'b')});
+      await phone.local.saveRelayJar(
+          band,
+          const RelayJar(
+              jarId: 'jar_1',
+              tipUrl: 'https://tip.live.tips/t/jar_1',
+              artistName: 'Neon Foxes',
+              currency: 'eur',
+              monzoUsername: 'foxes',
+              createdAtMs: 1));
+      await save(sells({}, ['revolut'], on: false));
+      await publish();
+      expect(fans.prices, {accounts: 900});
+      check('off');
+    });
 
     test('right after the update the profile deletes a song of its own: it goes',
         () async {

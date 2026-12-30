@@ -56,6 +56,21 @@ String _markOf(Object? config) {
   ]);
 }
 
+/// Whether fans can pay with [method] on [page]. For cards each song has its link.
+bool _takes(Map<String, dynamic> page, String method) {
+  final profile = page['profile'];
+  final methods = profile is Map ? profile['methods'] : null;
+  return method == 'stripe' ||
+      methods is Map &&
+          methods[switch (method) {
+                'revolut' => 'revolutUsername',
+                'mobilepay' => 'mobilepayBoxId',
+                'monzo' => 'monzoUsername',
+                _ => '',
+              }] !=
+              null;
+}
+
 /// [config] with [songs], and with [methods] as well.
 Map<String, dynamic> _joined(
         Map<String, dynamic> config, List<Map<String, dynamic>> songs,
@@ -191,15 +206,17 @@ class SharedPageClient extends RelayClient {
       'defaultPriceMinor': songs.first['priceMinor'],
       'songs': songs,
     };
-    await _local.saveOwnPageSongs(_bandId, jar.jarId, const OwnSongs());
+    await _local.saveOwnPageSongs(_bandId, jar.jarId,
+        OwnSongs(pages: {_markOf(null), _markOf(back)}));
     await offer(back);
     await _local.saveOwnPageSongs(
-        _bandId, jar.jarId, OwnSongs(page: _markOf(back)));
+        _bandId, jar.jarId, OwnSongs(pages: {_markOf(back)}));
   }
 
   /// This device has taken all songs off the page, which was [before].
   Future<void> _cleared(RelayJar jar, Map<String, dynamic> before) =>
-      _local.saveOwnPageSongs(_bandId, jar.jarId, OwnSongs(page: _markOf(null)));
+      _local.saveOwnPageSongs(
+          _bandId, jar.jarId, OwnSongs(pages: {_markOf(null)}));
 
   /// [song] of the page with the account's link and price. Null when it has none
   /// in [currency], or when that is off.
@@ -267,7 +284,12 @@ class SharedPageClient extends RelayClient {
         _local.readBandSettings(_bandId).songRequests,
         page: own);
     if (offer['enabled'] != true) return mine;
-    final methods = put.methods.intersection({...offer['methods'] as List});
+    final methods = {
+      for (final method in put.methods.intersection({
+        ...offer['methods'] as List,
+      }))
+        if (_takes(page, method)) method,
+    };
     final sold = mine['enabled'] == true ? _songsOf(mine) : const [];
     final ids = {for (final song in sold) song['id']};
     final shown = {for (final song in _songsOf(now)) song['id']: song};
@@ -336,7 +358,9 @@ class SharedPageClient extends RelayClient {
         ? null
         : _local.readOwnPageSongs(_bandId, jarId: jar.jarId);
     if (put != null) {
-      await _local.saveOwnPageSongs(_bandId, jar.jarId, put.left(null));
+      // Nobody knows more than before of a page that nobody had noted.
+      await _local.saveOwnPageSongs(_bandId, jar.jarId,
+          put.left({...put.pages, if (put.pages.isNotEmpty) _markOf(offer)}));
     }
     await _client.setJarRequests(
       jar: jar,
@@ -350,7 +374,7 @@ class SharedPageClient extends RelayClient {
     );
     if (put != null) {
       await _local.saveOwnPageSongs(
-          _bandId, jar.jarId, put.left(_markOf(offer)));
+          _bandId, jar.jarId, put.left({_markOf(offer)}));
     }
     if (offer == null) return;
     await _local.noteAccountSells(
@@ -602,8 +626,13 @@ class SharedTipPageClient extends SharedPageClient {
       account: account,
     );
     // Before the page gets them: when the message or its answer is lost, the page
-    // can have the ones from before, too.
-    await _local.saveOwnPageSongs(_bandId, jar.jarId, offer.puts.or(put));
+    // can have the ones from before, too. What the account sells there has just
+    // been noted.
+    await _local.saveOwnPageSongs(
+        _bandId,
+        jar.jarId,
+        offer.puts.or(put).left(
+            {_markOf(page['requestsConfig']), _markOf(offer.config)}));
     await _client.setJarRequests(
       jar: jar,
       secret: secret,
@@ -615,7 +644,7 @@ class SharedTipPageClient extends SharedPageClient {
       statuses: statuses,
     );
     await _local.saveOwnPageSongs(
-        _bandId, jar.jarId, offer.puts.left(_markOf(offer.config)));
+        _bandId, jar.jarId, offer.puts.left({_markOf(offer.config)}));
   }
 
   /// What the account sells, once [page] has been asked, and which songs there are
@@ -640,7 +669,9 @@ class SharedTipPageClient extends SharedPageClient {
         for (final song in _pricedSongsOf(now)) song['id'] as String: song,
     };
     // Null when nobody knows.
-    final leftByUs = put?.page == null ? null : put!.page == _markOf(now);
+    final leftByUs = put == null || put.pages.isEmpty
+        ? null
+        : put.pages.contains(_markOf(now));
     bool isProfiles(String id, Map<String, dynamic> song) {
       final url = song['stripeUrl'] as String?;
       if (own.containsKey(url) || comesOff(url) != null) return true;
@@ -803,8 +834,8 @@ class SharedTipPageClient extends SharedPageClient {
       if (others.values.any((song) => song['stripeUrl'] != null)) 'stripe',
       if (others.isNotEmpty)
         for (final method in account.copy.offer.methods)
-          if (methodsNow.contains(method) ||
-              jar.takes(method) && requestMethodEligible(method, jar.currency))
+          if (_takes(page, method) &&
+              requestMethodEligible(method, jar.currency))
             method,
     };
     mine.removeWhere((id, _) => others.containsKey(id));
