@@ -639,6 +639,7 @@ const INLINE_SCRIPT = `(function () {
     var rankEl = id('r-rank');
     var reqMethodListEl = id('req-method-list');
     var reqContinueEl = id('req-continue');
+    var quantityEl = id('req-quantity');
     var reqErrEl = id('req-error');
     var searchEl = id('req-search');
     var groupUp = id('grp-up');
@@ -808,9 +809,14 @@ const INLINE_SCRIPT = `(function () {
       updateRank();
     }
     function updateReqContinue() {
+      // Stripe opens with a quantity of 1, and a payment link cannot change that.
+      // So the button names a sum only for one vote.
+      var byHand = reqKey() === 'stripe' && votes > 1;
+      quantityEl.textContent = byHand ? 'On the next page, set the quantity to ' + votes + '.' : '';
+      (byHand ? show : hide)(quantityEl);
       if (!reqChoice) { reqContinueEl.textContent = 'Continue'; return; }
-      reqContinueEl.textContent = reqChoice.getAttribute('data-reqmethod') === 'stripe'
-        ? 'Pay ' + money(songTotal(), req) + ' with card →'
+      reqContinueEl.textContent = byHand ? 'Pay with card →'
+        : reqKey() === 'stripe' ? 'Pay ' + money(songTotal(), req) + ' with card →'
         : 'Continue with ' + (reqChoice.getAttribute('data-label') || '') + ' →';
     }
     function setVotes(n) {
@@ -1091,6 +1097,7 @@ button.song.done { opacity: 0.5; cursor: default; }
 .stepper button { width: 46px; height: 46px; border-radius: 13px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font-size: 22px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
 .stepper button:active { background: var(--bg); }
 #r-votes { flex: 1; text-align: center; font-size: 20px; font-weight: 800; }
+.req-quantity { margin-top: 14px; text-align: center; font-size: 15px; font-weight: 700; }
 #r-total { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 10px; }
 .rank-pill { display: flex; align-items: center; justify-content: center; gap: 7px; text-align: center; margin-bottom: 16px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 800; transition: background 0.15s, color 0.15s; }
 .rank-pill.top { background: var(--accent); color: #fff; }
@@ -1281,6 +1288,7 @@ function methodRow(attr: "data-method" | "data-reqmethod", row: MethodRow, hidde
 }
 
 const CARD_LABEL = "Card · Apple Pay · Google Pay";
+const CARD_SUB = "Opens the secure Stripe payment page";
 
 /** One way to send a tip: its price rules, its row and its link. */
 type MethodOffer = Pricing & Omit<MethodRow, "key"> & { href: string; cardRange?: [number, number] | null };
@@ -1334,7 +1342,7 @@ export function tipOffer(
       cardRange: cardRange(profile, context.stripeLink),
       name: "Card",
       label: CARD_LABEL,
-      sub: "Opens the secure Stripe payment page",
+      sub: CARD_SUB,
       href: profile.methods.stripeUrl,
     };
   }
@@ -1357,7 +1365,7 @@ export function tipOffer(
       key: "stripe",
       name: "Card",
       label: CARD_LABEL,
-      sub: "On the payment page, set the quantity to your number of votes.",
+      sub: CARD_SUB,
     });
   }
   return {
@@ -1517,6 +1525,7 @@ export function renderTipPage(
     <div class="methods" id="req-method-list" role="radiogroup" aria-label="Payment method">
       ${reqMethodRows}
     </div>
+    <p class="req-quantity" id="req-quantity" aria-live="polite" hidden></p>
     <button type="button" class="cta" id="req-continue">Continue</button>
     <p class="tip-error" id="req-error" role="alert" hidden></p>
   </section>`;

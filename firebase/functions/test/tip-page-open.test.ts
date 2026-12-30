@@ -368,7 +368,7 @@ describe("song requests that open while the page is open", () => {
     expect(p.song("s2")!.textContent).toContain("6\u00a0€ · 2 fans");
     p.chooseSong("s1", 2);
     p.byCard();
-    expect(p.text("req-continue")).toBe("Pay 10\u00a0€ with card →");
+    expect(p.text("req-continue")).toBe("Pay with card →");
     await p.pay("req-continue");
     expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1"]);
     expect(p.world.errors).toEqual([]);
@@ -1129,7 +1129,7 @@ describe("a fan never sees one price and pays another", () => {
     expect(p.went).toEqual([]);
     expect(p.text("req-error")).toBe("One vote is now 7\u00a0€. Check the total before you continue.");
     expect(p.text("r-total")).toBe("3 × 7\u00a0€ = 21\u00a0€");
-    expect(p.text("req-continue")).toBe("Pay 21\u00a0€ with card →");
+    expect(p.text("req-continue")).toBe("Pay with card →");
     await p.pay("req-continue");
     expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1b"]);
     expect(p.text("req-error")).toBeNull();
@@ -1521,6 +1521,52 @@ describe("the artist changes something while the fan is on the page", () => {
     jar!.profile.currency = "huf";
     await p.poll();
     expect(p.text("tip-error")).toBe("The currency is now HUF. The amount changed to 2000\u00a0Ft.");
+  });
+});
+
+describe("a song paid by card with several votes", () => {
+  // Stripe always opens with a quantity of 1, and no link can change that.
+  const HINT = (n: number) => `On the next page, set the quantity to ${n}.`;
+  const at = async (votes: number) => {
+    const p = await openPage();
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s1", votes);
+    p.byCard();
+    return p;
+  };
+  const says = (p: Awaited<ReturnType<typeof openPage>>) => [p.text("req-continue"), p.text("req-quantity")];
+
+  it("the button names no sum, and the quantity stands right above it and follows the votes", async () => {
+    const p = await at(3);
+    expect(says(p)).toEqual(["Pay with card →", HINT(3)]);
+    expect(p.id("req-quantity").nextElementSibling).toBe(p.id("req-continue"));
+    p.click(p.id("r-minus"));
+    expect(says(p)).toEqual(["Pay with card →", HINT(2)]);
+    await p.poll();
+    expect(says(p)).toEqual(["Pay with card →", HINT(2)]);
+    await p.pay("req-continue");
+    expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1"]);
+    expect(says(p)).toEqual(["Pay with card →", HINT(2)]);
+  });
+
+  it("with one vote the button names the sum, and nothing mentions the quantity", async () => {
+    const p = await at(1);
+    expect(says(p)).toEqual(["Pay 5\u00a0€ with card →", null]);
+    p.click(p.id("r-plus"));
+    p.click(p.id("r-minus"));
+    expect(says(p)).toEqual(["Pay 5\u00a0€ with card →", null]);
+    expect(p.id("s-votes").textContent).not.toMatch(/quantity/i);
+  });
+
+  it("another payment method, and another song, need no quantity", async () => {
+    const p = await at(2);
+    p.click(p.reqMethod("revolut"));
+    expect(says(p)).toEqual(["Continue with Revolut →", null]);
+    p.byCard();
+    expect(p.text("req-quantity")).toBe(HINT(2));
+    p.click(p.id("tab-requests"));
+    p.chooseSong("s2");
+    expect(says(p)).toEqual(["Continue with Revolut →", null]);
   });
 });
 
