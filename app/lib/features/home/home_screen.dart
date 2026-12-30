@@ -12,11 +12,10 @@ import '../../domain/app_settings.dart';
 import '../../domain/tip.dart';
 import '../../domain/live_session.dart';
 import '../../domain/suggested_amounts.dart';
-import '../onboarding/relay_setup_screen.dart'
-    show confirmAndRegenerateRelayJar, renewingTipPagesProvider;
 import '../../state/auth_providers.dart';
 import '../../state/ended_account.dart';
 import '../../state/live_session_controller.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/session_coordinator.dart';
 import '../../widgets/profile_switcher.dart';
@@ -29,14 +28,15 @@ import '../live/stage/web_stage/stage_files.dart';
 import '../notifications/notifications_bell.dart';
 import '../poster/poster_screen.dart';
 import '../save/save_cards.dart';
+import '../settings/stage_look_screen.dart';
 import '../settings/stage_preview_screen.dart';
 import '../settings/stage_settings_section.dart';
-import '../setup/jar_setup_screen.dart';
 import '../shell/app_shell.dart';
 import '../stripe/offline_retry.dart';
-import '../stripe/stripe_key_sheet.dart';
 import '../stripe/stripe_clean_up_list.dart';
 import '../stripe/stripe_tips_line.dart';
+import '../tip_page/tip_page_screen.dart';
+import '../tip_page/tip_page_widgets.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -101,13 +101,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _startSession() async {
     // The switch only exists while the feature is enabled; with it disabled
     // the controller's default (off) is the truth.
-    final requestsEnabled =
-        ref.read(appStateProvider).takesSongRequests;
+    final app = ref.read(appStateProvider);
+    final requestsEnabled = app.takesSongRequests;
+    // The new flow has no switch where no page shows the songs.
+    final noPage = ref.read(newFlowProvider) && !app.offersSongs;
     try {
       await ref.read(screenAwakeProvider).during(
             () => ref.read(liveSessionProvider.notifier).start(
                   goalMinor: _goalMinor,
-                  requestsOpen: requestsEnabled ? _takeRequests : null,
+                  requestsOpen: noPage
+                      ? false
+                      : requestsEnabled
+                          ? _takeRequests
+                          : null,
                 ),
           );
     } on SessionAlreadyActiveException catch (e) {
@@ -189,6 +195,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final app = ref.watch(appStateProvider);
     final live = ref.watch(liveSessionProvider);
     final isRail = AppShellScope.of(context)?.isRail ?? false;
+    final newFlow = ref.watch(newFlowProvider);
 
     // Nobody could tip: a disconnect of Stripe is not finished, and there is no
     // other link. The card above says so ([StripeHomeCard]).
@@ -197,7 +204,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       goalMinor: _goalMinor,
       currency: app.currency,
       live: live,
-      requestsEnabled: app.takesSongRequests,
+      requestsEnabled:
+          newFlow ? app.offersSongs : app.takesSongRequests,
       takeRequests: _takeRequests,
       onTakeRequests: (v) => setState(() => _takeRequests = v),
       onEditGoal: () => _editGoal(app.currency),
@@ -338,7 +346,10 @@ class _MobileHome extends ConsumerWidget {
                   ],
                   if (url != null) ...[
                     const SizedBox(height: 14),
-                    _TipLinkRowCard(url: url),
+                    if (ref.watch(newFlowProvider))
+                      _TipPageRowCard(url: url)
+                    else
+                      _TipLinkRowCard(url: url),
                   ],
                   if (isTablet) ...[
                     const SizedBox(height: 14),
@@ -409,7 +420,10 @@ class _DesktopHome extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (url != null) ...[
-                          _DesktopTipLinkCard(url: url),
+                          if (ref.watch(newFlowProvider))
+                            _DesktopTipPageCard(url: url)
+                          else
+                            _DesktopTipLinkCard(url: url),
                           const SizedBox(height: 24),
                         ],
                         if (last != null) _LastSessionCard(session: last),
@@ -468,6 +482,7 @@ class _GoalCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.lt;
+    final newFlow = ref.watch(newFlowProvider);
     final controller = ref.read(liveSessionProvider.notifier);
     // With today's rates, so that its tips in another currency count.
     final storedSession = ref.watch(storedSessionProvider)
@@ -515,7 +530,11 @@ class _GoalCard extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _StageLookRow(onTap: () => showStageLookSheet(context)),
+        _StageLookRow(
+          summary: !newFlow,
+          onTap: () =>
+              newFlow ? openStageLook(context) : showStageLookSheet(context),
+        ),
         const SizedBox(height: 12),
         // Only while the band has the feature on, and only before Go live —
         // the mid-set pause lives in the Requests tab.
@@ -601,19 +620,22 @@ class _GoalCard extends ConsumerWidget {
             ),
           ],
         ],
-        const SizedBox(height: 10),
         // A no-stakes dry run of the stage — pour pretend tips before going live.
-        OutlinedButton.icon(
-          onPressed: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute(builder: (_) => const StagePreviewScreen())),
-          icon: Icon(
-            Icons.play_circle_outline_rounded,
-            size: 18,
-            color: c.textSecondary,
+        // The new flow has it on the stage screen.
+        if (!newFlow) ...[
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const StagePreviewScreen())),
+            icon: Icon(
+              Icons.play_circle_outline_rounded,
+              size: 18,
+              color: c.textSecondary,
+            ),
+            label: Text(context.s.t('home.preview_stage')),
           ),
-          label: Text(context.s.t('home.preview_stage')),
-        ),
+        ],
       ],
     );
 
@@ -701,8 +723,10 @@ class _BumpChips extends StatelessWidget {
 }
 
 class _StageLookRow extends ConsumerWidget {
-  const _StageLookRow({required this.onTap});
+  const _StageLookRow({required this.summary, required this.onTap});
 
+  /// Whether a line says what the stage looks like now.
+  final bool summary;
   final VoidCallback onTap;
 
   @override
@@ -729,14 +753,15 @@ class _StageLookRow extends ConsumerWidget {
                       context.s.t('home.stage_look'),
                       style: outfitStyle(13.5, c.text),
                     ),
-                    Text(
-                      stageLookSummary(context, stage),
-                      style: TextStyle(
-                        fontFamily: kFontBody,
-                        fontSize: 12.5,
-                        color: c.textSecondary,
+                    if (summary)
+                      Text(
+                        stageLookSummary(context, stage),
+                        style: TextStyle(
+                          fontFamily: kFontBody,
+                          fontSize: 12.5,
+                          color: c.textSecondary,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -920,24 +945,12 @@ class _TipLinkRowCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (app.hasBothQrModes) ...[
-            const _QrModeToggle(),
+            const QrModeToggle(),
             const SizedBox(height: 12),
           ],
           Row(
             children: [
-              InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => showFullscreenQr(context, url),
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(color: c.border),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: QrBlock(data: url, size: 84, padding: 0, radius: 6),
-                ),
-              ),
+              _SmallQr(url: url),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -1005,42 +1018,12 @@ class _TipLinkRowCard extends ConsumerWidget {
               ),
             ],
           ),
-          if (_showRecreate(ref, app)) ...[
+          if (showsNewTipLink(ref, app)) ...[
             const SizedBox(height: 12),
-            const _NewTipLinkButton(),
+            const NewTipLinkButton(),
           ],
         ],
       ),
-    );
-  }
-}
-
-/// Whether the "new link" button makes sense right now: in Stripe mode it
-/// recreates the payment link (needs a Stripe key; demo fakes it), in
-/// connected mode it regenerates the relay jar (needs one). While the sign-in
-/// has ended the account could not get the new one.
-bool _showRecreate(WidgetRef ref, AppState app) {
-  if (app.demo) return true;
-  if (ref.watch(endedAccountProvider) != null) return false;
-  return app.effectiveQrMode == QrMode.connected ? app.hasRelay : app.hasStripe;
-}
-
-/// The Stripe-link ⇄ tip-page switch shown when both exist. Persisted in
-/// the band's settings; every QR surface (home, stage, poster) follows it.
-class _QrModeToggle extends ConsumerWidget {
-  const _QrModeToggle();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final band = ref.watch(appStateProvider.select((s) => s.band));
-    final mode = ref.watch(appStateProvider.select((s) => s.effectiveQrMode));
-    return LtSegmented<QrMode>(
-      values: QrMode.values,
-      selected: mode,
-      labelOf: (m) => m.label,
-      onChanged: (m) => ref
-          .read(appStateProvider.notifier)
-          .updateBand(band.copyWith(qrMode: m)),
     );
   }
 }
@@ -1071,42 +1054,12 @@ class _DesktopTipLinkCard extends ConsumerWidget {
           ),
           const SizedBox(height: 18),
           if (app.hasBothQrModes) ...[
-            const _QrModeToggle(),
+            const QrModeToggle(),
             const SizedBox(height: 16),
           ],
           QrBlock(data: url, size: 210),
           const SizedBox(height: 18),
-          InkWell(
-            borderRadius: BorderRadius.circular(999),
-            onTap: () => copyTipLink(context, url),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-              decoration: BoxDecoration(
-                color: c.bg,
-                border: Border.all(color: c.border),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      url.replaceFirst(RegExp('^https?://'), ''),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 12.5,
-                        color: c.textSecondary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(Icons.content_copy_rounded, size: 17, color: c.accent),
-                ],
-              ),
-            ),
-          ),
+          _LinkPill(url: url),
           if (connected) ...[
             const SizedBox(height: 10),
             Text(
@@ -1148,10 +1101,193 @@ class _DesktopTipLinkCard extends ConsumerWidget {
               ),
             ],
           ),
-          if (_showRecreate(ref, app)) ...[
+          if (showsNewTipLink(ref, app)) ...[
             const SizedBox(height: 12),
-            const _NewTipLinkButton(),
+            const NewTipLinkButton(),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SmallQr extends StatelessWidget {
+  const _SmallQr({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => showFullscreenQr(context, url),
+        child: Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(color: context.lt.border),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: QrBlock(data: url, size: 84, padding: 0, radius: 6),
+        ),
+      );
+}
+
+/// The address behind the code. A tap copies it.
+class _LinkPill extends StatelessWidget {
+  const _LinkPill({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.lt;
+    return InkWell(
+      borderRadius: BorderRadius.circular(999),
+      onTap: () => copyTipLink(context, url),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        decoration: BoxDecoration(
+          color: c.bg,
+          border: Border.all(color: c.border),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                url.replaceFirst(RegExp('^https?://'), ''),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 12.5,
+                  color: c.textSecondary,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(Icons.content_copy_rounded, size: 17, color: c.accent),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The QR code of the new flow on a phone. What fans find behind it is changed
+/// in "Your tip page".
+class _TipPageRowCard extends StatelessWidget {
+  const _TipPageRowCard({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    return LtCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              _SmallQr(url: url),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      s.t('home.tip_page_title'),
+                      style: outfitStyle(15, context.lt.text),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        LtIconCircleButton(
+                          icon: Icons.content_copy_rounded,
+                          tooltip: s.t('home.copy_link'),
+                          onTap: () => copyTipLink(context, url),
+                        ),
+                        LtIconCircleButton(
+                          icon: Icons.ios_share_rounded,
+                          tooltip: s.t('home.share'),
+                          onTap: () =>
+                              SharePlus.instance.share(ShareParams(text: url)),
+                        ),
+                        LtIconCircleButton(
+                          icon: Icons.print_rounded,
+                          tooltip: s.t('home.poster'),
+                          onTap: () => openPoster(context),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const TipPageButtons(),
+        ],
+      ),
+    );
+  }
+}
+
+/// [_TipPageRowCard] on a wide screen.
+class _DesktopTipPageCard extends StatelessWidget {
+  const _DesktopTipPageCard({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.lt;
+    final s = context.s;
+    return LtCard(
+      radius: 24,
+      padding: const EdgeInsets.all(26),
+      child: Column(
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              s.t('home.tip_page_title'),
+              style: outfitStyle(17, c.text, weight: FontWeight.w700),
+            ),
+          ),
+          const SizedBox(height: 18),
+          QrBlock(data: url, size: 210),
+          const SizedBox(height: 18),
+          _LinkPill(url: url),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _SoftMini(
+                  icon: Icons.ios_share_rounded,
+                  label: s.t('home.share'),
+                  onTap: () => SharePlus.instance.share(ShareParams(text: url)),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _SoftMini(
+                  icon: Icons.print_rounded,
+                  label: s.t('home.poster'),
+                  onTap: () => openPoster(context),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Divider(height: 1, color: c.divider),
+          const SizedBox(height: 18),
+          const TipPageButtons(),
         ],
       ),
     );
@@ -1188,64 +1324,6 @@ class _SoftMini extends StatelessWidget {
               Text(label, style: outfitStyle(13, c.onAccentSoft)),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// "Create new tip link" / "New tip page link" — shared by both tip-link
-/// cards. Understated on purpose: it's rare and destructive (it retires the
-/// current QR), so it sits quietly below the everyday actions and always
-/// confirms first. Mode-aware: in Stripe mode it opens the recreate editor
-/// for the payment link; in connected mode it regenerates the relay jar
-/// (same profile, fresh link). Demo keeps the harmless Stripe path.
-class _NewTipLinkButton extends ConsumerWidget {
-  const _NewTipLinkButton();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.lt;
-    final app = ref.watch(appStateProvider);
-    final connected = !app.demo && app.effectiveQrMode == QrMode.connected;
-    // It can wait for a save or a check that is still under way.
-    final busy = connected &&
-        ref.watch(renewingTipPagesProvider).contains(app.accountId);
-    return SizedBox(
-      width: double.infinity,
-      child: TextButton.icon(
-        // Stripe mode opens the recreate editor: prefilled name / currency /
-        // thank-you message plus a warning that the old link and its QR
-        // codes stop working. The old link is only retired once the new one
-        // is created. Connected mode confirms, then swaps the relay jar.
-        onPressed: busy ? null : () async {
-          if (connected) return confirmAndRegenerateRelayJar(context, ref);
-          if (!await ensureStripeKey(context, ref) || !context.mounted) return;
-          await Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const JarSetupScreen(recreate: true),
-            ),
-          );
-        },
-        style: TextButton.styleFrom(
-          foregroundColor: c.textSecondary,
-          padding: const EdgeInsets.symmetric(vertical: 10),
-        ),
-        icon: busy
-            ? SizedBox(
-                width: 17,
-                height: 17,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.2,
-                  color: c.textSecondary,
-                ),
-              )
-            : const Icon(Icons.autorenew_rounded, size: 17),
-        label: Text(
-          connected
-              ? context.s.t('home.new_tip_page_link')
-              : context.s.t('home.create_new_tip_link'),
-          style: outfitStyle(13, c.textSecondary),
         ),
       ),
     );

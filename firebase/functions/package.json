@@ -8,6 +8,7 @@
   "scripts": {
     "build": "tsc",
     "check": "tsc --noEmit",
+    "build:fan-view": "node scripts/build-fan-view.mjs",
     "test": "vitest run",
     "test:emulator": "npm run build && ../rules-test/node_modules/.bin/firebase emulators:exec --only auth,firestore,functions --project demo-livetips-test --config ../firebase.json \"vitest run --config vitest.emulator.config.ts\"",
     "emulator": "npm run build && ../rules-test/node_modules/.bin/firebase emulators:start --only auth,firestore,functions --project demo-livetips --config ../firebase.json"
@@ -20,6 +21,7 @@
   "devDependencies": {
     "@types/jsdom": "^21.1.7",
     "@types/node": "^20.19.0",
+    "esbuild": "0.28.1",
     "jsdom": "^26.1.0",
     "typescript": "^5.9.2",
     "vitest": "^3.2.7"

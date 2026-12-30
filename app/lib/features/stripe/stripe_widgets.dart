@@ -13,6 +13,7 @@ import '../../data/stripe/stripe_problem.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/lt_ui.dart';
@@ -82,11 +83,18 @@ String stripeErrorText(AppLocalizations s, Object error) =>
       StripeProblem.busy => 'stripe.error.busy',
     });
 
-/// Why a pasted key was not taken.
-String stripeConnectError(AppLocalizations s, Object error) => switch (error) {
+/// Why a pasted key was not taken. Stripe stands elsewhere in the [newFlow].
+String stripeConnectError(AppLocalizations s, Object error,
+        {required bool newFlow}) =>
+    switch (error) {
       StripeConnectException(:final needsLive?) =>
-        '${s.t('stripe.error.mode')}\n\n'
+        '${s.t(newFlow ? 'stripe.error.mode_page' : 'stripe.error.mode')}\n\n'
             '${needsLive ? '${s.t('widgets.lt_ui.status_live')}: rk_live_…' : '${s.t('widgets.lt_ui.status_test')}: rk_test_…'}',
+      StripeConnectException(failure: StripeConnectFailure.account)
+          when newFlow =>
+        s.t('stripe.error.account_page'),
+      StripeConnectException(failure: StripeConnectFailure.mode) when newFlow =>
+        s.t('stripe.error.mode_page'),
       StripeConnectException(:final failure) =>
         s.t('stripe.error.${failure.name}'),
       _ => s.t(switch (stripeProblemOf(error)) {
@@ -366,7 +374,9 @@ class _KeyHelp extends ConsumerWidget {
         title('stripe.help.kept_title'),
         Text(stripeKeyNote(s, ref), style: text),
         title('stripe.help.stop_title'),
-        Text(s.t('stripe.help.stop'), style: text),
+        Text(s.t(ref.watch(newFlowProvider)
+                ? 'stripe.help.stop_page'
+                : 'stripe.help.stop'), style: text),
       ],
     );
   }

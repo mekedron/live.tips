@@ -5,6 +5,7 @@ import '../../core/countries.dart';
 import '../../core/device_time_zone.dart';
 import '../../domain/relay_jar.dart';
 import '../../domain/tip_method.dart';
+import '../../l10n/app_localizations.dart';
 import '../../state/onboarding_draft.dart';
 import '../../state/providers.dart';
 import '../onboarding/onboarding_flow.dart';
@@ -63,6 +64,16 @@ String? valueOnPage(RelayJar? page, TipMethod way) => switch (way) {
       TipMethod.monzo => (page?.hasMonzo ?? false) ? page!.monzoUsername : null,
       TipMethod.stripe => null,
     };
+
+/// [valueOnPage] as the artist reads it. The number of a MobilePay Box is a
+/// long one: enough of it to recognize.
+String? wayValue(BuildContext context, AppState app, TipMethod way) {
+  final value = valueOnPage(app.relayJar, way);
+  if (value == null) return null;
+  if (way != TipMethod.mobilepay) return '@$value';
+  final short = value.length <= 12 ? value : '${value.substring(0, 8)}…';
+  return context.s.t('settings.main.box', {'id': short});
+}
 
 bool hasWay(AppState app, TipMethod way) => way == TipMethod.stripe
     ? app.hasStripe

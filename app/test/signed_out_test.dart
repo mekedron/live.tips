@@ -27,6 +27,7 @@ import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/account/signed_out.dart';
 import 'package:live_tips/features/cards/cards_screen.dart';
+import 'package:live_tips/features/fan_view/fan_view_screen.dart';
 import 'package:live_tips/features/first_start/choose_way_screen.dart';
 import 'package:live_tips/features/first_start/qr_ready_screen.dart';
 import 'package:live_tips/features/first_start/way_field_screen.dart';
@@ -52,6 +53,7 @@ import 'package:live_tips/features/setup/jar_setup_screen.dart';
 import 'package:live_tips/features/shell/app_shell.dart';
 import 'package:live_tips/features/stripe/stripe_get_key_screen.dart';
 import 'package:live_tips/features/stripe/stripe_steps_screen.dart';
+import 'package:live_tips/features/tip_page/tip_page_screen.dart';
 import 'package:live_tips/l10n/app_localizations.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/deleted_accounts.dart';
@@ -1018,6 +1020,7 @@ void main() {
         ('Cards', const CardsScreen()),
         ('Notifications', const NotificationSettingsScreen()),
         ('Add a way to get tipped', const AddWayScreen()),
+        ('Your tip page', const TipPageScreen()),
         ('Add Monzo',
             const WayFieldScreen(way: TipMethod.monzo, add: true)),
         ('First start: the QR code', const QrReadyScreen()),
@@ -1059,7 +1062,8 @@ void main() {
         });
       }
 
-      for (final stripe in [true, false]) {
+      // The new flow has them on "Your tip page", which closes as a whole.
+      for (final stripe in [if (!newFlow) ...[true, false]]) {
         final button = stripe ? 'Create new tip link' : 'New tip page link';
         for (final width in [700.0, 1300.0]) {
           testWidgets('Home has no "$button", $width wide', (tester) async {
@@ -1081,18 +1085,40 @@ void main() {
         }
       }
 
+      if (newFlow) {
+        testWidgets('Home leads to the message',
+            (tester) async {
+          final phone = await phoneOf(tester, newFlow, [_casey], stripe: true);
+          await show(tester, phone);
+          await end(tester, phone, _casey);
+          for (final (button, screen) in [
+            ('Edit', TipPageScreen),
+            ('See it as a fan', FanViewScreen),
+          ]) {
+            await tap(tester, find.text(button));
+            expect(find.byType(screen), findsOneWidget);
+            expect(find.byType(SignedOutBody), findsOneWidget);
+            Navigator.of(tester.element(find.byType(screen))).pop();
+            await settle(tester);
+            expect(_card(_title), findsOneWidget);
+          }
+          await close(tester);
+        });
+      }
+
       testWidgets('"New tip page link" was tapped already: the page stays',
           (tester) async {
         final phone = await phoneOf(tester, newFlow, [_casey]);
         await phone.secure.writeRelaySecret('b1', 'secret');
         await show(tester, phone);
+        if (newFlow) await tap(tester, find.text('Edit'));
         await tap(tester, find.text('New tip page link'));
         expect(find.byType(AlertDialog), findsOneWidget);
         await end(tester, phone, _casey);
         await tap(tester, find.widgetWithText(FilledButton, 'Replace link'));
         expect(phone.container.read(renewingTipPagesProvider), isEmpty);
         expect(phone.container.read(appStateProvider).relayJar!.jarId, 'jar_1');
-        expect(_card(_title), findsOneWidget);
+        expect(newFlow ? find.text(_title) : _card(_title), findsOneWidget);
         await close(tester);
       });
 

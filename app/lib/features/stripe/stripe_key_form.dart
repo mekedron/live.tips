@@ -9,6 +9,7 @@ import '../../core/theme.dart';
 import '../../data/stripe/stripe_connector.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/terms_notice.dart';
@@ -114,10 +115,14 @@ class _StripeKeyFormState extends ConsumerState<StripeKeyForm> {
       setState(() {
         if (e.failure == StripeConnectFailure.terms) _termsMissing = true;
         _checks = e.checks;
-        _error = ask ? null : stripeConnectError(s, e);
+        _error = ask ? null : stripeConnectError(s, e,
+            newFlow: ref.read(newFlowProvider));
       });
     } catch (e) {
-      if (mounted) setState(() => _error = stripeConnectError(s, e));
+      if (mounted) {
+        setState(() => _error = stripeConnectError(s, e,
+            newFlow: ref.read(newFlowProvider)));
+      }
     } finally {
       if (mounted) {
         setState(() => _busy = false);

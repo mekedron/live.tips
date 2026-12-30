@@ -492,6 +492,7 @@ class LtRow extends StatelessWidget {
     super.key,
     this.icon,
     this.iconColor,
+    this.connected,
     this.leading,
     required this.title,
     this.titleColor,
@@ -504,6 +505,9 @@ class LtRow extends StatelessWidget {
 
   final IconData? icon;
   final Color? iconColor;
+
+  /// A dot before the icon: green for what works, a ring for what does not.
+  final bool? connected;
   final Widget? leading;
   final String title;
   final Color? titleColor;
@@ -542,13 +546,16 @@ class LtRow extends StatelessWidget {
     )..layout();
     final word = title.minIntrinsicWidth.ceilToDouble();
     title.dispose();
-    final taken = (icon == null ? 0 : _iconSize + _iconGap) +
+    final taken = (connected == null ? 0 : _dotSize + _dotGap) +
+        (icon == null ? 0 : _iconSize + _iconGap) +
         word +
         _valueGap +
         (chevron ? _chevronSize : 0);
     return math.max(0, width - taken);
   }
 
+  static const _dotSize = 9.0;
+  static const _dotGap = 12.0;
   static const _iconSize = 22.0;
   static const _iconGap = 14.0;
   static const _valueGap = 10.0;
@@ -564,6 +571,20 @@ class LtRow extends StatelessWidget {
     return Row(
         children: [
           if (leading != null) ...[leading!, const SizedBox(width: 14)],
+          if (connected case final connected?) ...[
+            Container(
+              width: _dotSize,
+              height: _dotSize,
+              decoration: BoxDecoration(
+                color: connected ? c.success : Colors.transparent,
+                shape: BoxShape.circle,
+                border: connected
+                    ? null
+                    : Border.all(color: c.textFaint, width: 1.5),
+              ),
+            ),
+            const SizedBox(width: _dotGap),
+          ],
           if (icon != null) ...[
             Icon(icon, size: _iconSize, color: iconColor ?? c.textSecondary),
             const SizedBox(width: _iconGap),
