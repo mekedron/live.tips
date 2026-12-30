@@ -1551,28 +1551,63 @@ void main() {
         expect(wrong, isEmpty);
       });
 
-      test('a song whose link has no known currency stays off', () async {
-        await inKronor(withLink);
-        final now = open().readBandSettings(band).songRequests;
-        await profileSells(now.copyWith(songs: [
-          now.songs.first,
-          SongEntry(
-              id: 'sng_own',
-              title: 'Own Song',
-              priceMinor: 8000,
-              stripe: StripeSongLink(
-                  productId: 'prod_s',
-                  priceId: 'price_s',
-                  paymentLinkId: now.songs.last.stripe!.paymentLinkId,
-                  url: now.songs.last.stripe!.url,
-                  priceMinor: 8000,
-                  title: 'Song')),
-        ]));
-        accountsPage();
-        await refresh();
-        expect(fans.prices, {'sng_1': 7000});
-        expect(wrong, isEmpty);
-      });
+      for (final (what, answers) in [
+        ('stays off while Stripe does not answer', false),
+        ('stays when Stripe names it', true),
+      ]) {
+        test('a song whose link has no known currency $what', () async {
+          await inKronor(withLink);
+          final now = open().readBandSettings(band).songRequests;
+          await profileSells(now.copyWith(songs: [
+            now.songs.first,
+            SongEntry(
+                id: 'sng_own',
+                title: 'Own Song',
+                priceMinor: 8000,
+                stripe: StripeSongLink(
+                    productId: 'prod_s',
+                    priceId: 'price_s',
+                    paymentLinkId: now.songs.last.stripe!.paymentLinkId,
+                    url: now.songs.last.stripe!.url,
+                    priceMinor: 8000,
+                    title: 'Song')),
+          ]));
+          accountsPage();
+          w.stripe.offline = !answers;
+          await refresh();
+          expect(fans.prices, {'sng_1': 7000, if (answers) 'sng_own': 8000});
+          expect(wrong, isEmpty);
+        });
+      }
+
+      for (final (what, charges, stays) in [
+        ('stays when Stripe names the currency', 'eur', true),
+        ('goes when that is another one', 'sek', false),
+      ]) {
+        test('the page and the account are in euros, and a song of the account '
+            'has a link from before currencies were noted: it $what', () async {
+          await inKronor(withLink, inside: true);
+          await phone.container
+              .read(accountsDirectoryProvider.notifier)
+              .setActive(uid);
+          await pumpEventQueue(times: 60);
+          final data = await w.bandData();
+          final link = ((data['bandSettings'] as Map)['songRequests']['songs']
+              as List).single['stripe'] as Map;
+          link.remove('currency');
+          await w.bandDoc().set({'bandSettings': data['bandSettings']},
+              SetOptions(merge: true));
+          await w.bandDoc().update({'bandSettings': data['bandSettings']});
+          w.stripe.links[song]!['currency'] = charges;
+          await pumpEventQueue(times: 60);
+          final accounts = open().readBandSettings(band).songRequests;
+          expect(accounts.songs.single.stripe!.currency, isNull);
+          accountsPage();
+          await phone.stripe.publishSongs(open(), band);
+          expect(fans.profile['currency'], 'eur');
+          expect(fans.prices, stays ? {'sng_1': 500} : isEmpty);
+        });
+      }
 
       test('the profile has no song left: its own come off the page', () async {
         await inKronor(withoutLink);

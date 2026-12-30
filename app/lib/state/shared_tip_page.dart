@@ -184,8 +184,8 @@ class SharedPageClient extends RelayClient {
 
   /// [config], the songs of this copy with prices in the currency of [jar], when
   /// [page] has that currency. Otherwise null. While the two copies have
-  /// different ones, a song goes without which has a link of a currency that
-  /// nobody knows.
+  /// different ones, a song goes without which has a link of another currency, or
+  /// of one that nobody knows: Stripe is asked first.
   Future<Map<String, dynamic>?> _inCurrencyOf(Map<String, dynamic> page,
       RelayJar jar, Map<String, dynamic> config) async {
     final currency = jar.currency.toLowerCase();
@@ -201,7 +201,10 @@ class SharedPageClient extends RelayClient {
     final unknown = {
       for (final song in _data.readBandSettings(_bandId).songRequests.songs)
         if (song.stripe case final link? when link.currency == null)
-          song.id,
+          if (await _askOnce(
+                  (stripe) => stripe.linkCurrency(link.paymentLinkId)) !=
+              currency)
+            song.id,
     };
     return {
       ...config,
