@@ -7,6 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/band_settings.dart';
+import 'package:live_tips/domain/app_settings.dart';
+import 'package:live_tips/domain/poster.dart';
+import 'package:live_tips/domain/suggested_amounts.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/features/requests/requests_screen.dart';
@@ -14,6 +17,7 @@ import 'package:live_tips/features/settings/song_requests_screen.dart';
 import 'package:live_tips/features/shell/app_shell.dart';
 import 'package:live_tips/state/cloud_session_coordinator.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/set_settler.dart';
 
 import 'helpers.dart';
 import 'offline_world.dart';
@@ -95,6 +99,222 @@ void main() {
     expect(p.songs['jar_1'], _paid);
     expect(p.open['jar_1'], isTrue);
   }, requests: false);
+
+  accountTest(
+      'a price changed on the tablet during the set of the phone: a change of '
+      'the songs or the goal on the phone keeps it', (w, p) async {
+    final phone = await w.device('dev_a');
+    await phone.goLive();
+    await w.db.doc('users/$uid/bands/$band').update(
+        {'bandSettings.songRequests.defaultPriceMinor': 5900});
+    await w.wait();
+    final app = phone.container.read(appStateProvider.notifier);
+    AppState shown() => phone.container.read(appStateProvider);
+    expect(shown().band.songRequests.defaultPriceMinor, 5900);
+
+    // Ticking Card in "Song requests".
+    await app.saveSongRequests(
+        phone.container.read(accountDataRepositoryProvider),
+        shown().storageId,
+        shown().band.songRequests.copyWith(methods: ['revolut', 'stripe']));
+    phone.controller.editGoal(20000);
+    await w.wait();
+    final stored = (await w.db.doc('users/$uid/bands/$band').get())
+        .data()!['bandSettings'] as Map;
+    expect((stored['songRequests'] as Map)['defaultPriceMinor'], 5900);
+    expect((stored['songRequests'] as Map)['methods'], ['revolut', 'stripe']);
+    expect(stored['lastGoalMinor'], 20000);
+
+    await phone.controller.stop();
+    await w.wait();
+    expect(shown().band.songRequests.defaultPriceMinor, 5900,
+        reason: 'also after the set, without a restart');
+  }, follow: true);
+
+  group('the band is changed on the tablet during the set of the phone, and '
+      'the phone', () {
+    final amounts =
+        SuggestedAmounts(currency: 'usd', amounts: [1000, 3000, 5000]);
+
+    /// Runs [onPhone] after the tablet's change, and gives what is stored then.
+    void phoneTest(
+            String name,
+            Future<void> Function(Device phone, AppStateNotifier app) onPhone,
+            void Function(BandSettings stored) check,
+            {BandSettings? before,
+            Map<String, Object?> theirs = const {}}) =>
+        accountTest(name, (w, p) async {
+          final doc = w.db.doc('users/$uid/bands/$band');
+          if (before != null) {
+            await doc.update({
+              'bandSettings': before.copyWith(songRequests: _songs).toJson(),
+            });
+          }
+          final phone = await w.device('dev_a');
+          await phone.goLive();
+          await doc.update({
+            'bandSettings.suggestedAmounts': amounts.toJson(),
+            'bandSettings.qrMode': QrMode.stripe.wire,
+            'bandSettings.poster.headline': 'Tip the band',
+            'bandSettings.songRequests.defaultPriceMinor': 5900,
+            ...theirs,
+          });
+          await w.wait();
+          await onPhone(
+              phone, phone.container.read(appStateProvider.notifier));
+          await w.wait();
+          final stored = BandSettings.fromJson(
+              ((await doc.get()).data()!['bandSettings'] as Map).cast());
+          expect(stored.songRequests.defaultPriceMinor, 5900);
+          check(stored);
+        }, follow: true);
+
+    BandSettings shown(Device phone) =>
+        phone.container.read(appStateProvider).band;
+
+    phoneTest('changes the goal: the amounts, the QR code and the poster stay',
+        (phone, app) async => phone.controller.editGoal(20000), (stored) {
+      expect(stored.lastGoalMinor, 20000);
+      expect(stored.suggestedAmounts, amounts);
+      expect(stored.qrMode, QrMode.stripe);
+      expect(stored.poster.headline, 'Tip the band');
+    });
+
+    phoneTest('changes the look of the poster: the tablet\'s words stay on it',
+        (phone, app) async {
+      await app.updateBand((band) => band.copyWith(
+          poster: band.poster.copyWith(theme: PosterTheme.goldOnBlack)));
+    }, (stored) {
+      expect(stored.poster.theme, PosterTheme.goldOnBlack);
+      expect(stored.poster.headline, 'Tip the band');
+      expect(stored.suggestedAmounts, amounts);
+      expect(stored.qrMode, QrMode.stripe);
+    });
+
+    phoneTest('changes what the QR code opens: the rest stays',
+        (phone, app) =>
+            app.updateBand((band) => band.copyWith(qrMode: QrMode.stripe)),
+        (stored) {
+      expect(stored.qrMode, QrMode.stripe);
+      expect(stored.suggestedAmounts, amounts);
+      expect(stored.poster.headline, 'Tip the band');
+      expect(stored.lastGoalMinor, 30000);
+    }, theirs: {
+      'bandSettings.qrMode': QrMode.connected.wire,
+      'bandSettings.lastGoalMinor': 30000,
+    });
+
+    phoneTest('clears the amounts and the words of the poster: they stay '
+        'cleared', (phone, app) async {
+      expect(shown(phone).suggestedAmounts, isNotNull);
+      await app.updateBand((band) => band.copyWith(
+          suggestedAmounts: null, poster: band.poster.copyWith(headline: '')));
+      phone.controller.editGoal(20000);
+    }, (stored) {
+      expect(stored.suggestedAmounts, isNull);
+      expect(stored.poster.headline, '');
+      expect(stored.poster.footer, 'See you soon');
+      expect(stored.lastGoalMinor, 20000);
+    },
+        before: BandSettings(
+            suggestedAmounts:
+                SuggestedAmounts(currency: 'usd', amounts: [200, 500, 900]),
+            poster: const PosterSettings(headline: 'Our first words')),
+        theirs: {'bandSettings.poster.footer': 'See you soon'});
+
+    phoneTest('sets the QR code back to what it was before the set: that is '
+        'saved', (phone, app) async {
+      expect(shown(phone).qrMode, QrMode.connected);
+      await app.updateBand((band) => band.copyWith(qrMode: QrMode.connected));
+    }, (stored) {
+      expect(stored.qrMode, QrMode.connected);
+      expect(stored.suggestedAmounts, amounts);
+    }, before: const BandSettings(qrMode: QrMode.connected));
+
+    phoneTest('sets the poster back to what it was before the set: that is '
+        'saved', (phone, app) async {
+      await app.updateBand((band) => band.copyWith(
+          poster: band.poster.copyWith(
+              headline: 'Our first words', theme: PosterTheme.goldOnBlack)));
+    }, (stored) {
+      expect(stored.poster.headline, 'Our first words');
+      expect(stored.poster.theme, PosterTheme.goldOnBlack);
+      expect(stored.poster.footer, 'See you soon');
+      expect(stored.qrMode, QrMode.stripe);
+    },
+        before: const BandSettings(
+            poster: PosterSettings(
+                headline: 'Our first words', theme: PosterTheme.goldOnBlack)),
+        theirs: {
+          'bandSettings.poster.theme': PosterTheme.values
+              .firstWhere((theme) => theme != PosterTheme.goldOnBlack)
+              .wire,
+          'bandSettings.poster.footer': 'See you soon',
+        });
+  });
+
+  accountTest(
+      'the tablet raises the goal of the set, and the phone sets it back: the '
+      'next set starts from that', (w, p) async {
+    final phone = await w.device('dev_a');
+    final tablet = await w.device('dev_b');
+    AppState app() => phone.container.read(appStateProvider);
+    phone.container.listen(appStateProvider, (_, _) {});
+    await phone.goLive(goal: 6000);
+    await tablet.join();
+    tablet.controller.editGoal(8000);
+    await w.wait();
+    expect(phone.stage!.session.goalMinor, 8000);
+
+    phone.controller.editGoal(6000);
+    await w.wait();
+    expect(phone.stage!.session.goalMinor, 6000);
+    final doc = (await w.db.doc('users/$uid/bands/$band').get()).data()!;
+    expect((doc['bandSettings'] as Map)['lastGoalMinor'], 6000);
+
+    unawaited(phone.controller.stop());
+    await w.wait(const Duration(seconds: 60));
+    expect(phone.stage, isNull);
+    expect(app().goalMinor, 6000);
+  }, follow: true);
+
+  accountTest(
+      'a new goal on the phone without internet, and song requests switched '
+      'off on the tablet meanwhile: both stay, and also the other way round',
+      (w, p) async {
+    final doc = w.db.doc('users/$uid/bands/$band');
+    for (final goalIsLate in [true, false]) {
+      final phone = await w.device('dev_phone_$goalIsLate');
+      final tablet = await w.device('dev_tablet_$goalIsLate');
+      final late = goalIsLate ? phone : tablet;
+      Future<void> goal() => phone.container
+          .read(appStateProvider.notifier)
+          .updateBand((band) => band.copyWith(
+              lastGoalMinor: goalIsLate ? 20000 : 30000));
+      Future<void> requests() async {
+        final app = tablet.container.read(appStateProvider.notifier);
+        final repo = tablet.container.read(accountDataRepositoryProvider);
+        final songs = repo.readBandSettings(band).songRequests;
+        await app.saveSongRequests(repo, band,
+            songs.copyWith(enabled: !songs.enabled).switchedAt(DateTime.now()));
+      }
+
+      late.firestore.offline();
+      unawaited(goalIsLate ? goal() : requests());
+      await w.wait();
+      unawaited(goalIsLate ? requests() : goal());
+      await w.wait();
+      late.firestore.online();
+      await w.wait(OfflineWorld.second);
+      final stored = BandSettings.fromJson(
+          ((await doc.get()).data()!['bandSettings'] as Map).cast());
+      expect(stored.lastGoalMinor, goalIsLate ? 20000 : 30000);
+      expect(stored.songRequests.enabled, !goalIsLate);
+      expect(stored.songRequests.songs, _songs.songs);
+      phone.close();
+      tablet.close();
+    }
+  });
 
   accountTest(
       'the first message of a set fails and the lead is lost: a press from '
@@ -494,6 +714,127 @@ void main() {
         expect(out.stage, isNull);
         expect(p.open['jar_1'], joined);
         if (joined) expect(p.heard.where((m) => m['open'] == false), isEmpty);
+      });
+    }
+
+    accountTest('where it leads a set that another device has joined: the page '
+        'stays open, and that device closes it with its "Stop"', (w, p) async {
+      final a = await w.device('dev_a', ownSession: true);
+      await a.goLive();
+      final b = await w.device('dev_b');
+      await b.join();
+      await w.wait(const Duration(seconds: 10));
+      p.heard.clear();
+      a.signInEnds();
+      await a.controller
+          .accountSignedOut(uid, open: true)
+          .catchError((Object _) {});
+      await w.wait(const Duration(seconds: 40));
+      expect(a.stage, isNull);
+      expect(b.stage?.session.requestsOpen, isTrue);
+      expect(p.heard.where((m) => m['open'] == false), isEmpty);
+      expect(p.open['jar_1'], isTrue);
+      await b.stop();
+      expect(p.open['jar_1'], isFalse);
+    });
+
+    accountTest('where it led the set and was away until another device took '
+        'over: the page stays open', (w, p) async {
+      final a = await w.device('dev_a', ownSession: true);
+      await a.goLive();
+      final b = await w.device('dev_b');
+      await b.join();
+      await w.wait(const Duration(seconds: 20));
+      // The last that it hears: the other one is there. That news has run out
+      // by the time of the sign-out. The clock of the sets is real.
+      await w.live.update({
+        'watchers.dev_b': DateTime.now().millisecondsSinceEpoch -
+            CloudSessionCoordinator.staleMs +
+            1500,
+      });
+      await w.wait();
+      a.firestore
+        ..offline()
+        ..deaf = true;
+      await w.tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 1600)));
+      await w.live.update({'leaderLeaseUntilMs': 1});
+      await w.wait(const Duration(seconds: 40));
+      expect((await w.liveData())['leaderDeviceId'], 'dev_b');
+      p.heard.clear();
+      // It is back, and all that it hears is that it was signed out.
+      a.signInEnds();
+      await a.controller
+          .accountSignedOut(uid, open: true)
+          .catchError((Object _) {});
+      await w.wait(const Duration(seconds: 40));
+      expect(a.stage, isNull);
+      expect(p.heard.where((m) => m['open'] == false), isEmpty);
+      expect(p.open['jar_1'], isTrue);
+      await b.stop();
+      expect(p.open['jar_1'], isFalse);
+    });
+
+    accountTest('where it leads a set that another device has left long ago: the '
+        'page is closed', (w, p) async {
+      final a = await w.device('dev_a', ownSession: true);
+      await a.goLive();
+      await w.live.update({
+        'watchers.dev_b': DateTime.now()
+            .subtract(const Duration(minutes: 10))
+            .millisecondsSinceEpoch,
+      });
+      await w.wait();
+      a.signInEnds();
+      await a.controller
+          .accountSignedOut(uid, open: true)
+          .catchError((Object _) {});
+      await w.wait(const Duration(seconds: 40));
+      expect(p.open['jar_1'], isFalse);
+    });
+
+    accountTest('where it leads a set that another device has joined, and the '
+        'end still gets through: the page is closed', (w, p) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final b = await w.device('dev_b');
+      await b.join();
+      await a.controller.accountSignedOut(uid, open: true);
+      await w.wait();
+      expect(b.stage, isNull);
+      expect(p.open['jar_1'], isFalse);
+    });
+
+    for (final playsOn in [true, false]) {
+      accountTest(
+          'and the artist signs in there again: the page '
+          '${playsOn ? 'stays open while the other device plays' : 'is closed '
+              'when the other device was closed, too'}', (w, p) async {
+        var a = await w.device('dev_a', ownSession: true);
+        await a.goLive();
+        final b = await w.device('dev_b');
+        await b.join();
+        await w.wait(const Duration(seconds: 10));
+        a.signInEnds();
+        await a.controller
+            .accountSignedOut(uid, open: true)
+            .catchError((Object _) {});
+        await w.wait(const Duration(seconds: 5));
+        if (!playsOn) b.close();
+        a = await a.restart('dev_a');
+        unawaited(a.container.read(setSettlerProvider).run());
+        await w.wait(const Duration(seconds: 40));
+        expect(p.open['jar_1'], isTrue, reason: 'nobody knows yet');
+        if (playsOn) {
+          await b.stop();
+        } else {
+          await w.live.update({
+            'leaderLeaseUntilMs': 1,
+            'watchers.dev_b': 1,
+          });
+        }
+        await w.wait(const Duration(seconds: 40));
+        expect(p.open['jar_1'], isFalse);
       });
     }
   });

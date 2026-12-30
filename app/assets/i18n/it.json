@@ -178,6 +178,7 @@
   "live.live_badge": "LIVE",
   "live.lock": "Blocca schermata palco",
   "live.locked_hold": "Bloccato · tieni premuto per sbloccare",
+  "live.older_plays_on_body": "Il tuo set precedente è ancora in corso su un altro dispositivo o in un'altra scheda. Tocca “{join}” in alto per tornarci.",
   "live.relay_down_banner": "Impossibile raggiungere live.tips — i fan possono comunque pagare, le mance non appariranno qui finché non ci si riconnette. Nuovo tentativo…",
   "live.session_done": "Sessione conclusa",
   "live.session_running": "Sessione in corso",

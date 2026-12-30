@@ -178,6 +178,7 @@
   "live.live_badge": "ÉLŐ",
   "live.lock": "Színpadi képernyő zárolása",
   "live.locked_hold": "Zárolva · tartsd nyomva a feloldáshoz",
+  "live.older_plays_on_body": "A korábbi fellépésed még fut egy másik eszközön vagy egy másik lapon. Koppints fent a „{join}” gombra, hogy visszatérj hozzá.",
   "live.relay_down_banner": "Nem érhető el a live.tips — a rajongók továbbra is fizethetnek, de a borravalók az újracsatlakozásig nem jelennek meg itt. Újrapróbálkozás…",
   "live.session_done": "Munkamenet befejezve",
   "live.session_running": "Munkamenet fut",

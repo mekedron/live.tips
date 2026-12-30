@@ -178,6 +178,7 @@
   "live.live_badge": "LIVE",
   "live.lock": "Blochează ecranul de scenă",
   "live.locked_hold": "Blocat · ține apăsat pentru deblocare",
+  "live.older_plays_on_body": "Setul tău anterior încă rulează pe alt dispozitiv sau în altă filă. Atinge „{join}” sus ca să revii la el.",
   "live.relay_down_banner": "Nu se poate contacta live.tips — fanii pot plăti în continuare, dar bacșișurile nu vor apărea aici până la reconectare. Se reîncearcă…",
   "live.session_done": "Sesiune încheiată",
   "live.session_running": "Sesiune în desfășurare",

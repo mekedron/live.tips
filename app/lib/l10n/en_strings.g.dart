@@ -214,6 +214,7 @@ const Map<String, String> kEnStrings = {
   "live.live_badge": "LIVE",
   "live.lock": "Lock stage screen",
   "live.locked_hold": "Locked · hold to unlock",
+  "live.older_plays_on_body": "Your earlier set is still running on another device or in another tab. Tap “{join}” at the top to go back to it.",
   "live.relay_down_banner": "Can't reach live.tips — fans can still pay, tips won't show here until reconnected. Retrying…",
   "live.session_done": "Session done",
   "live.session_running": "Session running",

@@ -424,10 +424,11 @@ class SetSettler {
       _again = false;
       // An account that cannot be reached is not asked for every single set.
       final unreachable = <String>{};
+      // The oldest first: a later one can wait for it ([_olderWaits]).
       for (final (note, set) in [
         for (final note in _store.readStoppedSetNotes()) (note, null),
         for (final set in _store.readStoppedSets()) (set.note, set),
-      ]) {
+      ]..sort((a, b) => a.$1.startedAt.compareTo(b.$1.startedAt))) {
         if (_disposed) return;
         if (_held.containsKey(note.sessionId) ||
             _unread.contains(_key(note)) ||
@@ -458,9 +459,9 @@ class SetSettler {
             }
           } else {
             final ended = await _finish(db, note, set);
-            done = ended != _Ended.later;
             inAccount = ended == _Ended.inAccount;
-            if (done) _othersIn.remove(_key(note));
+            if (ended != _Ended.later) _othersIn.remove(_key(note));
+            done = ended != _Ended.later && !(inAccount && _olderWaits(note));
           }
           _slow = false;
         } on TransactionAbandoned {
@@ -484,6 +485,19 @@ class SetSettler {
       }
     } while (_again && !_disposed);
   }
+
+  /// Whether an older set of the same band still has to end in the account.
+  /// Until then the server keeps the tips of [note]'s set in the older one, so
+  /// it is asked for them again when that one is over. That one stops waiting
+  /// when another device plays on in it, or when the time of all has run out.
+  bool _olderWaits(StoppedSetNote note) => [
+        ..._store.readStoppedSetNotes(),
+        for (final set in _store.readStoppedSets()) set.note,
+      ].any((other) =>
+          other.uid == note.uid &&
+          other.bandId == note.bandId &&
+          other.startedAt.isBefore(note.startedAt) &&
+          !_unread.contains(_key(other)));
 
   static String _key(StoppedSetNote note) => '${note.uid}/${note.sessionId}';
 
@@ -648,8 +662,9 @@ class SetSettler {
       since != null &&
       others.entries.any((other) => other.value > (since[other.key] ?? 0));
 
-  /// Moves the tips of a discarded set to the general list, without the mark
-  /// that lets the next set take them.
+  /// Moves the tips of a discarded set to the general list. The next set may
+  /// take only those that were paid after the end of this one: they get the mark
+  /// for that.
   Future<void> _listOneByOne(
       FirebaseFirestore db, StoppedSetNote note, StoppedSet? set) async {
     final band = db.doc('users/${note.uid}/bands/${note.bandId}');
@@ -660,11 +675,18 @@ class SetSettler {
     final there = await inSet.get(_fromServer).timeout(_patience);
     if (!_mine(db, note, set)) throw const TransactionAbandoned();
     final now = DateTime.now().millisecondsSinceEpoch;
+    final end = note.endedAt.millisecondsSinceEpoch;
     final tips = {
       for (final tip in set?.session.tips ?? const <Tip>[])
         tip.id: {...tip.toJson(), 'updatedAtMs': now},
       // The account's copy is the newer one.
-      for (final tip in there.docs) tip.id: {...tip.data(), 'updatedAtMs': now},
+      for (final tip in there.docs)
+        tip.id: {
+          ...tip.data(),
+          'updatedAtMs': now,
+          if (tip.data()['createdAt'] case final num paid when paid > end)
+            CloudSessionCoordinator.unassignedField: paid,
+        },
     };
     final ids = tips.keys.toList();
     for (var i = 0; i < ids.length; i += 200) {

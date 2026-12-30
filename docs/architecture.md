@@ -490,7 +490,10 @@ A set starts, runs and stops without the server, and is put right when it is bac
   and deletes the record. When a try took longer than 5 s, the next one gets 25 s: on a slow
   connection the reads of one transaction take that long. A set that plays on elsewhere is left alone. When another device
   leads it, its lease may be from before that one was closed. So the record waits until a device in the
-  set renews its time or the time of all has run out, as for a discard below. An end that is already
+  set renews its time or the time of all has run out, as for a discard below. A set of
+  the same band that was begun and stopped here meanwhile gets its end and list at once, and its record
+  waits, too: until the older set is over, the server keeps the tips of both in that one. After that
+  `settleSet` is called for the newer set once more. An end that is already
   there stays, unless this device led the set until its own later stop. A stop for a sign-out
   leaves no record, and `forgetAccountBands` deletes those that wait.
 - **History on the device that stopped the set** shows it as the stop left it, also while the account
@@ -499,7 +502,8 @@ A set starts, runs and stops without the server, and is put right when it is bac
   account.
 - **"Discard it" and "Discard & start new"** leave a `StoppedSet` with `discarded`, and `SetSettler`
   works through it like a stop, so it survives a restart. The set ends in `live/current`, its tips
-  move to `relayTips`, and the page stops taking song requests. The set's document is replaced by a
+  move to `relayTips`, and the page stops taking song requests. A tip paid after the discard gets the
+  mark `unassignedAtMs` there, so the next set can take it. The set's document is replaced by a
   marker (`{id, discarded, updatedAtMs}`) that stays. It has no `startedAt`, so no list of sets finds
   it, and a device that comes back with a copy of the set does not bring the set back. A set that
   has an end already stays in the history. One that another tab plays goes on there.
@@ -526,6 +530,8 @@ A set starts, runs and stops without the server, and is put right when it is bac
   repeats the close (`app/lib/state/tip_page_closer.dart`) at the same moments as above. It does not
   wait for the set, nor the set for it. Each try looks up which page the band has now, and in an
   account asks the server whether a set of the band runs on another device: then it keeps silent. A
+  leader that is signed out from elsewhere cannot end its set any more. If another device was in the
+  set when it last heard of it (`othersThere`), it leaves the page open and the record waits. A
   page that is gone counts as closed. After 12 hours the server has closed the page by itself, and
   the record goes. The close names its set (`closeOf`), so the server ignores it when a newer set of
   the account has the page. A page without an account knows no names of sets. There the first word of
@@ -864,9 +870,15 @@ user-selectable styles (`AppSettings.stage`, settings → "Stage look"):
   `JarScene`; jar2d is a lightweight Canvas twin for weak tablets (coin jars
   only).
 
-The stage choices live in two documents. `users/{uid}/settings/app` is read and
-replaced as a whole by every app version, so it holds only names that all of
-them know. A newer scene or vessel is written there as its `standIn`, and its
+A save of the settings or of the band sends only the fields that the artist
+changed (`FirestoreRepository.saveSettings`, `BandSettings.changesFrom`). Without
+internet it arrives late, and the rest may have been changed on another device
+since. The first save sends what differs from the usual settings. A list, such as
+the songs, is one field.
+
+The stage choices live in two documents. `users/{uid}/settings/app` is read by
+every app version, and older ones replace it as a whole, so it holds only names
+that all of them know. A newer scene or vessel is written there as its `standIn`, and its
 real name goes into `settings/stageLook` (`StageLook`) together with that
 stand-in. The real name counts only while the stand-in is still in `app`: when
 an older app picks something else, that pick wins. A vessel and its stand-in

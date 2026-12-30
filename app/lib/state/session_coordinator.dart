@@ -127,7 +127,9 @@ class SessionEvents {
 
   /// The account does not take a set that already runs here (cloud sessions
   /// only). It ends like one stopped elsewhere, but no other device ended it.
-  final void Function() onRefused;
+  /// [playsOn]: because an older set still runs, on another device or in another
+  /// tab.
+  final void Function({required bool playsOn}) onRefused;
 
   /// THIS device just took a dead leader's session over (cloud sessions
   /// only; the lease lapsed). The transports are already up — the controller
@@ -332,6 +334,10 @@ abstract interface class SessionCoordinator {
   /// when the [stop] fails before that.
   Future<bool> get endReached;
 
+  /// Whether another device was in the set when this one last heard of it. It
+  /// goes on there if this device cannot end it any more.
+  bool get othersThere;
+
   /// Redials push feeds immediately (the app returned to the foreground).
   void reconnectNow();
 
@@ -522,6 +528,9 @@ class LocalSessionCoordinator implements SessionCoordinator {
   // there is no queue between this device and it.
   @override
   Future<bool> get endReached => Future.value(_stopped);
+
+  @override
+  bool get othersThere => false;
 
   @override
   Future<void> stop(LiveSession session, {bool durable = false}) async {

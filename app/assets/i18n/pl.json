@@ -179,6 +179,7 @@
   "live.live_badge": "NA ŻYWO",
   "live.lock": "Zablokuj ekran sceny",
   "live.locked_hold": "Zablokowane · przytrzymaj, aby odblokować",
+  "live.older_plays_on_body": "Twój wcześniejszy występ nadal trwa na innym urządzeniu lub w innej karcie. Stuknij „{join}” u góry, aby do niego wrócić.",
   "live.relay_down_banner": "Brak połączenia z live.tips — fani nadal mogą płacić, ale napiwki nie pojawią się tu do ponownego połączenia. Ponawianie…",
   "live.session_done": "Sesja zakończona",
   "live.session_running": "Sesja w toku",

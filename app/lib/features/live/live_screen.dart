@@ -60,16 +60,20 @@ void _close(NavigatorState navigator, ModalRoute<Object?> stage) {
   }
 }
 
-/// Says on Home that another device ended the set. It stays until somebody taps
-/// it: a tablet on a stand is often looked at minutes later.
-Future<void> sayEndedElsewhere(
-    NavigatorState navigator, ProviderContainer container) async {
+/// Says on Home [why] the set ended. It stays until somebody taps it: a tablet
+/// on a stand is often looked at minutes later.
+Future<void> sayWhyEnded(NavigatorState navigator, ProviderContainer container,
+    SetEnd why) async {
   final message = DialogRoute<void>(
     context: navigator.context,
     barrierDismissible: false,
     builder: (context) => AlertDialog(
       title: Text(context.s.t('live.ended_elsewhere_title')),
-      content: Text(context.s.t('live.ended_elsewhere_body')),
+      content: Text(switch (why) {
+        SetEnd.elsewhere => context.s.t('live.ended_elsewhere_body'),
+        SetEnd.olderPlaysOn => context.s.t('live.older_plays_on_body',
+            {'join': context.s.t('widgets.live_banner.join')}),
+      }),
       actions: [
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
@@ -353,15 +357,14 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
         // word.
         final navigator = Navigator.of(context);
         final stage = ModalRoute.of(context)!;
-        final sayWhy = stage.isActive &&
-            ref
-                .read(liveSessionProvider.notifier)
-                .endedElsewhere(previous.session);
+        final why = stage.isActive
+            ? ref.read(liveSessionProvider.notifier).takeWhyEnded(previous.session)
+            : null;
         unwindToRoot(navigator);
         if (!stage.isFirst) _close(navigator, stage);
-        if (sayWhy) {
-          unawaited(sayEndedElsewhere(
-              navigator, ProviderScope.containerOf(context, listen: false)));
+        if (why != null) {
+          unawaited(sayWhyEnded(navigator,
+              ProviderScope.containerOf(context, listen: false), why));
         }
         return;
       }
