@@ -962,8 +962,7 @@ class AppStateNotifier extends Notifier<AppState> {
     // The device that picked the vessel may not be in the set, and then nobody
     // else sends its size. Only a new vessel is answered, never a size that
     // came from another device: two devices would answer each other for ever.
-    if (stage.vessel != before.vessel ||
-        stage.capacityOverrideMinor != before.capacityOverrideMinor) {
+    if (!stage.hasVesselOf(before)) {
       live.followVessel();
     }
   }

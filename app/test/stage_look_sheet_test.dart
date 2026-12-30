@@ -168,6 +168,25 @@ void main() {
     expect(find.text('Gold coins'), findsNothing);
   });
 
+  testWidgets('the amount that fills the vessel is saved with its currency, '
+      'and does not count in another one', (tester) async {
+    final store = await _pump(tester,
+        currency: 'huf',
+        stage: const StageSettings(
+            capacityOverrideMinor: 11000, capacityCurrency: 'eur'));
+    expect(find.text('Ft40,000'), findsOneWidget);
+    await tester.tap(find.text('Vessel capacity'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('×2'));
+    await tester.tap(find.byType(LtPrimaryButton));
+    await tester.pumpAndSettle();
+    final stage = store.readSettings().stage;
+    expect(stage.capacityOverrideMinor, 80000 * 100);
+    expect(stage.capacityCurrency, 'huf');
+    expect(find.text('Ft80,000'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   group('two devices in one set', () {
     late _Live live;
 

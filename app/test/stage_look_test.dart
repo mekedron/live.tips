@@ -209,6 +209,50 @@ void main() {
     });
   });
 
+  group('the currency of the amount that fills the vessel', () {
+    const chosen = StageSettings(
+        capacityOverrideMinor: 11000, capacityCurrency: 'eur');
+
+    StageSettings read(StageSettings document, StageLook look) =>
+        look.applyTo(StageSettings.fromJson(document.toJson()));
+
+    test('is stored beside the settings, with the amount', () {
+      expect(chosen.toJson()['capacityOverrideMinor'], 11000);
+      expect(chosen.toJson().containsKey('capacityCurrency'), isFalse);
+      final look =
+          const StageLook().pick(from: const StageSettings(), to: chosen);
+      expect(look.json,
+          {'capacityOverrideMinor': 11000, 'capacityCurrency': 'eur'});
+      expect(read(chosen, look), chosen);
+      expect(
+          look.pick(from: chosen, to: chosen.copyWith(showNotes: true)),
+          same(look));
+    });
+
+    test('is not that of an amount an older app saved later', () {
+      final look = const StageLook().pick(from: null, to: chosen);
+      // It knows the settings only, and leaves the currency where it is.
+      const theirs = StageSettings(capacityOverrideMinor: 5000000);
+      final shown = read(theirs, look);
+      expect(shown.capacityOverrideMinor, 5000000);
+      expect(shown.capacityCurrency, isNull);
+      expect(shown.resolvedCapacityMinor(goalMinor: 1, currency: 'huf'),
+          5000000);
+      // The next choice of this app has its own again.
+      final next = shown.copyWith(
+          capacityOverrideMinor: 6000000, capacityCurrency: 'huf');
+      expect(read(next, look.pick(from: shown, to: next)), next);
+    });
+
+    test('goes with the amount', () {
+      final look = const StageLook().pick(from: null, to: chosen);
+      final hat =
+          chosen.copyWith(vessel: JarVessel.tin, clearCapacityOverride: true);
+      expect(hat.capacityCurrency, isNull);
+      expect(look.pick(from: chosen, to: hat).json, isEmpty);
+    });
+  });
+
   group('withChanges', () {
     test('takes over only what changed', () {
       const onOtherDevice = StageSettings(
@@ -239,6 +283,7 @@ void main() {
           style: StageStyle.classic,
           vessel: JarVessel.hat,
           capacityOverrideMinor: 800,
+          capacityCurrency: 'huf',
           scene: JarScene.fairEvening,
           theme: JarTheme.rosePulse,
           drink: StageDrink.stout,
