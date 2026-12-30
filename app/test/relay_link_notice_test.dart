@@ -96,12 +96,12 @@ void main() {
 
       await tester.tap(find.textContaining('Remove '));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Disconnect'));
+      await tester.tap(find.byType(FilledButton).last);
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
       expect(find.byType(RelayMethodScreen), findsNothing);
-      expect(find.text('Tip page disconnected'), findsOneWidget);
+      expect(find.textContaining('Printed QR codes for your tip page no longer'), findsOneWidget);
       expect(find.byType(SetupHomeScreen), findsOneWidget);
       expect(app.read(appStateProvider).relayJar, isNull);
       expect(store.readRelayJar(kTestAccountId), isNull);

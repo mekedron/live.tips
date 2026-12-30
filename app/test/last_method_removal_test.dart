@@ -122,7 +122,8 @@ typedef _World = ({
   ProviderContainer container,
 });
 
-/// The Monzo screen of a band whose tip page has only Monzo, or [page]. With
+/// The Monzo screen, or that of [method], of a band whose tip page has only
+/// Monzo, or [page]. With
 /// [locked] the storage of the device cannot be read, from the start. With
 /// [brokeOff] a change of the currency did not reach the page: the card link has
 /// another one, and the band has song requests.
@@ -132,6 +133,7 @@ Future<_World> _open(WidgetTester tester,
     bool owned = true,
     bool locked = false,
     bool brokeOff = false,
+    TipMethod method = TipMethod.monzo,
     RelayJar page = _page}) async {
   tester.view
     ..physicalSize = const Size(600, 1600)
@@ -203,17 +205,17 @@ Future<_World> _open(WidgetTester tester,
     ),
   ));
   final world = (server: server, secure: secure, db: db, container: container);
-  expect(_kept(world), isTrue);
-  await _show(tester);
+  expect(_stored(world), isNotNull);
+  await _show(tester, method);
   return world;
 }
 
-Future<void> _show(WidgetTester tester) async {
+Future<void> _show(WidgetTester tester, TipMethod method) async {
   tester.state<NavigatorState>(find.byType(Navigator)).push(
       MaterialPageRoute<void>(
-          builder: (_) => const RelayMethodScreen(method: TipMethod.monzo)));
+          builder: (_) => RelayMethodScreen(method: method)));
   await _turns(tester);
-  expect(_field(tester), 'neonfoxes');
+  expect(_field(tester), isNotEmpty);
 }
 
 /// Not pumpAndSettle: the button behind the second question keeps turning.
@@ -231,7 +233,18 @@ Future<void> _tap(WidgetTester tester, String text) async {
 
 Future<void> _remove(WidgetTester tester) async {
   await _tap(tester, 'Remove Monzo');
-  await _tap(tester, 'Disconnect');
+  await _confirm(tester);
+}
+
+/// The question names the method, and says what becomes of the QR codes.
+Future<void> _confirm(WidgetTester tester) async {
+  expect(find.text('Remove Monzo?'), findsOneWidget);
+  expect(
+      find.text('Without Monzo your tip page closes, and printed QR codes that '
+          'open it stop working. Your tip history stays in this profile.'),
+      findsOneWidget);
+  await tester.tap(find.widgetWithText(FilledButton, 'Remove Monzo'));
+  await _turns(tester);
 }
 
 String _field(WidgetTester tester) =>
@@ -272,10 +285,35 @@ Future<void> _lostElsewhere(WidgetTester tester, _World world) async {
   expect(_forgotten(world), isTrue);
 }
 
-const _disconnected = 'Tip page disconnected';
+const _disconnected =
+    'Monzo removed. Printed QR codes for your tip page no longer work.';
 const _staysOnline = 'Your tip page stays online';
 
 void main() {
+  for (final MapEntry(key: method, value: page) in {
+    TipMethod.revolut: _page.copyWith(revolutUsername: 'foxes'),
+    TipMethod.mobilepay: _page.copyWith(mobilepayBoxId: 'box'),
+  }.entries) {
+    testWidgets('the question and the message name ${method.name}',
+        (tester) async {
+      final name = method == TipMethod.revolut ? 'Revolut' : 'MobilePay';
+      await _open(tester,
+          account: false,
+          method: method,
+          page: RelayJar.fromJson(page.toJson()..remove('monzoUsername')));
+      await _tap(tester, 'Remove $name');
+      expect(find.text('Remove $name?'), findsOneWidget);
+      expect(find.textContaining('Without $name your tip page closes'),
+          findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Remove $name'));
+      await _turns(tester);
+      expect(
+          find.text('$name removed. Printed QR codes for your tip page no '
+              'longer work.'),
+          findsOneWidget);
+    });
+  }
+
   for (final account in [true, false]) {
     group(account ? 'in an account' : 'without an account', () {
       testWidgets('without internet the method stays, and the next try takes '
@@ -680,7 +718,8 @@ void main() {
         tipJar: null, links: const [], page: _jarId, confirmed: true);
     world.server.pages[_jarId] = (secret: 'sec_other', owner: 'uid_other');
     await _remove(tester);
-    expect(find.text(_disconnected), findsOneWidget);
+    // Its QR codes go on working.
+    expect(find.text('Monzo removed'), findsOneWidget);
     expect(_forgotten(world), isTrue);
     expect(world.server.pages, contains(_jarId));
   });
@@ -691,7 +730,7 @@ void main() {
       await _tap(tester, 'Remove Monzo');
       await _lostElsewhere(tester, world);
       expect(world.server.pages, isNotEmpty);
-      await _tap(tester, 'Disconnect');
+      await _confirm(tester);
       expect(world.server.pages, isEmpty);
       expect(find.text(_disconnected), findsOneWidget);
     });
@@ -701,7 +740,7 @@ void main() {
       await _tap(tester, 'Remove Monzo');
       world.server.pages.clear();
       await _lostElsewhere(tester, world);
-      await _tap(tester, 'Disconnect');
+      await _confirm(tester);
       expect(find.text(_disconnected), findsOneWidget);
     });
 
@@ -711,7 +750,7 @@ void main() {
       await _tap(tester, 'Remove Monzo');
       await _lostElsewhere(tester, world);
       world.server.offline = true;
-      await _tap(tester, 'Disconnect');
+      await _confirm(tester);
       expect(find.text(_disconnected), findsNothing);
       expect(find.text('No connection. Check the network and try again.'),
           findsOneWidget);
@@ -729,7 +768,7 @@ void main() {
       world.server.pages[_jarId] = (secret: 'sec_other', owner: null);
       await _tap(tester, 'Remove Monzo');
       await _lostElsewhere(tester, world);
-      await _tap(tester, 'Disconnect');
+      await _confirm(tester);
       expect(find.text(_staysOnline), findsOneWidget);
       await _tap(tester, 'Remove here anyway');
       expect(find.text(_disconnected), findsNothing);

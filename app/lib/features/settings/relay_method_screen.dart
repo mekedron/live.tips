@@ -120,20 +120,27 @@ Future<String> changeRelayMethod(
       }
     }
 
-    // The account's copy goes on with a page it uses, or may use.
-    Future<bool> deleted(RelayJar page, String? secret) async =>
-        repo is LocalStoreRepository &&
-            local.accountCopy(app.accountId).spares(page.jarId) ||
-        await takenOff(secret,
-            () => client.deleteJar(jarId: page.jarId, secret: secret));
+    /// The page goes, and what is returned says what became of it.
+    Future<String> retired(RelayJar page, String? secret) async {
+      // The account's copy goes on with a page it uses, or may use, and so do
+      // its QR codes.
+      if (repo is LocalStoreRepository &&
+          local.accountCopy(app.accountId).spares(page.jarId)) {
+        return 'method_removed_snack';
+      }
+      return await takenOff(secret,
+              () => client.deleteJar(jarId: page.jarId, secret: secret))
+          ? 'disconnected_snack'
+          : 'left_online_snack';
+    }
 
     if (page == null) {
       if (value == null) {
         // The band lost its page on another device, which can have left it
         // online.
-        final gone =
-            jar == null || await deleted(jar, secret ?? app.relaySecret);
-        return gone ? 'disconnected_snack' : 'left_online_snack';
+        return jar == null
+            ? 'disconnected_snack'
+            : retired(jar, secret ?? app.relaySecret);
       }
       // First tip-page method for this band: register a fresh jar. Name,
       // currency and message ride along from what's already configured.
@@ -159,9 +166,9 @@ Future<String> changeRelayMethod(
     }
     // Only what the artist was asked about: another method can have come.
     if (retires && _noneSet(values)) {
-      final gone = await deleted(page, secret);
+      final done = await retired(page, secret);
       await notifier.clearRelayJar(repo, app.accountId);
-      return gone ? 'disconnected_snack' : 'left_online_snack';
+      return done;
     }
     // Build the jar explicitly so a cleared method becomes null (copyWith
     // can't null a field), then push the full profile to the relay.
@@ -336,7 +343,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
   /// [removing], whatever the field says.
   Future<void> _save({bool removing = false}) async {
     final s = context.s;
-    final methodLabel = widget.method.l10nLabel(context);
+    final named = {'method': widget.method.l10nLabel(context)};
     // Taken now: another band can be open when the server has answered.
     final app = _appToChange(ref.read(appStateProvider));
     final repo = ref.read(accountDataRepositoryProvider);
@@ -374,9 +381,9 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
     // Clearing the last method retires the whole tip page — confirm first.
     if (retires) {
       final ok = await _confirmed(
-        title: s.t('settings.relay_method.disconnect_title'),
-        body: s.t('settings.relay_method.disconnect_body'),
-        confirm: s.t('settings.relay_method.disconnect_confirm'),
+        title: s.t('settings.relay_method.disconnect_title', named),
+        body: s.t('settings.relay_method.disconnect_body', named),
+        confirm: s.t('settings.relay_method.remove_button', named),
       );
       if (!mounted) return;
       if (!ok) {
@@ -408,9 +415,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
         if (!mounted) return;
         final leave = await _confirmed(
           title: s.t('settings.relay_method.left_online_title'),
-          body: s.t('settings.relay_method.left_online_body', {
-            'method': methodLabel,
-          }),
+          body: s.t('settings.relay_method.left_online_body', named),
           confirm: s.t('settings.relay_method.left_online_confirm'),
         );
         if (!mounted) return;
@@ -421,7 +426,7 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
         }
         done = await change(leavesPage: true);
       }
-      _finish(s.t('settings.relay_method.$done', {'method': methodLabel}));
+      _finish(s.t('settings.relay_method.$done', named));
     } on BandGone {
       // Deleted meanwhile, and its page with it.
     } catch (e) {
