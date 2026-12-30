@@ -342,7 +342,7 @@ void main() {
   });
 
   group('signing in on a device that was signed out from another one', () {
-    final notice = find.textContaining('add it back with "Add device"');
+    final notice = find.textContaining('Sign in again to use it here');
     late ProviderContainer container;
 
     Future<void> signIn(WidgetTester tester) async {
@@ -397,7 +397,7 @@ void main() {
     testWidgets('a screen reader finds it', (tester) async {
       final semantics = tester.ensureSemantics();
       await signedOut(tester);
-      final text = find.semantics.byLabel(RegExp('add it back with'));
+      final text = find.semantics.byLabel(RegExp('Sign in again to use it here'));
       expect(text, findsOne);
       expect(text.evaluate().single.childrenCount, 0);
       expect(find.semantics.byLabel('Close'), findsOne);

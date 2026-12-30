@@ -168,9 +168,10 @@ export interface PendingTipDoc {
  * updated by the APP writing Firestore directly (name, platform, model?,
  * createdAtMs, lastSeenAtMs), EXCEPT `revoked`/`revokedAtMs`: the rules pin
  * those client-side (create must say revoked:false, update may never change
- * either), so only the callables can flip them. Two callables do: the revoke
- * pair sets the flag, and confirmLinkCode clears it — the artist, on a device
- * still signed in, re-admitting this one (#36). Nothing else, ever.
+ * either), so only the callables can flip them. The revoke pair sets the flag.
+ * Two callables clear it: confirmLinkCode, when the artist lets this device in
+ * on one that is still signed in (#36), and readmitDevice, after a new sign-in
+ * with Google or Apple on this device.
  */
 export interface DeviceDoc {
   name: string;
@@ -212,8 +213,8 @@ export interface LinkCodeDoc {
   requester?: { name: string; platform: string };
   /**
    * Set at redeem: the deviceId B calls itself. The confirm clears `revoked`
-   * on users/{uid}/devices/{requesterDeviceId} — the ONE thing that re-admits
-   * a device the account revoked (#36). Unverified by construction (redeem is
+   * on users/{uid}/devices/{requesterDeviceId}, which re-admits a device the
+   * account revoked (#36). Unverified by construction (redeem is
    * unauthenticated), which is safe: it can only ever name a doc under the
    * owner's own uid, and only the owner's confirm acts on it.
    */

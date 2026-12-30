@@ -1082,11 +1082,7 @@ class FirestoreRepository implements AccountDataRepository {
   /// is [disconnectStripe].
   @override
   Future<void> deleteApiKey(String accountId) =>
-      _secure.changeAccountKey(accountId, () async {
-        await _secure.deleteDeviceKey(accountId);
-        await _secure.deletePendingKey(accountId);
-        await _secure.deleteApiKey(accountId);
-      });
+      _secure.removeAccountKey(accountId);
 
   /// The band as the SERVER has it now, never the cache: a device that was
   /// offline must not repair a connection from what it remembers. Throws when

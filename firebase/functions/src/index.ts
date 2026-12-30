@@ -21,6 +21,7 @@ import {
   collectLinkTokenHandler,
   confirmLinkCodeHandler,
   createLinkCodeHandler,
+  readmitDeviceHandler,
   redeemLinkCodeHandler,
   revokeAllOtherDevicesHandler,
   revokeDeviceHandler,
@@ -81,6 +82,8 @@ export const collectLinkToken = onCall({ cors: true, secrets: [IP_HASH_SALT] }, 
 // Revocation: cooperative per-device flag, and the real (token) kill switch.
 export const revokeDevice = onCall({ cors: true }, revokeDeviceHandler);
 export const revokeAllOtherDevices = onCall({ cors: true }, revokeAllOtherDevicesHandler);
+/** The way back for a device signed out by either, after a new sign-in with Google or Apple. */
+export const readmitDevice = onCall({ cors: true }, readmitDeviceHandler);
 
 // ------------------------------------------------------- account deletion ---
 //

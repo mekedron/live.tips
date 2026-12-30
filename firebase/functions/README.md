@@ -111,6 +111,13 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
   written alone and the flags get a second try. A step that fails or hangs never
   costs the caller its token: `unfinished` is true then, and calling again
   finishes the job.
+- `readmitDevice {deviceId}` (auth) → `{signedOut}`: may a device that is marked
+  `revoked: true` stay? `false` clears the mark. It takes a sign-in with Google or
+  Apple that is newer than the mark and than the last `revokeAllOtherDevices`. For
+  the web app `mintSessionToken` notes provider and time of the sign-in in the
+  token (`signedInWith`, `signedInAtS`). Guests and devices that came in by "Add
+  device" have no such sign-in and get `true`. A device without a mark gets `false`,
+  as long as its session was not ended.
 - `accountExists {uid, deviceId}` (no auth, IP-limited) → `{exists, signedOut}`.
   `signedOut` is true only when the account's entry of that device says
   `revoked: true`: a device whose session was ended cannot read it itself, and
@@ -590,7 +597,7 @@ They need Java (used here: 25) and
 functions emulator fails with "socket hang up", set `TMPDIR=/tmp`.
 
 ```sh
-npm run test:emulator   # test-emulator/: the webhook scenarios, about a minute
+npm run test:emulator   # test-emulator/: webhooks, the way back for a signed-out device, about a minute
 npm run emulator        # auth, firestore and functions, to try things
 ```
 

@@ -200,6 +200,20 @@ class AccountSessions {
   bool endedElsewhere(String uid) =>
       _known.containsKey(uid) && _readSlots()[uid] != _known[uid];
 
+  /// Whether another tab of this browser has signed in to [uid], also in place of
+  /// the session this one knows.
+  bool begunElsewhere(String uid) {
+    final slot = _readSlots()[uid];
+    return slot != null &&
+        slot != _known[uid] &&
+        // Its own sign-in, before the slot is written down.
+        slot != _sessions[uid]?.appName;
+  }
+
+  /// Whether somebody has signed in to [uid] since its session here was ended
+  /// ([remove]), in this tab or in another one.
+  bool isBack(String uid) => isAlive(uid) || begunElsewhere(uid);
+
   /// Whether another tab has ended any session of this one.
   bool get anyEndedElsewhere => _known.keys.any(endedElsewhere);
 
