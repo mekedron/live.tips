@@ -9,6 +9,7 @@ import '../../data/relay/relay_client.dart';
 import '../../data/repository/account_data_repository.dart'
     show AccountDataRepository, LocalStoreRepository, answeredSoon;
 import '../../domain/relay_jar.dart';
+import '../../domain/tip_jar.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
@@ -88,6 +89,7 @@ Future<String> changeRelayMethod(
   final notifier = ref.read(appStateProvider.notifier);
   final jar = app.relayJar;
   final client = ref.read(relayClientProvider);
+  final keys = ref.read(stripeKeyProvider.notifier);
   final secure = ref.read(secureStoreProvider);
   final local = ref.read(localStoreProvider);
   final message = app.activeAccount?.thankYouMessage ??
@@ -95,10 +97,14 @@ Future<String> changeRelayMethod(
   if (jar == null && ref.read(accountsDirectoryProvider).active.isLocal) {
     unawaited(ref.read(recordLocalTermsAcceptanceProvider)(language));
   }
-  return ref
-      .read(stripeKeyProvider.notifier)
-      .changeTipPage(repo, app.accountId, (page, secret, link) async {
+  return keys.changeTipPage(repo, app.accountId, (page, secret, link) async {
     final values = _valuesAfter(page, method, value);
+
+    /// Storage that could not be read may give the secret the next time. It
+    /// throws here, or it can be read again by now.
+    Future<bool> secretMayCome(String? secret) async =>
+        secret == null &&
+        await secure.readRelaySecret(app.accountId) != null;
 
     /// Whether fans no longer see the method, now that the server got [send].
     Future<bool> takenOff(String? secret, Future<void> Function() send) async {
@@ -108,12 +114,7 @@ Future<String> changeRelayMethod(
       } on RelayApiException catch (e) {
         if (e.isNotFound) return true;
         if (e.code != 'permission-denied') rethrow;
-        // Storage that could not be read may give the secret the next time. It
-        // throws here, or it can be read again by now.
-        if (secret == null &&
-            await secure.readRelaySecret(app.accountId) != null) {
-          rethrow;
-        }
+        if (await secretMayCome(secret)) rethrow;
         if (!leavesPage) throw const TipPageOutOfReach();
         return false;
       }
@@ -175,8 +176,7 @@ Future<String> changeRelayMethod(
       monzoUsername: values[TipMethod.monzo],
       createdAtMs: page.createdAtMs,
     );
-    Future<void> update() => ref
-        .read(stripeKeyProvider.notifier)
+    Future<void> update() => keys
         .pageClient(repo, app.accountId)
         .updateJar(
           jar: updated,
@@ -189,13 +189,64 @@ Future<String> changeRelayMethod(
     if (value == null) {
       changed = await takenOff(secret, update);
     } else {
-      await update();
+      try {
+        await update();
+      } on RelayApiException catch (e) {
+        // A page of an account that refuses this device is still there, and the
+        // account's other devices can change it.
+        final lost = e.isNotFound ||
+            repo is LocalStoreRepository &&
+                keys.pageIsLost(repo, app.accountId, e);
+        if (!lost || await secretMayCome(secret)) rethrow;
+        await _giveNewPage(notifier, client, repo, app.accountId,
+            lost: updated, link: link);
+        return 'method_saved_snack';
+      }
     }
     await answeredSoon(
         notifier.updateRelayJarLocal(repo, app.accountId, updated));
     if (!changed) return 'left_online_snack';
     return value == null ? 'method_removed_snack' : 'method_saved_snack';
   }, followsLink: true);
+}
+
+/// Band [bandId] of [repo] gets a new page in place of [lost], which takes no
+/// more changes. It shows what [lost] should show by now. The app does the same by itself once a day
+/// (`seen_ping.dart`), and Home then asks the artist to print the QR code again.
+Future<void> _giveNewPage(
+  AppStateNotifier notifier,
+  RelayClient client,
+  AccountDataRepository repo,
+  String bandId, {
+  required RelayJar lost,
+  required TipJar? link,
+}) async {
+  final made = await client.createJar(
+    artistName: lost.artistName,
+    message: lost.message,
+    currency: lost.currency,
+    stripeLink: link,
+    revolutUsername: lost.hasRevolut ? lost.revolutUsername : null,
+    mobilepayBoxId: lost.hasMobilePay ? lost.mobilepayBoxId : null,
+    monzoUsername: lost.hasMonzo ? lost.monzoUsername : null,
+    suggestedAmounts: repo.readBandSettings(bandId).suggestedAmounts,
+  );
+  Future<void> delete() =>
+      client.deleteJar(jarId: made.jar.jarId, secret: made.secret);
+  final bool taken;
+  try {
+    taken = await notifier.adoptRelinkedJar(
+        repo, bandId, made.jar, made.secret, gone: lost);
+  } catch (_) {
+    // An account may have it all the same, and only its answer was lost.
+    if (repo is LocalStoreRepository) unawaited(delete().catchError((_) {}));
+    rethrow;
+  }
+  if (taken) return;
+  await delete();
+  if (!notifier.hasBand(repo, bandId)) throw const BandGone();
+  // Another device was faster. The next try changes its page.
+  throw const DetailsNotSaved();
 }
 
 class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {

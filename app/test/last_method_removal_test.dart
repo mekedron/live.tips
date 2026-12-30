@@ -69,6 +69,16 @@ class _Server {
       offered = ((args['config'] as Map?)?['songs'] as List?)?.length;
       return const {'ok': true};
     },
+    'createJar': (args) {
+      if (offline) throw Exception('Failed host lookup');
+      pages['jar_new'] = (secret: 'sec_new', owner: null);
+      made = args['profile'] as Map;
+      return const {
+        'jarId': 'jar_new',
+        'secret': 'sec_new',
+        'tipUrl': 'https://tip.live.tips/t/jar_new',
+      };
+    },
     'claimJar': (args) {
       final page = pages[args['jarId']];
       if (page == null) throw FakeFunctionsException('not-found');
@@ -86,6 +96,9 @@ class _Server {
 
   /// The methods that the last change left on the page.
   Set<Object?>? shown;
+
+  /// What a new page shows.
+  Map? made;
 
   /// How many songs the last change left there.
   int? offered;
@@ -570,6 +583,93 @@ void main() {
       });
     });
   }
+
+  group('another name is saved, and the page does not take it:', () {
+    Future<void> save(WidgetTester tester) async {
+      await tester.enterText(find.byType(TextField), 'newfoxes');
+      await _tap(tester, 'Save');
+    }
+
+    void expectNewPage(_World world) {
+      expect(find.text('Monzo saved'), findsOneWidget);
+      expect(world.server.made!['methods'],
+          containsPair('monzoUsername', 'newfoxes'));
+      expect(world.server.made!['methods'],
+          containsPair('revolutUsername', 'foxes'));
+      expect(_stored(world)?.jarId, 'jar_new');
+      expect(_stored(world)?.monzoUsername, 'newfoxes');
+      expect(world.container.read(appStateProvider).relayJar?.jarId, 'jar_new');
+      expect(world.container.read(appStateProvider).relaySecret, 'sec_new');
+      // Home says that the printed QR codes have to be printed again.
+      expect(world.container.read(relayLinkNoticeProvider), _page.tipUrl);
+    }
+
+    for (final brokeOff in [false, true]) {
+      final when = brokeOff ? ' after a currency change that broke off' : '';
+
+      testWidgets('it refuses the app$when, without an account',
+          (tester) async {
+        final world = await _open(tester,
+            account: false, brokeOff: brokeOff, page: _bothMethods);
+        world.server.pages[_jarId] = (secret: 'sec_other', owner: null);
+        await save(tester);
+        expectNewPage(world);
+      });
+
+      testWidgets('it is gone$when, without an account', (tester) async {
+        final world = await _open(tester,
+            account: false, brokeOff: brokeOff, page: _bothMethods);
+        world.server.pages.clear();
+        await save(tester);
+        expectNewPage(world);
+      });
+    }
+
+    testWidgets('it is gone, in an account', (tester) async {
+      final world = await _open(tester, account: true, page: _bothMethods);
+      world.server.pages.clear();
+      await save(tester);
+      expectNewPage(world);
+    });
+
+    testWidgets('the device has no secret for it', (tester) async {
+      final world = await _open(tester,
+          account: false, secret: false, page: _bothMethods);
+      await save(tester);
+      expectNewPage(world);
+    });
+
+    testWidgets('storage that cannot be read makes no new page',
+        (tester) async {
+      final world = await _open(tester,
+          account: false, locked: true, page: _bothMethods);
+      await save(tester);
+      expect(find.text(_tryAgain), findsOneWidget);
+      expect(world.server.made, isNull);
+      expect(_kept(world), isTrue);
+    });
+
+    for (final code in ['internal', 'unauthenticated', 'invalid-argument']) {
+      testWidgets('$code makes no new page', (tester) async {
+        final world = await _open(tester, account: false, page: _bothMethods);
+        world.server.broken = code;
+        await save(tester);
+        expect(find.text(_tryAgain), findsOneWidget);
+        expect(world.server.made, isNull);
+        expect(_kept(world), isTrue);
+      });
+    }
+
+    testWidgets('an account keeps a page that refuses this device',
+        (tester) async {
+      final world =
+          await _open(tester, account: true, owned: false, page: _bothMethods);
+      world.server.pages[_jarId] = (secret: 'sec_other', owner: null);
+      await save(tester);
+      expect(world.server.made, isNull);
+      expect(_kept(world), isTrue);
+    });
+  });
 
   testWidgets('a page that an account uses, too, and that refuses the app: the '
       'last method goes after a currency change that broke off, and the page '
