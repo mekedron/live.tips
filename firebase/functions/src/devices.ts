@@ -5,7 +5,9 @@
 ///    signal only. The target app observes its own doc, or asks accountExists
 ///    when it cannot, removes the account's Stripe keys and signs out; a
 ///    hostile client can simply ignore it. It exists for the common case
-///    ("my old phone is in a drawer"), not the hostile one.
+///    ("my old phone is in a drawer"), not the hostile one. Two things clear
+///    the flag: the confirm tap of "Add device", and readmitDevice after a new
+///    sign-in with Google or Apple.
 ///  - revokeAllOtherDevices is the real kill switch: it stamps the
 ///    sessionsValidAfterMs watermark (rules cut every pre-watermark ID token
 ///    off users/** immediately), expires the uid's open QR grants (a
@@ -28,7 +30,7 @@
 /// device holding a nonce that never appeared in the QR — see linkcodes.ts for
 /// why a photographed QR is useless.
 
-import { getAuth } from "firebase-admin/auth";
+import { getAuth, type DecodedIdToken } from "firebase-admin/auth";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { ipQuotaKey, sha256Hex, verifySecret } from "./auth";
@@ -36,6 +38,7 @@ import { DIRECT_HOPS, clientIp } from "./client-ip";
 import { dataObject, requireUid } from "./jars";
 import {
   isAnonymousProvider,
+  isGoogleOrApple,
   isValidLinkCode,
   linkCodeExpiryMs,
   MAX_LIVE_LINK_CODES,
@@ -273,15 +276,14 @@ export async function redeemLinkCodeHandler(
  * code's owning uid may confirm, and only a claimed, unexpired code. Until
  * this tap, a scanned/photographed QR is parked — collect returns pending.
  *
- * This tap is ALSO the only thing in the system that clears `revoked` (#36).
- * Nothing else could: the flag is function-owned, the rules refuse a client
- * write (delete + recreate would launder it), and registerThisDevice takes the
- * update path on a doc that already exists — so a device the artist revoked
- * was barred from the account forever, its own laptop included, one tap on
- * "Sign out everywhere else" away. The re-admission needs a trust anchor, and
- * the ceremony already carries the strongest one there is: a device the artist
- * is holding, still signed in, deliberately confirming THIS device — named on
- * the confirm screen — back in.
+ * This tap ALSO clears `revoked` (#36). The app cannot: the flag is
+ * function-owned, the rules refuse a client write (delete + recreate would
+ * launder it), and registerThisDevice takes the update path on a doc that
+ * already exists. The re-admission needs a trust anchor, and here it is a
+ * device the artist is holding, still signed in, deliberately confirming THIS
+ * device — named on the confirm screen — back in. The other anchor is a new
+ * sign-in with Google or Apple, see readmitDeviceHandler. A venue tablet has no
+ * such sign-in, so this tap is its only way back.
  */
 export async function confirmLinkCodeHandler(
   request: CallableRequest,
@@ -496,6 +498,68 @@ export async function revokeDeviceHandler(
     throw new HttpsError("not-found", "not found");
   }
   return { ok: true };
+}
+
+/**
+ * When the artist last signed in with Google or Apple for this session, in
+ * seconds, or null when the session does not come from such a sign-in.
+ *
+ * The web app's session comes from a custom token, so Firebase names no provider
+ * there. mintSessionToken notes provider and time in the token instead, and only
+ * the server can put them there. That note counts then, not `auth_time`.
+ */
+function providerSignInAtS(token: DecodedIdToken): number | null {
+  const provider = token.firebase?.sign_in_provider;
+  let at: unknown;
+  if (isGoogleOrApple(provider)) at = token.auth_time;
+  else if (provider === "custom" && isGoogleOrApple(token["signedInWith"])) at = token["signedInAtS"];
+  return typeof at === "number" ? at : null;
+}
+
+/**
+ * "May this device stay?", asked by a device that finds itself marked as
+ * revoked. Yes clears the mark, and needs a sign-in with Google or Apple that is
+ * newer than every sign-out: the one of this device, and the last
+ * revokeAllOtherDevices. That one leaves the time of an older mark alone, so the
+ * mark by itself does not tell.
+ *
+ * The times compare like in the rules, whole seconds against milliseconds: a
+ * sign-in in the same second as the sign-out counts as older.
+ *
+ * Everything is read in the transaction, so that a sign-out at the same moment
+ * is either seen here or marks the device after this. A mark that lands late is
+ * no harm: the device asks again.
+ */
+export async function readmitDeviceHandler(
+  request: CallableRequest,
+): Promise<{ signedOut: boolean }> {
+  const uid = requireUid(request);
+  const deviceId = requireDeviceId(dataObject(request)["deviceId"]);
+  const token = request.auth!.token;
+  const signedInAtS = providerSignInAtS(token);
+  const firestore = db();
+
+  return firestore.runTransaction(async (tx) => {
+    const ref = deviceRef(firestore, uid, deviceId);
+    const [device, security] = await tx.getAll(ref, securityRef(firestore, uid));
+    const validAfterMs = (security!.get("sessionsValidAfterMs") as number | undefined) ?? 0;
+    // A session that was ended stays out, marked or not: "Add device" may have
+    // cleared the mark for the next session, and this one cannot read anything.
+    if (typeof token.auth_time !== "number" || token.auth_time * 1000 < validAfterMs) {
+      return { signedOut: true };
+    }
+    if (device!.get("revoked") !== true) return { signedOut: false };
+    const revokedAtMs = device!.get("revokedAtMs") as unknown;
+    if (
+      signedInAtS === null
+      || typeof revokedAtMs !== "number"
+      || signedInAtS * 1000 < Math.max(revokedAtMs, validAfterMs)
+    ) {
+      return { signedOut: true };
+    }
+    tx.update(ref, { revoked: false, revokedAtMs: FieldValue.delete() });
+    return { signedOut: false };
+  });
 }
 
 /**

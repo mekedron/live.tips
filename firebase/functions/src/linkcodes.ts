@@ -69,6 +69,11 @@ export function isAnonymousProvider(provider: string | undefined): boolean {
   return provider === undefined || provider === "anonymous";
 }
 
+/** The two ways an artist signs in, by the names Firebase gives them. */
+export function isGoogleOrApple(provider: unknown): provider is "google.com" | "apple.com" {
+  return provider === "google.com" || provider === "apple.com";
+}
+
 export function linkCodeExpiryMs(nowMs: number): number {
   return nowMs + LINK_CODE_TTL_MS;
 }
