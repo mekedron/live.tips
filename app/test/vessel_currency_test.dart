@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/currencies.dart';
+import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/domain/stage_settings.dart';
 import 'package:live_tips/domain/suggested_amounts.dart';
@@ -204,13 +207,81 @@ void main() {
       await a.controller.stop();
       await w.wait(const Duration(seconds: 5));
 
-      await doc.update({'name': 'The Sondheims Trio'});
-      await w.wait();
       expect((app().currency, app().goalMinor), ('eur', 10000));
       await doc.update({'currency': 'huf'});
       await w.wait();
       expect((app().currency, app().goalMinor), ('huf', 8000000));
     });
+
+    for (final (how, end, :joins, :offline) in <(
+      String,
+      Future<void> Function(Device here, Device there), {
+      bool joins,
+      bool offline,
+    })>[
+      (
+        'here',
+        (here, _) => here.controller.stop(),
+        joins: false,
+        offline: false,
+      ),
+      (
+        'on the other device',
+        (_, there) => there.controller.stop(),
+        joins: false,
+        offline: false,
+      ),
+      (
+        // No other news comes with the end.
+        'on the other device, and its record comes later',
+        (here, _) => here.world.live.update({'active': false}),
+        joins: true,
+        offline: false,
+      ),
+      (
+        'here without a connection',
+        (here, _) => here.controller.stop(),
+        joins: false,
+        offline: true,
+      ),
+    ]) {
+      offlineTest(
+          'ends $how, after the other device changed the band to euro: the next '
+          'one is in euro, and what was changed here stays', follow: true,
+          (w) async {
+        final doc = w.db.doc('users/$uid/bands/$band');
+        final here = await device(w, 'dev_a');
+        final there = await w.device('dev_b');
+        AppState app() => here.container.read(appStateProvider);
+        here.container.listen(appStateProvider, (_, _) {});
+        final (first, second) = joins ? (there, here) : (here, there);
+        await first.goLive(goal: 6000000);
+        await second.join();
+
+        await doc.update({'currency': 'eur', 'name': 'Duna Duo'});
+        await w.wait();
+        if (offline) here.firestore.offline();
+        final notifier = here.container.read(appStateProvider.notifier);
+        await notifier
+            .updateBand(app().band.copyWith(qrMode: QrMode.stripe));
+        here.controller.editGoal(8000000);
+        await w.wait(const Duration(seconds: 5));
+        unawaited(end(here, there));
+        await w.wait(const Duration(seconds: 60));
+
+        expect(here.stage, isNull);
+        expect((app().currency, app().goalMinor), ('eur', 10000));
+        expect(app().activeAccount!.name, 'Duna Duo');
+        expect(app().band.qrMode, QrMode.stripe);
+        expect(app().band.lastGoalMinor, 8000000);
+
+        here.firestore.online();
+        await w.wait(const Duration(seconds: 30));
+        await here.goLive(goal: app().goalMinor);
+        expect(here.stage!.session.currency, 'eur');
+        expect(here.stage!.session.goalMinor, 10000);
+      });
+    }
 
     Future<void> tip(OfflineWorld w, String set, String id, int forint) async {
       await w.setDoc(set).collection('tips').doc(id).set({

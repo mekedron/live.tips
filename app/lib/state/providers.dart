@@ -950,16 +950,28 @@ class AppStateNotifier extends Notifier<AppState> {
   /// landed mid-session left the skipped reload skipped forever, and the
   /// app rendered the departed account until a restart.
   ///
-  /// Without a held reload it takes over the settings that stayed as they were
-  /// during the set.
+  /// Without a held reload it takes over what stayed as it was during the set:
+  /// the settings, and the bands of the account.
   void onSessionEnded() {
     // A microtask: the controller's stop() is still mid-flight here.
     unawaited(
-        Future.microtask(_reloadHeld ? _reloadForProfile : _refreshSettings));
+        Future.microtask(_reloadHeld ? _reloadForProfile : _afterSet));
+  }
+
+  void _afterSet() {
+    if (!ref.mounted || ref.read(liveSessionProvider) != null) return;
+    _refreshSettings();
+    // The demo has its own band. On the way out of an account the reload to
+    // come decides which one opens.
+    if (state.demo ||
+        _pickerAfterExit ||
+        ref.read(accountDataRepositoryProvider) is! FirestoreRepository) {
+      return;
+    }
+    _onRemoteChange();
   }
 
   void _refreshSettings() {
-    if (!ref.mounted || ref.read(liveSessionProvider) != null) return;
     final repo = ref.read(accountDataRepositoryProvider);
     final settings =
         repo is FirestoreRepository ? repo.accountSettings : null;
