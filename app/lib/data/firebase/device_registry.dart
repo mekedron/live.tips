@@ -336,6 +336,8 @@ class DeviceRegistry {
   /// devices can refuse to send a key to a venue's tablet.
   final String? kind;
 
+  bool get _venue => kind == DeviceKind.venue.name;
+
   /// Whether this device can scan a code, so that the artist's other devices
   /// know which of the two has to show it.
   final bool canScan;
@@ -389,13 +391,19 @@ class DeviceRegistry {
       'canScan': canScan,
       'lastSeenAtMs': now,
     };
+    final back = {
+      ...entry,
+      'signedOut': FieldValue.delete(),
+      // Whatever the entry says from before: never on a shared tablet.
+      if (_venue) ...{'pushEnabled': false, pushAfterSignIn: FieldValue.delete()},
+    };
     try {
       final existing = await ref.get();
       // Firestore sends the writes of a device in their order: one from before
       // the sign-out cannot undo the mark of [leave].
       if (_leaving(uid)) return DeviceEntry.refused;
       if (existing.exists) {
-        await ref.update({...entry, 'signedOut': FieldValue.delete()});
+        await ref.update(back);
         await _restorePush(uid, ref, existing.data());
         return DeviceEntry.written;
       }
@@ -406,7 +414,7 @@ class DeviceRegistry {
       final creating = transact<void>(_db!, [ref], (tx, docs) {
         found = docs.single.data();
         if (docs.single.exists) {
-          tx.update(ref, {...entry, 'signedOut': FieldValue.delete()});
+          tx.update(ref, back);
         } else {
           tx.set(ref, {...entry, 'createdAtMs': now, 'revoked': false});
         }
@@ -433,7 +441,7 @@ class DeviceRegistry {
     DocumentReference<Map<String, dynamic>> ref,
     Map<String, dynamic>? entry,
   ) async {
-    if (!_returning.contains(uid)) return;
+    if (_venue || !_returning.contains(uid)) return;
     var restored = false;
     if (entry?[pushAfterSignIn] == true) {
       try {
@@ -474,8 +482,7 @@ class DeviceRegistry {
     if (entry == null) return;
     _returning.leaves(uid);
     Future<void> mark() async {
-      final venue = kind == DeviceKind.venue.name;
-      final on = !venue && await _pushIsOn(entry);
+      final on = !_venue && await _pushIsOn(entry);
       // The read may have taken longer than the sign-out.
       if (!_leaving(uid)) return;
       await entry.update({
@@ -483,7 +490,7 @@ class DeviceRegistry {
         'pushEnabled': false,
         // Off can also mean that the choice still waits to come back. It stays.
         if (on) pushAfterSignIn: true,
-        if (venue) pushAfterSignIn: FieldValue.delete(),
+        if (_venue) pushAfterSignIn: FieldValue.delete(),
         'fcmToken': FieldValue.delete(),
         'fcmTokenAtMs': FieldValue.delete(),
         ...stripeKeyFields(const {}),

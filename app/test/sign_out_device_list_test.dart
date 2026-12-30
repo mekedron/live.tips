@@ -23,6 +23,7 @@ import 'package:live_tips/state/device_providers.dart';
 import 'package:live_tips/state/notifications_providers.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/set_settler.dart';
+import 'package:live_tips/state/venue_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
@@ -246,7 +247,8 @@ void main() {
   Future<(ProviderContainer, _PhoneFirestore)> start(WidgetTester tester,
       {AuthUser? user = _casey,
       AccountSessions? sessions,
-      FakeSecureStore? keys}) async {
+      FakeSecureStore? keys,
+      bool ownId = false}) async {
     if (laptop.isEmpty) watchFromLaptop();
     if (user != null) {
       await store.saveAccountsDirectory(AccountsDirectory(
@@ -272,7 +274,7 @@ void main() {
             FakeAuthService(user: user, nextUser: _casey)),
       accountStandingProvider
           .overrideWithValue((_) async => AccountStanding.stands),
-      deviceIdProvider.overrideWithValue(_phone),
+      if (!ownId) deviceIdProvider.overrideWithValue(_phone),
       describeDeviceProvider.overrideWithValue(() async =>
           const DeviceDescription(name: 'Phone', platform: 'ios')),
       if (sessions == null || user == null)
@@ -1022,13 +1024,65 @@ void main() {
       await had({'pushEnabled': true});
       final (container, _) = await start(tester);
       expect(await entry(), isNot(contains('fcmToken')));
+      await expectSilent();
       await signOutFully(tester, container);
       expect(await entry(), isNot(contains('pushAfterSignIn')));
+      // From a time when the device was the artist's own.
+      await server.doc(_path).update({'pushAfterSignIn': true});
       await signIn(tester, container);
       await expectSilent();
+      expect(await entry(), isNot(contains('pushAfterSignIn')));
       expect(push.asked, 0);
       await close(tester, container);
     });
+
+    for (final next in DeviceKind.values) {
+      for (final signedOutBefore in [false, true]) {
+        testWidgets(
+            'do not come back after a wipe: ${next.name}, signed out '
+            '${signedOutBefore ? 'before' : 'by'} it', (tester) async {
+          await store.saveDeviceKind(DeviceKind.performer);
+          // The real id, which the wipe removes from the store.
+          final before = store.deviceId();
+          DocumentReference<Map<String, dynamic>> entryOf(String id) =>
+              server.doc('users/$_uid/devices/$id');
+          await entryOf(before).set(
+              {'name': 'Phone', 'platform': 'ios', 'revoked': false, ...on});
+          final (container, _) = await start(tester,
+              sessions: await signedIn([_uid]), ownId: true);
+          expect(laptop.last, [before]);
+          Future<void> signOutOrWipe(Future<void> Function() act) async {
+            var done = false;
+            unawaited(act().then((_) => done = true));
+            await pass(tester, 1);
+            expect(done, isTrue);
+          }
+
+          if (signedOutBefore) {
+            await signOutOrWipe(container.read(signOutProvider));
+          }
+          final kind = container.read(deviceKindProvider.notifier);
+          await signOutOrWipe(kind.wipeDevice);
+          expect(laptop.last, isEmpty);
+          await kind.choose(next);
+
+          await container
+              .read(authControllerProvider.notifier)
+              .signInWithCustomToken('token');
+          await pass(tester, 2);
+          expect(container.read(authControllerProvider).user?.uid, _uid);
+          // The same as after a restart.
+          expect(laptop.last, [store.deviceId()]);
+          expect(laptop.last, isNot([before]));
+          for (final id in [before, store.deviceId()]) {
+            final data = (await entryOf(id).get()).data()!;
+            expect(data['pushEnabled'], isNot(true));
+            expect(data, isNot(contains('fcmToken')));
+          }
+          await close(tester, container);
+        });
+      }
+    }
 
     testWidgets('are back when the sign-out failed', (tester) async {
       store = _BrokenStore(await SharedPreferences.getInstance());
@@ -1099,6 +1153,37 @@ void main() {
       await expectSilent();
       await pass(tester, 5);
       expect(done(), isTrue);
+      await expectOn();
+      await close(tester, container);
+    });
+
+    testWidgets(
+        'and with the sign-in after one that came too early and was signed out, '
+        'too', (tester) async {
+      await had(on);
+      final sessions = await signedIn([_uid]);
+      final (container, _) = await start(tester, sessions: sessions);
+      await stopASet();
+      final done = signOut(container);
+      await pass(tester, 1);
+      Future<void> signInAgain() async {
+        await container
+            .read(authControllerProvider.notifier)
+            .signInWithCustomToken('token');
+        await tester.pumpAndSettle();
+      }
+
+      await signInAgain();
+      expect(done(), isFalse);
+      await expectSilent();
+      await pass(tester, 5);
+      expect(done(), isTrue);
+      expect(sessions.isAlive(_uid), isFalse);
+      await expectSilent();
+
+      await signInAgain();
+      await pass(tester, 1);
+      expect(sessions.isAlive(_uid), isTrue);
       await expectOn();
       await close(tester, container);
     });

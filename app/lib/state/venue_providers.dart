@@ -125,6 +125,9 @@ class DeviceKindNotifier extends Notifier<DeviceKind?> {
     local.cipher = null;
     ref.read(accountSessionsProvider).disableFirestorePersistence = false;
     state = null;
+    // The id went with the rest. Under the old one the next sign-in would find
+    // the entry from before, and what it remembers ([DeviceRegistry.leave]).
+    ref.invalidate(deviceIdProvider);
     // Every notifier that mirrors prefs rebuilds on its now-empty store.
     ref.invalidate(accountsDirectoryProvider);
     ref.invalidate(venueSessionProvider);

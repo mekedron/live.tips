@@ -586,7 +586,9 @@ stored after three more tries. A tab that was open all the time does not put the
 know that another tab is signing out. Neither does a device that was signed out from
 another one (`revoked`). The switch in Settings removes the field, too. An entry from
 before `pushEnabled` counts as on when it has a token. A venue device remembers no
-choice and never gets a token. One gap is left: a tab that starts and registers while
+choice, brings none back and never gets a token. A wipe (`DeviceKindNotifier.wipeDevice`)
+gives the device a new id at once, so the next sign-in makes a new row and the old one,
+with the choice in it, is never used again. One gap is left: a tab that starts and registers while
 another tab is in the middle of a sign-out counts as started after an interrupted one,
 and switches the notifications on again.
 
