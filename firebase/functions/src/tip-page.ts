@@ -351,6 +351,7 @@ const INLINE_SCRIPT = `(function () {
       changes.note = '';
       paintChanges();
       if (none) noticed(tipErrEl);
+      else each([id('req-error'), errEl], function (el) { if (el && el.textContent === BROKEN) hide(el); });
     }
     var text = JSON.stringify(next);
     if (none || text === methodsApplied) return;

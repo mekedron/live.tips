@@ -379,6 +379,11 @@ describe("an open page when the methods of the artist go", () => {
     await p.pay("req-continue");
     expect(p.went).toEqual([]);
     expect(p.text("req-error")).toBe(RELOAD);
+    cardsOnly();
+    await p.poll();
+    expect(p.text("req-error")).toBeNull();
+    await p.pay("req-continue");
+    expect(p.went).toEqual(["same tab: https://buy.stripe.com/song1"]);
     expect(p.world.errors).toEqual([]);
   });
 
@@ -393,6 +398,9 @@ describe("an open page when the methods of the artist go", () => {
     await p.submit();
     expect(p.went).toEqual([]);
     expect(p.text("f-error")).toBe(RELOAD);
+    jar!.profile.methods = { revolutUsername: "ana" };
+    await p.comeBack();
+    expect([p.step(), p.text("f-error")]).toEqual(["s-details", null]);
     expect(p.world.errors).toEqual([]);
   });
 
