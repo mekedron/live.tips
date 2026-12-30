@@ -16,11 +16,11 @@ import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
+import '../../widgets/amount_range_error.dart';
 import '../../widgets/goal_editor.dart';
 import '../../widgets/lt_ui.dart';
 import '../account/signed_out.dart';
 import '../stripe/stripe_key_sheet.dart';
-import 'suggested_amounts_screen.dart';
 
 /// How many saves of song requests are under way, and may be making song links.
 /// Not the screen's own: the artist can leave it and come back meanwhile.
@@ -356,9 +356,6 @@ class _SongRequestsScreenState extends ConsumerState<_SongRequestsPage> {
       title: context.s.t('settings.requests.default_price_sheet_title'),
       saveLabel: context.s.t('settings.requests.save_price'),
       bumps: const [1, 5, 10],
-      problemOf: (text) => SuggestedAmounts.parse(text, currency) == null
-          ? amountRangeError(context, currency)
-          : null,
     );
     if (picked == null) return;
     await _apply(
