@@ -73,6 +73,12 @@ class _Db extends FakeFirebaseFirestore {
   /// Runs when a transaction is saved, before the app hears of it.
   Future<void> Function()? saved;
 
+  /// Holds back the server's answer to what the app has written.
+  Completer<void>? answer;
+
+  @override
+  Future<void> waitForPendingWrites() async => answer?.future;
+
   @override
   Future<T> runTransaction<T>(TransactionHandler<T> transactionHandler,
       {Duration timeout = const Duration(seconds: 30),
@@ -85,7 +91,10 @@ class _Db extends FakeFirebaseFirestore {
 }
 
 class _World {
-  final db = _Db();
+  /// With [db] it is another device of the same account.
+  _World([_Db? db]) : db = db ?? _Db();
+
+  final _Db db;
   final secrets = <String, String>{};
   final auth = FakeAuthService(user: _maya);
   final Map<String, Map<String, dynamic> Function(Map<String, dynamic>)>
@@ -608,6 +617,97 @@ void main() {
       await w.open(tester);
       expect(n, inInclusiveRange(2, 5));
       expect(w.store.readRelaySeenAt('band_a'), isNull);
+    });
+  });
+
+  group('this device gives the band another currency:', () {
+    Object? currency(RelayCall call) =>
+        (call.args['profile'] as Map)['currency'];
+    List<Object?> currencies(_World w) => [
+          for (final call in w.told)
+            if (call.name == 'updateJarProfile') currency(call),
+        ];
+    Future<void> kroner(_World w) => w.keys.saveDetails(
+        name: 'Maya', currency: 'nok', thankYouMessage: 'Thanks');
+    Map<String, dynamic> dollars(SongRequestSettings songs) =>
+        _band('jar_a', currency: 'usd', songs: songs)..remove('tipJar');
+
+    for (final (what, songs) in [
+      ('with songs', _dollars),
+      ('without songs', const SongRequestSettings()),
+    ]) {
+      testWidgets('$what: the page is told again once the account has it',
+          (tester) async {
+        final w = _World();
+        await w.start({'band_a': dollars(songs)});
+        await w.open(tester);
+        w.backend.calls.clear();
+
+        final answer = w.db.answer = Completer<void>();
+        await kroner(w);
+        await tester.pumpAndSettle();
+        final before = currencies(w).length;
+        expect(w.store.readRelaySeenAt('band_a'), isNull,
+            reason: 'the app can be closed before the account answers');
+
+        answer.complete();
+        await tester.pumpAndSettle();
+        expect(currencies(w).skip(before), ['nok']);
+        expect(w.told.last.args['config'], kNoSongsWire);
+        expect(w.store.readRelaySeenAt('band_a'), isNotNull);
+      });
+    }
+
+    testWidgets('another one refreshes the page meanwhile: it ends in the new '
+        'currency, and the two are done with it', (tester) async {
+      final phone = _World();
+      final tablet = _World(phone.db);
+      Object? page;
+      for (final w in [phone, tablet]) {
+        w.routes['updateJarProfile'] = (args) {
+          page = (args['profile'] as Map)['currency'];
+          return const {};
+        };
+        await w.start({'band_a': dollars(_dollars)});
+      }
+      await phone.open(tester);
+      final old = (await phone.band('band_a').get()).data()!;
+      final server = phone.db.doc('users/before/bands/band_a');
+      await server.set(old);
+
+      // The tablet hears nothing of the change until the account has it.
+      tablet.repo.serverDocOverride =
+          (doc) => doc.path == phone.band('band_a').path
+              ? server.get()
+              : doc.get();
+      final answer = phone.db.answer = Completer<void>();
+      await kroner(phone);
+      await tester.pumpAndSettle();
+      expect(page, 'nok');
+      final band = await tablet.repo.fetchTipPage('band_a');
+      await tablet.container.read(relayClientProvider).updateJar(
+          jar: band.page!,
+          secret: 'sec_jar_a',
+          artistName: 'Maya',
+          message: null);
+      expect(page, 'usd');
+
+      answer.complete();
+      await tester.pumpAndSettle();
+      expect(page, 'nok');
+
+      // The tablet hears of it now.
+      tablet.repo.serverDocOverride = null;
+      await tablet.open(tester);
+      expect(page, 'nok');
+      final said = (phone.told.length, tablet.told.length);
+      for (var i = 0; i < 5; i++) {
+        await phone.band('band_a').set({'updatedAtMs': i},
+            SetOptions(merge: true));
+        await tester.pump(const Duration(minutes: 1));
+        await tester.pumpAndSettle();
+      }
+      expect((phone.told.length, tablet.told.length), said);
     });
   });
 
