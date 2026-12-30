@@ -9,6 +9,8 @@ import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/domain/live_session.dart';
 import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/device_providers.dart';
+import 'package:live_tips/state/notifications_providers.dart';
 import 'package:live_tips/state/providers.dart';
 
 import 'helpers.dart';
@@ -168,6 +170,80 @@ void main() {
     await newSession();
     await pumpEventQueue();
     expect(db.open.toSet(), hasLength(db.open.length));
+  });
+
+  group('the lists beside the profiles', () {
+    Map<String, int?> shown() => {
+          'the bell': app.read(unreadNotificationsProvider),
+          'its open list': app.read(notificationsFeedProvider).value?.length,
+          'the devices': app.read(devicesProvider).value?.length,
+        };
+
+    Future<void> add(int n) async {
+      await server.doc('users/$_uid/notifications/n$n').set({
+        'kind': 'tip',
+        'bandId': 'b1',
+        'tipId': 'tip$n',
+        'amountMinor': 500,
+        'currency': 'usd',
+        'createdAtMs': n * 1000,
+      });
+      await server.doc('users/$_uid/devices/d$n').set(
+          {'name': 'Phone $n', 'platform': 'ios', 'lastSeenAtMs': n});
+      await server.doc('users/$_uid/settings/notifications').set(
+          {'tips': n.isEven, 'lastSeenAtMs': 0});
+      await server.doc('users/$_uid/private/security').set({
+        'signInMethods': {
+          'google': {'id': 'g$n'},
+        },
+      });
+      await pumpEventQueue();
+    }
+
+    Map<String, int> all(int n) =>
+        {for (final what in shown().keys) what: n};
+    String? kept() =>
+        app.read(keptMethodsProvider).value?[AccountKind.google];
+    bool? tipsOn() => app.read(notificationPrefsProvider).value?.tips;
+
+    setUp(() async {
+      app
+        ..listen(unreadNotificationsProvider, (_, _) {})
+        ..listen(notificationsFeedProvider, (_, _) {})
+        ..listen(devicesProvider, (_, _) {})
+        ..listen(keptMethodsProvider, (_, _) {});
+      await add(1);
+      await pumpEventQueue();
+      expect(shown(), all(1));
+      expect(tipsOn(), isFalse);
+    });
+
+    test('go on with the new session, and none runs twice', () async {
+      final before = [...db.open];
+      db.refuse();
+      await add(2);
+      expect(shown(), all(1), reason: 'what was there stays');
+      expect(kept(), 'g1');
+      expect(tipsOn(), isFalse);
+
+      db.allow();
+      await newSession();
+      await pumpEventQueue();
+      expect(shown(), all(2));
+      expect(tipsOn(), isTrue);
+      expect(kept(), 'g2');
+      await add(3);
+      expect(shown(), all(3));
+      expect(db.open, unorderedEquals(before));
+    });
+
+    test('do not keep trying without one', () async {
+      db.refuse();
+      await add(2);
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      expect(db.refused, 0);
+      expect(db.open, isEmpty);
+    });
   });
 
   test('also when the refusal is heard only after the new session began',

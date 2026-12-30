@@ -250,8 +250,8 @@ arrives from cache. Another device's edit lands as a mirror update plus an
 
 Firestore ends a listener for good when the rules refuse it, also when that lasts only for a moment.
 "Sign out everywhere else" does that to the device that taps it: a change that arrives before its
-new session ends the listener. So the listeners of the mirrors and of `live/current` go through
-`LastingListeners`. One that ended begins again when the account shows a new session on this device
+new session ends the listener. So the listeners of the mirrors, of `live/current`, of the bell, of the
+devices and of the sign-in methods go through `LastingListeners`. One that ended begins again when the account shows a new session on this device
 (`newSessionsProvider`), and only then, so a device that is really signed out does not keep trying.
 Another tab of the same browser hears of the new session from Firebase.
 

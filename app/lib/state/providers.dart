@@ -12,7 +12,6 @@ import '../core/other_tabs.dart';
 import '../data/tip_source.dart';
 import '../data/firebase/callables.dart';
 import '../data/firebase/firestore_redialer.dart';
-import '../data/firebase/lasting_listeners.dart';
 import '../data/firebase/reconnect_now.dart';
 import '../data/firebase/transact.dart';
 import '../data/fx_source.dart';
@@ -2433,13 +2432,13 @@ final activeSessionProvider = StreamProvider<ActiveSessionInfo?>((ref) {
   if (profileId == kLocalAccountId || db == null || uid != profileId) {
     return Stream<ActiveSessionInfo?>.value(null);
   }
-  final listeners = LastingListeners();
-  ref.listen(newSessionsProvider.select((s) => s[profileId]),
-      (_, _) => listeners.again());
-  return listeners.keep(() => db
-      .doc('users/$profileId/live/current')
-      .snapshots()
-      .map((snap) => ActiveSessionInfo.fromData(snap.data())));
+  return keepListening(
+      ref,
+      profileId,
+      () => db
+          .doc('users/$profileId/live/current')
+          .snapshots()
+          .map((snap) => ActiveSessionInfo.fromData(snap.data())));
 });
 
 /// How long the deletion of an account waits for [setOnServerProvider].

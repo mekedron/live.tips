@@ -46,10 +46,7 @@ class NotificationsService {
         .snapshots()
         .map((snap) => [
               for (final d in snap.docs) NotificationItem.fromJson(d.id, d.data()),
-            ])
-        .handleError((Object e) {
-      debugPrint('notifications feed watch failed: $e');
-    });
+            ]);
   }
 
   /// The entries newer than the watermark, which the bell counts. Only
@@ -64,10 +61,7 @@ class NotificationsService {
         .snapshots()
         .map((snap) => [
               for (final d in snap.docs) NotificationItem.fromJson(d.id, d.data()),
-            ])
-        .handleError((Object e) {
-      debugPrint('notifications unread watch failed: $e');
-    });
+            ]);
   }
 
   /// The row's trash. Deleting is the one client write the rules allow.
@@ -108,10 +102,7 @@ class NotificationsService {
     if (doc == null) return Stream.value(const NotificationPrefs());
     return doc
         .snapshots()
-        .map((snap) => NotificationPrefs.fromJson(snap.data()))
-        .handleError((Object e) {
-      debugPrint('notification prefs watch failed: $e');
-    });
+        .map((snap) => NotificationPrefs.fromJson(snap.data()));
   }
 
   /// Merge-writes one kind flag; the other flag and the watermark stay put.

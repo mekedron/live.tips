@@ -117,6 +117,23 @@ class _Query extends Fake implements Query<Map<String, dynamic>> {
       _Query(query.orderBy(field, descending: descending), db, what);
 
   @override
+  Query<Map<String, dynamic>> where(
+    Object field, {
+    Object? isEqualTo,
+    Object? isNotEqualTo,
+    Object? isLessThan,
+    Object? isLessThanOrEqualTo,
+    Object? isGreaterThan,
+    Object? isGreaterThanOrEqualTo,
+    Object? arrayContains,
+    Iterable<Object?>? arrayContainsAny,
+    Iterable<Object?>? whereIn,
+    Iterable<Object?>? whereNotIn,
+    bool? isNull,
+  }) =>
+      _Query(query.where(field, isGreaterThan: isGreaterThan), db, what);
+
+  @override
   Query<Map<String, dynamic>> limit(int limit) =>
       _Query(query.limit(limit), db, '$what, $limit');
 

@@ -24,6 +24,12 @@ import 'venue_providers.dart';
 /// signed out / local profile means an empty feed, default prefs, no badge —
 /// the widgets need no platform or account branches.
 
+/// The stream of [listen] for account [uid], over its sessions here. A refusal is
+/// no news for the bell: it keeps what it has.
+Stream<T> _keepListening<T>(Ref ref, String uid, Stream<T> Function() listen) =>
+    keepListening(ref, uid, listen).handleError(
+        (Object e) => debugPrint('notifications watch failed: $e'));
+
 final notificationsServiceProvider = Provider<NotificationsService>(
   (ref) => NotificationsService(db: ref.watch(firestoreProvider)),
 );
@@ -60,7 +66,8 @@ final notificationsFeedProvider =
   final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
   if (uid == null) return Stream.value(const <NotificationItem>[]);
   final limit = ref.watch(notificationsFeedLimitProvider);
-  return ref.watch(notificationsServiceProvider).watchFeed(uid, limit: limit);
+  final service = ref.watch(notificationsServiceProvider);
+  return _keepListening(ref, uid, () => service.watchFeed(uid, limit: limit));
 });
 
 /// The account's notification settings; defaults while loading and in local
@@ -68,7 +75,8 @@ final notificationsFeedProvider =
 final notificationPrefsProvider = StreamProvider<NotificationPrefs>((ref) {
   final uid = ref.watch(authControllerProvider.select((s) => s.user?.uid));
   if (uid == null) return Stream.value(const NotificationPrefs());
-  return ref.watch(notificationsServiceProvider).watchPrefs(uid);
+  final service = ref.watch(notificationsServiceProvider);
+  return _keepListening(ref, uid, () => service.watchPrefs(uid));
 });
 
 /// The unread docs themselves, straight from a watermark-filtered query —
@@ -80,9 +88,9 @@ final _unreadStreamProvider = StreamProvider<List<NotificationItem>>((ref) {
   if (uid == null) return Stream.value(const []);
   final prefs = ref.watch(notificationPrefsProvider).value;
   if (prefs == null) return Stream.value(const []);
-  return ref
-      .watch(notificationsServiceProvider)
-      .watchUnread(uid, prefs.lastSeenAtMs);
+  final service = ref.watch(notificationsServiceProvider);
+  return _keepListening(
+      ref, uid, () => service.watchUnread(uid, prefs.lastSeenAtMs));
 });
 
 /// What the bell wears. Zero while the streams are still warming up — a
