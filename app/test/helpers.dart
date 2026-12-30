@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,6 +17,7 @@ import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/news.dart';
 import 'package:live_tips/domain/news_entries.g.dart';
+import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -699,5 +701,24 @@ Future<void> loadAppFonts() async {
           .then((bytes) => ByteData.sublistView(bytes)));
     }
     await loader.load();
+  }
+}
+
+/// Holds back the save that comes right before the server is asked, as a slow
+/// disk does.
+class SlowStore extends LocalStore {
+  SlowStore(super.prefs);
+
+  Completer<void>? gate;
+  bool waiting = false;
+
+  @override
+  Future<void> replaceStripeLeftovers(
+      Set<String> ids, List<KeptLeftovers> next) async {
+    if (gate case final gate? when next.isNotEmpty) {
+      waiting = true;
+      await gate.future;
+    }
+    await super.replaceStripeLeftovers(ids, next);
   }
 }

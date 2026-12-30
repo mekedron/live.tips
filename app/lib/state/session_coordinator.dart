@@ -45,6 +45,12 @@ class SessionSupersededException implements Exception {
   final bool elsewhere;
 }
 
+/// No set may start in the open account: it is being deleted right now, or it
+/// is leaving this device.
+class AccountClosingException implements Exception {
+  const AccountClosingException();
+}
+
 /// A [SessionCoordinator.stop] that was asked to COMMIT the archive could not
 /// get it to land (offline, a revoked handle, a network that never answered).
 ///

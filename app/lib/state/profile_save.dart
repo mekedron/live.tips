@@ -66,6 +66,7 @@ enum SavePhase {
 class ProfileSave {
   const ProfileSave(
     this.phase, {
+    required this.uid,
     this.bands = const [],
     this.found = const [],
     this.adds = false,
@@ -73,6 +74,9 @@ class ProfileSave {
   });
 
   final SavePhase phase;
+
+  /// The account they go into.
+  final String uid;
 
   /// The profiles of the phone this is about.
   final List<BandAccount> bands;
@@ -204,6 +208,7 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
       {List<SavedProfile> found = const [], List<BandAccount>? bands}) {
     state = ProfileSave(
       phase,
+      uid: record.uid,
       bands: bands ?? _bandsOf(record),
       found: found,
       adds: record.only != null,
@@ -487,6 +492,7 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
   /// A guest of today added a sign-in: nothing moves, and the profile is saved.
   Future<void> guestSaved() async {
     state = ProfileSave(SavePhase.done,
+        uid: ref.read(accountsDirectoryProvider).activeAccountId,
         bands: ref.read(accountDataRepositoryProvider).listBands());
     await _dueHomeScreen();
   }
@@ -632,6 +638,15 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
 final profileSaveProvider =
     NotifierProvider<ProfileSaveNotifier, ProfileSave?>(
         ProfileSaveNotifier.new);
+
+/// [profileSaveProvider] for the profile that is open. What was saved into an
+/// account says nothing any more once another one is open, or none.
+final openProfileSaveProvider = Provider<ProfileSave?>((ref) {
+  final save = ref.watch(profileSaveProvider);
+  final open = ref
+      .watch(accountsDirectoryProvider.select((d) => d.activeAccountId));
+  return save?.phase == SavePhase.done && save?.uid != open ? null : save;
+});
 
 // ------------------------------------------------------- what Home offers
 

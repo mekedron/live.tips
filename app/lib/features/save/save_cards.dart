@@ -233,7 +233,7 @@ class _DoneCard extends StatelessWidget {
 /// How the saving goes, or null when there is nothing to say.
 Widget? savingCard(BuildContext context, WidgetRef ref) {
   if (!ref.watch(newFlowProvider)) return null;
-  final save = ref.watch(profileSaveProvider);
+  final save = ref.watch(openProfileSaveProvider);
   if (save == null) return null;
   final s = context.s;
   final keeper = ref.read(profileSaveProvider.notifier);
@@ -295,7 +295,7 @@ bool canSaveProfile(WidgetRef ref) =>
     ref.read(authControllerProvider.notifier).available &&
     ref.watch(artistKindProvider) != ArtistKind.signedIn &&
     // Nothing is under way for it already.
-    ref.watch(profileSaveProvider) == null &&
+    ref.watch(openProfileSaveProvider) == null &&
     ref.read(localStoreProvider).readProfileSave() == null;
 
 /// [canSaveProfile] once, for a page that opens.
@@ -307,7 +307,7 @@ bool canSaveProfileNow(WidgetRef ref) =>
     platformSupportsCloudAccounts &&
     ref.read(authControllerProvider.notifier).available &&
     ref.read(artistKindProvider) != ArtistKind.signedIn &&
-    ref.read(profileSaveProvider) == null &&
+    ref.read(openProfileSaveProvider) == null &&
     ref.read(localStoreProvider).readProfileSave() == null;
 
 /// The one card of the new flow on Home about keeping profiles. Empty when it
@@ -456,7 +456,7 @@ class HomeStepCard extends ConsumerWidget {
     if (card == null) {
       return StripeHomeCard(otherwise: _afterSetCard(context, ref));
     }
-    final phase = ref.watch(profileSaveProvider.select((save) => save?.phase));
+    final phase = ref.watch(openProfileSaveProvider.select((save) => save?.phase));
     return phase == null || phase == SavePhase.done
         ? StripeHomeCard(otherwise: card)
         : Padding(padding: const EdgeInsets.only(top: 14), child: card);

@@ -38,9 +38,13 @@ void main() {
   final key = fakeKey('abcd');
 
   /// A band that sells two songs for [price] and for 700, by card and on its
-  /// tip page. [card] false: it has the tip page only.
+  /// tip page. [card] false: it has the tip page only. [password] false: nobody
+  /// can read the one of the tip page.
   Future<_Scene> scene(
-      {String currency = 'usd', int price = 500, bool card = true}) async {
+      {String currency = 'usd',
+      int price = 500,
+      bool card = true,
+      bool password = true}) async {
     final w = StripeWorld()..stripe.allow(key);
     await w.addBand();
     final page = _Page();
@@ -50,7 +54,7 @@ void main() {
       liveSessionProvider.overrideWith(_Set.new),
     ]);
     final s = _Scene(w, phone, page);
-    await phone.secure.writeRelaySecret(band, 'secret');
+    if (password) await phone.secure.writeRelaySecret(band, 'secret');
     await s.repo.saveRelayJar(
         band,
         RelayJar(
@@ -153,6 +157,13 @@ void main() {
       expect(s.page.profile['currency'], 'usd');
       expect(s.requests.enabled, isFalse);
       expect(s.requests.defaultPriceMinor, 50);
+    });
+
+    test('the password of the tip page cannot be read', () async {
+      final s = await scene(password: false);
+      expect(s.phone.app.relaySecret, isNull);
+      await s.save('nok');
+      expectSongsOff(s, 'nok');
     });
 
     test('a running set stops taking requests', () async {
@@ -450,6 +461,15 @@ void main() {
       expect(s.phone.app.relayJar!.currency, 'nok');
       expect((await s.w.bandData())['relayJar'],
           containsPair('currency', 'nok'));
+    });
+
+    test('also when the password of the tip page cannot be read', () async {
+      final s = await scene(password: false);
+      expect(s.phone.app.relaySecret, isNull);
+      final jar = await give(s);
+      expectSongsOff(s, 'nok');
+      expect((s.page.profile['methods'] as Map)['stripeUrl'], jar.url);
+      expect(s.phone.app.relayJar!.currency, 'nok');
     });
 
     test('the page does not take it: the band keeps its link and its songs',

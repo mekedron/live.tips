@@ -121,6 +121,11 @@ class _QrReadyScreenState extends ConsumerState<_QrReadyPage> {
         // It runs on another phone, and Home says so and lets the artist join.
         _home();
         return;
+      } on AccountClosingException {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(context.s.t('settings.error_server'))));
+        return;
       } finally {
         if (mounted) setState(() => _starting = false);
       }

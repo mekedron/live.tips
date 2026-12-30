@@ -30,7 +30,6 @@ class DeletedAccounts {
   static const _restFor = Duration(hours: 1);
 
   final _seenAt = <String, DateTime>{};
-  final _except = <String>{};
   Future<void> _last = Future.value();
 
   /// The accounts this device is being signed out of right now.
@@ -66,15 +65,15 @@ class DeletedAccounts {
     return unanswered.isEmpty;
   }
 
-  /// Runs [work], which deletes account [uid] itself and leaves it itself.
-  Future<T> exceptWhile<T>(String uid, Future<T> Function() work) async {
-    _except.add(uid);
-    try {
-      return await work();
-    } finally {
-      _except.remove(uid);
-    }
-  }
+  /// The accounts that [exceptWhile] is at work on.
+  final _except = AccountsUnderWay();
+
+  /// Runs [work], which deletes account [uid] itself and leaves it itself. No
+  /// set starts in it meanwhile. When the server does not answer, that ends with
+  /// the time limit of the call.
+  Future<T> exceptWhile<T>(String uid, Future<T> Function() work) => _ref
+      .read(closedToSetsProvider)
+      .during(uid, () => _except.during(uid, work));
 
   Set<String> get _known => {
         for (final account in _ref.read(accountsDirectoryProvider).accounts)
@@ -155,7 +154,6 @@ class DeletedAccounts {
       await keys.settleLeftovers(ask: true);
       if (!_ref.mounted || !_known.contains(uid)) return;
     }
-    _ref.read(liveSessionProvider.notifier).accountDeleted(uid);
     await keys.leaveAccount(uid);
     await _endVenueSession(uid);
     if (!_ref.mounted) return;
