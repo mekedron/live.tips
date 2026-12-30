@@ -537,6 +537,12 @@ class LocalStore {
         null => null,
       };
 
+  /// Whether the set waits here because the artist discarded it.
+  bool isSetDiscarded(String uid, String sessionId) =>
+      readStoppedSet(uid, sessionId)?.discarded ??
+      readStoppedSetNote(uid, sessionId)?.discarded ??
+      false;
+
   bool hasStoppedSetNote(String uid, String sessionId) =>
       _prefs.containsKey(_stoppedSetNoteKey(uid, sessionId));
 

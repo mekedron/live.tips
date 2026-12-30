@@ -2373,6 +2373,7 @@ final sessionCoordinatorFactoryProvider =
         relay: relay,
         pollIntervalSec: app.settings.pollIntervalSec,
         events: events,
+        openTab: ref.read(oneTabProvider),
       );
     });
 

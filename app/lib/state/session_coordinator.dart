@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../core/one_tab.dart';
 import '../data/repository/account_data_repository.dart';
 import '../data/stripe/stripe_client.dart';
 import '../data/tip_channel.dart';
@@ -351,7 +352,9 @@ class LocalSessionCoordinator implements SessionCoordinator {
     required TipChannel? relay,
     required int pollIntervalSec,
     required SessionEvents events,
+    OneTab Function(String name) openTab = oneTab,
   })  : _accountId = accountId,
+        _openTab = openTab,
         _repo = repository,
         _source = source,
         _relays = [?relay],
@@ -367,6 +370,11 @@ class LocalSessionCoordinator implements SessionCoordinator {
   final List<TipChannel> _relays;
   final int _pollIntervalSec;
   final SessionEvents _events;
+
+  /// Playing the set, among the tabs of this browser. Another one asks before it
+  /// discards the set.
+  final OneTab Function(String name) _openTab;
+  OneTab? _tab;
 
   Timer? _timer;
   final _relayTipsSubs = <StreamSubscription<Tip>>[];
@@ -393,6 +401,7 @@ class LocalSessionCoordinator implements SessionCoordinator {
     SessionStartMode mode = SessionStartMode.fresh,
   }) async {
     _sessionId = session.id;
+    _tab = _openTab(session.id)..take();
     await _repo.saveActiveSession(_accountId, session, resumeCursor);
 
     _relays.forEach(_listenTo);
@@ -529,6 +538,7 @@ class LocalSessionCoordinator implements SessionCoordinator {
   void _teardown() {
     if (_disposed) return;
     _disposed = true;
+    _tab?.release();
     _timer?.cancel();
     _timer = null;
     for (final sub in _relayTipsSubs) {

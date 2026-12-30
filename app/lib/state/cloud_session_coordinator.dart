@@ -123,6 +123,39 @@ class CloudSessionCoordinator implements SessionCoordinator {
     return leaderLeaseUntilMs > now - staleMs;
   }
 
+  /// Whether another device than [deviceId] is in the running set of [live],
+  /// the data of `live/current`: it leads the set, or it has joined it.
+  static bool playedElsewhere(Map<String, dynamic> live, String deviceId) =>
+      _isThere({
+        ...?live[_watchers] as Map?,
+        live['leaderDeviceId']: live['leaderLeaseUntilMs'],
+      }, except: deviceId);
+
+  static bool _isThere(Map<Object?, Object?> until, {required String except}) =>
+      until.entries.any((device) =>
+          device.key != except &&
+          leaseAlive((device.value as num?)?.toInt() ?? 0));
+
+  /// What makes the device that was in [live] last its leader, when [deviceId]
+  /// leads the set and lets go of it. Otherwise nobody could end it before the
+  /// lease of [deviceId] is stale.
+  static Map<String, dynamic>? handOver(
+      Map<String, dynamic> live, String deviceId) {
+    if (live['leaderDeviceId'] != deviceId) return null;
+    final there = [
+      for (final MapEntry(:key, :value)
+          in (live[_watchers] as Map? ?? const {}).entries)
+        if (key != deviceId && value is num) (key, value.toInt()),
+    ]..sort((a, b) => a.$2.compareTo(b.$2));
+    if (there.isEmpty) return null;
+    final (device, until) = there.last;
+    return {'leaderDeviceId': device, 'leaderLeaseUntilMs': until};
+  }
+
+  /// Until when each device that only joined the set counts as being there. It
+  /// is renewed like the lease of the leader, and nothing else depends on it.
+  static const _watchers = 'watchers';
+
   final FirebaseFirestore _db;
   final String _uid;
   final String _bandId;
@@ -307,10 +340,21 @@ class CloudSessionCoordinator implements SessionCoordinator {
   /// leader stops writing, so staleness needs its own clock.
   void _startFollowing() {
     _timer?.cancel();
+    _sayPresent();
     _timer = Timer.periodic(_every, (_) {
+      _sayPresent();
       unawaited(_write());
       _maybeTakeOver();
     });
+  }
+
+  int _presentUntilMs = 0;
+
+  /// So that discarding the set on another device does not end it here.
+  void _sayPresent() {
+    if (_presentUntilMs > _nowMs) return;
+    _presentUntilMs = _nowMs + leaseMs;
+    _send({'$_watchers.$_deviceId': _presentUntilMs});
   }
 
   Future<void> _restore(LiveSession? kept, String? cursor) async {
@@ -403,7 +447,9 @@ class CloudSessionCoordinator implements SessionCoordinator {
       if (active &&
           leaseFresh &&
           !(data?['leaderDeviceId'] == _deviceId &&
-              _settler.stoppedHere(_uid, docSessionId ?? ''))) {
+              _settler.stoppedHere(_uid, docSessionId ?? '') &&
+              !(_settler.discards(_uid, docSessionId ?? '') &&
+                  playedElsewhere(data!, _deviceId)))) {
         // Someone else's session, alive and led — the UI shows the Join
         // banner instead. One that was stopped on this device is not: only
         // the account has not heard of it. The device id cannot tell the two

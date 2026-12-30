@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/core/one_tab.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/relay/relay_client.dart';
 import 'package:live_tips/data/secure_store.dart';
@@ -12,6 +13,8 @@ import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
+import 'package:live_tips/domain/tip.dart';
+import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
@@ -496,6 +499,62 @@ void main() {
       expect(l.pages.open['jar_1'], isFalse);
     });
 
+    group('discarding a set that was left without a Stop', () {
+      final tip = Tip(
+        id: 'relay_1',
+        amountMinor: 700,
+        currency: 'usd',
+        createdAt: DateTime.now(),
+        livemode: true,
+        verified: false,
+        viaService: true,
+        method: TipMethod.revolut,
+      );
+
+      Future<Discarded?> discard(_Local l) async {
+        await l.open();
+        await l.goLive();
+        l.close();
+        final set = l.store.readActiveSession(band)!..addTip(tip);
+        await l.store.saveActiveSession(band, set, null);
+        await l.open();
+        Discarded? answer;
+        unawaited(l.stage.discardStored(onAnswer: (how) => answer = how));
+        await l.wait();
+        expect(l.app.read(storedSessionProvider), isNull);
+        expect(l.store.readSessionHistory(band), isEmpty);
+        return answer;
+      }
+
+      List<String> singles(_Local l) =>
+          [for (final tip in l.app.read(relayHistoryProvider)) tip.id];
+
+      _localTest('closes the page and keeps the tips', (l) async {
+        expect(await discard(l), Discarded.ended);
+        expect(singles(l), ['relay_1']);
+        expect(l.pages.open['jar_1'], isFalse);
+        expect(l.store.readPagesToClose(), isEmpty);
+      });
+
+      _localTest('closes the page later without internet', (l) async {
+        l.online = false;
+        expect(await discard(l), Discarded.ended);
+        expect(singles(l), ['relay_1']);
+        expect(l.store.readPagesToClose(), hasLength(1));
+        l.online = true;
+        await l.wait(_aWhile);
+        expect(l.pages.open['jar_1'], isFalse);
+      });
+
+      _localTest('leaves the page to the tab that plays the set', (l) async {
+        l.otherTab = true;
+        expect(await discard(l), Discarded.playsOn);
+        expect(singles(l), isEmpty);
+        expect(l.pages.open['jar_1'], isTrue);
+        expect(l.store.readPagesToClose(), isEmpty);
+      });
+    });
+
     _localTest('a full storage does not hold up the close', (l) async {
       await l.open();
       await l.goLive();
@@ -524,6 +583,16 @@ void main() {
   });
 }
 
+/// What another tab of the browser does.
+class _Taken implements OneTab {
+  @override
+  Future<bool> tryTake() async => false;
+  @override
+  void take() {}
+  @override
+  void release() {}
+}
+
 /// A device without an account. Its app can be closed and opened.
 class _Local {
   _Local(this.tester);
@@ -534,6 +603,7 @@ class _Local {
   final secrets = FakeSecureStore(
       {'${SecureStore.kRelaySecretBase}_$band': 'sec_1'});
   bool online = true;
+  bool otherTab = false;
   ProviderContainer? _app;
 
   ProviderContainer get app => _app!;
@@ -555,6 +625,7 @@ class _Local {
       localStoreProvider.overrideWithValue(store),
       secureStoreProvider.overrideWithValue(secrets),
       initialRelaySecretProvider.overrideWithValue('sec_1'),
+      if (otherTab) oneTabProvider.overrideWithValue((_) => _Taken()),
       tipSourceFactoryProvider.overrideWithValue(
           ({required demo, required apiKey, required jar}) => NullTipSource()),
       relayChannelFactoryProvider.overrideWithValue(

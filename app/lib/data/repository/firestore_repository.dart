@@ -707,10 +707,16 @@ class FirestoreRepository implements AccountDataRepository {
     return stopped..applyRollovers();
   }
 
-  /// Tips that the account still keeps with a set although they were sent after
-  /// its stop here. The server moves them to the general list, where they
-  /// belong, once it knows of the stop.
+  /// Tips that the account still keeps with a set and that are to be listed on
+  /// their own. Those sent after its stop here the server moves to the general
+  /// list, once it knows of the stop.
   List<Tip> _sentAfterStop(String bandId) => [
+        // All tips of a set that was discarded here.
+        for (final set in _local.readStoppedSets())
+          if (set.discarded && set.uid == uid && set.bandId == bandId) ...[
+            ...set.session.tips,
+            ...?_sessionTips[bandId]?[set.session.id],
+          ],
         if (_sessionTips[bandId] case final tips? when tips.isNotEmpty)
           for (final set in _sessions[bandId] ?? const <LiveSession>[])
             if (set.endedAt ?? _stopHere(set.id) case final end?)
@@ -998,7 +1004,8 @@ class FirestoreRepository implements AccountDataRepository {
     _ensureSessionsListener(accountId);
     return [
       for (final set in _sessions[accountId] ?? const <LiveSession>[])
-        _asStoppedHere(accountId, set),
+        if (set.endedAt != null || !_local.isSetDiscarded(uid, set.id))
+          _asStoppedHere(accountId, set),
     ];
   }
 

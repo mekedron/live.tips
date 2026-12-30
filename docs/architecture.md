@@ -106,8 +106,9 @@ is verified end-to-end against a Stripe sandbox.
 Full tip history doesn't use events (30-day API retention); it pages
 `GET /v1/checkout/sessions?payment_link=…&status=complete` instead. Note that
 in-person taps are *not* Checkout Sessions, so they don't appear in that list:
-they live in the session record they arrived in (History → Sessions) and, of
-course, in the artist's own Stripe dashboard.
+they live in the session record they arrived in (History → Sessions), or in the
+general list when that set was discarded, and, of course, in the artist's own
+Stripe dashboard.
 
 Failure handling: 401 → "key revoked" message; 429 → skip a few ticks;
 network errors → keep retrying and show a status dot. The poller never
@@ -467,6 +468,16 @@ A set starts, runs and stops without the server, and is put right when it is bac
   still calls it running (`FirestoreRepository.readSessionHistory`). A tip sent after the stop is
   listed on its own until the server has moved it. Other devices show the end once it is in the
   account.
+- **"Discard it" and "Discard & start new"** leave a `StoppedSet` with `discarded`, and `SetSettler`
+  works through it like a stop, so it survives a restart. The set ends in `live/current`, its tips
+  move to `relayTips`, and the page stops taking song requests. The set's document is replaced by a
+  marker (`{id, discarded, updatedAtMs}`) that stays. It has no `startedAt`, so no list of sets finds
+  it, and a device that comes back with a copy of the set does not bring the set back. A set that
+  has an end already stays in the history. One that another device or tab plays goes on there, and
+  only this device lets go of it. A device that only joined shows that it is there in
+  `live/current.watchers`, renewed like the lease. When the leader lets go, that device
+  becomes the leader at once. A set without an account is discarded on the
+  device in the same way, without a marker.
 - **Card tips nobody saw.** Without a webhook only the app asks Stripe, and a set can be stopped
   before the internet is back. So once such a set is finished in the account, `SetSettler` reads
   Stripe once more for the time of the set, with the key of the set's own band and the links in the

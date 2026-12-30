@@ -106,8 +106,10 @@ class BandTipReader {
 
   /// [tips], and those of [stored] that can have come after Stripe's answer.
   /// Older ones Stripe left out for a reason: the key may be of another
-  /// account than theirs, or their page is not read yet. A card-reader tip is
-  /// never in Stripe's answer, so adding it here would only be for a day.
+  /// account than theirs, or their page is not read yet.
+  ///
+  /// A card-reader tip is never in Stripe's answer. One in a set is listed there.
+  /// One in none has no other place than here, on the page of its time.
   List<Tip> withStored(List<Tip> stored) {
     final asked = _asked;
     if (asked == null) return tips;
@@ -115,12 +117,17 @@ class BandTipReader {
     final oldest = _read.lastOrNull?.createdAt;
     var since = asked.subtract(_checkoutLife);
     if (oldest != null && oldest.isAfter(since)) since = oldest;
+    final inNoSet = {
+      for (final tip in _repo().readRelayHistory(bandId))
+        if (tip.inPerson) tip.id,
+    };
+    bool isMissing(Tip tip) => tip.inPerson
+        ? inNoSet.contains(tip.id) &&
+            (!hasMore || oldest == null || !tip.createdAt.isBefore(oldest))
+        : !tip.createdAt.isBefore(since);
     final more = [
       for (final tip in stored)
-        if (!tip.inPerson &&
-            !read.contains(tip.id) &&
-            !tip.createdAt.isBefore(since))
-          tip,
+        if (!read.contains(tip.id) && isMissing(tip)) tip,
     ];
     return more.isEmpty ? tips : newestFirst([...tips, ...more]);
   }

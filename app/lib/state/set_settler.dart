@@ -5,6 +5,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/one_tab.dart';
 import '../data/firebase/firestore_redialer.dart';
 import '../data/firebase/transact.dart';
 import '../data/local_store.dart';
@@ -37,6 +38,8 @@ typedef StoppedSetCards = Future<List<StripeTipReport>?> Function(
 /// sign-out waits a moment for that ([finish]) and leaves a [StoppedSetNote] of
 /// what is not done. After the next sign-in the set is ended from there.
 ///
+/// A set that the artist discarded waits in the same way ([_discard]).
+///
 /// The band's tip page is a matter of its own, also without an account: it waits
 /// as a [PageToClose] until it takes no more requests. Neither waits for the
 /// other, and the one can be done or given up without the other.
@@ -49,6 +52,7 @@ class SetSettler {
     required StoppedSetCards readCards,
     required Future<void> Function(FirebaseFirestore db) askServer,
     required TipPageCloser closer,
+    OneTab Function(String name) openTab = oneTab,
     void Function()? onChanged,
   })  : _store = store,
         _deviceId = deviceId,
@@ -57,6 +61,7 @@ class SetSettler {
         _readCards = readCards,
         _askServer = askServer,
         _closer = closer,
+        _openTab = openTab,
         _onChanged = onChanged;
 
   final LocalStore _store;
@@ -71,6 +76,7 @@ class SetSettler {
   /// Completes when the server answered, and throws when it did not.
   final Future<void> Function(FirebaseFirestore db) _askServer;
   final TipPageCloser _closer;
+  final OneTab Function(String name) _openTab;
   final void Function()? _onChanged;
 
   static const retryEvery = Duration(seconds: 30);
@@ -139,10 +145,22 @@ class SetSettler {
   Set<String> tipsOf(String uid, String bandId, {required String except}) =>
       tipsOfOtherSets(_of(uid, bandId).map((set) => set.session), except);
 
+  /// Who waits to hear what became of a discarded set.
+  final Map<String, Completer<Discarded>> _asked = {};
+
+  /// What becomes of the discarded [set], which is to be [add]ed next.
+  Future<Discarded> answerTo(StoppedSet set) =>
+      (_asked[_key(set.note)] ??= Completer()).future;
+
+  /// Whether the set [sessionId] was discarded here and the account has not
+  /// heard of it yet.
+  bool discards(String uid, String sessionId) =>
+      _store.isSetDiscarded(uid, sessionId);
+
   /// Keeps [set]. With [hold] nothing is done with it before [release].
   Future<void> add(StoppedSet set, {bool hold = false}) async {
     if (hold) _held[set.session.id] ??= Completer();
-    _unread.remove(_key(set));
+    _unread.remove(_key(set.note));
     await _store.saveStoppedSet(set);
     _changed();
     if (!hold) unawaited(run());
@@ -151,6 +169,18 @@ class SetSettler {
   void release(String sessionId) {
     _held.remove(sessionId)?.complete();
     unawaited(run());
+  }
+
+  /// Closes [page] as soon as that is possible. One that a later set left waits
+  /// already, and its word counts.
+  Future<void> closePage(PageToClose page) async {
+    final later = _store.readPagesToClose().any((other) =>
+        other.owner == page.owner &&
+        other.bandId == page.bandId &&
+        other.endedAt.isAfter(page.endedAt));
+    if (later) return;
+    await holdPage(page);
+    releasePage(page);
   }
 
   /// Keeps [page], and does nothing with it before [releasePage]. Never throws.
@@ -238,6 +268,10 @@ class SetSettler {
     }
     return _running = _runAll().whenComplete(() {
       _running = null;
+      for (final asked in _asked.values) {
+        asked.complete(Discarded.later);
+      }
+      _asked.clear();
       // On its own: a slow Stripe holds up neither the end of the next set nor
       // the next "Go live".
       unawaited(_readAll());
@@ -309,7 +343,7 @@ class SetSettler {
       ]) {
         if (_disposed) return;
         if (_held.containsKey(note.sessionId) ||
-            set != null && _unread.contains(_key(set)) ||
+            _unread.contains(_key(note)) ||
             unreachable.contains(note.uid)) {
           continue;
         }
@@ -321,9 +355,21 @@ class SetSettler {
           // A request without a connection hangs in Firestore for longer than
           // the sign-out waits.
           if (_leaving.containsKey(note.uid)) await _askServer(db);
-          final ended = await _finish(db, note, set);
-          done = ended != _Ended.later;
-          inAccount = ended == _Ended.inAccount;
+          if (note.discarded) {
+            final how = await _discard(db, note, set);
+            if (how == Discarded.alreadyStopped && set != null) {
+              // What only this device knows of it goes there.
+              if (_mine(db, note, set)) await add(set.kept);
+              done = false;
+            } else {
+              done = true;
+            }
+            _asked.remove(_key(note))?.complete(how);
+          } else {
+            final ended = await _finish(db, note, set);
+            done = ended != _Ended.later;
+            inAccount = ended == _Ended.inAccount;
+          }
         } on TransactionAbandoned {
           continue;
         } catch (e) {
@@ -337,7 +383,7 @@ class SetSettler {
           await _store.removeStoppedSetNote(note.uid, note.sessionId);
           _changed();
         } else if (inAccount && _mayLackCards(set)) {
-          _unread.add(_key(set));
+          _unread.add(_key(note));
         } else {
           await _remove(set);
         }
@@ -345,10 +391,10 @@ class SetSettler {
     } while (_again && !_disposed);
   }
 
-  static String _key(StoppedSet set) => '${set.uid}/${set.session.id}';
+  static String _key(StoppedSetNote note) => '${note.uid}/${note.sessionId}';
 
   Future<void> _remove(StoppedSet set) async {
-    _unread.remove(_key(set));
+    _unread.remove(_key(set.note));
     await _store.removeStoppedSet(set.uid, set.session.id);
     _changed();
   }
@@ -374,10 +420,11 @@ class SetSettler {
       final set = _store
           .readStoppedSets()
           .where((set) =>
-              _unread.contains(_key(set)) && !tried.contains(_key(set)))
+              _unread.contains(_key(set.note)) &&
+              !tried.contains(_key(set.note)))
           .firstOrNull;
       if (set == null || _disposed) return;
-      tried.add(_key(set));
+      tried.add(_key(set.note));
       final db = _dbFor(set.uid);
       if (db == null || _leaving[set.uid] == false) continue;
       bool done;
@@ -413,6 +460,100 @@ class SetSettler {
       error is! FirebaseFunctionsException &&
       const {'permission-denied', 'unauthenticated'}.contains(error.code);
 
+  /// Marks the document of a discarded set. It has no start, so no list of sets
+  /// finds it, on no device and with no version of the app. It stays, because a
+  /// device that was away can have a copy of the set.
+  static const _discardedMark = 'discarded';
+
+  /// Ends a set in the account and takes it out of the history. Its tips go to
+  /// the general list. While somebody plays it, nothing happens, and one that
+  /// has an end was stopped properly and stays.
+  Future<Discarded> _discard(
+      FirebaseFirestore db, StoppedSetNote note, StoppedSet? set) async {
+    final id = note.sessionId;
+    // The tabs of a browser are one device in the account.
+    final tab = _openTab(id);
+    final alone = await tab.tryTake();
+    tab.release();
+    if (!alone) return Discarded.playsOn;
+
+    final band = db.doc('users/${note.uid}/bands/${note.bandId}');
+    final doc = band.collection('sessions').doc(id);
+    final live = db.doc('users/${note.uid}/live/current');
+    final how = await transact<Discarded?>(db, [live, band, doc], (tx, docs) {
+      final [liveSnap, bandSnap, setSnap] = docs;
+      if (!bandSnap.exists) return null;
+      final current = liveSnap.data();
+      final running =
+          current?['sessionId'] == id && current?['active'] == true;
+      if (running &&
+          CloudSessionCoordinator.playedElsewhere(current!, _deviceId())) {
+        if (CloudSessionCoordinator.handOver(current, _deviceId())
+            case final lead?) {
+          tx.update(live, lead);
+        }
+        return Discarded.playsOn;
+      }
+      final there = setSnap.data();
+      if (there?['endedAt'] != null) return Discarded.alreadyStopped;
+      if (there?[_discardedMark] != true) {
+        tx.set(doc, {
+          'id': id,
+          _discardedMark: true,
+          'updatedAtMs': DateTime.now().millisecondsSinceEpoch,
+        });
+      }
+      if (running) {
+        tx.update(live, {
+          'active': false,
+          'endedAtMs': note.endedAt.millisecondsSinceEpoch,
+        });
+      }
+      return Discarded.ended;
+    }, attempts: 3, wanted: () => _mine(db, note, set));
+    if (how != Discarded.ended) return how ?? Discarded.ended;
+
+    await _listOneByOne(db, note, set);
+    if (_mine(db, note, set)) {
+      await closePage((
+        owner: note.uid,
+        bandId: note.bandId,
+        sessionId: id,
+        endedAt: note.endedAt,
+      ));
+    }
+    return Discarded.ended;
+  }
+
+  /// Moves the tips of a discarded set to the general list, without the mark
+  /// that lets the next set take them.
+  Future<void> _listOneByOne(
+      FirebaseFirestore db, StoppedSetNote note, StoppedSet? set) async {
+    final band = db.doc('users/${note.uid}/bands/${note.bandId}');
+    final inSet = band
+        .collection('sessions')
+        .doc(note.sessionId)
+        .collection('tips');
+    final there = await inSet.get(_fromServer).timeout(kTransactionPatience);
+    if (!_mine(db, note, set)) throw const TransactionAbandoned();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final tips = {
+      for (final tip in set?.session.tips ?? const <Tip>[])
+        tip.id: {...tip.toJson(), 'updatedAtMs': now},
+      // The account's copy is the newer one.
+      for (final tip in there.docs) tip.id: {...tip.data(), 'updatedAtMs': now},
+    };
+    final ids = tips.keys.toList();
+    for (var i = 0; i < ids.length; i += 200) {
+      final batch = db.batch();
+      for (final id in ids.skip(i).take(200)) {
+        batch.set(band.collection('relayTips').doc(id), tips[id]!);
+        batch.delete(inSet.doc(id));
+      }
+      await batch.commit().timeout(kTransactionPatience);
+    }
+  }
+
   /// Ends a set in the account. Without the [set] itself only its [note] is
   /// left. Then the end is all that is written, and the server completes the
   /// list from the set's `tips` collection.
@@ -425,10 +566,13 @@ class SetSettler {
 
     // Null: there is nothing to finish. Otherwise when the set ended, and
     // whether the account had an end that stays.
+    var discarded = false;
     final end = await transact<({DateTime at, bool wasThere})?>(
         db, [live, band, doc], (tx, docs) {
       final [liveSnap, bandSnap, setSnap] = docs;
       if (!bandSnap.exists) return null;
+      discarded = setSnap.data()?[_discardedMark] == true;
+      if (discarded) return null;
       final now = DateTime.now().millisecondsSinceEpoch;
       final current = liveSnap.data();
       final named = current?['sessionId'] == id;
@@ -495,6 +639,8 @@ class SetSettler {
       }
       return (at: end, wasThere: false);
     }, attempts: 3, wanted: () => _mine(db, note, set));
+    // On another device. The tips that only this one knows stay all the same.
+    if (discarded) await _listOneByOne(db, note, set);
     if (end == null) return _Ended.nothing;
 
     if (end.wasThere && set != null) await _addMissing(db, doc, set, end.at);
@@ -719,6 +865,21 @@ enum _Ended {
   inAccount,
 }
 
+/// What became of a set that the artist discarded.
+enum Discarded {
+  /// It is over everywhere and not in the history.
+  ended,
+
+  /// It had been stopped, and stays in the history.
+  alreadyStopped,
+
+  /// Another device or tab plays it, and there it goes on.
+  playsOn,
+
+  /// The account could not be reached. It is done later.
+  later,
+}
+
 /// Asks Firestore's server for any answer, over plain HTTP.
 final askFirestoreProvider =
     Provider<Future<void> Function(FirebaseFirestore db)>(
@@ -744,6 +905,7 @@ final setSettlerProvider = Provider<SetSettler>((ref) {
     readCards: (set, band) => ref.read(stoppedSetCardsProvider)(set, band),
     askServer: (db) => ref.read(askFirestoreProvider)(db),
     closer: ref.watch(tipPageCloserProvider),
+    openTab: ref.watch(oneTabProvider),
     onChanged: () {
       if (ref.mounted) ref.read(stoppedSetsProvider.notifier).refresh();
     },

@@ -17,6 +17,7 @@ import '../../state/auth_providers.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../state/session_coordinator.dart';
+import '../../state/set_settler.dart';
 import '../../widgets/profile_switcher.dart';
 import '../../widgets/tip_tile.dart';
 import '../../widgets/goal_editor.dart';
@@ -544,11 +545,12 @@ class _GoalCard extends ConsumerWidget {
               }
               final choice = await _confirmStartOverStored(
                 context,
-                storedSession,
+                _asKnown(ref, storedSession),
               );
               if (choice == _StoredSessionChoice.resume) {
                 onResume();
               } else if (choice == _StoredSessionChoice.discardAndStart) {
+                await controller.discardStored();
                 onStart();
               }
             },
@@ -590,9 +592,21 @@ class _GoalCard extends ConsumerWidget {
                   onPressed: () async {
                     final confirmed = await _confirmDiscardStored(
                       context,
-                      storedSession,
+                      _asKnown(ref, storedSession),
                     );
-                    if (confirmed) await controller.discardStored();
+                    if (!confirmed || !context.mounted) return;
+                    final messenger = ScaffoldMessenger.of(context);
+                    final s = context.s;
+                    await controller.discardStored(onAnswer: (how) {
+                      final text = switch (how) {
+                        Discarded.playsOn => s.t('home.discard.plays_on'),
+                        Discarded.alreadyStopped =>
+                          s.t('home.discard.already_stopped'),
+                        Discarded.ended || Discarded.later => null,
+                      };
+                      if (text == null || !messenger.mounted) return;
+                      messenger.showSnackBar(SnackBar(content: Text(text)));
+                    });
                   },
                 ),
               ],
@@ -821,6 +835,22 @@ String _tipsSummary(BuildContext context, LiveSession session) =>
         ),
       });
 
+/// The account's copy of [stored] when tips came in while the app was closed.
+LiveSession _asKnown(WidgetRef ref, LiveSession stored) => ref
+    .read(accountDataRepositoryProvider)
+    .readSessionHistory(ref.read(appStateProvider).storageId)
+    .firstWhere(
+      (set) => set.id == stored.id && set.count > stored.count,
+      orElse: () => stored,
+    );
+
+/// [question] for discarding [session], and what becomes of its tips.
+String _withTipsStay(
+        BuildContext context, LiveSession session, String question) =>
+    session.count == 0
+        ? question
+        : '$question ${context.s.t('home.discard.tips_stay')}';
+
 /// Confirms before wiping a stored session for good — names what's about to
 /// be lost so a stray tap can't silently erase a tracked set.
 Future<bool> _confirmDiscardStored(
@@ -832,10 +862,14 @@ Future<bool> _confirmDiscardStored(
     builder: (context) => AlertDialog(
       title: Text(context.s.t('home.discard.title')),
       content: Text(
-        context.s.t('home.discard.body', {
-          'when': _startedAgo(context, session),
-          'summary': _tipsSummary(context, session),
-        }),
+        _withTipsStay(
+          context,
+          session,
+          context.s.t('home.discard.body', {
+            'when': _startedAgo(context, session),
+            'summary': _tipsSummary(context, session),
+          }),
+        ),
       ),
       actions: [
         TextButton(
@@ -868,10 +902,14 @@ Future<_StoredSessionChoice?> _confirmStartOverStored(
     builder: (context) => AlertDialog(
       title: Text(context.s.t('home.unfinished.title')),
       content: Text(
-        context.s.t('home.unfinished.body', {
-          'when': _startedAgo(context, session),
-          'summary': _tipsSummary(context, session),
-        }),
+        _withTipsStay(
+          context,
+          session,
+          context.s.t('home.unfinished.body', {
+            'when': _startedAgo(context, session),
+            'summary': _tipsSummary(context, session),
+          }),
+        ),
       ),
       actions: [
         TextButton(

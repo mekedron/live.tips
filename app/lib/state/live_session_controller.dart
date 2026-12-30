@@ -13,6 +13,7 @@ import '../domain/fx_rates.dart';
 import '../domain/live_session.dart';
 import '../domain/rollover_math.dart';
 import '../domain/stage_settings.dart';
+import '../domain/stopped_set.dart';
 import '../domain/vessel_count.dart';
 import 'jar_requests_publisher.dart';
 import 'providers.dart';
@@ -212,11 +213,65 @@ class LiveSessionController extends Notifier<LiveState?> {
     return _begin(session, mode: SessionStartMode.join);
   }
 
-  Future<void> discardStored() async {
-    await ref
-        .read(accountDataRepositoryProvider)
-        .clearActiveSession(ref.read(appStateProvider).storageId);
+  /// The artist does not want the set that waits to be resumed. It ends, also in
+  /// the account, and is not in the history. Its tips stay there one by one.
+  ///
+  /// Completes when this device has let go of the set. What became of it comes
+  /// with [onAnswer]: in an account that takes a moment, and without internet
+  /// [SetSettler] goes on with it later.
+  Future<void> discardStored({void Function(Discarded how)? onAnswer}) async {
+    final app = ref.read(appStateProvider);
+    final repo = ref.read(accountDataRepositoryProvider);
+    final set = repo.readActiveSession(app.storageId);
+    Discarded? how;
+    if (set != null && !app.demo) {
+      set.endedAt ??= DateTime.now();
+      if (repo is FirestoreRepository) {
+        final settler = ref.read(setSettlerProvider);
+        final discarded = StoppedSet(
+          uid: repo.uid,
+          bandId: app.storageId,
+          session: set,
+          led: false,
+          serverKeepsCards: app.stripeMoved,
+          discarded: true,
+        );
+        unawaited(settler.answerTo(discarded).then((how) => onAnswer?.call(how)));
+        await settler.add(discarded);
+      } else {
+        how = await _discardHere(repo, app, set);
+      }
+    }
+    await repo.clearActiveSession(app.storageId);
     ref.read(storedSessionProvider.notifier).refresh();
+    if (how != null) onAnswer?.call(how);
+  }
+
+  /// [discardStored] without an account.
+  Future<Discarded> _discardHere(
+      AccountDataRepository repo, AppState app, LiveSession set) async {
+    final tab = ref.read(oneTabProvider)(set.id);
+    final alone = await tab.tryTake();
+    tab.release();
+    if (!alone) return Discarded.playsOn;
+    // The app was closed during its stop.
+    if (repo.readSessionHistory(app.storageId).any((s) => s.id == set.id)) {
+      return Discarded.alreadyStopped;
+    }
+    await repo.appendRelayHistory(app.storageId, [
+      for (final tip in set.tips)
+        if (tip.livemode) tip,
+    ]);
+    ref.read(relayHistoryProvider.notifier).refresh();
+    if (app.relayJar != null) {
+      await ref.read(setSettlerProvider).closePage((
+        owner: kLocalAccountId,
+        bandId: app.storageId,
+        sessionId: set.id,
+        endedAt: set.endedAt!,
+      ));
+    }
+    return Discarded.ended;
   }
 
   Future<bool> _begin(LiveSession session,
