@@ -580,7 +580,7 @@
   "stage.waiting_first_tip": "Čekání na první spropitné…",
   "stage.waiting_first_tip_qr": "Čekání na první spropitné…\nQR kód dělá svou práci",
   "stage.web_unavailable": "Pódium s kasičkou zde není k dispozici — místo toho se zobrazuje klasická obrazovka.",
-  "start.cards.done_page_late": "Tvoje stránka se spropitným zatím používá tvůj starý účet Stripe. Až budeš mít internet, otevři live.tips znovu. Stránka se pak změní sama. Do té doby chodí spropitné kartou na tvůj starý účet Stripe a v live.tips se neukáže.",
+  "start.cards.done_page_late": "Spropitné kartou pořád chodí na tvůj starý účet Stripe. Až budeš mít internet, otevři live.tips znovu.",
   "start.code.limit": "Na tomto telefonu už je účtů: {max}. Otevři ten, který nepotřebuješ, a odhlas se z něj. Pak na svém prvním telefonu vytvoř nový kód.",
   "start.signed_out.body": "Nová spropitná se tu nemusí objevit a změny se neukládají.",
   "start.signed_out.busy": "Přihlašujeme tě…",

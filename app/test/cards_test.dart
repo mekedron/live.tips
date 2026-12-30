@@ -869,11 +869,9 @@ void main() {
       await _tap(tester, 'Use this Stripe account from now on');
       await _tap(tester, 'Change account');
       expect(find.text('Cards work now'), findsOneWidget);
-      expect(_says('Your tip page still uses your old Stripe account.'),
-          findsOneWidget);
       expect(
-          _says('Until then, card tips go to your old Stripe account and do not '
-              'show in live.tips.'),
+          find.text('Card tips still go to your old Stripe account. Open '
+              'live.tips again when you have internet.', findRichText: true),
           findsOneWidget);
       expect(phone.app.tipJar!.paymentLinkId, isNot(link));
       expect(w.stripe.links[link]!['active'], isTrue);

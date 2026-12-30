@@ -580,7 +580,7 @@
   "stage.waiting_first_tip": "Warte auf das erste Trinkgeld…",
   "stage.waiting_first_tip_qr": "Warte auf das erste Trinkgeld…\nder QR-Code macht seine Arbeit",
   "stage.web_unavailable": "Die Glas-Bühne ist hier nicht verfügbar — es wird stattdessen der klassische Bildschirm angezeigt.",
-  "start.cards.done_page_late": "Deine Trinkgeldseite nutzt noch dein altes Stripe-Konto. Öffne live.tips noch einmal, wenn du Internet hast. Dann stellt sich die Seite von selbst um. Bis dahin gehen Kartentrinkgelder auf dein altes Stripe-Konto und erscheinen nicht in live.tips.",
+  "start.cards.done_page_late": "Kartentrinkgelder gehen noch auf dein altes Stripe-Konto. Öffne live.tips noch einmal, wenn du Internet hast.",
   "start.code.limit": "Auf diesem Handy sind schon {max} Konten. Öffne eines, das du nicht brauchst, und melde dich davon ab. Erstelle dann auf deinem ersten Handy einen neuen Code.",
   "start.signed_out.body": "Neue Trinkgelder erscheinen hier vielleicht nicht, und Änderungen werden nicht gespeichert.",
   "start.signed_out.busy": "Du wirst angemeldet …",

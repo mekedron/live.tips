@@ -554,7 +554,7 @@
   "stage.waiting_first_tip": "Odotetaan ensimmäistä tippiä…",
   "stage.waiting_first_tip_qr": "Odotetaan ensimmäistä tippiä…\nQR-koodi tekee tehtäväänsä",
   "stage.web_unavailable": "Purkkilava ei ole käytettävissä täällä — näytetään sen sijaan klassinen näyttö.",
-  "start.cards.done_page_late": "Tippisivusi käyttää vielä vanhaa Stripe-tiliäsi. Avaa live.tips uudelleen, kun sinulla on internetyhteys. Silloin sivu vaihtuu itsestään. Siihen asti korttitipit menevät vanhalle Stripe-tilillesi eivätkä näy live.tipsissä.",
+  "start.cards.done_page_late": "Korttitipit menevät vielä vanhalle Stripe-tilillesi. Avaa live.tips uudelleen, kun sinulla on internetyhteys.",
   "start.code.limit": "Tässä puhelimessa on jo {max} tiliä. Avaa tili, jota et tarvitse, ja kirjaudu siitä ulos. Tee sitten uusi koodi ensimmäisellä puhelimellasi.",
   "start.signed_out.body": "Uudet tipit eivät ehkä näy täällä, eivätkä muutokset tallennu.",
   "start.signed_out.busy": "Sinua kirjataan sisään…",

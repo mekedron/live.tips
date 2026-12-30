@@ -554,7 +554,7 @@
   "stage.waiting_first_tip": "Se așteaptă primul bacșiș…",
   "stage.waiting_first_tip_qr": "Se așteaptă primul bacșiș…\ncodul QR își face treaba",
   "stage.web_unavailable": "Scena cu borcan e indisponibilă aici — se afișează în schimb ecranul clasic.",
-  "start.cards.done_page_late": "Pagina ta de bacșiș folosește încă vechiul tău cont Stripe. Deschide din nou live.tips când ai internet. Atunci pagina se schimbă singură. Până atunci, bacșișurile cu cardul ajung în vechiul tău cont Stripe și nu apar în live.tips.",
+  "start.cards.done_page_late": "Bacșișurile cu cardul ajung încă în vechiul tău cont Stripe. Deschide din nou live.tips când ai internet.",
   "start.code.limit": "Pe acest telefon sunt deja {max} conturi. Deschide unul de care nu ai nevoie și deconectează-te de la el. Apoi creează un cod nou pe primul tău telefon.",
   "start.signed_out.body": "E posibil ca bacșișurile noi să nu apară aici, iar modificările nu se salvează.",
   "start.signed_out.busy": "Te conectăm…",

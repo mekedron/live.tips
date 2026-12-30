@@ -580,7 +580,7 @@
   "stage.waiting_first_tip": "Czekam na pierwszy napiwek…",
   "stage.waiting_first_tip_qr": "Czekam na pierwszy napiwek…\nkod QR robi swoje",
   "stage.web_unavailable": "Scena ze słoikiem jest tu niedostępna — zamiast niej pokazujemy klasyczny ekran.",
-  "start.cards.done_page_late": "Twoja strona napiwków nadal korzysta z Twojego starego konta Stripe. Otwórz live.tips ponownie, gdy będziesz mieć internet. Wtedy strona zmieni się sama. Do tego czasu napiwki kartą trafiają na Twoje stare konto Stripe i nie pojawiają się w live.tips.",
+  "start.cards.done_page_late": "Napiwki kartą nadal trafiają na Twoje stare konto Stripe. Otwórz live.tips ponownie, gdy będziesz mieć internet.",
   "start.code.limit": "Na tym telefonie jest już {max} kont. Otwórz konto, którego nie potrzebujesz, i wyloguj się z niego. Potem utwórz nowy kod na swoim pierwszym telefonie.",
   "start.signed_out.body": "Nowe napiwki mogą się tu nie pojawiać, a zmiany nie są zapisywane.",
   "start.signed_out.busy": "Logowanie…",

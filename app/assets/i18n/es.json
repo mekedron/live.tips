@@ -580,7 +580,7 @@
   "stage.waiting_first_tip": "Esperando la primera propina…",
   "stage.waiting_first_tip_qr": "Esperando la primera propina…\nel código QR está haciendo su magia",
   "stage.web_unavailable": "El escenario del bote no está disponible aquí: se muestra la pantalla clásica en su lugar.",
-  "start.cards.done_page_late": "Tu página de propinas todavía usa tu cuenta de Stripe anterior. Vuelve a abrir live.tips cuando tengas internet. Entonces la página cambiará sola. Hasta entonces, las propinas con tarjeta van a tu cuenta de Stripe anterior y no aparecen en live.tips.",
+  "start.cards.done_page_late": "Las propinas con tarjeta todavía van a tu cuenta de Stripe anterior. Vuelve a abrir live.tips cuando tengas internet.",
   "start.code.limit": "Este teléfono ya tiene {max} cuentas. Abre una que no necesites y cierra su sesión. Luego crea un código nuevo en tu primer teléfono.",
   "start.signed_out.body": "Es posible que las propinas nuevas no aparezcan aquí, y los cambios no se guardan.",
   "start.signed_out.busy": "Iniciando sesión…",

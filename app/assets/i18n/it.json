@@ -554,7 +554,7 @@
   "stage.waiting_first_tip": "In attesa della prima mancia…",
   "stage.waiting_first_tip_qr": "In attesa della prima mancia…\nil QR code sta facendo il suo lavoro",
   "stage.web_unavailable": "Il palco barattolo non è disponibile qui — mostro invece la schermata classica.",
-  "start.cards.done_page_late": "La tua pagina delle mance usa ancora il tuo vecchio account Stripe. Riapri live.tips quando hai internet. A quel punto la pagina cambia da sola. Fino ad allora le mance con carta arrivano sul tuo vecchio account Stripe e non appaiono in live.tips.",
+  "start.cards.done_page_late": "Le mance con carta arrivano ancora sul tuo vecchio account Stripe. Riapri live.tips quando hai internet.",
   "start.code.limit": "Su questo telefono ci sono già {max} account. Aprine uno che non ti serve ed esci da quell'account. Poi crea un nuovo codice sul tuo primo telefono.",
   "start.signed_out.body": "Le nuove mance potrebbero non comparire qui e le modifiche non vengono salvate.",
   "start.signed_out.busy": "Accesso in corso…",

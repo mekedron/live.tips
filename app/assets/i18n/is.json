@@ -580,7 +580,7 @@
   "stage.waiting_first_tip": "Bíð eftir fyrsta þjórfénu…",
   "stage.waiting_first_tip_qr": "Bíð eftir fyrsta þjórfénu…\nQR-kóðinn er á fullu",
   "stage.web_unavailable": "Krukkusviðið er ekki tiltækt hér — sýni klassíska skjáinn í staðinn.",
-  "start.cards.done_page_late": "Þjórfjársíðan þín notar enn gamla Stripe-reikninginn þinn. Opnaðu live.tips aftur þegar þú ert með netsamband. Þá breytist síðan af sjálfu sér. Þangað til fer kortaþjórfé inn á gamla Stripe-reikninginn þinn og birtist ekki í live.tips.",
+  "start.cards.done_page_late": "Kortaþjórfé fer enn inn á gamla Stripe-reikninginn þinn. Opnaðu live.tips aftur þegar þú ert með netsamband.",
   "start.code.limit": "Í þessum síma eru nú þegar {max} reikningar. Opnaðu einn sem þú þarft ekki og skráðu þig út af honum. Búðu svo til nýjan kóða í fyrsta símanum þínum.",
   "start.signed_out.body": "Nýtt þjórfé birtist kannski ekki hér og breytingar vistast ekki.",
   "start.signed_out.busy": "Skrái þig inn…",

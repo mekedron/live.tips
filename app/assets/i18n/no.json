@@ -580,7 +580,7 @@
   "stage.waiting_first_tip": "Venter på det første tipset…",
   "stage.waiting_first_tip_qr": "Venter på det første tipset…\nQR-koden gjør jobben sin",
   "stage.web_unavailable": "Krukkescenen er utilgjengelig her — viser den klassiske skjermen i stedet.",
-  "start.cards.done_page_late": "Tipssiden din bruker fortsatt den gamle Stripe-kontoen din. Åpne live.tips på nytt når du har internett. Da endrer siden seg av seg selv. Fram til da går korttips til den gamle Stripe-kontoen din og vises ikke i live.tips.",
+  "start.cards.done_page_late": "Korttips går fortsatt til den gamle Stripe-kontoen din. Åpne live.tips på nytt når du har internett.",
   "start.code.limit": "Denne telefonen har allerede {max} kontoer. Åpne en du ikke trenger, og logg ut av den. Lag så en ny kode på den første telefonen din.",
   "start.signed_out.body": "Nye tips vises kanskje ikke her, og endringer blir ikke lagret.",
   "start.signed_out.busy": "Du blir logget inn …",

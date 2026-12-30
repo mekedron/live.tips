@@ -942,7 +942,7 @@ const Map<String, String> kEnStrings = {
   "start.cards.done_new_code": "You have a new QR code. Please print the new one.",
   "start.cards.done_old_off": "The old one takes no more cards.",
   "start.cards.done_old_on": "The old one may still take cards for your old Stripe account.",
-  "start.cards.done_page_late": "Your tip page still uses your old Stripe account. Open live.tips again when you have internet. Then your tip page changes by itself. Until then, card tips go to your old Stripe account and do not show in live.tips.",
+  "start.cards.done_page_late": "Card tips still go to your old Stripe account. Open live.tips again when you have internet.",
   "start.cards.field_body": "Hold your finger on the field, then tap **Paste**.",
   "start.cards.field_hint": "Hold here and tap “Paste”",
   "start.cards.field_title": "Paste the key here",
