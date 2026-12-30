@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../data/relay/relay_client.dart';
 import '../../data/repository/account_data_repository.dart'
     show AccountDataRepository, LocalStoreRepository, answeredSoon;
+import '../../data/secure_store.dart';
 import '../../domain/app_settings.dart';
 import '../../domain/relay_jar.dart';
 import '../../domain/tip_jar.dart';
@@ -79,6 +80,14 @@ Map<TipMethod, String?> _valuesAfter(
 bool _noneSet(Map<TipMethod, String?> values) =>
     values.values.every((v) => v == null || v.isEmpty);
 
+/// Whether the tip page of the band stays when its last method goes. Fans can
+/// still pay by card on it then, and the artist has the switch "My own tip page".
+/// Without an account it goes: no card tip is told to it there.
+bool _pageStays(WidgetRef ref, AppState app) =>
+    ref.read(newFlowProvider) &&
+    ref.read(artistKindProvider) != ArtistKind.noAccount &&
+    app.takesCards;
+
 /// The profile has no name, and fans would see a page without one.
 class ProfileWithoutName implements Exception {
   const ProfileWithoutName();
@@ -91,8 +100,9 @@ class TipPageOutOfReach implements Exception {
 
 /// Puts [value] on a band's tip page as [method], or takes the method off when
 /// it is null. A band without a tip page gets one with the first method, and
-/// with [retires] loses it with the last. Returns the text that says what
-/// happened, `settings.relay_method.*`.
+/// with [retires] loses it with the last. In the new flow the QR code opens the
+/// page from the first method on. Returns the text that says what happened,
+/// `settings.relay_method.*`.
 ///
 /// A method goes only when the server took it off the page: on every error the
 /// band keeps it, because fans can still see it. Throws [TipPageOutOfReach]
@@ -116,6 +126,7 @@ Future<String> changeRelayMethod(
   final client = ref.read(relayClientProvider);
   final keys = ref.read(stripeKeyProvider.notifier);
   final secure = ref.read(secureStoreProvider);
+  final newFlow = ref.read(newFlowProvider);
   final message = app.activeAccount?.thankYouMessage ??
       ref.context.s.t('settings.account_details.default_thanks');
   if (jar == null && ref.read(accountsDirectoryProvider).active.isLocal) {
@@ -124,11 +135,11 @@ Future<String> changeRelayMethod(
   return keys.changeTipPage(repo, app.accountId, (page, secret, link) async {
     final values = _valuesAfter(page, method, value);
 
-    /// Storage that could not be read may give the secret the next time. It
-    /// throws here, or it can be read again by now.
-    Future<bool> secretMayCome(String? secret) async =>
-        secret == null &&
-        await secure.readRelaySecret(app.accountId) != null;
+    Future<void> firstMethodOpensPage() async {
+      if (!newFlow || value == null || (page?.hasMethods ?? false)) return;
+      await answeredSoon(
+          notifier.saveQrMode(repo, app.accountId, QrMode.connected));
+    }
 
     /// Whether fans no longer see the method, now that the server got [send].
     Future<bool> takenOff(String? secret, Future<void> Function() send) async {
@@ -138,7 +149,7 @@ Future<String> changeRelayMethod(
       } on RelayApiException catch (e) {
         if (e.isNotFound) return true;
         if (e.code != 'permission-denied') rethrow;
-        if (await secretMayCome(secret)) rethrow;
+        if (await _secretMayCome(secure, app.accountId, secret)) rethrow;
         if (!leavesPage) throw const TipPageOutOfReach();
         return false;
       }
@@ -169,6 +180,7 @@ Future<String> changeRelayMethod(
       // First tip-page method for this band.
       await _createPage(notifier, client, repo, app,
           link: link, message: message, values: values);
+      await firstMethodOpensPage();
       return 'created_snack';
     }
     // Only what the artist was asked about: another method can have come.
@@ -190,38 +202,64 @@ Future<String> changeRelayMethod(
       monzoUsername: values[TipMethod.monzo],
       createdAtMs: page.createdAtMs,
     );
-    Future<void> update() => keys
-        .pageClient(repo, app.accountId)
-        .updateJar(
-          jar: updated,
+    if (value != null) {
+      await putOnTipPage(keys, notifier, client, secure, repo, app.accountId,
+          page: updated, secret: secret, link: link);
+      await firstMethodOpensPage();
+      return 'method_saved_snack';
+    }
+    final changed = await takenOff(
+        secret,
+        () => keys.pageClient(repo, app.accountId).updateJar(
+              jar: updated,
+              secret: secret,
+              artistName: page.artistName,
+              message: page.message,
+              stripeLink: link,
+            ));
+    await answeredSoon(
+        notifier.updateRelayJarLocal(repo, app.accountId, updated));
+    return changed ? 'method_removed_snack' : 'left_online_snack';
+  }, followsLink: true);
+}
+
+/// Storage that could not be read may give the secret of a page the next time.
+/// It throws here, or it can be read again by now.
+Future<bool> _secretMayCome(
+        SecureStore secure, String bandId, String? secret) async =>
+    secret == null && await secure.readRelaySecret(bandId) != null;
+
+/// Band [bandId] of [repo] gets [page] with new methods on it, at the address it
+/// has. One that takes no more changes is replaced by a new one.
+Future<void> putOnTipPage(
+  StripeKeyController keys,
+  AppStateNotifier notifier,
+  RelayClient client,
+  SecureStore secure,
+  AccountDataRepository repo,
+  String bandId, {
+  required RelayJar page,
+  required String? secret,
+  required TipJar? link,
+}) async {
+  try {
+    await keys.pageClient(repo, bandId).updateJar(
+          jar: page,
           secret: secret,
           artistName: page.artistName,
           message: page.message,
           stripeLink: link,
         );
-    var changed = true;
-    if (value == null) {
-      changed = await takenOff(secret, update);
-    } else {
-      try {
-        await update();
-      } on RelayApiException catch (e) {
-        // A page of an account that refuses this device is still there, and the
-        // account's other devices can change it.
-        final lost = e.isNotFound ||
-            repo is LocalStoreRepository &&
-                StripeKeyController.pageIsLost(e);
-        if (!lost || await secretMayCome(secret)) rethrow;
-        await _giveNewPage(notifier, client, repo, app.accountId,
-            lost: updated, link: link);
-        return 'method_saved_snack';
-      }
-    }
-    await answeredSoon(
-        notifier.updateRelayJarLocal(repo, app.accountId, updated));
-    if (!changed) return 'left_online_snack';
-    return value == null ? 'method_removed_snack' : 'method_saved_snack';
-  }, followsLink: true);
+  } on RelayApiException catch (e) {
+    // A page of an account that refuses this device is still there, and the
+    // account's other devices can change it.
+    final lost = e.isNotFound ||
+        repo is LocalStoreRepository && StripeKeyController.pageIsLost(e);
+    if (!lost || await _secretMayCome(secure, bandId, secret)) rethrow;
+    return _giveNewPage(notifier, client, repo, bandId,
+        lost: page, link: link);
+  }
+  await answeredSoon(notifier.updateRelayJarLocal(repo, bandId, page));
 }
 
 /// Registers a page for the band of [app]. Name, currency and message ride along
@@ -463,8 +501,9 @@ class _RelayMethodScreenState extends ConsumerState<_RelayMethodPage> {
       }
     }
 
-    final retires =
-        jar != null && _noneSet(_valuesAfter(jar, widget.method, value));
+    final retires = jar != null &&
+        _noneSet(_valuesAfter(jar, widget.method, value)) &&
+        !_pageStays(ref, app);
 
     // Nothing to add for a band with no tip page and an empty field.
     if (jar == null && value == null) {

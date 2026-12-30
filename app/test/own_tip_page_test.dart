@@ -13,11 +13,16 @@ import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/suggested_amounts.dart';
 import 'package:live_tips/domain/tip_jar.dart';
+import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/fan_view/fan_frame.dart';
 import 'package:live_tips/features/fan_view/fan_view_page.dart';
 import 'package:live_tips/features/fan_view/fan_view_screen.dart';
+import 'package:live_tips/features/first_start/choose_way_screen.dart';
+import 'package:live_tips/features/first_start/qr_ready_screen.dart';
+import 'package:live_tips/features/first_start/way_field_screen.dart';
 import 'package:live_tips/features/home/home_screen.dart';
 import 'package:live_tips/features/live/stage/stage_resolver.dart';
+import 'package:live_tips/features/settings/relay_method_screen.dart';
 import 'package:live_tips/features/settings/settings_screen.dart';
 import 'package:live_tips/features/settings/suggested_amounts_screen.dart';
 import 'package:live_tips/features/stripe/stripe_key_form.dart';
@@ -25,7 +30,9 @@ import 'package:live_tips/features/tip_page/tip_page_screen.dart';
 import 'package:live_tips/l10n/app_localizations.dart';
 import 'package:live_tips/state/ended_account.dart';
 import 'package:live_tips/state/new_flow.dart';
+import 'package:live_tips/state/onboarding_draft.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/widgets/lt_ui.dart';
 
 import 'helpers.dart';
 import 'stripe_world.dart' show fakeKey;
@@ -148,6 +155,7 @@ void main() {
   }
 
   Future<void> tap(WidgetTester tester, Finder what) async {
+    await tester.pump();
     await tester.ensureVisible(what);
     await tester.tap(what);
     await tester.pumpAndSettle();
@@ -414,6 +422,140 @@ void main() {
         expect(named('deleteJar'), isEmpty);
         expect(store.readRelayJar(kTestAccountId), isNotNull);
         expect(find.text('Tip page deleted'), findsNothing);
+      });
+    }
+  });
+
+  group('another method', () {
+    /// "Remove" on the page of Revolut.
+    Future<void> remove(WidgetTester tester) =>
+        tap(tester, find.text('Remove Revolut'));
+
+    for (final band in [const BandSettings(), _off]) {
+      testWidgets('comes to the page for cards, at its address: '
+          '${band.qrMode.name}', (tester) async {
+        await show(tester, const AddWayScreen(), page: _page, band: band);
+        // The code changes only when it opened Stripe's page until now.
+        final off = band.qrMode == QrMode.stripe;
+        final promised =
+            find.textContaining('You get a new QR code', findRichText: true);
+        expect(promised, off ? findsOneWidget : findsNothing);
+        expect(find.text('Your QR code stays the same.'),
+            off ? findsNothing : findsOneWidget);
+
+        await show(tester, const WayFieldScreen(way: TipMethod.revolut, add: true),
+            page: _page, band: band);
+        final scope = container(tester);
+        await tester.enterText(find.byType(TextField), '@foxy');
+        await tap(tester, find.byType(LtPrimaryButton).last);
+        final now = scope.read(appStateProvider);
+        expect(now.relayJar!.revolutUsername, 'foxy');
+        expect(now.activeQrUrl, _page.tipUrl);
+        expect(store.readBandSettings(kTestAccountId).qrMode,
+            QrMode.connected);
+        expect(named('createJar'), isEmpty);
+        expect((argsOf('updateJarProfile')['profile'] as Map)['methods'], {
+          'stripeUrl': _link.url,
+          'revolutUsername': 'foxy',
+        });
+        expect(find.byType(QrReadyScreen), off ? findsOneWidget : findsNothing);
+      });
+    }
+
+    testWidgets('makes the QR code open a new page', (tester) async {
+      await show(tester, const WayFieldScreen(way: TipMethod.revolut, add: true),
+          band: _off);
+      final c = container(tester);
+      await tester.enterText(find.byType(TextField), '@foxy');
+      await tap(tester, find.byType(LtPrimaryButton).last);
+      expect(c.read(appStateProvider).activeQrUrl,
+          'https://tip.live.tips/t/jar_new');
+      expect(find.byType(QrReadyScreen), findsOneWidget);
+    });
+
+    testWidgets('next to Revolut changes no code and no choice',
+        (tester) async {
+      await show(tester, const AddWayScreen(), page: _withRevolut, band: _off);
+      expect(find.text('Your QR code stays the same.'), findsOneWidget);
+      await show(tester, const WayFieldScreen(way: TipMethod.monzo, add: true),
+          page: _withRevolut, band: _off);
+      final c = container(tester);
+      await tester.enterText(find.byType(TextField), 'foxmonzo');
+      await tap(tester, find.byType(LtPrimaryButton).last);
+      expect(c.read(appStateProvider).relayJar!.monzoUsername, 'foxmonzo');
+      expect(c.read(appStateProvider).activeQrUrl, _link.url);
+      expect(find.byType(QrReadyScreen), findsNothing);
+    });
+
+    for (final (what, kind, release, link, stays) in [
+      ('stays with cards', ArtistKind.signedIn, NewFlow.everyone, _link, true),
+      ('stays for a guest', ArtistKind.guest, NewFlow.everyone, _link, true),
+      ('goes without cards', ArtistKind.signedIn, NewFlow.everyone, null, false),
+      ('goes without an account', ArtistKind.noAccount, NewFlow.everyone,
+          _link, false),
+      ('goes as today', ArtistKind.signedIn, NewFlow.off, _link, false),
+    ]) {
+      testWidgets('is the last one: the page $what', (tester) async {
+        await show(tester, const RelayMethodScreen(method: TipMethod.revolut),
+            page: _withRevolut, link: link, kind: kind, release: release);
+        final c = container(tester);
+        await remove(tester);
+        if (!stays) {
+          expect(find.text('Remove Revolut?'), findsOneWidget);
+          await tap(tester, find.text('Remove Revolut').last);
+        }
+        final now = c.read(appStateProvider);
+        expect(now.relayJar?.jarId, stays ? 'jar_1' : null);
+        expect(named('deleteJar'), hasLength(stays ? 0 : 1));
+        if (stays) {
+          expect(now.relayJar!.hasMethods, isFalse);
+          expect(now.activeQrUrl, _page.tipUrl);
+          expect((argsOf('updateJarProfile')['profile'] as Map)['methods'],
+              {'stripeUrl': _link.url});
+        }
+      });
+    }
+
+    testWidgets('of today changes no QR code', (tester) async {
+      await show(tester, const RelayMethodScreen(method: TipMethod.revolut),
+          band: _off, release: NewFlow.off);
+      final c = container(tester);
+      await tester.enterText(find.byType(TextField), 'foxy');
+      await tap(tester, find.byType(LtPrimaryButton));
+      expect(c.read(appStateProvider).relayJar!.revolutUsername, 'foxy');
+      expect(c.read(appStateProvider).activeQrUrl, _link.url);
+    });
+  });
+
+  group('the first start finds a page without a method', () {
+    for (final lost in [false, true]) {
+      testWidgets('and puts what was typed on ${lost ? 'a new one' : 'it'}',
+          (tester) async {
+        await show(tester, const SizedBox(),
+            link: null,
+            page: _page,
+            band: _off,
+            routes: {
+              if (lost)
+                'updateJarProfile': (_) =>
+                    throw FakeFunctionsException('not-found'),
+            });
+        container(tester).read(onboardingDraftProvider.notifier).set(
+            const OnboardingDraft(
+                name: 'The Midnight Foxes',
+                currency: 'eur',
+                thankYouMessage: '',
+                methods: {TipMethod.revolut},
+                revolutUsername: 'foxy'));
+        unawaited(Navigator.of(tester.element(find.byType(Scaffold))).push(
+            MaterialPageRoute<void>(builder: (_) => const QrReadyScreen())));
+        await tester.pumpAndSettle();
+        final now = container(tester).read(appStateProvider);
+        expect(now.relayJar!.revolutUsername, 'foxy');
+        expect(now.activeQrUrl,
+            lost ? 'https://tip.live.tips/t/jar_new' : _page.tipUrl);
+        expect(named('createJar'), hasLength(lost ? 1 : 0));
+        expect(find.byType(QrReadyScreen), findsOneWidget);
       });
     }
   });

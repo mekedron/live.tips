@@ -142,7 +142,7 @@ class _WayFieldScreenState extends ConsumerState<_WayFieldPage> {
       navigator.pop();
       return;
     }
-    final newCode = app.relayJar == null;
+    final newCode = app.firstWayChangesCode;
     final saved = s.t('settings.relay_method.method_saved_snack',
         {'method': _way.l10nLabel(context)});
     setState(() {
