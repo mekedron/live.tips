@@ -78,6 +78,8 @@ function query(q: QueryState) {
       query({ ...q, orders: [...q.orders, order], descending: direction === "desc" }),
     startAfter: (...values: unknown[]) => query({ ...q, after: values.map(pathOf) }),
     limit: (cap: number) => query({ ...q, cap }),
+    // Only the ids are wanted. More than was asked for does no harm.
+    select: () => query(q),
     get: async () => {
       const key = (path: string) => q.orders.map((order) => fieldOf(path, order));
       const hits = [...docs.keys()]
@@ -184,6 +186,7 @@ export const fakeDb = {
   batch: () => {
     const writes: (() => void)[] = [];
     return {
+      set: (r: Ref, data: Data) => writes.push(() => ops.set(r.path, data)),
       delete: (r: Ref) => writes.push(() => ops.delete(r.path)),
       commit: async () => { for (const write of writes) write(); },
     };

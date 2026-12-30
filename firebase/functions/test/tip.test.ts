@@ -15,7 +15,7 @@ import { ipQuotaKey } from "../src/auth";
 // Module mocks: the REAL store module (constants, and above all the real
 // dedupeSignature — the song-request dedupe test below is only worth anything
 // against the production hash) behind an in-memory Firestore fake that
-// carries the whole POST path: transaction, rate doc, pending-tips batch.
+// carries the whole POST path: transaction, rate doc, pending tips.
 
 type Doc = Record<string, unknown>;
 
@@ -84,15 +84,8 @@ const fakeDb = {
         }
       },
       set(ref: unknown, data: Doc) { if (ref === rateDocRef) rateDoc = data; },
+      create(ref: unknown, data: Doc) { if ((ref as Doc)["pending"] === true) pendingDocs.push(data); },
     }),
-  batch: () => {
-    const writes: Doc[] = [];
-    return {
-      set(ref: unknown, data: Doc) { if ((ref as Doc)["pending"] === true) writes.push(data); },
-      delete() {},
-      async commit() { pendingDocs.push(...writes); },
-    };
-  },
 };
 
 vi.mock("../src/store", async (importOriginal) => ({

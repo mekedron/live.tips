@@ -74,7 +74,8 @@ const fakeDb = {
   runTransaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
     const writes: (() => void)[] = [];
     const result = await fn({
-      get: async (ref: { path: string }) => fakeSnap(ref.path),
+      get: async (ref: { path: string } | { get: () => Promise<unknown> }) =>
+        "get" in ref ? ref.get() : fakeSnap(ref.path),
       update: (ref: { path: string }, patch: Record<string, unknown>) =>
         writes.push(() => applyPatch(ref.path, patch)),
     });
@@ -88,6 +89,8 @@ function jarRef(_db: unknown, jarId: string) {
   return {
     path,
     update: async (patch: Record<string, unknown>) => applyPatch(path, patch),
+    // No tip waits on these pages. The tips of a claim: waiting-tips.test.ts.
+    collection: () => ({ orderBy: () => ({ get: async () => ({ docs: [] }) }) }),
   };
 }
 

@@ -349,8 +349,9 @@ is now taken **only** for a jar without a complete route — i.e. no-account jar
 (forever) and cloud jars until a claim installs the route. The app claims every page of
 the open account when it opens and right after a page is created (`RelayKeepalive`), and a
 live set claims its own again. A page whose profile is still on the device waits until
-the move into the account is finished. Tips still in the queue at that moment stay there and are
-swept: the fan was told that they are deleted after about an hour.
+the move into the account is finished. Tips that wait in the queue at that moment come along: the
+claim moves them into the account in its own transaction, with the ids the app gives them and
+without a notification (`waiting-tips.ts`). A page that comes from another account brings none.
 
 **Signing in changes the privacy story, and the change deserves to be said out loud.** In a
 Stripe-only local profile no live.tips server sees tips, fan names, fan messages or the Stripe

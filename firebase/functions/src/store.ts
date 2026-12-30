@@ -112,6 +112,9 @@ export interface JarDoc {
    * (the app's transport uid never claims ownership; a guest account does).
    */
   bandId?: string | null;
+  /** When the page went from one account to another; absent when it never did.
+   * Tips that waited on it before that are not the new account's. */
+  ownerSinceMs?: number;
   readerUids: string[];
   createdAtMs: number;
   lastSeenDay: number;

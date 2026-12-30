@@ -40,6 +40,7 @@ import { relayTipWire, requestBumpFields, routedTipRef, unassigned } from "./tip
 import { renderDemoPage, renderNotFoundPage, renderTipPage, requestsAreOpen, tipOffer, tipPageCsp } from "./tip-page";
 import { verifyTurnstile } from "./turnstile";
 import { isValidJarId, parseJsonBody, validateTip } from "./validate";
+import { waitingTips } from "./waiting-tips";
 
 // Tip pages are served from the Hosting subdomain; the apex stays on Pages.
 const CORS_ORIGINS = new Set(["https://tip.live.tips"]);
@@ -260,12 +261,31 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
     // already spent. The worker had all of this for free inside the DO's
     // single-threaded lock; the transaction restores it.
     const sig = dedupeSignature(tipRequest);
-    const outcome = await firestore.runTransaction(async (tx) => {
+    const id = randomUUID();
+    const event: PendingTipDoc = {
+      tsMs: now,
+      method: tipRequest.method,
+      amountMinor: tipRequest.amountMinor,
+      // The currency the fan actually paid in — EUR for a Box, GBP for
+      // Monzo — not the jar's. This is what the artist's device records.
+      currency: methodCurrency(tipRequest.method, profile.currency),
+      name: tipRequest.name,
+      message: tipRequest.message,
+      // Request tips carry which song was bought; the title is the
+      // server's own config lookup, safe to hand the app verbatim. Absent
+      // keys (not undefined — Firestore refuses those) on plain tips.
+      ...(tipRequest.songId !== undefined && tipRequest.songTitle !== undefined
+        ? { songId: tipRequest.songId, songTitle: tipRequest.songTitle }
+        : {}),
+      // The sweep must happen even if the artist never comes back.
+      expiresAt: Timestamp.fromMillis(now + PENDING_TTL_MS),
+    };
+    const { outcome, route } = await firestore.runTransaction(async (tx) => {
       const snaps = await tx.getAll(ref, jarRateRef(firestore, jarId));
       const [jarSnap, rateSnap] = [snaps[0]!, snaps[1]!];
       // Deleted mid-flight: nothing left to count on, and no rate doc to
       // resurrect under it. The fan still gets their payment link below.
-      if (!jarSnap.exists) return "gone" as const;
+      if (!jarSnap.exists) return { outcome: "gone" as const };
       const fresh = jarSnap.data() as JarDoc;
       const rate = (rateSnap.data() as RateDoc | undefined) ?? {
         minute: 0, minuteCount: 0, hour: 0, hourCount: 0, recentSigs: [],
@@ -276,7 +296,7 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
       if (rate.minute !== minute) { rate.minute = minute; rate.minuteCount = 0; }
       if (rate.hour !== hour) { rate.hour = hour; rate.hourCount = 0; }
       if (rate.minuteCount >= TIPS_PER_MINUTE || rate.hourCount >= TIPS_PER_HOUR) {
-        return "limited" as const;
+        return { outcome: "limited" as const };
       }
       rate.recentSigs = rate.recentSigs.filter((r) => ts - r.tsMs < DEDUPE_WINDOW_MS);
       const duplicate = rate.recentSigs.some((r) => r.sig === sig);
@@ -310,7 +330,14 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
         });
       }
       tx.set(jarRateRef(firestore, jarId), rate);
-      return duplicate ? ("duplicate" as const) : ("ok" as const);
+      if (duplicate) return { outcome: "duplicate" as const };
+      if (fresh.ownerUid != null && fresh.bandId != null) {
+        return { outcome: "ok" as const, route: { uid: fresh.ownerUid, bandId: fresh.bandId } };
+      }
+      // Stored in here: the claim that connects the page (claimJar) takes the
+      // waiting tips along, and must find this one or send it back to the start.
+      tx.create(waitingTips(ref).doc(id), event);
+      return { outcome: "ok" as const, route: null };
     });
 
     if (outcome === "limited") {
@@ -328,12 +355,13 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
       // WITHOUT a complete route (local jars forever, cloud jars claimed
       // before #71 until their next claim backfills it) keeps the pendingTips
       // queue byte-for-byte.
-      const uid = jar.ownerUid;
-      const bandId = jar.bandId;
-      if (uid != null && bandId != null) {
+      // The route is the one the transaction read: the page may have moved
+      // into an account while Turnstile was asked.
+      if (route) {
+        const { uid, bandId } = route;
         // Tip.relayTip's id scheme: the doc id and the wire `id` are the same
         // string, so a racing writer overwrites instead of duplicating.
-        const tipId = `relay_${randomUUID()}`;
+        const tipId = `relay_${id}`;
         // The currency the fan actually paid in — EUR for a Box, GBP for
         // Monzo — not the jar's. Same rule as the queue path below.
         const currency = methodCurrency(tipRequest.method, profile.currency);
@@ -371,38 +399,21 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
           console.error("tip: notification write failed", e instanceof Error ? e.message : "");
         }
       } else {
-        const pendingCol = ref.collection("pendingTips");
-        const batch = firestore.batch();
-
         // Over the cap, the oldest goes: a tip that has been waiting an hour
         // is about to be swept anyway, and the one that just landed is the
         // one the artist is most likely still able to thank someone for.
-        const existing = await pendingCol.orderBy("tsMs").select().get();
-        const overflow = existing.size - (MAX_PENDING - 1);
-        if (overflow > 0) {
-          for (const doc of existing.docs.slice(0, overflow)) batch.delete(doc.ref);
+        try {
+          const queue = await waitingTips(ref).orderBy("tsMs").select().get();
+          const overflow = queue.size - MAX_PENDING;
+          if (overflow > 0) {
+            const batch = firestore.batch();
+            for (const doc of queue.docs.slice(0, overflow)) batch.delete(doc.ref);
+            await batch.commit();
+          }
+        } catch (e) {
+          // The tip is stored, and the sweep empties the queue anyway.
+          console.error("tip: queue not trimmed", e instanceof Error ? e.message : "");
         }
-
-        const event: PendingTipDoc = {
-          tsMs: now,
-          method: tipRequest.method,
-          amountMinor: tipRequest.amountMinor,
-          // The currency the fan actually paid in — EUR for a Box, GBP for
-          // Monzo — not the jar's. This is what the artist's device records.
-          currency: methodCurrency(tipRequest.method, profile.currency),
-          name: tipRequest.name,
-          message: tipRequest.message,
-          // Request tips carry which song was bought; the title is the
-          // server's own config lookup, safe to hand the app verbatim. Absent
-          // keys (not undefined — Firestore refuses those) on plain tips.
-          ...(tipRequest.songId !== undefined && tipRequest.songTitle !== undefined
-            ? { songId: tipRequest.songId, songTitle: tipRequest.songTitle }
-            : {}),
-          // The sweep must happen even if the artist never comes back.
-          expiresAt: Timestamp.fromMillis(now + PENDING_TTL_MS),
-        };
-        batch.set(pendingCol.doc(randomUUID()), event);
-        await batch.commit();
       }
     }
 

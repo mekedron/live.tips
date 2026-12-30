@@ -23,7 +23,8 @@ import {
   jarRef,
   type JarDoc,
 } from "./store";
-import { isValidBandId } from "./stripe-store";
+import { isValidBandId, runTransactionWithRetry } from "./stripe-store";
+import { readMove } from "./waiting-tips";
 import { isValidJarId, validateProfile, validateRequestsConfig, validateRequestsQueue, validateRequestsStatuses, validateStripeLinkCurrency, validateSuggestedAmounts } from "./validate";
 
 import type { Firestore } from "firebase-admin/firestore";
@@ -230,7 +231,8 @@ export async function claimJarHandler(request: CallableRequest): Promise<{ ok: t
     throw new HttpsError("unauthenticated", "unauthorized");
   }
 
-  await firestore.runTransaction(async (tx) => {
+  // A fan's tip and other devices of the artist want the same page.
+  await runTransactionWithRetry(firestore, async (tx) => {
     const ref = jarRef(firestore, jarId);
     const snap = await tx.get(ref);
     const jar = snap.data() as JarDoc | undefined;
@@ -239,9 +241,18 @@ export async function claimJarHandler(request: CallableRequest): Promise<{ ok: t
     if (readers.length > MAX_READER_UIDS) {
       throw new HttpsError("resource-exhausted", "too many devices linked to this jar");
     }
+    const now = Date.now();
+    const takenOver = owned && jar.ownerUid != null && jar.ownerUid !== uid;
+    const ownerSinceMs = takenOver ? now : jar.ownerSinceMs;
+    const route = bandId ?? (jar.ownerUid === uid ? jar.bandId : null);
+    // The tips that wait for a device come along into the account.
+    const move = owned && route != null
+      ? await readMove(tx, firestore, ref, { uid, bandId: route, sinceMs: ownerSinceMs ?? 0 }, now)
+      : null;
     tx.update(ref, {
       readerUids: readers,
       ...(owned ? { ownerUid: uid } : {}),
+      ...(takenOver ? { ownerSinceMs: now } : {}),
       ...(bandId !== undefined
         ? { bandId }
         // null, not delete(): the route test is `!= null` either way, and a
@@ -250,6 +261,7 @@ export async function claimJarHandler(request: CallableRequest): Promise<{ ok: t
           ? { bandId: null }
           : {}),
     });
+    move?.();
   });
 
   return { ok: true };

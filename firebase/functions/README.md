@@ -22,7 +22,8 @@ before touching any of it.
 jars/{jarId}                     profile, ownerUid (null unless claimed with
                                  {owned: true}), readerUids[≤5], createdAtMs,
                                  lastSeenDay, tipsDay/tipsToday/tipsTotal,
-                                 expiresAt (last activity + 90d)
+                                 expiresAt (last activity + 90d), ownerSinceMs
+                                 (only after a change of account)
 jars/{jarId}/private/auth        { secretHash }           — server-only
 jars/{jarId}/private/rate        minute/hour counters + hashed 60s dedupe sigs
 jars/{jarId}/pendingTips/{uuid}  undelivered tips, expiresAt = tsMs + 1h
@@ -96,7 +97,10 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
     opened before they existed.
 - Callables: `createJar`, `claimJar`, `updateJarProfile`, `deleteJar`,
   `rotateJarSecret`, `jarSeen`. All require Firebase Auth (anonymous ok);
-  update/delete/seen accept owner-uid OR the jar secret.
+  update/delete/seen accept owner-uid OR the jar secret. An owner's `claimJar`
+  also moves what waits in `pendingTips` into the account
+  (`src/waiting-tips.ts`), on every call: into the running set when it was paid
+  since its start, otherwise into `relayTips` with `unassignedAtMs`.
 - Device linking (QR handshake, see `src/linkcodes.ts` for the lifecycle):
   `createLinkCode` (auth, NON-anonymous) → `{code, expiresAtMs}`;
   `redeemLinkCode {code, deviceName, devicePlatform}` (no auth, IP-limited)
