@@ -60,40 +60,62 @@ class LtSectionLabel extends StatelessWidget {
   }
 }
 
+/// [text] as a [Text] in this place lays it out.
+TextPainter measureText(BuildContext context, String text, TextStyle style) =>
+    TextPainter(
+      text: TextSpan(
+          text: text,
+          style: DefaultTextStyle.of(context).style.merge(style).merge(
+              MediaQuery.boldTextOf(context)
+                  ? const TextStyle(fontWeight: FontWeight.bold)
+                  : null)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+
+/// What stands on the right of an [LtRow], or under its text where it does not
+/// fit there.
+abstract interface class LtRowSide implements Widget {
+  /// How wide it is on one line.
+  double widthIn(BuildContext context);
+}
+
 /// Status of the connected account: green Live, soft-accent Test, neutral
 /// Demo, amber-dotted Relay (a live.tips jar with no Stripe key).
 enum LtKeyStatus { live, test, demo, relay }
 
-class StatusPill extends StatelessWidget {
+class StatusPill extends StatelessWidget implements LtRowSide {
   const StatusPill({super.key, required this.status, this.compact = false});
 
   final LtKeyStatus status;
   final bool compact;
 
+  static const _dotSize = 7.0;
+  static const _dotGap = 6.0;
+
+  double get _side => compact ? 10 : 12;
+
+  String _label(BuildContext context) =>
+      context.s.t('widgets.lt_ui.status_${status.name}');
+
+  TextStyle _style(Color color) => outfitStyle(compact ? 11 : 12, color);
+
+  @override
+  double widthIn(BuildContext context) {
+    final label =
+        measureText(context, _label(context), _style(context.lt.text));
+    final width = label.width.ceilToDouble();
+    label.dispose();
+    return 2 * _side + _dotSize + _dotGap + width;
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.lt;
-    final (bg, fg, label) = switch (status) {
-      LtKeyStatus.live => (
-        c.successContainer,
-        c.onSuccessContainer,
-        context.s.t('widgets.lt_ui.status_live'),
-      ),
-      LtKeyStatus.test => (
-        c.warningContainer,
-        c.onWarningContainer,
-        context.s.t('widgets.lt_ui.status_test'),
-      ),
-      LtKeyStatus.demo => (
-        c.chip,
-        c.textSecondary,
-        context.s.t('widgets.lt_ui.status_demo'),
-      ),
-      LtKeyStatus.relay => (
-        c.chip,
-        c.textSecondary,
-        context.s.t('widgets.lt_ui.status_relay'),
-      ),
+    final (bg, fg) = switch (status) {
+      LtKeyStatus.live => (c.successContainer, c.onSuccessContainer),
+      LtKeyStatus.test => (c.warningContainer, c.onWarningContainer),
+      LtKeyStatus.demo || LtKeyStatus.relay => (c.chip, c.textSecondary),
     };
     final dot = switch (status) {
       LtKeyStatus.live => c.success,
@@ -103,7 +125,7 @@ class StatusPill extends StatelessWidget {
     };
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 10 : 12,
+        horizontal: _side,
         vertical: compact ? 4 : 5,
       ),
       decoration: BoxDecoration(
@@ -114,14 +136,76 @@ class StatusPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 7,
-            height: 7,
+            width: _dotSize,
+            height: _dotSize,
             decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 6),
-          Text(label, style: outfitStyle(compact ? 11 : 12, fg)),
+          const SizedBox(width: _dotGap),
+          Flexible(child: Text(_label(context), style: _style(fg))),
         ],
       ),
+    );
+  }
+}
+
+/// A few short choices next to each other, one of them chosen.
+class LtChoiceChips<T> extends StatelessWidget implements LtRowSide {
+  const LtChoiceChips({
+    super.key,
+    required this.values,
+    required this.selected,
+    required this.labelOf,
+    required this.onSelect,
+  });
+
+  final List<T> values;
+  final T selected;
+  final String Function(T) labelOf;
+  final ValueChanged<T> onSelect;
+
+  static const _side = 10.0;
+  static const _gap = 4.0;
+
+  static TextStyle _style(Color color) => outfitStyle(12, color);
+
+  @override
+  double widthIn(BuildContext context) {
+    var width = _gap * (values.length - 1);
+    for (final value in values) {
+      final label =
+          measureText(context, labelOf(value), _style(context.lt.text));
+      width += 2 * _side + label.width.ceilToDouble();
+      label.dispose();
+    }
+    return width;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.lt;
+    return Wrap(
+      spacing: _gap,
+      runSpacing: _gap,
+      children: [
+        for (final value in values)
+          Material(
+            color: value == selected ? c.accent : c.chip,
+            borderRadius: BorderRadius.circular(8),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => onSelect(value),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: _side, vertical: 5),
+                child: Text(
+                  labelOf(value),
+                  style: _style(
+                      value == selected ? c.onAccent : c.textSecondary),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -499,10 +583,15 @@ class LtRow extends StatelessWidget {
     this.subtitle,
     this.error,
     this.value,
+    this.badge,
+    this.chips,
     this.trailing,
     this.chevron = false,
     this.onTap,
-  }) : assert(value == null || (trailing == null && leading == null));
+  }) : assert((value == null && badge == null && chips == null) ||
+            (trailing == null && leading == null)),
+        assert(value == null || (badge == null && chips == null)),
+        assert(badge == null || chips == null);
 
   final IconData? icon;
   final Color? iconColor;
@@ -518,8 +607,17 @@ class LtRow extends StatelessWidget {
   final String? error;
 
   /// The current choice, on the right. On a narrow phone it wraps, so that the
-  /// title never has to break inside a word.
+  /// title never has to break inside a word. Where that would take more than
+  /// two lines or break the value inside a word, it stands under the title. A
+  /// word too long even for that gets smaller until it fits.
   final String? value;
+
+  /// What kind of key the row is about, on the right. Where the title or the
+  /// subtitle would have to break inside a word for it, it stands under them.
+  final LtKeyStatus? badge;
+
+  /// The choices of the row. They make room for the words like [badge].
+  final LtChoiceChips<Object>? chips;
   final Widget? trailing;
   final bool chevron;
   final VoidCallback? onTap;
@@ -528,7 +626,7 @@ class LtRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      child: value == null
+      child: value == null && badge == null && chips == null
           ? _content(context)
           : LayoutBuilder(
               builder: (context, box) => _content(context, width: box.maxWidth),
@@ -538,24 +636,55 @@ class LtRow extends StatelessWidget {
     return InkWell(onTap: onTap, child: row);
   }
 
-  /// What [value] may take of a row that is [width] wide: everything but the
-  /// longest word of the title.
-  double _valueWidth(BuildContext context, double width) {
-    final title = TextPainter(
-      text: TextSpan(
-          text: this.title,
-          style: DefaultTextStyle.of(context).style.merge(_titleStyle)),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final word = title.minIntrinsicWidth.ceilToDouble();
-    title.dispose();
+  /// What the right side may take of a row that is [width] wide: everything but
+  /// the longest word of [texts].
+  double _sideWidth(BuildContext context, double width, double gap,
+      List<(String, TextStyle)> texts) {
+    var word = 0.0;
+    for (final (text, style) in texts) {
+      final painter = measureText(context, text, style);
+      word = math.max(word, painter.minIntrinsicWidth.ceilToDouble());
+      painter.dispose();
+    }
     final taken = (connected == null ? 0 : _dotSize + _dotGap) +
         (icon == null ? 0 : _iconSize + _iconGap) +
         word +
-        _valueGap +
+        gap +
         (chevron ? _chevronSize : 0);
     return math.max(0, width - taken);
+  }
+
+  /// Whether [value] reads well in [width]: on two lines at most, no word
+  /// broken.
+  bool _valueFits(BuildContext context, double width) {
+    final value = measureText(context, this.value!, _valueStyle);
+    // Asked before the text has a limit: a word that had to break counts only
+    // its longest piece.
+    final word = value.minIntrinsicWidth;
+    value.layout(maxWidth: width);
+    final fits = word <= width && value.computeLineMetrics().length <= 2;
+    value.dispose();
+    return fits;
+  }
+
+  /// The text size at which the longest word of [value] fits in [width], the
+  /// room under the title. Never smaller than normal text.
+  TextScaler _valueScaler(BuildContext context, double width) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final size = _valueStyle.fontSize!;
+    final scale = scaler.scale(size) / size;
+    final value = measureText(context, this.value!, _valueStyle);
+    final word = value.minIntrinsicWidth;
+    value
+      ..textScaler = TextScaler.noScaling
+      ..layout();
+    final normal = value.minIntrinsicWidth;
+    value.dispose();
+    if (word <= width || scale <= 1) return scaler;
+    // The space between the letters keeps its size, so the word does not
+    // shrink as fast as its letters. Half a pixel is left for rounding.
+    final part = (width - 0.5 - normal) / (word - normal);
+    return TextScaler.linear(1 + (scale - 1) * math.max(0, part));
   }
 
   static const _dotSize = 9.0;
@@ -563,15 +692,39 @@ class LtRow extends StatelessWidget {
   static const _iconSize = 22.0;
   static const _iconGap = 14.0;
   static const _valueGap = 10.0;
+  static const _chipsGap = 14.0;
   static const _chevronSize = 22.0;
   static const _titleStyle = TextStyle(
     fontFamily: kFontBody,
     fontSize: 14.5,
     fontWeight: FontWeight.w600,
   );
+  static const _subtitleStyle =
+      TextStyle(fontFamily: kFontBody, fontSize: 12.5, height: 1.4);
+  static const _valueStyle = TextStyle(fontFamily: kFontBody, fontSize: 13.5);
 
   Widget _content(BuildContext context, {double width = 0}) {
     final c = context.lt;
+    final LtRowSide? aside =
+        badge == null ? chips : StatusPill(status: badge!, compact: true);
+    final gap = chips == null ? _valueGap : _chipsGap;
+    final side = value == null && aside == null
+        ? 0.0
+        : _sideWidth(context, width, gap, [
+            (title, _titleStyle),
+            if (aside != null && subtitle != null) (subtitle!, _subtitleStyle),
+          ]);
+    final below = value != null && !_valueFits(context, side);
+    final belowScaler = below
+        ? _valueScaler(context, _sideWidth(context, width, 0, const []))
+        : null;
+    final asideBelow = aside != null && aside.widthIn(context) > side;
+    Widget valueText(TextAlign align) => Text(
+          value!,
+          textAlign: align,
+          textScaler: belowScaler,
+          style: _valueStyle.copyWith(color: c.textSecondary),
+        );
     return Row(
         children: [
           if (leading != null) ...[leading!, const SizedBox(width: 14)],
@@ -605,14 +758,14 @@ class LtRow extends StatelessWidget {
                   const SizedBox(height: 1),
                   Text(
                     subtitle!,
-                    style: TextStyle(
-                      fontFamily: kFontBody,
-                      fontSize: 12.5,
-                      color: c.textSecondary,
-                      height: 1.4,
-                    ),
+                    style: _subtitleStyle.copyWith(color: c.textSecondary),
                   ),
                 ],
+                if (below) ...[
+                  const SizedBox(height: 1),
+                  valueText(TextAlign.start),
+                ],
+                if (asideBelow) ...[const SizedBox(height: 6), aside],
                 if (error != null) ...[
                   const SizedBox(height: 4),
                   Semantics(
@@ -631,21 +784,16 @@ class LtRow extends StatelessWidget {
               ],
             ),
           ),
-          if (value != null) ...[
+          if (value != null && !below) ...[
             const SizedBox(width: _valueGap),
             ConstrainedBox(
-              constraints:
-                  BoxConstraints(maxWidth: _valueWidth(context, width)),
-              child: Text(
-                value!,
-                textAlign: TextAlign.end,
-                style: TextStyle(
-                  fontFamily: kFontBody,
-                  fontSize: 13.5,
-                  color: c.textSecondary,
-                ),
-              ),
+              constraints: BoxConstraints(maxWidth: side),
+              child: valueText(TextAlign.end),
             ),
+          ],
+          if (aside != null && !asideBelow) ...[
+            SizedBox(width: gap),
+            aside,
           ],
           if (trailing != null) ...[const SizedBox(width: 10), trailing!],
           if (chevron)

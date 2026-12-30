@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme.dart';
 import '../../data/relay/relay_client.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
@@ -106,10 +107,7 @@ Future<void> confirmAndRegenerateRelayJar(
           child: Text(context.s.t('onboarding.relay_setup.cancel')),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.error,
-            foregroundColor: Colors.white,
-          ),
+          style: dangerButtonStyle(context),
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(context.s.t('onboarding.relay_setup.replace')),
         ),

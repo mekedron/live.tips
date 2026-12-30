@@ -115,11 +115,8 @@ class _VenueBannerState extends ConsumerState<_VenueBanner> {
                 ),
                 const SizedBox(width: 4),
                 FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: c.danger,
-                    foregroundColor: Colors.white,
-                    visualDensity: VisualDensity.compact,
-                  ),
+                  style: dangerButtonStyle(context,
+                      visualDensity: VisualDensity.compact),
                   onPressed: _busy ? null : () => unawaited(_end()),
                   child: Text(s.t('venue.banner.confirm_button')),
                 ),

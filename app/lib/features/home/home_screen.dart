@@ -806,10 +806,7 @@ Future<bool> _confirmDiscardStored(
           child: Text(context.s.t('home.cancel')),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.error,
-            foregroundColor: Colors.white,
-          ),
+          style: dangerButtonStyle(context),
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(context.s.t('home.discard.confirm')),
         ),
@@ -847,10 +844,7 @@ Future<_StoredSessionChoice?> _confirmStartOverStored(
           child: Text(context.s.t('home.unfinished.resume')),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.error,
-            foregroundColor: Colors.white,
-          ),
+          style: dangerButtonStyle(context),
           onPressed: () =>
               Navigator.of(context).pop(_StoredSessionChoice.discardAndStart),
           child: Text(context.s.t('home.unfinished.discard_start')),

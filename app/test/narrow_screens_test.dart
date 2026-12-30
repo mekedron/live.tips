@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,9 +16,15 @@ import 'package:live_tips/domain/tip.dart';
 import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/history/history_screen.dart';
 import 'package:live_tips/features/home/home_screen.dart';
+import 'package:live_tips/features/settings/settings_screen.dart';
+import 'package:live_tips/features/settings/stripe_key_screen.dart';
+import 'package:live_tips/features/shell/app_shell.dart';
+import 'package:live_tips/features/tip_page/tip_page_screen.dart';
 import 'package:live_tips/l10n/app_locale.dart';
 import 'package:live_tips/l10n/app_localizations.dart';
+import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/widgets/lt_ui.dart';
 
 import 'helpers.dart';
 import 'stripe_world.dart';
@@ -86,6 +93,7 @@ void main() {
     int goalMinor = 10000,
     String currency = 'eur',
     List<String> tabs = const [],
+    NewFlow release = kNewFlow,
   }) async {
     final errors = <String>[];
     late ProviderContainer container;
@@ -135,6 +143,7 @@ void main() {
         secureStoreProvider.overrideWithValue(FakeSecureStore()),
         initialApiKeyProvider.overrideWithValue(key),
         stripeHttpClientProvider.overrideWithValue(w.stripe.client),
+        newFlowReleaseProvider.overrideWithValue(release),
       ]);
     });
     final old = FlutterError.onError;
@@ -244,5 +253,255 @@ void main() {
         expect(height / box.size.height, greaterThan(goal == 10000 ? .99 : .5));
       });
     }
+  }
+
+  /// Whether [word] stands on one line of the text [paragraph].
+  bool whole(RenderParagraph paragraph, String word) {
+    final at = paragraph.text.toPlainText().indexOf(word);
+    expect(at, isNonNegative, reason: word);
+    final boxes = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: at, extentOffset: at + word.length));
+    return boxes.isNotEmpty &&
+        boxes.every((box) => box.top == boxes.first.top);
+  }
+
+  for (final scale in [1.0, 1.3, 1.5, 2.0]) {
+    testWidgets('an amount never breaks at 320 px, text $scale',
+        (tester) async {
+      narrow(tester);
+      final broken = <String>[];
+      for (final locale in kAppLocales) {
+        await show(tester, const TipPageScreen(),
+            language: locale.code, scale: scale);
+        final row = tester.renderObject<RenderParagraph>(find.descendant(
+            of: find.text('€2 · €5 · €10'), matching: find.byType(RichText)));
+        for (final amount in ['€2', '€5', '€10']) {
+          if (!whole(row, amount)) broken.add('${locale.code} $amount');
+        }
+        // Two lines at most, never one amount under another.
+        final lines = {
+          for (final amount in ['€2', '€5', '€10'])
+            row
+                .getOffsetForCaret(
+                    TextPosition(
+                        offset: row.text.toPlainText().indexOf(amount)),
+                    Rect.zero)
+                .dy
+        };
+        if (lines.length > 2) broken.add('${locale.code} ${lines.length} lines');
+        await tester.pumpWidget(const SizedBox());
+      }
+      expect(broken, isEmpty);
+    });
+
+    testWidgets('a value of one word never breaks, text $scale',
+        (tester) async {
+      const values = ['€100', '€1,000', '@midnightfoxes'];
+      final broken = <String>[];
+      for (final locale in kAppLocales) {
+        final texts = (await tester
+            .runAsync(() => AppLocalizations.load(locale.locale)))!;
+        // The rows of a phone of 320 and of 390 px.
+        for (final width in [248.0, 318.0]) {
+          await tester.pumpWidget(MaterialApp(
+            theme: buildLightTheme(),
+            home: Scaffold(
+              body: MediaQuery(
+                data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                child: SingleChildScrollView(
+                  child: Center(
+                    child: SizedBox(
+                      width: width,
+                      child: Column(children: [
+                        for (final value in values)
+                          LtRow(
+                            // Like "Revolut": the row with the least room.
+                            connected: true,
+                            icon: Icons.sell_rounded,
+                            title: texts.t('settings.stage.capacity_title'),
+                            value: value,
+                            chevron: true,
+                          ),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ));
+          for (final value in values) {
+            final text = tester.renderObject<RenderParagraph>(find.descendant(
+                of: find.text(value), matching: find.byType(RichText)));
+            if (!whole(text, value) || text.textScaler.scale(1) < 1) {
+              broken.add('${locale.code} $width $value');
+            }
+          }
+        }
+      }
+      expect(broken, isEmpty);
+    });
+
+    testWidgets('the choices of a row leave room for its words, text $scale',
+        (tester) async {
+      narrow(tester);
+      final faults = <String>[];
+      for (final locale in kAppLocales) {
+        faults.addAll([
+          for (final e in await show(tester, const SettingsScreen(),
+              language: locale.code, scale: scale))
+            '${locale.code} $e'
+        ]);
+        final row = find.ancestor(
+            of: find.text('15s'), matching: find.byType(LtRow));
+        final title = tester.widget<LtRow>(row).title;
+        final text = tester.renderObject<RenderParagraph>(find.descendant(
+            of: find.text(title), matching: find.byType(RichText)));
+        for (final word in title.split(' ')) {
+          final painter = TextPainter(
+              text: TextSpan(text: word, style: text.text.style),
+              textDirection: TextDirection.ltr,
+              textScaler: TextScaler.linear(scale))
+            ..layout();
+          // What the words have with nothing beside them.
+          final room = tester.getSize(row).width - 36;
+          if (painter.width <= room && !whole(text, word)) {
+            faults.add('${locale.code} "$word" breaks');
+          }
+          painter.dispose();
+        }
+        await tester.pumpWidget(const SizedBox());
+      }
+      expect(faults, isEmpty);
+    });
+
+    testWidgets('the test badge leaves room for its row at 320 px, text $scale',
+        (tester) async {
+      narrow(tester);
+      final faults = <String>[];
+      for (final (name, screen, release) in [
+        ('Tip page', const TipPageScreen(), NewFlow.everyone),
+        ('Settings', const SettingsScreen(), NewFlow.off),
+        ('Key', const StripeKeyScreen(), NewFlow.off),
+      ]) {
+        for (final locale in kAppLocales) {
+          await show(tester, screen,
+              language: locale.code, scale: scale, release: release);
+          final badge = find.byType(StatusPill);
+          final row = find.ancestor(of: badge, matching: find.byType(LtRow));
+          final card = tester.getRect(row);
+          for (final part in find
+              .descendant(of: row, matching: find.byType(RichText))
+              .evaluate()) {
+            final box = part.renderObject! as RenderBox;
+            final right = box.localToGlobal(box.size.topRight(Offset.zero)).dx;
+            if (right > card.right + .01) {
+              faults.add('${locale.code} $name: too wide');
+            }
+          }
+          if (screen is! StripeKeyScreen) {
+            final title = tester.renderObject<RenderParagraph>(find.descendant(
+                of: find.descendant(of: row, matching: find.text('Stripe')),
+                matching: find.byType(RichText)));
+            if (!whole(title, 'Stripe')) {
+              faults.add('${locale.code} $name: "Stripe" breaks');
+            }
+          }
+          await tester.pumpWidget(const SizedBox());
+        }
+      }
+      expect(faults, isEmpty);
+    });
+  }
+
+  testWidgets('a value and a badge that fit stay beside their titles',
+      (tester) async {
+    tester.view
+      ..physicalSize = const Size(390, 3000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await show(tester, const TipPageScreen(),
+        language: 'en', scale: 1, release: NewFlow.everyone);
+    for (final (title, side) in [
+      ('Song requests', find.text('On')),
+      ('Stripe', find.byType(StatusPill)),
+    ]) {
+      final words = tester.getRect(find.text(title));
+      expect(tester.getRect(side).left, greaterThan(words.right));
+      expect(tester.getCenter(side).dy, closeTo(words.center.dy, 1));
+    }
+  });
+
+  testWidgets('choices stand beside a short title and can be tapped below one',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final (width, below) in [(390.0, false), (320.0, true)]) {
+      tester.view.physicalSize = Size(width, 3000);
+      await show(tester, const SettingsScreen(), language: 'de', scale: 1);
+      final row =
+          find.ancestor(of: find.text('8s'), matching: find.byType(LtRow));
+      final title =
+          tester.getRect(find.text(tester.widget<LtRow>(row).title));
+      final chip = tester.getRect(find.text('2s'));
+      expect(chip.top > title.bottom, below, reason: '$width');
+      expect(chip.left > title.right, !below, reason: '$width');
+      await tester.tap(find.text('8s'));
+      await tester.pump();
+      expect(tester.widget<LtRow>(row).chips!.selected, 8);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('the words of the bottom bar can be read at $width px',
+        (tester) async {
+      tester.view
+        ..physicalSize = Size(width, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final faults = <String>[];
+      for (final scale in [1.0, 1.3, 2.0]) {
+        for (final locale in kAppLocales) {
+          await show(tester, const AppShell(),
+              language: locale.code, scale: scale);
+          final bar = tester.widget<Scaffold>(find
+              .ancestor(
+                  of: find.byIcon(Icons.settings_outlined),
+                  matching: find.byType(Scaffold))
+              .first);
+          final inBar = find.byWidget(bar.bottomNavigationBar!);
+          final box = tester.getRect(inBar);
+          final where = '${locale.code} $scale';
+          // Its height of always, and the line above it.
+          if (scale == 1 && box.height != 69) faults.add('$where ${box.height}');
+          final words = find.descendant(
+              of: inBar, matching: find.byType(RichText));
+          for (final element in words.evaluate()) {
+            final text = element.renderObject! as RenderParagraph;
+            final word = text.text.toPlainText();
+            if ((element.widget as RichText).text.style?.fontFamily !=
+                kFontOutfit) {
+              continue; // An icon.
+            }
+            final at = text.localToGlobal(Offset.zero) & text.size;
+            final size = text.textScaler.scale(11);
+            if (scale > 1 && !whole(text, word)) {
+              faults.add('$where "$word" breaks');
+            }
+            if (at.top < box.top || at.bottom > box.bottom) {
+              faults.add('$where "$word" is cut off');
+            }
+            // The fonts of the app have no Greek and Cyrillic letters, so a
+            // test measures wide boxes instead.
+            final drawn = !const ['el', 'ru', 'uk'].contains(locale.code);
+            if (scale == 1 ? size != 11 : drawn && size < 11) {
+              faults.add('$where "$word" has size $size');
+            }
+          }
+          await tester.pumpWidget(const SizedBox());
+        }
+      }
+      expect(faults, isEmpty);
+    });
   }
 }
