@@ -77,6 +77,9 @@ Future<_Harness> _pump(
           (uid, {selectedBandIds, onProgress}) async {
             uploads.add(uid);
             selections.add(selectedBandIds);
+            for (final id in selectedBandIds ?? const <String>{}) {
+              await local.removeBand(id);
+            }
             return null;
           }),
   ]);

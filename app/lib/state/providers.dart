@@ -966,6 +966,23 @@ class AppStateNotifier extends Notifier<AppState> {
     unawaited(_refreshSecrets(accountId));
   }
 
+  /// A move took profiles off this device, maybe while they are listed here. The
+  /// open one closes then: what is done to it would be lost. Returns whether it
+  /// was the open one.
+  bool onProfilesMoved() {
+    if (!ref.mounted) return false;
+    final repo = ref.read(accountDataRepositoryProvider);
+    if (repo is FirestoreRepository) return false;
+    final accounts = repo.listBands();
+    if (state.accountId.isNotEmpty &&
+        !accounts.any((band) => band.id == state.accountId)) {
+      unawaited(_reloadForProfile());
+      return true;
+    }
+    state = state.copyWith(accounts: accounts);
+    return false;
+  }
+
   Future<void> _refreshSecrets(String accountId) async {
     final repo = ref.read(accountDataRepositoryProvider);
     final before = _stripeRefreshes;
