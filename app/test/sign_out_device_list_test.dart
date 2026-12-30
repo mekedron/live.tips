@@ -188,6 +188,13 @@ class _SlowKeys extends FakeSecureStore {
     await Future<void>.delayed(const Duration(seconds: 2));
     await super.wipeAccount(id);
   }
+
+  @override
+  Future<void> wipeAll() async {
+    wiping = true;
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    await super.wipeAll();
+  }
 }
 
 /// The phone's side of the notifications.
@@ -1083,6 +1090,47 @@ void main() {
         });
       }
     }
+
+    testWidgets('nor with a sign-in that comes through during the wipe',
+        (tester) async {
+      await store.saveDeviceKind(DeviceKind.performer);
+      final id = store.deviceId();
+      final phone = server.doc('users/$_uid/devices/$id');
+      await phone.set(
+          {'name': 'Phone', 'platform': 'ios', 'revoked': false, ...on});
+      final keys = _SlowKeys();
+      final sessions = await signedIn([_uid]);
+      final (container, _) =
+          await start(tester, sessions: sessions, keys: keys, ownId: true);
+      unawaited(container.read(signOutProvider)());
+      await pass(tester, 5);
+      expect(sessions.liveUids, isEmpty);
+      expect(laptop.last, isEmpty);
+
+      keys.wiping = false;
+      var done = false;
+      unawaited(container
+          .read(deviceKindProvider.notifier)
+          .wipeDevice()
+          .then((_) => done = true));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(keys.wiping, isTrue);
+      await container
+          .read(authControllerProvider.notifier)
+          .signInWithCustomToken('token');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(done, isFalse);
+      expect(laptop.last, [id]);
+      await pass(tester, 5);
+
+      expect(done, isTrue);
+      expect(sessions.liveUids, isEmpty);
+      expect(laptop.last, isEmpty);
+      final data = (await phone.get()).data()!;
+      expect(data['pushEnabled'], isFalse);
+      expect(data, isNot(contains('fcmToken')));
+      await close(tester, container);
+    });
 
     testWidgets('are back when the sign-out failed', (tester) async {
       store = _BrokenStore(await SharedPreferences.getInstance());
