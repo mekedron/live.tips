@@ -295,9 +295,12 @@ class RelayClient {
   ///
   /// [closeOf], with [open] false, is the id of the set that is over. The
   /// server ignores the close when a newer set has reset the page.
+  ///
+  /// Without a [secret] the server does it only for the account that owns the
+  /// jar.
   Future<void> setJarRequests({
     required RelayJar jar,
-    required String secret,
+    required String? secret,
     Map<String, dynamic>? config,
     bool? open,
     Map<String, dynamic>? queue,
@@ -307,7 +310,7 @@ class RelayClient {
   }) async {
     await _send('setJarRequests', {
       'jarId': jar.jarId,
-      'secret': secret,
+      'secret': ?secret,
       'config': ?config,
       'open': ?open,
       'queue': ?queue,

@@ -2088,7 +2088,10 @@ void main() {
     Future<String> move(WidgetTester tester, _Scene s,
         {required bool checkFails}) async {
       await tester.runAsync(() async {
-        final other = await s.w.device(id: 'other');
+        final other = await s.w.device(id: 'other', also: [
+          relayClientProvider.overrideWithValue(
+              RelayClient(auth: FakeRelayAuth(), invoke: s.page)),
+        ]);
         await other.container.read(appStateProvider.notifier).switchAccount(a);
         // This device's own look at it fails like any other check.
         s.w.stripe.onRequest = !checkFails
@@ -2483,7 +2486,10 @@ void main() {
     Future<_Scene> moved(WidgetTester tester) async {
       final s = await scene(tester);
       await tester.runAsync(() async {
-        final other = await s.w.device(id: 'other');
+        final other = await s.w.device(id: 'other', also: [
+          relayClientProvider.overrideWithValue(
+              RelayClient(auth: FakeRelayAuth(), invoke: s.page)),
+        ]);
         await other.container.read(appStateProvider.notifier).switchAccount(a);
         s.w.stripe.onRequest = (path) async {
           if (s.w.stripe.requests.last.key == keyA) {

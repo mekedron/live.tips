@@ -1,12 +1,16 @@
 import 'dart:async';
 
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:live_tips/core/theme.dart';
+import 'package:live_tips/data/firebase/account_sessions.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/relay/relay_client.dart';
+import 'package:live_tips/data/repository/firestore_repository.dart';
+import 'package:live_tips/data/stripe/stripe_connector.dart';
 import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
@@ -14,6 +18,7 @@ import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/features/onboarding/connect_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/stripe/stripe_leaving.dart';
+import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
 import 'package:live_tips/state/stripe_leftovers.dart';
@@ -455,6 +460,163 @@ void main() {
     });
   });
 
+  group('the new flow, without an account, a key of another Stripe account:', () {
+    /// What the page "Cards" does once the artist has said yes to the change.
+    Future<StripeConnectResult?> change(WidgetTester tester, _Scene s,
+        {bool cutOff = false, String? key}) async {
+      await show(tester, s.device);
+      StripeConnectResult? result;
+      final done = s.device.stripe
+          .connectHere(key ?? newKey,
+              draft: StripeDevice.draft, changeAccount: true)
+          .then((r) => result = r);
+      await settle(tester);
+      if (!cutOff) await tester.runAsync(() => done);
+      await settle(tester);
+      return result;
+    }
+
+    testWidgets('the old links go off once no fan can meet them',
+        (tester) async {
+      final s = await scene(tester);
+      final result = await change(tester, s);
+      expect(result!.changedAccount, isTrue);
+      expect(result.pageHasOldLink, isFalse);
+      expectInB(s);
+      expect(s.linksOn, hasLength(2));
+      expect(s.fans.deadEnds, isEmpty);
+      expect(s.device.local.readStripeLeftovers(), isEmpty);
+    });
+
+    testWidgets('the fan page does not answer: the old links stay on until it '
+        'has the new ones', (tester) async {
+      final s = await scene(tester);
+      s.fans.offline = true;
+      final result = await change(tester, s);
+      expect(result!.pageHasOldLink, isTrue);
+      expect(s.linksOn, containsAll([s.tip, s.song]));
+      expect(cleanUp, findsNothing);
+      await restart(tester, s);
+      expect(s.linksOn, containsAll([s.tip, s.song]));
+      expect(cleanUp, findsNothing, reason: 'the page still shows them');
+
+      s.fans.offline = false;
+      await restart(tester, s);
+      expectInB(s);
+      expectListed(s);
+      expect(s.fans.deadEnds, isEmpty);
+    });
+
+    for (final (what, second) in [
+      ('a second key of the new account', fakeKey('mnop')),
+      ('the same new key again', newKey),
+    ]) {
+      testWidgets('$what, while the fan page does not answer: the list of the '
+          'old links stays', (tester) async {
+        final s = await scene(tester);
+        s.w.stripe.allow(second, account: 'B');
+        s.fans.offline = true;
+        await change(tester, s);
+        final again = await change(tester, s, key: second);
+        expect(again!.changedAccount, isFalse);
+        expect(again.pageHasOldLink, isTrue);
+        expect(s.device.local.readStripeLeftovers(), hasLength(1));
+        await restart(tester, s);
+        expect(cleanUp, findsNothing, reason: 'the page still shows them');
+        expect(s.linksOn, containsAll([s.tip, s.song]));
+
+        s.fans.offline = false;
+        await restart(tester, s);
+        expect(await s.device.secure.readApiKey(band), second);
+        expect(s.fans.links.values.map(s.accountOf), ['B', 'B']);
+        expectListed(s);
+        expect(s.fans.deadEnds, isEmpty);
+      });
+
+      testWidgets('$what, and the fan page answers again: it follows at once',
+          (tester) async {
+        final s = await scene(tester);
+        s.w.stripe.allow(second, account: 'B');
+        s.fans.offline = true;
+        await change(tester, s);
+        s.fans.offline = false;
+        final again = await change(tester, s, key: second);
+        expect(again!.pageHasOldLink, isFalse);
+        expect(s.fans.links.values.map(s.accountOf), ['B', 'B']);
+        expectListed(s);
+        await restart(tester, s);
+        expectListed(s);
+      });
+    }
+
+    testWidgets('closed after the new key is saved, before the fan page has '
+        'the new link: the old links stay on until it has', (tester) async {
+      final s = await scene(tester);
+      s.fans.hangs = Completer<void>().future;
+      expect(await change(tester, s, cutOff: true), isNull);
+      expect(s.device.secure.values.values, contains(newKey));
+      expect(s.linksOn, containsAll([s.tip, s.song]));
+
+      s.fans
+        ..hangs = null
+        ..offline = true;
+      await restart(tester, s);
+      expect(s.linksOn, containsAll([s.tip, s.song]));
+      expect(cleanUp, findsNothing);
+      s.fans.offline = false;
+      await restart(tester, s);
+      expectInB(s);
+      expectListed(s);
+      expect(s.fans.deadEnds, isEmpty);
+      // The call that hangs gives up on the test's clock.
+      await tester.pump(const Duration(seconds: 31));
+    });
+
+    testWidgets('a fan page that is gone holds nothing up', (tester) async {
+      final s = await scene(tester);
+      s.fans.refuses = 'not-found';
+      final result = await change(tester, s);
+      expect(result!.pageHasOldLink, isFalse);
+      expect(s.linksOn, isNot(contains(s.tip)));
+      expect(s.linksOn, isNot(contains(s.song)));
+      expect(s.device.local.readStripeLeftovers(), isEmpty);
+    });
+
+    testWidgets('of the same Stripe account: all links stay, also while the '
+        'fan page does not answer', (tester) async {
+      final s = await scene(tester, account: 'A');
+      s.fans.offline = true;
+      final result = await change(tester, s);
+      expect(result!.changedAccount, isFalse);
+      expect(result.pageHasOldLink, isFalse);
+      expect(s.device.app.tipJar!.paymentLinkId, s.tip);
+      expect(s.linksOn, {s.tip, s.song});
+      expect(await s.device.secure.readApiKey(band), newKey);
+      expect(s.device.local.readStripeLeftovers(), isEmpty);
+    });
+
+    testWidgets('an account opens meanwhile: the list is not taken for one of '
+        'that account', (tester) async {
+      final s = await scene(tester);
+      s.fans.offline = true;
+      final data = s.device.container.read(accountDataRepositoryProvider);
+      final cleanUp =
+          (await tester.runAsync(() => s.device.stripe.cleanUpFor(band)))!;
+      await tester.runAsync(() async {
+        await s.w.addBand();
+        final signedIn = await s.w.device(local: s.device.local);
+        expect(signedIn.container.read(accountDataRepositoryProvider),
+            isNot(data));
+        await signedIn.container
+            .read(stripeLeftoversProvider.notifier)
+            .begin(StripeLeaving.disconnect, [cleanUp],
+                newLink: s.w.jar(s.tip));
+      });
+      cleanUp.requests?.close();
+      expect(s.device.local.readStripeLeftovers().single.uid, isNull);
+    });
+  });
+
   group('without an account, a key of the same Stripe account:', () {
     testWidgets('the song keeps its link, and only the old tip link goes off',
         (tester) async {
@@ -574,17 +736,24 @@ void main() {
 
   group('signed in, a key of another Stripe account:', () {
     /// The band of an account, connected to account A with one song.
-    Future<_Scene> account() async {
+    Future<_Scene> account(
+        {AccountSessions? sessions,
+        bool withPage = true,
+        bool password = true}) async {
       final w = StripeWorld()
         ..stripe.allow(oldKey)
         ..stripe.allow(newKey, account: 'B');
       await w.addBand();
       final fans = _FanPage(w.stripe);
-      final phone = await w.device(also: [
+      final phone = await w.device(sessions: sessions, also: [
         relayClientProvider.overrideWithValue(
             RelayClient(auth: FakeRelayAuth(), invoke: fans.call)),
       ]);
-      await phone.secure.writeRelaySecret(band, 'secret');
+      if (password) await phone.secure.writeRelaySecret(band, 'secret');
+      fans
+        ..owner = StripeWorld.uid
+        ..caller =
+            () => phone.container.read(authControllerProvider).user?.uid;
       final repo = phone.container.read(accountDataRepositoryProvider);
       await repo.saveRelayJar(band, page);
       await phone.container.read(appStateProvider.notifier).switchAccount(band);
@@ -597,6 +766,11 @@ void main() {
       await pumpEventQueue(times: 200);
       final tip = phone.app.tipJar!.paymentLinkId;
       expect(fans.links, {'tips': tip, 'sng_1': song});
+      if (!withPage) {
+        await repo.clearRelayJar(band);
+        await pumpEventQueue(times: 50);
+        expect(repo.readRelayJar(band), isNull);
+      }
       w.stripe.onRequest = (_) async => fans.look();
       return _Scene(w, fans, phone, tip, song);
     }
@@ -636,6 +810,123 @@ void main() {
         expect(s.device.local.readStripeLeftovers(), isEmpty);
       });
     }
+
+    group('right after our server took the new account', () {
+      /// Runs [then] once, before the fan page is told.
+      void afterActivate(_Scene s, Future<void> Function() then) {
+        var done = false;
+        s.w.liveTips.after = (name) async {
+          if (name != 'stripeHookActivate' || done) return;
+          done = true;
+          await then();
+          await pumpEventQueue(times: 50);
+        };
+      }
+
+      test('the sign-in ends: the old links stay on, and after a new sign-in '
+          'the check does the rest', () async {
+        final sessions = twoAccountSessions();
+        await sessions.restore();
+        final s = await account(sessions: sessions);
+        final auth =
+            sessions.sessionFor(StripeWorld.uid)!.auth as MockFirebaseAuth;
+        afterActivate(s, auth.signOut);
+        await expectLater(moves(s), throwsA(isA<StripeConnectException>()));
+        await pumpEventQueue(times: 200);
+        expect(s.device.container.read(accountDataRepositoryProvider),
+            isNot(isA<FirestoreRepository>()));
+        expect(s.linksOn, containsAll([s.tip, s.song]));
+        expect(s.fans.links, {'tips': s.tip, 'sng_1': s.song});
+
+        await auth.signInWithCustomToken('again');
+        for (var i = 0;
+            i < 100 &&
+                !s.device.container.read(accountDataRepositoryProvider).isWarm;
+            i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        expect(await s.device.stripe.check(), isTrue);
+        await pumpEventQueue(times: 300);
+        expect(await s.device.key, newKey);
+        expect(s.fans.links.values.map(s.accountOf), ['B', 'B']);
+        expect(s.linksOn, s.fans.links.values.toSet());
+        expect(s.fans.deadEnds, isEmpty);
+      });
+
+      test('another account opens: no fan meets a link that is off', () async {
+        final sessions = twoAccountSessions();
+        await sessions.restore();
+        final s = await account(sessions: sessions);
+        afterActivate(
+            s,
+            () => s.device.container
+                .read(authControllerProvider.notifier)
+                .openSaved('uid_b'));
+        await expectLater(moves(s), throwsA(anything));
+        await pumpEventQueue(times: 200);
+        final open = s.device.container.read(accountDataRepositoryProvider);
+        expect((open as FirestoreRepository).uid, 'uid_b');
+        expect(s.fans.deadEnds, isEmpty);
+        expect(s.linksOn, containsAll(s.fans.links.values));
+      });
+    });
+
+    group('the password of the fan page cannot be read:', () {
+      Future<_Scene> locked([AccountSessions? sessions]) async {
+        final s = await account(sessions: sessions, password: false);
+        expect(s.device.app.relaySecret, isNull);
+        return s;
+      }
+
+      test('the page is told first, and the song gets its new link', () async {
+        final s = await locked();
+        await moves(s);
+        await pumpEventQueue(times: 400);
+        expect(await s.device.key, newKey);
+        expect(s.fans.deadEnds, isEmpty);
+        expect(s.fans.links.keys, ['tips', 'sng_1']);
+        expect(s.fans.links.values.map(s.accountOf), ['B', 'B']);
+        expect(s.linksOn, s.fans.links.values.toSet());
+      });
+
+      test('a page of somebody else holds nothing up', () async {
+        final s = await locked();
+        s.fans.owner = 'uid_other';
+        await moves(s);
+        await pumpEventQueue(times: 300);
+        expect(await s.device.key, newKey);
+        expect(s.linksOn, isNot(contains(s.tip)));
+      });
+
+      test('another account opens: the change stops', () async {
+        final sessions = twoAccountSessions();
+        await sessions.restore();
+        final s = await locked(sessions);
+        var done = false;
+        s.w.liveTips.after = (name) async {
+          if (name != 'stripeHookActivate' || done) return;
+          done = true;
+          await s.device.container
+              .read(authControllerProvider.notifier)
+              .openSaved('uid_b');
+          await pumpEventQueue(times: 50);
+        };
+        await expectLater(moves(s), throwsA(anything));
+        await pumpEventQueue(times: 200);
+        expect(s.linksOn, containsAll([s.tip, s.song]));
+        expect(s.fans.links, {'tips': s.tip, 'sng_1': s.song});
+      });
+    });
+
+    test('a band without a fan page: the old links go off', () async {
+      final s = await account(withPage: false);
+      s.w.stripe.onRequest = null;
+      await moves(s);
+      await pumpEventQueue(times: 300);
+      expect(await s.device.key, newKey);
+      expect(s.linksOn, isNot(contains(s.tip)));
+      expect(s.linksOn, isNot(contains(s.song)));
+    });
 
     for (final code in ['not-found', 'permission-denied']) {
       test('a fan page that says $code holds nothing up', () async {
@@ -822,6 +1113,11 @@ class _FanPage {
   bool offline = false;
   String? refuses;
 
+  /// The account that owns the page. Without the secret the server takes a
+  /// change only from it (functions `jars.ts`).
+  String? owner;
+  String? Function()? caller;
+
   /// Only the call with the songs fails.
   bool songsFail = false;
   Future<void>? hangs;
@@ -840,6 +1136,9 @@ class _FanPage {
       String name, Map<String, dynamic> args) async {
     if (offline) throw http.ClientException('offline');
     if (refuses case final code?) throw FakeFunctionsException(code);
+    if (args['secret'] == null && (owner == null || caller?.call() != owner)) {
+      throw FakeFunctionsException('permission-denied');
+    }
     await hangs;
     if (songsFail && args['config'] != null) {
       throw http.ClientException('offline');
