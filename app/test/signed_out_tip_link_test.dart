@@ -245,6 +245,90 @@ void main() {
     await close(tester);
   });
 
+  /// The page shows its new link, and the sign-in ends.
+  Future<({_Scene s, String old, String made})> endsOnLive(WidgetTester tester,
+      {bool guest = false}) async {
+    final s = await home(tester,
+        stripe: true, guest: guest, page: const Text('Home'));
+    final old = s.phone.app.tipJar!.paymentLinkId;
+    tester.state<NavigatorState>(find.byType(Navigator)).push(
+        MaterialPageRoute<void>(
+            builder: (_) => const JarSetupScreen(recreate: true)));
+    await settle(tester);
+    await tap(tester, find.byType(LtPrimaryButton).last);
+    expect(live, findsOneWidget);
+    await end(tester, s);
+    return (s: s, old: old, made: s.w.stripe.links.keys.last);
+  }
+
+  Future<void> back(WidgetTester tester) async {
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+  }
+
+  for (final guest in [false, true]) {
+    testWidgets('Back and then "Cancel" leaves the new link, and it goes off'
+        '${guest ? ' (guest)' : ''}', (tester) async {
+      final (:s, :old, :made) = await endsOnLive(tester, guest: guest);
+      await back(tester);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tap(tester, find.text('Cancel'));
+      expect(find.byType(JarSetupScreen), findsNothing);
+      expect(find.text('Home'), findsOneWidget);
+      expect(s.w.stripe.links[made]!['active'], isFalse);
+      expect(s.w.stripe.links[old]!['active'], isTrue);
+      await close(tester);
+    });
+  }
+
+  testWidgets('Back and then "Cancel" on the only page: it stays, without the '
+      'link', (tester) async {
+    final s = await home(tester,
+        stripe: true, page: const JarSetupScreen(recreate: true));
+    await tap(tester, find.byType(LtPrimaryButton).last);
+    expect(live, findsOneWidget);
+    final made = s.w.stripe.links.keys.last;
+    await end(tester, s);
+    await back(tester);
+    await tap(tester, find.text('Cancel'));
+    expect(find.byType(JarSetupScreen), findsOneWidget);
+    expect(live, findsNothing);
+    expect(s.w.stripe.links[made]!['active'], isFalse);
+    await close(tester);
+  });
+
+  testWidgets('Back and then "Cancel" without Stripe: the link goes off after '
+      'the next start', (tester) async {
+    final (:s, :old, :made) = await endsOnLive(tester);
+    s.w.stripe.lost = 'POST';
+    await back(tester);
+    await tap(tester, find.text('Cancel'));
+    expect(find.text('Home'), findsOneWidget);
+    expect(s.w.stripe.links[made]!['active'], isTrue);
+    s.w.stripe.lost = null;
+    await close(tester);
+    await tester.runAsync(() async {
+      final again = await s.w.device(restarts: s.phone);
+      await again.stripe.check();
+      await pumpEventQueue(times: 200);
+    });
+    expect(s.w.stripe.links[made]!['active'], isFalse);
+    expect(s.w.stripe.links[old]!['active'], isTrue);
+  });
+
+  testWidgets('Back and then the sign-in keeps the page, and Back again takes '
+      'the link', (tester) async {
+    final (:s, old: _, :made) = await endsOnLive(tester);
+    await back(tester);
+    await tap(tester, find.text('Sign in with Google'));
+    expect(live, findsOneWidget);
+    await back(tester);
+    expect(find.text('Home'), findsOneWidget);
+    expect(s.phone.app.tipJar!.paymentLinkId, made);
+    expect(s.w.stripe.links[made]!['active'], isTrue);
+    await close(tester);
+  });
+
   testWidgets('"New tip page link" asks for the sign-in', (tester) async {
     final s = await home(tester, stripe: false);
     await end(tester, s);

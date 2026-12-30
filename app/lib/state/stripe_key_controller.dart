@@ -1401,17 +1401,27 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   Future<void> dropNewTipLink(StripeRequests requests,
       AccountDataRepository data, String bandId, TipJar jar,
       {bool mayBeOnPage = false}) async {
-    if (!ref.mounted ||
-        !ref.read(appStateProvider.notifier).hasBand(data, bandId)) {
-      // After a sign-out the band may have it.
-      return mayBeOnPage ? null : requests.retireOrphan(jar);
-    }
+    if (!ref.mounted) return mayBeOnPage ? null : requests.retireOrphan(jar);
+    final app = ref.read(appStateProvider.notifier);
     final link = jar.paymentLinkId;
-    await _noteReplacedLinks(bandId, [link]);
-    if (mayBeOnPage) return _retireReplacedLinks(data, bandId);
+    // The links of a deleted band go off, too, as long as its key is here
+    // ([forgetDeletedBands]).
+    if (app.hasBand(data, bandId) ||
+        data is FirestoreRepository &&
+            ref
+                .read(localStoreProvider)
+                .readStripeKeyBands(data.uid)
+                .contains(bandId)) {
+      await _noteReplacedLinks(bandId, [link]);
+    }
+    if (mayBeOnPage && !app.bandDeleted(data, bandId)) {
+      return _retireReplacedLinks(data, bandId);
+    }
     try {
       await requests.deactivatePaymentLink(link);
-      if (ref.mounted) await _forgetReplacedLinks(bandId, {link});
+      if (ref.mounted && _replacedLinks(bandId).contains(link)) {
+        await _forgetReplacedLinks(bandId, {link});
+      }
     } catch (e) {
       debugPrint('stripe new link: ${e.runtimeType}');
     }

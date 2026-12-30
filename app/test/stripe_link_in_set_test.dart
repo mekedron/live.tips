@@ -236,6 +236,90 @@ void main() {
       expect(on(tip), isTrue);
     });
 
+    for (final ms in [0, 20, 60, 100, 200, 600]) {
+      testWidgets('Back twice closes only this page, with $ms ms for each answer',
+          (tester) async {
+        final (:phone, :tip, :made) = await created(tester);
+        w.stripe.slow =
+            (_, _) => Future<void>.delayed(Duration(milliseconds: ms));
+        await tester.binding.handlePopRoute();
+        await tester.pump(const Duration(milliseconds: 10));
+        await tester.binding.handlePopRoute();
+        for (var i = 0; i < 300; i++) {
+          await tester.runAsync(() => pumpEventQueue(times: 5));
+          await tester.pump(const Duration(milliseconds: 10));
+        }
+        await settle(tester);
+        expect(find.text('below'), findsOneWidget);
+        expect(find.byType(JarSetupScreen), findsNothing);
+        expect(phone.app.tipJar!.paymentLinkId, made);
+        expect(on(made), isTrue);
+        expect(on(tip), isFalse);
+      });
+    }
+
+    testWidgets('"Done" closes the page also from under another one',
+        (tester) async {
+      final (:phone, tip: _, :made) = await created(tester);
+      w.stripe.slow =
+          (_, _) => Future<void>.delayed(const Duration(milliseconds: 100));
+      await tester.tap(find.text('Done'));
+      await tester.pump(const Duration(milliseconds: 10));
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.push(MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('above'))));
+      await settle(tester);
+      await settle(tester);
+      expect(phone.app.tipJar!.paymentLinkId, made);
+      expect(find.text('above'), findsOneWidget);
+      navigator.pop();
+      await settle(tester);
+      expect(find.text('below'), findsOneWidget);
+    });
+
+    group('the profile is deleted on another device:', () {
+      Future<({StripeDevice phone, String tip, String made})> gone(
+          WidgetTester tester) async {
+        final all = await created(tester);
+        await tester.runAsync(() async {
+          await w.addBand(id: 'acc_other', name: 'Other');
+          await pumpEventQueue(times: 200);
+          await w.bandDoc().delete();
+          await pumpEventQueue(times: 200);
+        });
+        await settle(tester);
+        expect(all.phone.app.accountId, 'acc_other');
+        return all;
+      }
+
+      for (final how in ['Back', 'Done']) {
+        testWidgets('"$how" leaves, and the new link goes off',
+            (tester) async {
+          final (phone: _, tip: _, :made) = await gone(tester);
+          how == 'Back'
+              ? await back(tester)
+              : await tap(tester, find.text('Done'));
+          expect(find.text('below'), findsOneWidget);
+          expect(on(made), isFalse);
+        });
+      }
+
+      testWidgets('without Stripe the new link is remembered, and goes off '
+          'later', (tester) async {
+        final (:phone, tip: _, :made) = await gone(tester);
+        w.stripe.lost = 'POST';
+        await back(tester);
+        expect(find.text('below'), findsOneWidget);
+        expect(on(made), isTrue);
+        w.stripe.lost = null;
+        await tester.runAsync(() async {
+          await phone.stripe.forgetDeletedBands();
+          await pumpEventQueue(times: 200);
+        });
+        expect(on(made), isFalse);
+      });
+    });
+
     testWidgets('after "Done" has failed Back leaves, and the link goes off',
         (tester) async {
       final (:phone, :tip, :made) = await created(tester);

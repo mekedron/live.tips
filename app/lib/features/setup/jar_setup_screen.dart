@@ -10,6 +10,7 @@ import '../../data/repository/account_data_repository.dart';
 import '../../data/stripe/stripe_requests.dart';
 import '../../domain/tip_jar.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/ended_account.dart';
 import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
@@ -217,9 +218,11 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
     if (!await ensureSignedIn(context, ref) || !mounted) return;
     // Captured up front: setTipJar can swap RootGate's home away from this
     // screen (fresh onboarding), unmounting us before the pushes below.
-    final navigator = Navigator.of(context);
     final app = ref.read(appStateProvider);
-    if (app.accountId != _bandId) return;
+    // The band was deleted on another device, or another account is open.
+    if (app.accountId != _bandId) return _leave();
+    final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
     final tabs = ref.read(shellTabRequestProvider.notifier);
     final keys = ref.read(stripeKeyProvider.notifier);
     final notifier = ref.read(appStateProvider.notifier);
@@ -299,11 +302,42 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       tabs.request(thenOpen);
     }
     if (widget.recreate) {
-      if (mounted) navigator.pop();
+      if (mounted) _closeRoute(navigator, route);
       return;
     }
     // Fresh (RootGate's hasStripe-but-no-jar fallback): setTipJar swaps
     // RootGate to the shell on its own — nothing more to push.
+  }
+
+  /// Back on the page with the new link. It says that the link is live, so this
+  /// is "Done", too. When the artist does not sign in again for that, the page
+  /// closes without the link.
+  Future<void> _back() async {
+    await _finish();
+    if (mounted &&
+        _created != null &&
+        !_tried &&
+        ref.read(endedAccountProvider) != null) {
+      await _leave();
+    }
+  }
+
+  /// Closes the page without the link, which goes off ([dispose]). When there is
+  /// no page below, this one is as before the link was made.
+  Future<void> _leave() async {
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isFirst) {
+      return _closeRoute(Navigator.of(context), route);
+    }
+    await _dropCreated(mayBeOnPage: _tried);
+    if (mounted) setState(() {});
+  }
+
+  /// The artist can have left the page already, which then still closes, or have
+  /// opened another one on top of it.
+  static void _closeRoute(NavigatorState navigator, ModalRoute<void>? route) {
+    if (route == null || !route.isActive) return;
+    route.isCurrent ? navigator.pop() : navigator.removeRoute(route);
   }
 
   /// Backs out of Stripe setup. A key that was connected just now goes. Any
@@ -342,11 +376,10 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // The page says that the link is live. So Back is "Done", too.
     return PopScope(
       canPop: _created == null || _busy || _tried,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_task.run(context, _finish));
+        if (!didPop) unawaited(_task.run(context, _back));
       },
       child: _buildPage(),
     );
