@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/auth_providers.dart';
 import '../../state/deleted_accounts.dart';
 import '../../state/device_providers.dart';
+import '../../state/profile_move.dart';
 import '../../state/providers.dart';
 import '../../state/session_coordinator.dart';
 import '../../state/set_settler.dart';
@@ -67,7 +68,7 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
   int _refusals = 0;
   Timer? _registerAgain;
 
-  /// The message that this device was signed out, while it is on screen.
+  /// The message of [_tellSignedOut], while it is on screen or waits for it.
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _notice;
   Timer? _heartbeat;
 
@@ -238,6 +239,27 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
     unawaited(showSignOutOthersResult(context, others, result));
   }
 
+  /// What the artist has to know after an account left: that another device
+  /// signed this one out ([revoked]), and that a move was cut off by it.
+  void _tellSignedOut({bool revoked = false}) {
+    final kept =
+        ref.read(profileMoveProvider.notifier).takeKept(revoked: revoked);
+    final texts = [
+      if (revoked) context.s.t('settings.security.revoked_notice'),
+      if (kept != null) context.s.t(kept),
+    ];
+    if (texts.isEmpty) return;
+    final notice = ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+      content: Text(texts.join('\n\n')),
+      // Long enough to read all of it.
+      duration: Duration(seconds: texts.length > 1 ? 15 : 10),
+    ));
+    _notice = notice;
+    notice?.closed.whenComplete(() {
+      if (identical(_notice, notice)) _notice = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(signOutOthersProvider, (_, _) => _tellSignOutOthers());
@@ -251,7 +273,7 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
         return;
       }
       // Signed in again, it would say the opposite of what is true.
-      _notice?.close();
+      if (_notice != null) ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
       // Not before everybody has heard of the new user: until then the registry
       // may still be the one from before.
       scheduleMicrotask(() {
@@ -284,13 +306,8 @@ class _DeviceSessionGuardState extends ConsumerState<DeviceSessionGuard>
         _onSuspicion();
       }
     });
-    ref.listen(signedOutHereProvider, (_, _) => _notice =
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-          content: Text(context.s.t('settings.security.revoked_notice')),
-          // Long enough to read all of it.
-          duration: const Duration(seconds: 10),
-        ))
-          ?..closed.whenComplete(() => _notice = null));
+    ref.listen(signedOutHereProvider, (_, _) => _tellSignedOut(revoked: true));
+    ref.listen(profileMoveProvider, (_, _) => _tellSignedOut());
     return widget.child;
   }
 }

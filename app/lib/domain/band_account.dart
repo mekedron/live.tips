@@ -112,6 +112,14 @@ class AccountsRegistry {
     );
   }
 
+  /// Without band [id]. When it was the active one, the first of the others is.
+  AccountsRegistry withoutBand(String id) {
+    final rest = withoutAccount(id);
+    return rest.contains(rest.activeId) || rest.accounts.isEmpty
+        ? rest
+        : rest.withActive(rest.accounts.first.id);
+  }
+
   AccountsRegistry withRenamed(String id, String name,
           {String? country, String? currency, String? thankYouMessage}) =>
       AccountsRegistry(

@@ -259,15 +259,14 @@ void main() {
   }
 
   testWidgets('a move into the account connects every moved page, and only '
-      'once the profiles have left the device', (tester) async {
+      'once its profile has left the device', (tester) async {
     late final _World world;
-    final onDeviceAtClaim = <int>[];
+    final onDeviceAtClaim = <bool>[];
     world = await _world(user: _google, pages: {
       _google: {'band_x': null},
     }, routes: {
-      'claimJar': (_) {
-        onDeviceAtClaim
-            .add(world.store.readAccountsRegistry()!.accounts.length);
+      'claimJar': (data) {
+        onDeviceAtClaim.add(world.store.hasBand(data['bandId'] as String));
         return const {};
       },
     });
@@ -292,7 +291,7 @@ void main() {
           _routed('jar_band_m', 'band_m'),
           _routed('jar_band_n', 'band_n'),
         ]));
-    expect(onDeviceAtClaim, everyElement(0));
+    expect(onDeviceAtClaim, everyElement(isFalse));
   });
 
   testWidgets('a move that stopped halfway leaves the page with the profile '
