@@ -395,6 +395,7 @@
   "settings.main.stop_session_remove": "Stöðvaðu settið í beinni áður en þú fjarlægir reikning.",
   "settings.main.stripe_add_subtitle": "Staðfest kortaþjórfé",
   "settings.main.stripe_connected_subtitle": "{key} — staðfest kortaþjórfé",
+  "settings.main.stripe_no_key_here": "Kortaþjórfé berst. Lykillinn er ekki í þessu tæki.",
   "settings.main.switch_account": "Skipta um reikning",
   "settings.main.switch_account_subtitle": "Vinna með annan reikning í þessu tæki",
   "settings.main.theme_auto": "Sjálfvirkt",

@@ -381,6 +381,7 @@
   "settings.main.stop_session_remove": "Ferma la sessione dal vivo prima di rimuovere un account.",
   "settings.main.stripe_add_subtitle": "Mance con carta verificate",
   "settings.main.stripe_connected_subtitle": "{key} — mance con carta verificate",
+  "settings.main.stripe_no_key_here": "Le mance con carta arrivano. La chiave non è su questo dispositivo.",
   "settings.main.switch_account": "Cambia account",
   "settings.main.switch_account_subtitle": "Lavora con un altro account su questo dispositivo",
   "settings.main.theme_auto": "Auto",

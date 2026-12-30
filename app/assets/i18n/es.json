@@ -395,6 +395,7 @@
   "settings.main.stop_session_remove": "Detén la sesión en directo antes de quitar una cuenta.",
   "settings.main.stripe_add_subtitle": "Propinas con tarjeta verificadas",
   "settings.main.stripe_connected_subtitle": "{key} — propinas con tarjeta verificadas",
+  "settings.main.stripe_no_key_here": "Las propinas con tarjeta llegan. La clave no está en este dispositivo.",
   "settings.main.switch_account": "Cambiar de cuenta",
   "settings.main.switch_account_subtitle": "Trabaja con otra cuenta en este dispositivo",
   "settings.main.theme_auto": "Automático",
