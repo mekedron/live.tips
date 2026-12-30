@@ -856,6 +856,7 @@
   "tip_page.delete": "Eliminar página de gorjetas",
   "tip_page.delete_title": "Eliminar a página de gorjetas?",
   "tip_page.delete_body": "Os códigos QR impressos que abrem esta página deixam de funcionar.",
+  "tip_page.delete_set_runs": "Há uma atuação a decorrer. Para-a primeiro e depois elimina a página.",
   "tip_page.delete_stripe_stays": "Os que abrem a página da Stripe continuam a funcionar.",
   "tip_page.deleted": "Página de gorjetas eliminada",
   "welcome.feature_jar_body": "Vê o teu frasco 3D encher em direção à meta desta noite, gorjeta a gorjeta.",

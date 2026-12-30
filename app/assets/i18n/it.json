@@ -766,6 +766,7 @@
   "tip_page.delete": "Elimina pagina delle mance",
   "tip_page.delete_title": "Eliminare la pagina delle mance?",
   "tip_page.delete_body": "I QR code stampati che aprono questa pagina smettono di funzionare.",
+  "tip_page.delete_set_runs": "Un set è in corso. Prima fermalo, poi elimina la pagina.",
   "tip_page.delete_stripe_stays": "Quelli che aprono la pagina di Stripe continuano a funzionare.",
   "tip_page.deleted": "Pagina delle mance eliminata",
   "welcome.feature_jar_body": "Guarda il tuo barattolo 3D riempirsi verso l'obiettivo della serata, mancia dopo mancia.",

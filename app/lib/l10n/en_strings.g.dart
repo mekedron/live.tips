@@ -1501,6 +1501,7 @@ const Map<String, String> kEnStrings = {
   "tip_page.cards_only_note": "Fans see no amounts and no songs.",
   "tip_page.delete": "Delete tip page",
   "tip_page.delete_body": "Printed QR codes that open this page stop working.",
+  "tip_page.delete_set_runs": "A set is running. Stop it first, then delete the page.",
   "tip_page.delete_stripe_stays": "Those that open Stripe's page keep working.",
   "tip_page.delete_title": "Delete tip page?",
   "tip_page.deleted": "Tip page deleted",

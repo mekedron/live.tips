@@ -60,7 +60,7 @@ void main() {
             }.contains(key))
           key,
     ];
-    expect(keys, hasLength(32));
+    expect(keys, hasLength(33));
     for (final locale in kAppLocales) {
       expect({for (final key in keys) if (!read(locale.code).containsKey(key)) key},
           isEmpty,

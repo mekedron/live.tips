@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/firebase/transact.dart' show isConnectionTrouble;
 import '../../data/relay/relay_client.dart';
 import '../../data/repository/account_data_repository.dart' show answeredSoon;
 import '../../domain/app_settings.dart';
@@ -214,12 +215,14 @@ class _DeleteTipPageButtonState extends ConsumerState<DeleteTipPageButton> {
       } on BandGone {
         // Deleted meanwhile, and its page with it. Or the sign-in has ended.
         if (mounted) await ensureSignedIn(context, ref);
+      } on SetRuns {
+        say('tip_page.delete_set_runs');
       } catch (e) {
         // What the server says is for the log.
         debugPrint('tip page not deleted: $e');
         if (!mounted || !await ensureSignedIn(context, ref)) return;
         say(
-          e is RelayNetworkException
+          e is RelayNetworkException || isConnectionTrouble(e)
               ? 'stripe.error.no_connection'
               : 'settings.error_server',
         );

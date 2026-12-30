@@ -856,6 +856,7 @@
   "tip_page.delete": "Bahşiş sayfasını sil",
   "tip_page.delete_title": "Bahşiş sayfası silinsin mi?",
   "tip_page.delete_body": "Bu sayfayı açan yazdırılmış QR kodları çalışmayı durdurur.",
+  "tip_page.delete_set_runs": "Bir set sürüyor. Önce onu durdur, sonra sayfayı sil.",
   "tip_page.delete_stripe_stays": "Stripe sayfasını açanlar çalışmaya devam eder.",
   "tip_page.deleted": "Bahşiş sayfası silindi",
   "welcome.feature_jar_body": "3D kavanozunun bu geceki hedefe doğru, bahşiş bahşiş dolmasını izle.",

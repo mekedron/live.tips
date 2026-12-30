@@ -856,6 +856,7 @@
   "tip_page.delete": "Trinkgeldseite löschen",
   "tip_page.delete_title": "Trinkgeldseite löschen?",
   "tip_page.delete_body": "Ausgedruckte QR-Codes, die diese Seite öffnen, funktionieren dann nicht mehr.",
+  "tip_page.delete_set_runs": "Ein Set läuft. Stoppe es zuerst und lösche dann die Seite.",
   "tip_page.delete_stripe_stays": "QR-Codes, die die Seite von Stripe öffnen, funktionieren weiter.",
   "tip_page.deleted": "Trinkgeldseite gelöscht",
   "welcome.feature_jar_body": "Sieh zu, wie sich dein 3D-Glas Trinkgeld für Trinkgeld Richtung Ziel füllt.",

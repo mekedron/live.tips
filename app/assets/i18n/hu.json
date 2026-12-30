@@ -766,6 +766,7 @@
   "tip_page.delete": "Borravalóoldal törlése",
   "tip_page.delete_title": "Törlöd a borravalóoldalt?",
   "tip_page.delete_body": "Az ezt az oldalt megnyitó nyomtatott QR-kódok nem működnek tovább.",
+  "tip_page.delete_set_runs": "Egy fellépés zajlik. Előbb állítsd le, aztán töröld az oldalt.",
   "tip_page.delete_stripe_stays": "A Stripe oldalát megnyitó kódok továbbra is működnek.",
   "tip_page.deleted": "Borravalóoldal törölve",
   "welcome.feature_jar_body": "Nézd, ahogy a 3D perselyed a ma esti cél felé telik, borravalóról borravalóra.",

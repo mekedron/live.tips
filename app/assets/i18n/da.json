@@ -856,6 +856,7 @@
   "tip_page.delete": "Slet drikkepengeside",
   "tip_page.delete_title": "Slet drikkepengeside?",
   "tip_page.delete_body": "Printede QR-koder, der åbner denne side, holder op med at virke.",
+  "tip_page.delete_set_runs": "Et sæt er i gang. Stop det først, og slet så siden.",
   "tip_page.delete_stripe_stays": "De koder, der åbner Stripes side, virker stadig.",
   "tip_page.deleted": "Drikkepengesiden er slettet",
   "welcome.feature_jar_body": "Se din 3D-krukke fyldes op mod aftenens mål, skilling for skilling.",

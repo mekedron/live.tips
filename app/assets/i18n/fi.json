@@ -766,6 +766,7 @@
   "tip_page.delete": "Poista tippisivu",
   "tip_page.delete_title": "Poistetaanko tippisivu?",
   "tip_page.delete_body": "Tulostetut QR-koodit, jotka avaavat tämän sivun, lakkaavat toimimasta.",
+  "tip_page.delete_set_runs": "Setti on käynnissä. Lopeta se ensin ja poista sivu sitten.",
   "tip_page.delete_stripe_stays": "Stripen sivun avaavat koodit toimivat edelleen.",
   "tip_page.deleted": "Tippisivu poistettu",
   "welcome.feature_jar_body": "Katso 3D-purkkisi täyttyvän kohti illan tavoitetta, tippi tipiltä.",

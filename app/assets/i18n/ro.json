@@ -766,6 +766,7 @@
   "tip_page.delete": "Șterge pagina de bacșiș",
   "tip_page.delete_title": "Ștergi pagina de bacșiș?",
   "tip_page.delete_body": "Codurile QR printate care deschid această pagină nu mai funcționează.",
+  "tip_page.delete_set_runs": "Un set este în desfășurare. Oprește-l mai întâi, apoi șterge pagina.",
   "tip_page.delete_stripe_stays": "Cele care deschid pagina Stripe funcționează în continuare.",
   "tip_page.deleted": "Pagina de bacșiș a fost ștearsă",
   "welcome.feature_jar_body": "Vezi cum se umple borcanul tău 3D către obiectivul serii, bacșiș cu bacșiș.",

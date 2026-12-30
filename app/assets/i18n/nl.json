@@ -856,6 +856,7 @@
   "tip_page.delete": "Fooienpagina verwijderen",
   "tip_page.delete_title": "Fooienpagina verwijderen?",
   "tip_page.delete_body": "Geprinte QR-codes die deze pagina openen, werken dan niet meer.",
+  "tip_page.delete_set_runs": "Er is een set bezig. Stop die eerst en verwijder dan de pagina.",
   "tip_page.delete_stripe_stays": "QR-codes die de pagina van Stripe openen, blijven werken.",
   "tip_page.deleted": "Fooienpagina verwijderd",
   "welcome.feature_jar_body": "Kijk hoe je 3D-pot vol loopt richting het doel van vanavond, fooi voor fooi.",

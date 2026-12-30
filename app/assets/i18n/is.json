@@ -856,6 +856,7 @@
   "tip_page.delete": "Eyða þjórfjársíðu",
   "tip_page.delete_title": "Eyða þjórfjársíðu?",
   "tip_page.delete_body": "Prentaðir QR-kóðar sem opna þessa síðu hætta að virka.",
+  "tip_page.delete_set_runs": "Sett er í gangi. Stöðvaðu það fyrst og eyddu svo síðunni.",
   "tip_page.delete_stripe_stays": "Þeir sem opna síðu Stripe virka áfram.",
   "tip_page.deleted": "Þjórfjársíðu eytt",
   "welcome.feature_jar_body": "Horfðu á þrívíddarkrukkuna þína fyllast í átt að markmiði kvöldsins, þjórfé fyrir þjórfé.",

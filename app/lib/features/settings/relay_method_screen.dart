@@ -5,9 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
+import '../../data/firebase/transact.dart' show kTransactionPatience;
 import '../../data/relay/relay_client.dart';
 import '../../data/repository/account_data_repository.dart'
     show AccountDataRepository, LocalStoreRepository, answeredSoon;
+import '../../data/repository/firestore_repository.dart';
 import '../../data/secure_store.dart';
 import '../../domain/app_settings.dart';
 import '../../domain/relay_jar.dart';
@@ -16,6 +18,7 @@ import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
 import '../../state/auth_providers.dart';
+import '../../state/live_session_controller.dart';
 import '../../state/new_flow.dart';
 import '../../state/providers.dart';
 import '../../state/root_world.dart';
@@ -320,7 +323,8 @@ Future<bool> switchOnTipPage(
 
 /// Deletes the tip page of the band of [app] in [repo], which is there for cards
 /// alone and which the QR code does not open. False when another device has put
-/// it to use meanwhile: it stays then.
+/// it to use meanwhile: it stays then. Throws [SetRuns] while a set of the band
+/// runs on any device: the QR code on its stage may still open the page.
 Future<bool> deleteTipPage(
     WidgetRef ref, AppState app, AccountDataRepository repo) {
   final notifier = ref.read(appStateProvider.notifier);
@@ -332,6 +336,7 @@ Future<bool> deleteTipPage(
     final opensNow = app.band.qrMode == QrMode.stripe &&
         repo.readBandSettings(app.accountId).qrMode == QrMode.connected;
     if (page.hasMethods || opensNow) return false;
+    if (await _setRuns(ref, repo, app.accountId)) throw const SetRuns();
     // The account's copy goes on with a page it uses, or may use.
     if (repo is! LocalStoreRepository ||
         !copyOf(app.accountId).spares(page.jarId)) {
@@ -344,6 +349,24 @@ Future<bool> deleteTipPage(
     await notifier.clearRelayJar(repo, app.accountId);
     return true;
   });
+}
+
+/// The tip page cannot go while a set of its band runs.
+class SetRuns implements Exception {
+  const SetRuns();
+}
+
+/// Whether a set of band [bandId] of [repo] runs on any device, by the server's
+/// word: this device may not have heard of it. Throws without an answer.
+Future<bool> _setRuns(
+    WidgetRef ref, AccountDataRepository repo, String bandId) async {
+  // No other band can be open while a set runs here.
+  if (ref.read(liveSessionProvider) != null) return true;
+  if (repo is! FirestoreRepository) return false;
+  final set = await ref
+      .read(setOnServerProvider)(repo.uid)
+      .timeout(kTransactionPatience);
+  return liveBandId(set) == bandId;
 }
 
 /// Band [bandId] of [repo] gets a new page in place of [lost], which takes no

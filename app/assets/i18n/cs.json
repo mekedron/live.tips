@@ -856,6 +856,7 @@
   "tip_page.delete": "Smazat stránku se spropitným",
   "tip_page.delete_title": "Smazat stránku se spropitným?",
   "tip_page.delete_body": "Vytištěné QR kódy, které na tuto stránku vedou, přestanou fungovat.",
+  "tip_page.delete_set_runs": "Právě běží set. Nejdřív ho zastav, pak stránku smaž.",
   "tip_page.delete_stripe_stays": "Ty, které otevírají stránku Stripe, budou fungovat dál.",
   "tip_page.deleted": "Stránka se spropitným je smazaná",
   "welcome.feature_jar_body": "Sleduj, jak se tvoje 3D kasička plní k dnešnímu cíli, spropitné za spropitným.",

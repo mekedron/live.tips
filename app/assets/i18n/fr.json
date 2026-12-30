@@ -766,6 +766,7 @@
   "tip_page.delete": "Supprimer la page de pourboires",
   "tip_page.delete_title": "Supprimer la page de pourboires ?",
   "tip_page.delete_body": "Les QR codes imprimés qui ouvrent cette page cessent de fonctionner.",
+  "tip_page.delete_set_runs": "Un set est en cours. Arrêtez-le d'abord, puis supprimez la page.",
   "tip_page.delete_stripe_stays": "Ceux qui ouvrent la page de Stripe continuent de fonctionner.",
   "tip_page.deleted": "Page de pourboires supprimée",
   "welcome.feature_jar_body": "Regardez votre pot 3D se remplir vers l'objectif du soir, pourboire après pourboire.",

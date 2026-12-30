@@ -856,6 +856,7 @@
   "tip_page.delete": "Eliminar página de propinas",
   "tip_page.delete_title": "¿Eliminar la página de propinas?",
   "tip_page.delete_body": "Los códigos QR impresos que abren esta página dejan de funcionar.",
+  "tip_page.delete_set_runs": "Hay un set en marcha. Detenlo primero y luego elimina la página.",
   "tip_page.delete_stripe_stays": "Los que abren la página de Stripe siguen funcionando.",
   "tip_page.deleted": "Página de propinas eliminada",
   "welcome.feature_jar_body": "Mira cómo tu bote en 3D se llena hacia la meta de la noche, propina a propina.",

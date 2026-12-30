@@ -856,6 +856,7 @@
   "tip_page.delete": "Usuń stronę napiwków",
   "tip_page.delete_title": "Usunąć stronę napiwków?",
   "tip_page.delete_body": "Wydrukowane kody QR, które otwierają tę stronę, przestaną działać.",
+  "tip_page.delete_set_runs": "Trwa sesja. Najpierw ją zatrzymaj, potem usuń stronę.",
   "tip_page.delete_stripe_stays": "Te, które otwierają stronę Stripe, będą działać dalej.",
   "tip_page.deleted": "Strona napiwków usunięta",
   "welcome.feature_jar_body": "Patrz, jak Twój słoik 3D zapełnia się w stronę dzisiejszego celu, napiwek po napiwku.",
