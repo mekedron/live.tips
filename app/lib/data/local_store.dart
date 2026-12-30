@@ -130,6 +130,7 @@ class LocalStore {
   static const kStripeDeviceStateBase = 'stripe_device_state_v1';
   static const kHadPaymentMethodBase = 'had_payment_method_v1';
   static const kInAccountsBase = 'in_accounts_v1';
+  static const kSentDetailsBase = 'sent_details_v1';
   static const kAccountCopyBase = 'account_copy_v1';
   static const kOwnPageLinksBase = 'own_page_links_v1';
 
@@ -172,6 +173,7 @@ class LocalStore {
     kStripeDeviceStateBase,
     kHadPaymentMethodBase,
     kInAccountsBase,
+    kSentDetailsBase,
     kAccountCopyBase,
     kOwnPageLinksBase,
   ];
@@ -244,9 +246,10 @@ class LocalStore {
   /// Removes every local blob belonging to [accountId].
   Future<void> wipeAccount(String accountId) async {
     if (!_owned(accountId)) return;
-    for (final base in accountKeyBases) {
-      await _prefs.remove(accountKey(base, accountId));
-    }
+    await Future.wait([
+      for (final base in accountKeyBases)
+        _prefs.remove(accountKey(base, accountId)),
+    ]);
   }
 
   /// Account ids whose keychain secrets still need deleting — recorded when
@@ -564,6 +567,23 @@ class LocalStore {
     }
   }
 
+  /// The unfinished upload into account [uid] does not resume, and the next one
+  /// moves what the artist picks then. That the account may have a band stays
+  /// known when it was sent ([noteSending]). Of an upload of an older version
+  /// nobody knows, so that counts for all.
+  Future<void> endCloudUpload(String uid) async {
+    final upload = readCloudUploadPending();
+    if (upload?.uid != uid) return;
+    final here = readAccountsRegistry();
+    for (final id in upload!.bandIds) {
+      if ((here?.contains(id) ?? false) &&
+          (!_uploadNotesCopies || _accountCopies(id).containsKey(uid))) {
+        await noteInAccount(uid, id);
+      }
+    }
+    await clearCloudUploadPending();
+  }
+
   Future<void> saveCloudUploadPending(String uid, List<String> bandIds) =>
       _setString(_kCloudUploadPending,
           jsonEncode({'uid': uid, 'bandIds': bandIds, 'notesCopies': true}));
@@ -619,6 +639,13 @@ class LocalStore {
   Future<void> markCloudUploadOffered(String uid, List<String> bandIds) =>
       _prefs.setStringList('cloud_upload_offered_v2_$uid',
           {...readCloudUploadOfferedBands(uid), ...bandIds}.toList());
+
+  /// The move of [bandIds] was cut off: the next sign-in asks about them again.
+  Future<void> forgetCloudUploadOffered(String uid, Set<String> bandIds) =>
+      _prefs.setStringList('cloud_upload_offered_v2_$uid', [
+        for (final id in readCloudUploadOfferedBands(uid))
+          if (!bandIds.contains(id)) id,
+      ]);
 
   /// Whether a payment method was disconnected from this band. It stays until
   /// the band is deleted, so a band that was in use never reads as unfinished.
@@ -813,7 +840,7 @@ class LocalStore {
   /// without one: an upload took the whole band, and no tip has come to the
   /// history here since.
   bool accountKeeps(String bandId) =>
-      !_prefs.containsKey(accountKey(kActiveSessionBase, bandId)) &&
+      !hasActiveSession(bandId) &&
       _inAccounts(bandId).containsValue(historyMark(bandId));
 
   /// Changes with every change of the band's history on this device.
@@ -823,6 +850,69 @@ class LocalStore {
         _getString(accountKey(kRelayHistoryBase, bandId)),
       ])))
       .toString();
+
+  /// Changes with every change of the details of band [bandId]: its entry in the
+  /// list, its settings and its payment methods. Sets and tips are no details.
+  String detailsMark(String bandId) => _mark([
+        for (final band
+            in readAccountsRegistry()?.accounts ?? const <BandAccount>[])
+          if (band.id == bandId) band.toJson(),
+        for (final base in const [
+          kTipJarBase,
+          kRelayJarBase,
+          kBandSettingsBase,
+        ])
+          _getString(accountKey(base, bandId)),
+        readHadPaymentMethod(bandId),
+      ]);
+
+  /// Changes with every change of what an upload sends of band [bandId].
+  String uploadMark(String bandId) =>
+      _mark([detailsMark(bandId), historyMark(bandId)]);
+
+  static String _mark(Object? of) =>
+      sha256.convert(utf8.encode(jsonEncode(of))).toString();
+
+  Map<String, dynamic> _sentDetails(String bandId) =>
+      _readMap(accountKey(kSentDetailsBase, bandId)) ?? const {};
+
+  /// The details of band [bandId] that account [uid] has confirmed last, as
+  /// [detailsMark], and whether it has confirmed the secret of the tip page, too.
+  /// Null when it has none from here.
+  ({String details, bool secret})? readSentDetails(
+          String uid, String bandId) =>
+      switch (_sentDetails(bandId)[uid]) {
+        {'details': final String details, 'secret': final bool secret} => (
+            details: details,
+            secret: secret
+          ),
+        _ => null,
+      };
+
+  Future<void> noteSentDetails(String uid, String bandId,
+          {required String details, bool secret = false}) =>
+      _setString(
+          accountKey(kSentDetailsBase, bandId),
+          jsonEncode({
+            ..._sentDetails(bandId),
+            uid: {'details': details, 'secret': secret},
+          }));
+
+  bool hasActiveSession(String bandId) =>
+      _prefs.containsKey(accountKey(kActiveSessionBase, bandId));
+
+  /// Takes band [bandId] off the profile without an account, with everything it
+  /// has here. The list and the data go in one step for the rest of the app: a
+  /// change that came in between would be lost.
+  Future<void> removeBand(String bandId) async {
+    final registry = readAccountsRegistry();
+    // The list first: when the app ends in between, what is left of the band
+    // must not look like one that the artist changed.
+    await Future.wait([
+      if (registry != null) saveAccountsRegistry(registry.withoutBand(bandId)),
+      wipeAccount(bandId),
+    ]);
+  }
 
   /// The accounts that have band [bandId], too, each with the [historyMark] of
   /// what it got. That is empty when nobody knows whether it got all. It
@@ -855,6 +945,9 @@ class LocalStore {
     left.isEmpty
         ? await _prefs.remove(key)
         : await _setString(key, jsonEncode(left));
+    final sent = {..._sentDetails(bandId)};
+    if (sent.remove(uid) == null) return;
+    await _setString(accountKey(kSentDetailsBase, bandId), jsonEncode(sent));
   }
 
   /// What the accounts use for band [bandId] of the profile without one, by
@@ -1107,6 +1200,7 @@ class LocalStore {
   /// more. Its prices stay in the currency they are in.
   Future<void> _stopUsing(String bandId, Set<String> gone) async {
     if (_usedHere(bandId).intersection(gone).isEmpty) return;
+    final details = detailsMark(bandId);
     final jar = readTipJar(bandId);
     final page = readRelayJar(bandId);
     final currency = page?.currency ?? jar?.currency;
@@ -1134,6 +1228,15 @@ class LocalStore {
     }
     if (gone.contains(jar?.paymentLinkId)) await clearTipJar(bandId);
     if (gone.contains(page?.jarId)) await clearRelayJar(bandId);
+    // The artist has changed nothing here: what an account has confirmed is
+    // still what is here.
+    final sent = _sentDetails(bandId);
+    for (final uid in [...sent.keys]) {
+      final was = readSentDetails(uid, bandId);
+      if (was?.details != details) continue;
+      await noteSentDetails(uid, bandId,
+          details: detailsMark(bandId), secret: was!.secret);
+    }
   }
 
   Future<void> noteStripeKeyBand(String uid, String bandId) async {
@@ -1235,6 +1338,7 @@ class LocalStore {
   /// it has none of the bands here any more.
   Future<void> disownStripeLeftovers(String uid) async {
     await letGoOfAccount(uid);
+    if (readCloudUploadPending()?.uid == uid) await clearCloudUploadPending();
     await _saveStripeLeftovers([
       for (final kept in readStripeLeftovers())
         if (kept.uid != uid)

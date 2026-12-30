@@ -152,11 +152,13 @@ class SharedPageClient extends RelayClient {
       for (final song in _data.readBandSettings(_bandId).songRequests.songs)
         if (song.stripe case final link? when link.currency == null) song.id,
     };
-    final songs = [
-      for (final song in _songsOf(config))
-        if (!unknown.contains(song['id'])) song,
-    ];
-    return songs.isEmpty ? kNoSongsWire : {...config, 'songs': songs};
+    return {
+      ...config,
+      'songs': [
+        for (final song in _songsOf(config))
+          if (!unknown.contains(song['id'])) song,
+      ],
+    };
   }
 
   @override

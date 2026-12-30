@@ -102,8 +102,10 @@ void main() {
   /// Flips the band's song-request master switch (the start() default).
   Future<void> enableRequests() async {
     final app = container.read(appStateProvider);
-    await container.read(appStateProvider.notifier).updateBand(app.band
-        .copyWith(songRequests: const SongRequestSettings(enabled: true)));
+    await container.read(appStateProvider.notifier).saveSongRequests(
+        container.read(accountDataRepositoryProvider),
+        app.storageId,
+        const SongRequestSettings(enabled: true));
   }
 
   test('a second stop, also one for a sign-out, keeps the set once', () async {

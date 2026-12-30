@@ -28,6 +28,9 @@ import 'notifications_screen.dart';
 ///    so a rotated/lost/pruned token or a changed language is re-written
 ///    (switches especially: that is when the functions SDK used to murder
 ///    the token — see data/firebase/callables.dart);
+///  - an entry that comes to say "on" without a token gets one, however it got
+///    there: a sign-in brought the choice back, or another tab was closed too
+///    early;
 ///  - FCM's own onTokenRefresh does the same the moment it fires;
 ///  - a resume re-checks the OS permission (the user may have flipped it in
 ///    browser/OS settings while we were backgrounded) by invalidating
@@ -219,7 +222,10 @@ class _PushTokenGuardState extends ConsumerState<PushTokenGuard>
 
   void _maintain() {
     if (!mounted) return;
-    unawaited(ref.read(pushRegistrationProvider).maintain());
+    final token = ref.read(pushTokenStateProvider);
+    unawaited(ref
+        .read(pushRegistrationProvider)
+        .maintain(token.uid, token.state == PushTokenState.missing));
   }
 
   @override
@@ -233,6 +239,16 @@ class _PushTokenGuardState extends ConsumerState<PushTokenGuard>
         _maintain();
         _maybeOpenBootLink();
       }
+    });
+    ref.listen(pushTokenStateProvider, (previous, next) {
+      final uid = next.uid;
+      if (uid == null || next.state != PushTokenState.missing) return;
+      // The server removed a dead token. The phone may hand out the same one
+      // again, so this waits for the next start or return to the front.
+      if (previous?.uid == uid && previous?.state == PushTokenState.there) {
+        return;
+      }
+      unawaited(ref.read(pushRegistrationProvider).tokenMissing(uid));
     });
     ref.listen(pushServiceProvider, (previous, next) {
       _refresh?.cancel();

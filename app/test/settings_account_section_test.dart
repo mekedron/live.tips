@@ -5,6 +5,7 @@ import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/band_account.dart';
 import 'package:live_tips/features/account/cloud_upload_offer.dart';
 import 'package:live_tips/features/settings/cloud_account_screen.dart';
 import 'package:live_tips/features/settings/settings_screen.dart';
@@ -57,6 +58,8 @@ Future<void> _pumpSettings(
         if (uploads != null)
           cloudUploadRunnerProvider.overrideWithValue((uid, {selectedBandIds, onProgress}) async {
             uploads.add(uid);
+            await localStore.saveAccountsRegistry(
+                const AccountsRegistry(accounts: [], activeId: ''));
             return null;
           }),
       ],

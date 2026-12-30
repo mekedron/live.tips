@@ -96,6 +96,7 @@ void main() {
         .doc('users/$_uid/bands/band_3')
         .set({'name': 'The Foxes', 'createdAtMs': 1});
     await store.saveTipJar('band_3', TipJar.demo);
+    await store.saveCloudUploadPending(_uid, ['acc_old']);
     slots = {_uid: 'acct_slot_0'};
     copies = {for (var i = 0; i < 3; i++) 'acct_slot_$i': _Copy()};
     sessions = AccountSessions(
@@ -143,6 +144,7 @@ void main() {
     await store.saveActiveCloudBand(_uid, 'band_2');
     await store.savePendingTermsAcceptance(_uid,
         version: '1', language: 'en', acceptedAtMs: 1);
+    await store.saveCloudUploadPending(_uid, ['acc_new']);
   }
 
   Future<void> expectOpen() async {
@@ -155,6 +157,7 @@ void main() {
     expect(store.readStripeKeyBands(_uid), contains('band_2'));
     expect(store.readActiveCloudBand(_uid), 'band_2');
     expect(store.readPendingTermsAcceptance(_uid), isNotNull);
+    expect(store.readCloudUploadPending()?.bandIds, ['acc_new']);
     expect(store.readPendingSecretWipes(), isEmpty);
   }
 
@@ -169,6 +172,7 @@ void main() {
     expect(store.readStripeKeyBands(_uid), isEmpty);
     expect(store.readTipJar('band_3'), isNull);
     expect(store.readActiveCloudBand(_uid), isNull);
+    expect(store.readCloudUploadPending(), isNull);
   }
 
   test('nobody signs in: nothing is left', () async {

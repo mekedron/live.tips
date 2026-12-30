@@ -70,6 +70,20 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
     if (picked != null && mounted) setState(() => _country = picked);
   }
 
+  /// The currency of the band with [country]. An existing band keeps the one it
+  /// has, unless it is only the one of its country. Song requests that are on
+  /// are a reason to ask, and then the artist decides.
+  String _currencyWith(String country) {
+    final of = currencyOfCountry(country);
+    final app = ref.read(appStateProvider);
+    if (_pendingProfile ||
+        app.songsGoOff(of) ||
+        app.activeAccount?.country != null && currencyFollowsCountry(app)) {
+      return of;
+    }
+    return app.ownCurrency ?? of;
+  }
+
   Future<void> _continue() async {
     if (_busy) return;
     final name = _name.text.trim();
@@ -82,15 +96,16 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
       if (!mounted || _country == null) return;
     }
     final app = ref.read(appStateProvider);
+    final currency = _currencyWith(_country!);
     if (!_pendingProfile &&
-        app.songsGoOff(currencyOfCountry(_country)) &&
+        app.songsGoOff(currency) &&
         (!await confirmSongsGoOff(context, app.knownSongCurrency) ||
             !mounted)) {
       return;
     }
     setState(() => _busy = true);
     try {
-      await _save(name, _country!);
+      await _save(name, _country!, currency);
     } catch (_) {
       if (mounted) setState(() => _error = context.s.t('start.name.failed'));
     } finally {
@@ -98,11 +113,10 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
     }
   }
 
-  Future<void> _save(String name, String country) async {
+  Future<void> _save(String name, String country, String currency) async {
     final thanks = context.s.t('onboarding.details.thanks_default');
     final failed = context.s.t('start.name.failed');
     final notifier = ref.read(appStateProvider.notifier);
-    final currency = currencyOfCountry(country);
     final creates =
         _pendingProfile || ref.read(appStateProvider).activeAccount == null;
     if (creates) {
@@ -133,10 +147,10 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
     }
     // Closing, when the account was deleted: nothing opens on top any more.
     if (!mounted || ModalRoute.of(context)?.isActive == false) return;
-    unawaited(_next(country));
+    unawaited(_next(country, currency));
   }
 
-  Future<void> _next(String country) async {
+  Future<void> _next(String country, String currency) async {
     final navigator = Navigator.of(context);
     if (waysToGetTipped(country).isEmpty) {
       final change = await navigator.push<bool>(MaterialPageRoute(
@@ -146,7 +160,7 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
     } else if (widget.practice) {
       await navigator.push(MaterialPageRoute<void>(
         builder: (_) => PracticeTipScreen(
-          currency: currencyOfCountry(country),
+          currency: currency,
           onContinue: (context) => pushWayChoice(context, ref, country),
         ),
       ));
@@ -184,6 +198,11 @@ class _StartNameScreenState extends ConsumerState<StartNameScreen> {
         const SizedBox(height: 14),
         CountryRow(
           country: _country,
+          withCurrency: switch (_country) {
+            null => true,
+            final country =>
+              _currencyWith(country) == currencyOfCountry(country),
+          },
           onTap: () => unawaited(_chooseCountry()),
         ),
       ],
