@@ -194,6 +194,34 @@ void main() {
     expect(h.local.readPendingRedirect(), isNull);
   });
 
+  test('an acceptance beside the button is known before the account is '
+      'published', () async {
+    for (final language in ['en', null]) {
+      final h = await _harness(
+        bridge: const BridgeResponse(nonce: 'n1', token: 'token_casey'),
+        pending: PendingRedirect(
+          appName: 'acct_slot_0',
+          provider: 'google',
+          link: false,
+          origin: RedirectOrigin.settings,
+          nonce: 'n1',
+          termsLanguage: language,
+        ),
+      );
+      bool? known;
+      h.container.listen(authControllerProvider.select((s) => s.user),
+          (_, user) {
+        if (user != null) {
+          known ??= h.container.read(termsSettledProvider).contains(user.uid);
+        }
+      });
+      await h.container
+          .read(authControllerProvider.notifier)
+          .consumePendingRedirect();
+      expect(known, language != null);
+    }
+  });
+
   test('a response whose nonce does not match is NOT ours — no token is '
       'redeemed, and no account is conjured', () async {
     // A stale fragment (an old bookmark, a crafted link) must not be able to
