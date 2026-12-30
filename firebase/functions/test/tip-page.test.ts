@@ -390,11 +390,11 @@ describe("what the page tells a fan about their data", () => {
     html.slice(html.indexOf("<footer>"), html.indexOf("</footer>")).replace(/\s+/g, " ");
   const routed = { routed: true, url: PAGE_URL };
 
-  it("an unrouted jar: an hour in the queue, then deleted, and no word of a history on our side", () => {
+  it("an unrouted jar: an hour in the queue, then deleted, unless the page moves into an account", () => {
     const footer = footerOf(renderTipPage(profile, "k"));
-    expect(footer).toContain("for about an hour and is then deleted");
-    expect(footer).not.toContain("24 months");
-    expect(footer).not.toContain("tip history");
+    expect(footer).toContain("for about an hour and is then deleted, unless the performer moves this page into an account");
+    expect(footer).toContain("Then it is kept in their tip history, and a name and message are removed after 24 months");
+    expect(footer).not.toContain("kept in the performer's tip history");
   });
 
   it("a routed jar: kept in the history, name and message gone after 24 months, no promise of deletion", () => {

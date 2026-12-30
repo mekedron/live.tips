@@ -1,8 +1,8 @@
 ---
 title: Käyttöehdot
 description: live.tips on ilmaista, avoimen lähdekoodin ohjelmistoa. Emme ole maksupalvelu, emme koskaan pidä hallussamme rahojasi, emmekä lupaa mitään tipeistä, joita emme voi nähdä. Yksityiskohdat, selkokielellä.
-updated: 2026-12-28
-updated_label: Päivitetty viimeksi 28. joulukuuta 2026
+updated: 2026-12-30
+updated_label: Päivitetty viimeksi 30. joulukuuta 2026
 ---
 
 Nämä ehdot koskevat live.tips-sovellusta, tätä sivustoa, valinnaista live.tips-**tiliä** ja
@@ -179,7 +179,10 @@ ja tipit voivat viivästyä tai kadota. Se, kuinka kauan tippi säilytetään, r
 artisti kirjautunut sisään: **tippisivun, jonka takana ei ole tiliä**, kohdalla välitin ei
 tarkoituksella säilytä mitään, minkä avulla kukaan voisi jälkikäteen palauttaa tipin —
 toimitettu poistetaan sillä hetkellä, kun artistin näyttö näyttää sen, ja toimittamatta jäänyt
-poistetaan noin 70 minuutin kuluessa. **Kirjautuneen tilin** kohdalla tippi kirjoitetaan
+poistetaan noin 70 minuutin kuluessa.
+Tästä on yksi poikkeus: jos artisti siirtää sivun tilille tuona aikana, odottavat tipit
+siirtyvät sen tilin historiaan. Siellä nimet ja viestit poistetaan 24 kuukauden kuluttua.
+**Kirjautuneen tilin** kohdalla tippi kirjoitetaan
 kyseisen artistin omaan historiaan ja säilytetään niin kauan kuin bändikin, paitsi että nimet
 ja viestit poistetaan 24 kuukauden kuluttua. Tietosuojaseloste kuvaa molemmat tapaukset
 kokonaisuudessaan.

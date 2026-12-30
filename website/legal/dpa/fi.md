@@ -1,8 +1,8 @@
 ---
 title: Henkilötietojen käsittelysopimus
 description: Kun fani jättää artistille nimen tai viestin, artisti päättää, miksi, ja live.tips käsittelee sitä hänen puolestaan. Tässä sopimuksessa määrätään, mitä saamme ja mitä emme saa tehdä näillä tiedoilla, kuten GDPR:n 28 artikla edellyttää.
-updated: 2026-12-27
-updated_label: Päivitetty viimeksi 27. joulukuuta 2026
+updated: 2026-12-30
+updated_label: Päivitetty viimeksi 30. joulukuuta 2026
 ---
 
 Tämä sopimus on osa [käyttöehtoja](/fi/terms/). Sen osapuolet ovat **sinä, artisti**
@@ -22,7 +22,7 @@ sopimuksella ole mitään katettavaa.
 | **Kenen tietoja** | Faniesi ja muiden ihmisten, jotka maksavat Stripe-tilisi kautta |
 | **Mitä tietoja** | Nimi tai nimimerkki, viesti, summa, valuutta, aika, maksutapa, Stripen maksuviite, toivottu biisi |
 | **Maksut, jotka eivät ole tippejä** | Jos kirjaudut Applella tai Googlella ja yhdistät Stripen sovelluksen nykyisessä versiossa, Stripe raportoi meille jokaisesta loppuun viedystä kassatapahtumasta ja jokaisesta onnistuneesta maksusta tililläsi sekä siitä, mitä se tietää maksajasta. Niin kauan kuin hallussamme on vielä Stripe-avain sovelluksen aiemmasta versiosta, myös palvelimemme kohtaa nämä maksut lukiessaan tippejäsi, ja jos kyseinen avain salli webhookin, myös Stripe raportoi ne meille. Luemme niitä vain löytääksemme tippisi emmekä tallenna muista mitään. Jokainen korttipäätemaksu lasketaan tipiksi |
-| **Kuinka kauan** | Niin kauan kuin käytät palvelua. Nimet ja viestit poistetaan 24 kuukauden kuluttua. Tippisivulla, jonka takana ei ole tiliä, toimittamatta jääneet tipit poistetaan noin 70 minuutin kuluessa |
+| **Kuinka kauan** | Niin kauan kuin käytät palvelua. Nimet ja viestit poistetaan 24 kuukauden kuluttua. Tippisivulla, jonka takana ei ole tiliä, toimittamatta jääneet tipit poistetaan noin 70 minuutin kuluessa, ellei sivua sitä ennen siirretä tilille |
 
 Emme pyydä faneilta arkaluonteisia tietoja. Fani voi silti kirjoittaa viestiin jotain
 arkaluonteista, joten älä kehota siihen.

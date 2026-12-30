@@ -439,7 +439,11 @@ Hvor den fanskrevne teksten går, og hvor lenge, avhenger av om artisten er innl
   slik at det ikke bare går tapt, og går over i det øyeblikket skjermen kobler seg til igjen. Hvis
   ingen kobler seg til, **slettes det usett**, ryddet vekk etter en fast plan. For en artist uten
   konto er **den køen det eneste stedet fanskrevet tekst lagres på tjeneren vår, og den tømmes innen
-  omtrent 70 minutter.** For å oppdage dobbelttrykk beholder vi også et enveis fingeravtrykk av et tips
+  omtrent 70 minutter.**
+  Det finnes ett unntak: Flytter artisten siden inn i en konto i løpet av den tiden, flyttes
+  tipsene som venter, til historikken til den kontoen. Der fjernes navn og hilsener etter 24
+  måneder.
+  For å oppdage dobbelttrykk beholder vi også et enveis fingeravtrykk av et tips
   til neste tips kommer, eller til siden slettes.
 - **Hvis tipssiden hører til en innlogget konto**, finnes det ingen kø. Serveren vår skriver tipset
   **rett inn i den artistens egen historikk** under uid-en deres — inn i kveldens økt hvis et sett
@@ -585,6 +589,7 @@ P.O. Box 800, 00531 Helsinki, tietosuoja@om.fi.
 
 I praksis er det meste av det allerede i dine egne hender: en artist kan slette en tipsside eller et band
 fra appen når som helst, uleverte tips fra fans på en side uten konto ryddes bort innen omtrent en time,
+med mindre siden først flyttes inn i en konto,
 og bruker du bare Stripe og aldri logger inn, har vi aldri hatt tipsene dine i det hele tatt.
 
 ## Barn

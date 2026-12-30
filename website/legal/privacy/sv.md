@@ -446,7 +446,11 @@ Vart den fanskrivna texten tar vägen, och hur länge, beror på om artisten är
   den inte helt enkelt går förlorad, och lämnas över i samma ögonblick som skärmen återansluter. Om
   ingen återansluter **raderas den osedd**, sopad bort på schema. För en artist utan konto **är den
   kön det enda ställe där fanskriven text lagras på vår server, och den töms inom ungefär 70
-  minuter.** För att upptäcka dubbeltryck behåller vi också ett envägsfingeravtryck av en dricks tills
+  minuter.**
+  Det finns ett undantag: om artisten flyttar in sidan i ett konto under den tiden flyttas den
+  väntande dricksen till det kontots historik. Där tas namn och hälsningar bort efter 24
+  månader.
+  För att upptäcka dubbeltryck behåller vi också ett envägsfingeravtryck av en dricks tills
   nästa dricks kommer in eller sidan raderas.
 - **Om drickssidan tillhör ett inloggat konto** finns ingen kö. Vår server skriver dricksen **rakt
   in i den artistens egen historik** under deras uid — in i kvällens session om ett set pågår, eller
@@ -589,7 +593,8 @@ Du kan också klaga hos dataskyddsmyndigheten där du bor. I Finland är det **D
 [tietosuoja.fi](https://tietosuoja.fi/en/), PB 800, 00531 Helsingfors, tietosuoja@om.fi.
 
 I praktiken ligger det mesta redan i dina händer: en artist kan när som helst radera en drickssida eller
-ett band från appen, ej levererad fandricks på en sida utan konto rensas bort inom ungefär en timme, och
+ett band från appen, ej levererad fandricks på en sida utan konto rensas bort inom ungefär en timme,
+om sidan inte först flyttas in i ett konto, och
 om du bara använder Stripe och aldrig loggar in har vi aldrig haft dina dricksar över huvud taget.
 
 ## Barn

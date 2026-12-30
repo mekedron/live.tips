@@ -1,8 +1,8 @@
 ---
 title: Warunki korzystania
 description: live.tips to darmowe oprogramowanie open source. Nie jesteśmy dostawcą płatności, nigdy nie przechowujemy Twoich pieniędzy i nie składamy obietnic co do napiwków, których nie widzimy. Szczegóły, prostymi słowami.
-updated: 2026-12-28
-updated_label: Ostatnia aktualizacja 28 grudnia 2026
+updated: 2026-12-30
+updated_label: Ostatnia aktualizacja 30 grudnia 2026
 ---
 
 Niniejsze warunki obejmują aplikację live.tips, tę stronę, opcjonalne **konto** live.tips
@@ -183,7 +183,10 @@ może być niedostępny, a napiwki mogą się opóźnić lub zaginąć. To, jak 
 przechowywany, zależy od tego, czy artysta jest zalogowany: w przypadku **strony napiwków, za
 którą nie stoi żadne konto**, przekaźnik celowo nie przechowuje niczego, co pozwoliłoby
 komukolwiek później odzyskać napiwek — dostarczony jest usuwany w chwili, gdy pokaże go ekran
-artysty, a niedostarczony jest usuwany w ciągu około 70 minut. W przypadku **zalogowanego
+artysty, a niedostarczony jest usuwany w ciągu około 70 minut.
+Jest jeden wyjątek: jeśli w tym czasie artysta przeniesie stronę na konto, oczekujące
+napiwki trafią do historii tego konta. Imiona i wiadomości są tam usuwane po 24 miesiącach.
+W przypadku **zalogowanego
 konta** napiwek jest zapisywany we własnej historii artysty i przechowywany tak długo, jak
 zespół, z tym że imiona i wiadomości są usuwane po 24 miesiącach. Polityka prywatności
 rozpisuje oba przypadki w całości.

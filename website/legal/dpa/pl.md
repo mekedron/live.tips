@@ -1,8 +1,8 @@
 ---
 title: Umowa powierzenia przetwarzania danych
 description: Gdy fan zostawia artyście imię lub wiadomość, o celu decyduje artysta, a live.tips przetwarza te dane dla niego. Ta umowa określa, co wolno nam robić z tymi danymi, a czego nie, zgodnie z wymogami art. 28 RODO.
-updated: 2026-12-27
-updated_label: Ostatnia aktualizacja 27 grudnia 2026
+updated: 2026-12-30
+updated_label: Ostatnia aktualizacja 30 grudnia 2026
 ---
 
 Ta umowa jest częścią [Warunków korzystania](/pl/terms/). Obowiązuje między **Tobą, artystą**
@@ -21,7 +21,7 @@ przechodzi przez nasz serwer i ta umowa nie ma czego obejmować.
 | **Czyje dane** | Twoich fanów i innych osób, które płacą przez Twoje konto Stripe |
 | **Jakie dane** | Imię lub pseudonim, wiadomość, kwota, waluta, czas, metoda płatności, numer referencyjny płatności w Stripe, piosenka, o którą poproszono |
 | **Płatności, które nie są napiwkami** | Jeśli logujesz się przez Apple lub Google i podłączasz Stripe w aktualnej wersji aplikacji, Stripe zgłasza nam każdą zakończoną sesję płatności (checkout) i każdą udaną płatność na Twoim koncie, wraz z tym, co wie o płacącym. Dopóki nadal przechowujemy klucz Stripe z wcześniejszej wersji aplikacji, nasz serwer także natrafia na te płatności, gdy odczytuje Twoje napiwki, a jeśli ten klucz pozwalał na webhook, zgłasza nam je także Stripe. Odczytujemy je tylko po to, żeby znaleźć Twoje napiwki, i nie zapisujemy niczego z pozostałych. Każda płatność z terminala kartowego liczy się jako napiwek |
-| **Jak długo** | Dopóki korzystasz z usługi. Imiona i wiadomości są usuwane po 24 miesiącach. Na stronie napiwków bez konta niedostarczone napiwki są usuwane w ciągu około 70 minut |
+| **Jak długo** | Dopóki korzystasz z usługi. Imiona i wiadomości są usuwane po 24 miesiącach. Na stronie napiwków bez konta niedostarczone napiwki są usuwane w ciągu około 70 minut, chyba że strona zostanie wcześniej przeniesiona na konto |
 
 Nie prosimy fanów o dane wrażliwe. Fan może mimo to napisać w wiadomości coś wrażliwego, więc
 nie zachęcaj do tego.

@@ -462,7 +462,10 @@ listamaðurinn er innskráður:
   einfaldlega, og fer yfir um leið og skjárinn tengist aftur. Ef enginn tengist aftur er því
   **eytt ólesnu**, sópað burt samkvæmt áætlun. Fyrir listamann án aðgangs er **sú röð eini
   staðurinn þar sem texti frá aðdáanda er geymdur á þjóninum okkar, og hún er hreinsuð innan um 70
-  mínútna.** Til að greina tvísmelli geymum við líka einstefnufingrafar af þjórfé þar til næsta þjórfé
+  mínútna.**
+  Ein undantekning er á þessu: ef listamaðurinn flytur síðuna inn á aðgang á þeim tíma flyst
+  þjórféð sem bíður í sögu þess aðgangs. Þar eru nöfn og skilaboð fjarlægð eftir 24 mánuði.
+  Til að greina tvísmelli geymum við líka einstefnufingrafar af þjórfé þar til næsta þjórfé
   berst eða síðunni er eytt.
 - **Ef þjórfjársíðan tilheyrir innskráðum aðgangi** er engin röð. Þjónninn okkar skrifar
   þjórféð **beint inn í hans eigin sögu listamannsins** undir hans uid — inn í lotu
@@ -614,7 +617,8 @@ umboðsmanns persónuverndar** (Office of the Data Protection Ombudsman),
 
 Í reynd er flest af þessu þegar í þínum höndum: listamaður getur eytt þjórfjársíðu eða hljómsveit úr
 appinu hvenær sem er, óafhent þjórfé frá aðdáendum á síðu án aðgangs er hreinsað burt innan um
-klukkustundar, og ef þú notar eingöngu Stripe og skráir þig aldrei inn höfum við aldrei haft þjórféð þitt
+klukkustundar,
+nema síðan sé fyrst flutt inn á aðgang, og ef þú notar eingöngu Stripe og skráir þig aldrei inn höfum við aldrei haft þjórféð þitt
 yfirhöfuð.
 
 ## Börn

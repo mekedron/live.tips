@@ -1,8 +1,8 @@
 ---
 title: Data Processing Agreement
 description: When a fan leaves a name or a message for an artist, the artist decides why, and live.tips handles it for them. This agreement sets out what we may and may not do with that data, as Article 28 of the GDPR requires.
-updated: 2026-12-27
-updated_label: Last updated 27 December 2026
+updated: 2026-12-30
+updated_label: Last updated 30 December 2026
 ---
 
 This agreement is part of the [Terms of Use](/terms/). It applies between **you, the artist**
@@ -21,7 +21,7 @@ through our server and this agreement has nothing to cover.
 | **Whose data** | Your fans, and the other people who pay through your Stripe account |
 | **Which data** | Name or nickname, message, amount, currency, time, payment method, Stripe's reference of the payment, requested song |
 | **Payments that are not tips** | If you sign in with Apple or Google and connect Stripe in the current app, Stripe reports every completed checkout and every successful payment on your account to us, with what it knows about the payer. While we still hold a Stripe key from an earlier version of the app, our server also comes across these payments when it reads your tips, and if that key allowed a webhook, Stripe reports them to us as well. We read them only to find your tips and store nothing of the others. Every card-reader payment counts as a tip |
-| **How long** | While you use the service. Names and messages are removed after 24 months. On a tip page with no account, undelivered tips are cleared within about 70 minutes |
+| **How long** | While you use the service. Names and messages are removed after 24 months. On a tip page with no account, undelivered tips are cleared within about 70 minutes, unless the page is moved into an account first |
 
 We do not ask fans for sensitive data. A fan can still write something sensitive in a message, so
 do not invite them to.

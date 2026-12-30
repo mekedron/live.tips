@@ -442,7 +442,7 @@
   ]
  },
  "firebase/functions/src/tip-page.ts": {
-  "Your tip goes to the performer's screen. If the screen is away, the tip waits on our server for about an hour and is then deleted. The performer's own device may keep it.": [
+  "Your tip goes to the performer's screen, and the performer's own device may keep it. If the screen is away, the tip waits on our server for about an hour and is then deleted, unless the performer moves this page into an account. Then it is kept in their tip history, and a name and message are removed after 24 months.": [
    "server"
   ]
  },
