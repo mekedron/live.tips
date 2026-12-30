@@ -100,7 +100,6 @@ void main() {
     await tap(tester, find.textContaining('EUR —'));
     await tap(tester, find.textContaining('USD —'));
     await tap(tester, find.text('Save changes'));
-    await tap(tester, find.text('Replace link'));
   }
 
   /// What the artist does on each page.
@@ -130,6 +129,7 @@ void main() {
       final links = w.stripe.links.length;
       await show(tester, phone.container, page);
       await act(tester);
+      expect(find.text('Replace your Stripe link?'), findsNothing);
       expect(find.text(refusal), findsOneWidget);
       expect(on(tip), isTrue);
       expect(w.stripe.links, hasLength(links));
@@ -149,6 +149,7 @@ void main() {
       final links = w.stripe.links.length;
       await show(tester, phone.container, page);
       await act(tester);
+      expect(find.text('Replace your Stripe link?'), findsNothing);
       expect(find.textContaining('Check the network'), findsOneWidget);
       expect(on(tip), isTrue);
       expect(w.stripe.links, hasLength(links));
@@ -249,6 +250,22 @@ void main() {
       expect(on(made), isFalse);
       expect(on(tip), isTrue);
     });
+  });
+
+  testWidgets('another currency: a set that starts at the question refuses, too',
+      (tester) async {
+    final phone = (await tester.runAsync(connected))!;
+    final tip = phone.app.tipJar!.paymentLinkId;
+    await show(tester, phone.container, const AccountDetailsScreen());
+    await changeCurrency(tester);
+    expect(find.text('Replace your Stripe link?'), findsOneWidget);
+    await tester.runAsync(() => setRuns(true));
+    final links = w.stripe.links.length;
+    await tap(tester, find.text('Replace link'));
+    expect(find.text(refusal), findsOneWidget);
+    expect(phone.app.tipJar!.paymentLinkId, tip);
+    expect(on(tip), isTrue);
+    expect(w.stripe.links, hasLength(links));
   });
 
   test('another currency works when the device of the set is gone', () async {

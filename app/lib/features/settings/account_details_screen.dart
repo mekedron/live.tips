@@ -21,6 +21,7 @@ import '../first_start/country_picker.dart';
 import '../first_start/start_flow.dart';
 import '../stripe/stripe_key_sheet.dart';
 import '../stripe/stripe_leaving.dart';
+import '../stripe/stripe_widgets.dart';
 import 'songs_go_off_dialog.dart';
 import '../venue/venue_reapproval_screen.dart';
 
@@ -256,6 +257,27 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         ? setState(() => _error = notSaved)
         : Navigator.of(context).pop();
     if (!here()) return lost();
+
+    // Nobody is asked to replace a link that has to stay for a set. The save
+    // looks again: a set can start while the artist reads the question.
+    if (currencyChanged) {
+      setState(() {
+        _busy = true;
+        _error = null;
+      });
+      try {
+        await ref
+            .read(stripeKeyProvider.notifier)
+            .keepTipLink(data, _bandId);
+      } catch (e) {
+        if (mounted) setState(() => _error = stripeErrorText(context.s, e));
+        return;
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      if (!mounted) return;
+      if (!here()) return lost();
+    }
 
     // The links of the songs go off with the old currency.
     final songLinks = app.songCurrency != currency &&
