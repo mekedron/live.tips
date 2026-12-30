@@ -341,18 +341,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
     // regardless of what this call does.
     _claimer?.start();
 
-    // Every device ingests from the tips listener — the leader's own polls
-    // come back through it too (latency-compensated, so not delayed).
-    _tipsSub = _tipsCol
-        .orderBy('createdAt')
-        .snapshots()
-        .listen(_onTipsSnapshot, onError: _ignore);
-    // With the metadata, Firestore also says when it answers from the cache
-    // because the connection is gone, and when it is back.
-    _docSub = _liveDoc.snapshots(includeMetadataChanges: true).listen((snap) {
-      onSource(fromCache: snap.metadata.isFromCache);
-      _onLiveDoc(snap);
-    }, onError: _ignore);
+    _listen();
 
     if (!_claimed) {
       _timer = Timer.periodic(_every,
@@ -365,6 +354,45 @@ class CloudSessionCoordinator implements SessionCoordinator {
     } else {
       _startFollowing();
     }
+  }
+
+  /// Listens to the tips and to the set, as far as nobody does.
+  ///
+  /// Firestore ends a listener for good when the server refuses it, also when
+  /// that lasts only for a moment. So this is called again after each transaction
+  /// on the set that went through: the account lets this device in. While it does
+  /// not, nobody listens anew.
+  void _listen() {
+    if (_disposed) return;
+    // Every device ingests from the tips listener — the leader's own polls
+    // come back through it too (latency-compensated, so not delayed).
+    _tipsSub ??= _tipsCol
+        .orderBy('createdAt')
+        .snapshots()
+        .listen(_onTipsSnapshot, onError: (Object e) {
+      unawaited(_tipsSub?.cancel());
+      _tipsSub = null;
+      _refused(e);
+    });
+    if (_docSub != null) return;
+    // The first answer comes from the cache and says nothing.
+    _heardServer = false;
+    // With the metadata, Firestore also says when it answers from the cache
+    // because the connection is gone, and when it is back.
+    _docSub = _liveDoc.snapshots(includeMetadataChanges: true).listen((snap) {
+      onSource(fromCache: snap.metadata.isFromCache);
+      _onLiveDoc(snap);
+    }, onError: (Object e) {
+      unawaited(_docSub?.cancel());
+      _docSub = null;
+      _refused(e);
+    });
+  }
+
+  void _refused(Object error) {
+    debugPrint('cloud session: listener ended: ${error.runtimeType}');
+    // A device that only joined writes seldom. The leader does with every tick.
+    _presentUntilMs = 0;
   }
 
   Duration get _every => Duration(seconds: _pollIntervalSec.clamp(2, 60));
@@ -569,6 +597,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
           elsewhere ? _events.onRemoteEnded() : _events.onRefused();
         case _Won(:final leads):
           _claimed = true;
+          _listen();
           _markBack();
           if (!leads) return _startFollowing();
           // From the start of the set, or tips paid before a set that began
@@ -808,6 +837,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
             return true;
           }, wanted: () => !_disposed);
           _sending = {};
+          _listen();
           // Not ours any more: the listener ends the set here.
           if (!ours) return;
           // [_onLiveDoc] skipped the size while this one was on its way.
@@ -1162,12 +1192,18 @@ class CloudSessionCoordinator implements SessionCoordinator {
     if (_disposed) return;
     final fresh = <Tip>[];
     final updated = <Tip>[];
+    final unconfirmed = {
+      for (final tip in _session?.tips ?? const <Tip>[])
+        if (!tip.verified) tip.id,
+    };
     for (final change in snap.docChanges) {
       final tip = _decodeTip(change.doc.data());
       if (tip == null) continue;
       switch (change.type) {
         case DocumentChangeType.added:
           fresh.add(tip);
+          // Confirmed elsewhere while nobody listened here ([_listen]).
+          if (tip.verified && unconfirmed.contains(tip.id)) updated.add(tip);
         case DocumentChangeType.modified:
           // A rewritten doc (onTipVerified here or elsewhere) — the same
           // money the session already holds, so it must NOT re-enter the

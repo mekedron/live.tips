@@ -102,6 +102,35 @@ class DeviceFirestore extends Fake implements FirebaseFirestore {
     }
   }
 
+  /// What ends each listener of live/current and, with [missesTips], of the tips.
+  final _refusals = <void Function()>[];
+
+  /// The server refuses the listeners. The real one tells each of them once, and
+  /// none ever hears anything again, whatever becomes of the sign-in.
+  void refuseListeners() {
+    refuse = firestoreError('permission-denied');
+    for (final end in [..._refusals]) {
+      end();
+    }
+    _refusals.clear();
+  }
+
+  /// How many listeners asked while the server refused them.
+  int refusedListens = 0;
+
+  /// Ends [out], which listens with [sub], at the next [refuseListeners], or
+  /// at once when the server refuses already.
+  void _mayRefuse<T>(StreamController<T> out, StreamSubscription<T> sub) {
+    void end() {
+      unawaited(sub.cancel());
+      if (!out.isClosed) out.addError(refuse!);
+    }
+
+    if (refuse?.code != 'permission-denied') return _refusals.add(end);
+    refusedListens++;
+    end();
+  }
+
   /// Reading a band's sets from the server fails.
   bool setsUnread = false;
 
@@ -353,15 +382,18 @@ class _Far extends Fake implements CollectionReference<Map<String, dynamic>> {
     late final StreamController<QuerySnapshot<Map<String, dynamic>>> out;
     StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? sub;
     out = StreamController(
-      onListen: () => sub = (_query ?? inner).snapshots().listen((snap) {
-        void tell() {
-          if (out.isClosed) return;
-          db._tipsHeard[_question] = snap;
-          out.add(snap);
-        }
+      onListen: () {
+        sub = (_query ?? inner).snapshots().listen((snap) {
+          void tell() {
+            if (out.isClosed) return;
+            db._tipsHeard[_question] = snap;
+            out.add(snap);
+          }
 
-        _reached && _missed.isEmpty ? tell() : _missed.add(tell);
-      }),
+          _reached && _missed.isEmpty ? tell() : _missed.add(tell);
+        });
+        db._mayRefuse(out, sub!);
+      },
       onCancel: () {
         db._tipsHeard.remove(_question);
         return sub?.cancel();
@@ -403,15 +435,18 @@ class _LiveRef extends Fake implements DocumentReference<Map<String, dynamic>> {
     late final StreamController<DocumentSnapshot<Map<String, dynamic>>> out;
     StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? sub;
     out = StreamController(
-      onListen: () => sub = inner.snapshots().listen((snap) async {
-        if (db.newsTake != null) await db._arrives();
-        if (out.isClosed) return;
-        // Offline, nothing new comes in.
-        if (db.refuse == null && db.silence == null && !db.deaf) {
-          db._heard = snap;
-          out.add(_Snap(snap, false));
-        }
-      }),
+      onListen: () {
+        sub = inner.snapshots().listen((snap) async {
+          if (db.newsTake != null) await db._arrives();
+          if (out.isClosed) return;
+          // Offline, nothing new comes in.
+          if (db.refuse == null && db.silence == null && !db.deaf) {
+            db._heard = snap;
+            out.add(_Snap(snap, false));
+          }
+        });
+        db._mayRefuse(out, sub!);
+      },
       onCancel: () => sub?.cancel(),
     );
     db._live.add(out);
@@ -766,6 +801,9 @@ class OfflineWorld {
 
   /// Which tab does what only one of a device does. Tabs have the same id.
   final _tabs = <String, _Tab>{};
+
+  /// The set that a test is about.
+  String setId = '';
 
   DocumentReference<Map<String, dynamic>> get live =>
       db.doc('users/$uid/live/current');

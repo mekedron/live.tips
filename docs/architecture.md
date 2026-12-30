@@ -440,6 +440,15 @@ because the server delivers the tips. For a guest's band it needs one to poll wi
 leader waking from a long sleep keeps polling harmlessly: its writes are idempotent and its stop
 still flips the same doc.
 
+Firestore ends a listener for good when the rules refuse it, also when that lasts only for a
+moment. So after each transaction on `live/current` that goes through, a device listens again to
+what it no longer hears.
+While the account refuses it, it does not listen anew. Tips that come again count once, by their id.
+
+The song requests of the running set are in `live/current.requests`. The switch in the settings of a
+device that is not in the set writes there, too, and the leader tells the tip page. Only the switch
+itself does: an edit of the songs does not end a pause.
+
 Stop belongs to the stopping device: it flips `active: false` — but only if the
 doc still names *its* session, because a stale-lease successor's night is not
 its to end — and finalizes `sessions/{sessionId}` with the full assembled set.
@@ -484,9 +493,9 @@ A set starts, runs and stops without the server, and is put right when it is bac
   out, about three minutes after the last renewal, the set is discarded as above. A leader that was
   cut off meanwhile hears of it by `live/current.discarded`, and its tips go to `relayTips`, too.
   While the record of a stop or a discard waits like this, the bar with "Join" stays
-  (`leftSetsProvider`). Joining first takes the stop or discard back (`SetSettler.takeBack`): it writes this device into `live/current`, so that a try that
-  is on its way fails, and then deletes the record. Without an answer from the account the record
-  stands and the set is not joined.
+  (`leftSetsProvider`). Joining first takes the stop or discard back (`SetSettler.takeBack`): it
+  writes this device into `live/current`, so that a try that is on its way fails, and then deletes
+  the record. Without an answer from the account the record stands and the set is not joined.
   A set without an account is discarded on the device in the same way, without a marker.
 - **Card tips nobody saw.** Without a webhook only the app asks Stripe, and a set can be stopped
   before the internet is back. So once such a set is finished in the account, `SetSettler` reads
