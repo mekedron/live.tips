@@ -520,23 +520,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           LtRow(
             icon: Icons.speed_rounded,
             title: s.t('settings.main.poll_interval'),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final seconds in const [2, 4, 8, 15])
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: _IntervalChip(
-                      label: '${seconds}s',
-                      selected: settings.pollIntervalSec == seconds,
-                      onTap: () => ref
-                          .read(appStateProvider.notifier)
-                          .updateSettings(
-                            (s) => s.copyWith(pollIntervalSec: seconds),
-                          ),
-                    ),
-                  ),
-              ],
+            chips: LtChoiceChips<int>(
+              values: const [2, 4, 8, 15],
+              selected: settings.pollIntervalSec,
+              labelOf: (seconds) => '${seconds}s',
+              onSelect: (seconds) => ref
+                  .read(appStateProvider.notifier)
+                  .updateSettings((s) => s.copyWith(pollIntervalSec: seconds)),
             ),
           ),
         ],
@@ -703,38 +693,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               const SizedBox(height: 14),
             ],
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _IntervalChip extends StatelessWidget {
-  const _IntervalChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.lt;
-    return Material(
-      color: selected ? c.accent : c.chip,
-      borderRadius: BorderRadius.circular(8),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          child: Text(
-            label,
-            style: outfitStyle(12, selected ? c.onAccent : c.textSecondary),
-          ),
         ),
       ),
     );

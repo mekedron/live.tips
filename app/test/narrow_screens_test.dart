@@ -319,6 +319,39 @@ void main() {
       expect(broken, isEmpty);
     });
 
+    testWidgets('the choices of a row leave room for its words, text $scale',
+        (tester) async {
+      narrow(tester);
+      final faults = <String>[];
+      for (final locale in kAppLocales) {
+        faults.addAll([
+          for (final e in await show(tester, const SettingsScreen(),
+              language: locale.code, scale: scale))
+            '${locale.code} $e'
+        ]);
+        final row = find.ancestor(
+            of: find.text('15s'), matching: find.byType(LtRow));
+        final title = tester.widget<LtRow>(row).title;
+        final text = tester.renderObject<RenderParagraph>(find.descendant(
+            of: find.text(title), matching: find.byType(RichText)));
+        for (final word in title.split(' ')) {
+          final painter = TextPainter(
+              text: TextSpan(text: word, style: text.text.style),
+              textDirection: TextDirection.ltr,
+              textScaler: TextScaler.linear(scale))
+            ..layout();
+          // What the words have with nothing beside them.
+          final room = tester.getSize(row).width - 36;
+          if (painter.width <= room && !whole(text, word)) {
+            faults.add('${locale.code} "$word" breaks');
+          }
+          painter.dispose();
+        }
+        await tester.pumpWidget(const SizedBox());
+      }
+      expect(faults, isEmpty);
+    });
+
     testWidgets('the test badge leaves room for its row at 320 px, text $scale',
         (tester) async {
       narrow(tester);
@@ -373,6 +406,27 @@ void main() {
       final words = tester.getRect(find.text(title));
       expect(tester.getRect(side).left, greaterThan(words.right));
       expect(tester.getCenter(side).dy, closeTo(words.center.dy, 1));
+    }
+  });
+
+  testWidgets('choices stand beside a short title and can be tapped below one',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final (width, below) in [(390.0, false), (320.0, true)]) {
+      tester.view.physicalSize = Size(width, 3000);
+      await show(tester, const SettingsScreen(), language: 'de', scale: 1);
+      final row =
+          find.ancestor(of: find.text('8s'), matching: find.byType(LtRow));
+      final title =
+          tester.getRect(find.text(tester.widget<LtRow>(row).title));
+      final chip = tester.getRect(find.text('2s'));
+      expect(chip.top > title.bottom, below, reason: '$width');
+      expect(chip.left > title.right, !below, reason: '$width');
+      await tester.tap(find.text('8s'));
+      await tester.pump();
+      expect(tester.widget<LtRow>(row).chips!.selected, 8);
+      await tester.pumpWidget(const SizedBox());
     }
   });
 }
