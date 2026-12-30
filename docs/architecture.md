@@ -479,7 +479,10 @@ A set starts, runs and stops without the server, and is put right when it is bac
   and deletes the record. When a try took longer than 5 s, the next one gets 25 s: on a slow
   connection the reads of one transaction take that long. A set that plays on elsewhere is left alone. When another device
   leads it, its lease may be from before that one was closed. So the record waits until a device in the
-  set renews its time or the time of all has run out, as for a discard below. An end that is already
+  set renews its time or the time of all has run out, as for a discard below. A set of
+  the same band that was begun and stopped here meanwhile gets its end and list at once, and its record
+  waits, too: until the older set is over, the server keeps the tips of both in that one. After that
+  `settleSet` is called for the newer set once more. An end that is already
   there stays, unless this device led the set until its own later stop. A stop for a sign-out
   leaves no record, and `forgetAccountBands` deletes those that wait.
 - **History on the device that stopped the set** shows it as the stop left it, also while the account

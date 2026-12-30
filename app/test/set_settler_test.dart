@@ -355,6 +355,136 @@ void main() {
     });
   });
 
+  group('a new set, begun and stopped before the old one is over', () {
+    /// `settleSet`, for the tips of fans. A tip in the general list has the time
+    /// it was paid as its mark.
+    Future<Map<String, dynamic>> settle(
+        OfflineWorld w, Map<String, dynamic> args) async {
+      final doc = w.setDoc(args['sessionId'] as String);
+      final all = w.db.collection('users/$uid/bands/$band/relayTips');
+      final set = (await doc.get()).data()!;
+      final live = await w.liveData();
+      final end = live['active'] == true && live['sessionId'] == doc.id
+          ? null
+          : set['endedAt'] as int?;
+      if (end == null) return {'more': false};
+      final listed = [...set['tips'] as List];
+      for (final tip in (await all.get()).docs) {
+        final data = {...tip.data()};
+        final paid = data.remove('unassignedAtMs') as int?;
+        if (paid == null || paid < (set['startedAt'] as int) || paid > end) {
+          continue;
+        }
+        await doc.collection('tips').doc(tip.id).set(data);
+        await tip.reference.update({'unassignedAtMs': FieldValue.delete()});
+        listed.add(data);
+      }
+      for (final tip in (await doc.collection('tips').get()).docs) {
+        if (listed.any((t) => (t as Map)['id'] == tip.id)) continue;
+        final paid = tip.data()['createdAt'] as int;
+        if (paid <= end) {
+          listed.add(tip.data());
+        } else {
+          await tip.reference.delete();
+          await all.doc(tip.id).set({...tip.data(), 'unassignedAtMs': paid});
+        }
+      }
+      await doc.update({'tips': listed});
+      return {'more': false};
+    }
+
+    /// B stops the set of A without internet, plays a short one and stops that,
+    /// too. For the server the old one still ran when a fan paid.
+    Future<(Device, String, String)> shortSet(OfflineWorld w,
+        {required bool aIsClosed}) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final old = a.stage!.session.id;
+      final b = await w.device('dev_b');
+      b.onSettle = (args) => settle(w, args);
+      await b.join();
+      if (aIsClosed) a.close();
+      b.firestore.offline();
+      await b.stop();
+      await b.goLive();
+      final id = b.stage!.session.id;
+      final tip = fanTip('relay_1', at: b.stage!.session.startedAt);
+      await w.setDoc(old).collection('tips').doc(tip.id).set(tip.toJson());
+      await b.stop();
+      b.firestore.online();
+      await w.wait(_retry);
+      expect((await w.setData(id))!['endedAt'], isNotNull,
+          reason: 'the set itself does not wait');
+      return (b, old, id);
+    }
+
+    Future<List<String>> alone(OfflineWorld w) async => [
+          for (final tip in (await w.db
+                  .collection('users/$uid/bands/$band/relayTips')
+                  .where('unassignedAtMs', isGreaterThan: 0)
+                  .get())
+              .docs)
+            tip.id,
+        ];
+
+    for (final restart in [false, true]) {
+      offlineTest(
+          'has the tips paid during it once the old one is over'
+          '${restart ? ', also after a restart' : ''}', (w) async {
+        var (b, old, id) = await shortSet(w, aIsClosed: true);
+        expect(b.store.readStoppedSets(), hasLength(2));
+        if (restart) {
+          b = await b.restart('dev_b');
+          b.onSettle = (args) => settle(w, args);
+        }
+        await w.live.update({'leaderLeaseUntilMs': 1});
+        unawaited(settlerOf(b).run());
+        await w.wait(_retry);
+        expect(await w.listOf(id), ['relay_1']);
+        expect(await w.listOf(old), isEmpty);
+        expect(await alone(w), isEmpty);
+        expect(b.store.readStoppedSets(), isEmpty);
+      });
+    }
+
+    offlineTest('waits no longer when the old one plays on', (w) async {
+      final (b, old, _) = await shortSet(w, aIsClosed: false);
+      await w.wait(_retry);
+      expect(b.store.readStoppedSets(), isEmpty);
+      expect((await w.liveData())['sessionId'], old);
+      expect((await w.liveData())['active'], isTrue);
+      final settled = b.settled.length;
+      await w.wait(_retry * 2);
+      expect(b.settled, hasLength(settled));
+    });
+
+    offlineTest('waits only for a set of its own profile', (w) async {
+      final a = await w.device('dev_a');
+      await w.db
+          .doc('users/$uid/bands/band_2')
+          .set({'name': 'Second', 'createdAtMs': 2});
+      await skeleton(w);
+      await running(w, 'dev_other');
+      final settler = settlerOf(a);
+      await settler.add(_stopped(60, led: false));
+      await settler.add(StoppedSet(
+        uid: uid,
+        bandId: 'band_2',
+        led: true,
+        serverKeepsCards: false,
+        session: LiveSession(
+          id: 'ses_2',
+          startedAt: _after(60),
+          endedAt: _after(61),
+          currency: 'usd',
+          goalMinor: 1000,
+        ),
+      ));
+      await w.wait(OfflineWorld.second);
+      expect(a.store.readStoppedSets().map((set) => set.session.id), ['ses_1']);
+    });
+  });
+
   group('a set that waits', () {
     offlineTest('and plays on elsewhere is left alone', (w) async {
       final a = await w.device('dev_a');
