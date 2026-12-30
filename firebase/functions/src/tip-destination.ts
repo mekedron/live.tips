@@ -149,7 +149,8 @@ export function stillPlays(
  * one read of live/current, then [liveSessionId] decides. The write itself
  * stays with the caller — the relay POST set()s (fresh uuid ids cannot
  * collide), the webhook create()s inside its tombstone batch (the Stripe
- * object id is the idempotency key).
+ * object id is the idempotency key). With [tx] the read belongs to the
+ * transaction that stores the tip, so a set cannot end in between.
  */
 export async function routedTipRef(
   firestore: Firestore,
@@ -157,8 +158,10 @@ export async function routedTipRef(
   bandId: string,
   tipId: string,
   nowMs: number,
+  tx?: Transaction,
 ): Promise<{ ref: DocumentReference; live: boolean }> {
-  const snap = await liveCurrentRef(firestore, uid).get();
+  const current = liveCurrentRef(firestore, uid);
+  const snap = await (tx ? tx.get(current) : current.get());
   const sessionId = liveSessionId(snap.data() as Record<string, unknown> | undefined, bandId, nowMs);
   return sessionId !== null
     ? { ref: sessionTipRef(firestore, uid, bandId, sessionId, tipId), live: true }

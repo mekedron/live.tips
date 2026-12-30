@@ -64,6 +64,7 @@ const fakeDb = {
   collection: (name: string) => cloudColRef(name),
   runTransaction: (fn: (tx: unknown) => Promise<unknown>) =>
     fn({
+      get: (ref: { get: () => Promise<unknown> }) => ref.get(),
       getAll: async (...refs: unknown[]) =>
         refs.map((ref) => {
           const data = ref === jarDocRef ? jar : rateDoc;

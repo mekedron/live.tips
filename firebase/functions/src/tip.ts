@@ -9,7 +9,7 @@
 import { randomUUID } from "node:crypto";
 import type { Request } from "firebase-functions/v2/https";
 import type { Response } from "express";
-import { Timestamp, type DocumentReference, type Firestore } from "firebase-admin/firestore";
+import { Timestamp, type Firestore } from "firebase-admin/firestore";
 import { ipQuotaKey } from "./auth";
 import { HOSTING_HOPS, clientIp } from "./client-ip";
 import { buildRedirectUrl } from "./deeplinks";
@@ -95,21 +95,17 @@ function currentOffer(jar: JarDoc, now: number): Record<string, unknown> {
   };
 }
 
-/** A tip for an account, and the place it belongs to now. */
-async function routedTip(
-  firestore: Firestore,
-  uid: string,
-  bandId: string,
+/** A fan's tip as the account of the artist stores it. */
+function accountTip(
   tip: TipRequest,
   // The currency the fan actually pays in — EUR for a Box, GBP for
   // Monzo — not the jar's. Same rule as on the queue path.
   currency: string,
   now: number,
-): Promise<{ ref: DocumentReference; wire: Record<string, unknown> & { id: string; currency: string } }> {
+): Record<string, unknown> & { id: string; currency: string } {
   // Tip.relayTip's id scheme: the doc id and the wire `id` are the same
   // string, so a racing writer overwrites instead of duplicating.
   const id = `relay_${randomUUID()}`;
-  const { ref, live } = await routedTipRef(firestore, uid, bandId, id, now);
   const wire = relayTipWire({
     id,
     tsMs: now,
@@ -124,7 +120,7 @@ async function routedTip(
       ? { songId: tip.songId, songTitle: tip.songTitle }
       : {}),
   }, now);
-  return { ref, wire: { ...(live ? wire : unassigned(wire, now)), id, currency } };
+  return { ...wire, id, currency };
 }
 
 export async function tipHandler(req: Request, res: Response): Promise<void> {
@@ -295,7 +291,7 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
     // queue byte-for-byte.
     const { ownerUid, bandId } = jar;
     const routed = ownerUid != null && bandId != null
-      ? await routedTip(firestore, ownerUid, bandId, tipRequest, methodCurrency(tipRequest.method, profile.currency), now)
+      ? { uid: ownerUid, bandId, tip: accountTip(tipRequest, methodCurrency(tipRequest.method, profile.currency), now) }
       : null;
 
     // Per-jar rate caps + 60s dedupe, atomically on private/rate. The tip
@@ -330,6 +326,10 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
       rate.minuteCount += 1;
       rate.hourCount += 1;
       if (!duplicate) {
+        // Where the tip belongs is read in here, before anything is written: a
+        // set that ends in between makes this start again, and the tip goes
+        // into the archive.
+        const place = routed && await routedTipRef(firestore, routed.uid, routed.bandId, routed.tip.id, now, tx);
         rate.recentSigs.push({ sig, tsMs: ts });
         const today = Math.floor(ts / DAY_MS);
         // Deliberately NOT lastSeenDay/expiresAt: a fan tip is not the
@@ -357,7 +357,7 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
         });
         // The tip and its vote in one step: requestsOfSet counts the votes of
         // a set from its tips, and finds both or neither.
-        if (routed !== null) tx.set(routed.ref, routed.wire);
+        if (routed && place) tx.set(place.ref, place.live ? routed.tip : unassigned(routed.tip, now));
       }
       tx.set(jarRateRef(firestore, jarId), rate);
       return duplicate ? ("duplicate" as const) : ("ok" as const);
@@ -375,10 +375,10 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
         // above; nothing here may take down the fan's response over a
         // notification.
         try {
-          await recordTipNotification(firestore, ownerUid!, bandId!, {
-            tipId: routed.wire.id,
+          await recordTipNotification(firestore, routed.uid, routed.bandId, {
+            tipId: routed.tip.id,
             amountMinor: tipRequest.amountMinor,
-            currency: routed.wire.currency,
+            currency: routed.tip.currency,
             name: tipRequest.name,
             ...(tipRequest.songId !== undefined && tipRequest.songTitle !== undefined
               ? { songId: tipRequest.songId, songTitle: tipRequest.songTitle }
