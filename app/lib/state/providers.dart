@@ -377,6 +377,12 @@ class AppState {
         final country => currencyOfCountry(country),
       };
 
+  /// Null for a profile that has none.
+  String? get thankYouMessage =>
+      tipJar?.thankYouMessage ??
+      relayJar?.message ??
+      activeAccount?.thankYouMessage;
+
   /// The goal of the next set: the last one the band used, else the usual one.
   int get goalMinor => nextGoal(band.lastGoalMinor, currency);
 
@@ -1061,6 +1067,19 @@ class AppStateNotifier extends Notifier<AppState> {
           ref.read(accountsDirectoryProvider).contains(repo.uid) &&
               !ref.read(goneAccountsProvider).contains(repo.uid)) &&
       repo.listBands().any((band) => band.id == accountId);
+
+  /// The app as it would be with band [accountId] of [repo] open: what is
+  /// stored, with the changes of other devices. During a set the open band stays
+  /// as it was.
+  AppState asStored(AccountDataRepository repo, String accountId) =>
+      state.copyWith(
+        accountId: accountId,
+        accounts: repo.listBands(),
+        tipJar: repo.readTipJar(accountId),
+        relayJar: repo.readRelayJar(accountId),
+        band: repo.readBandSettings(accountId),
+        demo: false,
+      );
 
   /// Whether band [accountId] of [repo] is known to be deleted, alone or with
   /// its account, so that nobody uses its links any more. A sign-out, running or
