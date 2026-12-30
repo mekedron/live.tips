@@ -15,7 +15,7 @@ import { ipQuotaKey } from "../src/auth";
 // Module mocks: the REAL store module (constants, and above all the real
 // dedupeSignature — the song-request dedupe test below is only worth anything
 // against the production hash) behind an in-memory Firestore fake that
-// carries the whole POST path: transaction, rate doc, pending-tips batch.
+// carries the whole POST path: transaction, rate doc, pending tips.
 
 type Doc = Record<string, unknown>;
 
@@ -85,19 +85,14 @@ const fakeDb = {
           node[parts.at(-1)!] = value;
         }
       },
-      create(ref: unknown, data: Doc) { if (ref === rateDocRef) rateDoc = data; },
+      create(ref: unknown, data: Doc) {
+        if (ref === rateDocRef) rateDoc = data;
+        if ((ref as Doc)["pending"] === true) pendingDocs.push(data);
+      },
       set(ref: unknown, data: Doc) {
         cloudDocs.set((ref as { path: string }).path, { ...data });
       },
     }),
-  batch: () => {
-    const writes: Doc[] = [];
-    return {
-      set(ref: unknown, data: Doc) { if ((ref as Doc)["pending"] === true) writes.push(data); },
-      delete() {},
-      async commit() { pendingDocs.push(...writes); },
-    };
-  },
 };
 
 vi.mock("../src/store", async (importOriginal) => ({
@@ -1090,12 +1085,13 @@ describe("tip POST: plain tips are untouched by the requests feature", () => {
 
 describe("the database stores the tip, but its answer gets lost", () => {
   /** The next [times] transactions are stored, and we hear that they failed. */
-  function loseAnswers(times = 1) {
+  function loseAnswers(times = 1, meanwhile = () => {}) {
     const { runTransaction } = fakeDb;
     const spy = vi.spyOn(fakeDb, "runTransaction");
     for (let i = 0; i < times; i++) {
       spy.mockImplementationOnce(async (body) => {
         await runTransaction(body);
+        meanwhile();
         throw Object.assign(new Error("14 UNAVAILABLE"), { code: 14 });
       });
     }
@@ -1116,6 +1112,14 @@ describe("the database stores the tip, but its answer gets lost", () => {
     expect(pendingDocs).toHaveLength(1);
     expect(jar).toMatchObject({ tipsTotal: 1 });
     expect(rateDoc).toMatchObject({ minuteCount: 1, hourCount: 1 });
+    expect(stored("notifications")).toEqual([]);
+  });
+
+  it("the page moves into an account before the repeat: the tip still counts as one that waits", async () => {
+    loseAnswers(1, () => Object.assign(jar!, { ownerUid: "uid_artist", bandId: "acc_1" }));
+    expect((await send()).body).toMatchObject({ queued: true });
+    expect(pendingDocs).toHaveLength(1);
+    expect(stored("notifications")).toEqual([]);
   });
 
   it("page with an account: tip, vote and notification are there once", async () => {

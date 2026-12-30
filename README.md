@@ -79,7 +79,8 @@ Cloud Functions + Firestore, with the fan page at `tip.live.tips`):
   handed over the moment the artist's screen comes back, and is deleted unseen if it
   never does. For a page with no account, that is the relay's only storage of fan-written
   text. A page that belongs to an account skips the queue: its tips are written into that
-  account's history.
+  account's history. When a page moves into an account, the tips that still wait move there,
+  too, once the artist has accepted the terms that say so.
 - Revolut/MobilePay tips are shown as **unverified**: they appear the moment a fan
   submits the form, whether or not the payment completes. The artist reconciles against
   their own Revolut/MobilePay app.
