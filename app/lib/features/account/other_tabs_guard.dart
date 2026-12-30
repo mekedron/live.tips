@@ -19,8 +19,9 @@ import '../../state/venue_providers.dart';
 ///
 ///  - after a wipe, always;
 ///  - after a sign-out of the account that is open here, at once;
-///  - after a sign-out of another one, when no set runs here and no page is
-///    open on top: a form, or the summary of a set, would be lost;
+///  - after a sign-out of another one, when no set runs here, no page is open
+///    on top and the first page is not the setup of the tip link: a form, or
+///    the summary of a set, would be lost;
 ///  - after a sign-in, when this tab rests like that without an account.
 class OtherTabsGuard extends ConsumerStatefulWidget {
   const OtherTabsGuard({super.key, required this.child});
@@ -62,7 +63,8 @@ class _OtherTabsGuardState extends ConsumerState<OtherTabsGuard> {
     final open = ref.read(accountsDirectoryProvider).activeAccountId;
     if (sessions.endedElsewhere(open)) return true;
     if (ref.read(liveSessionProvider) != null ||
-        ref.read(routeDepthProvider) != 0) {
+        ref.read(routeDepthProvider) != 0 ||
+        ref.read(appStateProvider).opensStripeSetup) {
       return false;
     }
     return sessions.anyEndedElsewhere ||
@@ -96,6 +98,8 @@ class _OtherTabsGuardState extends ConsumerState<OtherTabsGuard> {
     ref.listen(authControllerProvider.select((s) => s.busy), (_, _) => _look());
     ref.listen(liveSessionProvider.select((s) => s == null), (_, _) => _look());
     ref.listen(routeDepthProvider, (_, _) => _look());
+    ref.listen(appStateProvider.select((app) => app.opensStripeSetup),
+        (_, _) => _look());
     return widget.child;
   }
 }

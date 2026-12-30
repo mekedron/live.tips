@@ -24,6 +24,7 @@ import 'package:live_tips/state/venue_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
+import 'stripe_world.dart' show fakeKey;
 
 /// live.tips open in two tabs of one browser: they share the storage, and each
 /// keeps in memory what it read at its start.
@@ -173,7 +174,7 @@ void main() {
     ));
   }
 
-  Future<_App> start({bool broken = false, bool set = false}) async {
+  Future<_App> start({bool broken = false, bool set = false, String? key}) async {
     final tab = _Tab(browser);
     final local = broken
         ? _BrokenStore(browser.prefs, tabs: tab)
@@ -200,7 +201,7 @@ void main() {
     final container = ProviderContainer(overrides: [
       localStoreProvider.overrideWithValue(local),
       secureStoreProvider.overrideWithValue(FakeSecureStore()),
-      initialApiKeyProvider.overrideWithValue(null),
+      initialApiKeyProvider.overrideWithValue(key),
       accountSessionsProvider.overrideWithValue(sessions),
       otherTabsProvider.overrideWithValue(tab),
       pageReloaderProvider.overrideWithValue(() => app.reloads++),
@@ -449,6 +450,28 @@ void main() {
         await end(tester);
       });
     }
+
+    testWidgets('leaves the setup of the tip link alone, which is the first '
+        'page', (tester) async {
+      const slots = {_uid: 'acct_slot_0', _other: 'acct_slot_1'};
+      await signedIn(slots, open: kLocalAccountId);
+      final second = await start(key: fakeKey('aaaa'));
+      await signedIn(slots);
+      final first = await start();
+      await show(tester, [first, second]);
+      final app = second.container.read(appStateProvider.notifier);
+      expect(second.container.read(appStateProvider).opensStripeSetup, isTrue);
+      unawaited(first.container.read(signOutProvider)());
+      await pass(tester, 1);
+      await news(tester);
+      await pass(tester, 600);
+      expect(second.reloads, 0);
+
+      await app.leaveStripeSetup();
+      await tester.pumpAndSettle();
+      expect(second.reloads, greaterThan(0));
+      await end(tester);
+    });
 
     testWidgets('is followed at once when the artist opens that account',
         (tester) async {
