@@ -215,9 +215,6 @@
    "database",
    "session"
   ],
-  "settings.sign_in_methods.delete_stale": [
-   "session"
-  ],
   "settings.sign_in_methods.delete_stripe_leftover": [
    "endpoint",
    "webhook"

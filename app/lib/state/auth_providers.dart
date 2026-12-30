@@ -672,10 +672,11 @@ class AuthController extends Notifier<AuthState> {
         // Signed out here while the answer was on its way.
         if (_signedIn(user.uid) == null) throw const LinkRefusedException();
       }
+      final termsLanguage = record.termsLanguage;
+      if (termsLanguage != null) _settleTerms(user.uid);
       if (pending != null) await sessions.commit(pending, user.uid);
       state = state.copyWith(user: user, busy: false);
       await _adopt(user);
-      final termsLanguage = record.termsLanguage;
       if (termsLanguage != null) {
         unawaited(_recordTermsAcceptance(user.uid, termsLanguage));
       }

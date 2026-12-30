@@ -68,12 +68,16 @@ final termsNoticeProvider = FutureProvider<TermsNoticeTarget?>((ref) async {
   final local = ref.watch(localStoreProvider);
   try {
     // The server or nothing: a cached doc that lacks the acceptance only says
-    // that this device has not heard of one.
-    final snap = await db
-        .doc('users/$active')
-        .get(const GetOptions(source: Source.server));
-    if (!ref.mounted || snap.metadata.isFromCache) return null;
-    final accepted = snap.data()?['termsAcceptance'];
+    // that this device has not heard of one. In a transaction, because every
+    // sign-in also writes this doc. Until that write is through, a plain read
+    // with `Source.server` can answer with the fields of the write alone.
+    final accepted = await transact(db, [db.doc('users/$active')],
+        (_, docs) => docs.single.data()?['termsAcceptance'],
+        patience: const Duration(seconds: 30),
+        // The same write makes a transaction fail that began before it.
+        attempts: 5,
+        wanted: () => ref.mounted);
+    if (!ref.mounted) return null;
     if (accepted is Map && isCurrentTermsVersion(accepted['version'])) {
       await local.clearPendingTermsAcceptance(active);
       if (ref.mounted) ref.read(termsSettledProvider.notifier).add(active);
@@ -118,9 +122,11 @@ final termsAcceptedProvider = StreamProvider<bool?>((ref) async* {
         .snapshots(includeMetadataChanges: true)) {
       if (provesTermsAccepted(snap)) {
         yield true;
-      } else if (!snap.metadata.isFromCache) {
+      } else if (!snap.metadata.isFromCache &&
+          !snap.metadata.hasPendingWrites) {
         // A cached doc without the acceptance only says that this device has
-        // not heard of one.
+        // not heard of one. So does one with a write on its way: it can hold
+        // the fields of that write alone.
         yield false;
       }
     }
