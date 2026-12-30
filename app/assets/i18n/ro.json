@@ -417,6 +417,7 @@
   "settings.relay_method.paste_tooltip": "Lipește",
   "settings.relay_method.remove_button": "Elimină {method}",
   "settings.relay_method.save_button": "Salvează",
+  "settings.relay_method.set_runs": "Un set este în desfășurare. Oprește-l mai întâi, apoi elimină {method}.",
   "settings.requests.card_failed": "Pagina ta de bacșiș nu arată încă melodii: plata cu cardul nu a putut fi configurată. Debifează „{card}”, apoi bifează din nou.",
   "settings.requests.no_method": "Pagina ta de bacșiș nu arată încă melodii: bifează aici o metodă de plată. Dacă adaugi una în {settings}, bifeaz-o și aici.",
   "settings.security.intro": "Toate dispozitivele autentificate în acest cont. Profilurile, bacșișurile și istoricul se sincronizează pe toate — așa că un telefon vechi dintr-un sertar merită scos din listă.",

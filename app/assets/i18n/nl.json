@@ -432,6 +432,7 @@
   "settings.relay_method.paste_tooltip": "Plakken",
   "settings.relay_method.remove_button": "{method} verwijderen",
   "settings.relay_method.save_button": "Opslaan",
+  "settings.relay_method.set_runs": "Er is een set bezig. Stop die eerst en verwijder dan {method}.",
   "settings.requests.card_failed": "Je fooienpagina toont nog geen nummers: betalen met kaart kon niet worden ingesteld. Vink ‘{card}’ uit en daarna weer aan.",
   "settings.requests.no_method": "Je fooienpagina toont nog geen nummers: vink hier een betaalmethode aan. Voeg je er een toe bij {settings}, vink die dan ook hier aan.",
   "settings.security.intro": "Elk apparaat dat bij dit account is ingelogd. Profielen, fooien en geschiedenis synchroniseren met al die apparaten — een oude telefoon in een la kun je dus beter van de lijst halen.",

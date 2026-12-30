@@ -417,6 +417,7 @@
   "settings.relay_method.paste_tooltip": "Incolla",
   "settings.relay_method.remove_button": "Rimuovi {method}",
   "settings.relay_method.save_button": "Salva",
+  "settings.relay_method.set_runs": "Un set è in corso. Prima fermalo, poi rimuovi {method}.",
   "settings.requests.card_failed": "La tua pagina delle mance non mostra ancora brani: non è stato possibile configurare il pagamento con carta. Togli la spunta da «{card}», poi rimettila.",
   "settings.requests.no_method": "La tua pagina delle mance non mostra ancora brani: spunta qui un metodo di pagamento. Se ne aggiungi uno in {settings}, spuntalo anche qui.",
   "settings.security.intro": "Ogni dispositivo che ha effettuato l'accesso a questo account. Profili, mance e cronologia si sincronizzano su tutti — quindi un vecchio telefono in un cassetto merita di essere tolto dall'elenco.",

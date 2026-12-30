@@ -432,6 +432,7 @@
   "settings.relay_method.paste_tooltip": "Einfügen",
   "settings.relay_method.remove_button": "{method} entfernen",
   "settings.relay_method.save_button": "Speichern",
+  "settings.relay_method.set_runs": "Ein Set läuft. Stoppe es zuerst und entferne dann {method}.",
   "settings.requests.card_failed": "Deine Trinkgeldseite zeigt noch keine Songs: Die Kartenzahlung konnte nicht eingerichtet werden. Entferne den Haken bei „{card}“ und setze ihn dann wieder.",
   "settings.requests.no_method": "Deine Trinkgeldseite zeigt noch keine Songs: Hake hier eine Zahlungsmethode an. Wenn du unter {settings} eine hinzufügst, hake sie auch hier an.",
   "settings.security.intro": "Alle Geräte, die in diesem Konto angemeldet sind. Profile, Trinkgelder und Verlauf werden mit allen synchronisiert — ein altes Handy in der Schublade solltest du also von der Liste nehmen.",

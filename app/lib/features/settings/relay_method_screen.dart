@@ -5,15 +5,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
+import '../../data/firebase/transact.dart'
+    show isConnectionTrouble, kTransactionPatience;
 import '../../data/relay/relay_client.dart';
 import '../../data/repository/account_data_repository.dart'
     show AccountDataRepository, LocalStoreRepository, answeredSoon;
+import '../../data/repository/firestore_repository.dart';
 import '../../domain/relay_jar.dart';
 import '../../domain/tip_jar.dart';
 import '../../domain/tip_method.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
 import '../../state/auth_providers.dart';
+import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../widgets/legal_notice.dart';
@@ -74,7 +78,8 @@ class TipPageOutOfReach implements Exception {
 /// A method goes only when the server took it off the page: on every error the
 /// band keeps it, because fans can still see it. Throws [TipPageOutOfReach]
 /// when the server refuses that for good; with [leavesPage] the method then
-/// goes from the app alone.
+/// goes from the app alone. Throws [SetRuns] when the page would go while a set of
+/// the band runs on any device: the QR code on its stage opens it.
 ///
 /// [app] and [repo] are the ones the artist was looking at: another band can be
 /// open when the artist or the server has answered.
@@ -94,6 +99,8 @@ Future<String> changeRelayMethod(
   final keys = ref.read(stripeKeyProvider.notifier);
   final secure = ref.read(secureStoreProvider);
   final local = ref.read(localStoreProvider);
+  // The artist can leave the page meanwhile, and [ref] goes with it.
+  final container = ProviderScope.containerOf(ref.context, listen: false);
   final message = app.activeAccount?.thankYouMessage ??
       ref.context.s.t('settings.account_details.default_thanks');
   if (jar == null && ref.read(accountsDirectoryProvider).active.isLocal) {
@@ -124,6 +131,7 @@ Future<String> changeRelayMethod(
 
     /// The page goes, and what is returned says what became of it.
     Future<String> retired(RelayJar page, String? secret) async {
+      if (await _setRuns(container, repo, app.accountId)) throw const SetRuns();
       // The account's copy goes on with a page it uses, or may use, and so do
       // its QR codes.
       if (repo is LocalStoreRepository &&
@@ -217,6 +225,24 @@ Future<String> changeRelayMethod(
     if (!changed) return 'left_online_snack';
     return value == null ? 'method_removed_snack' : 'method_saved_snack';
   }, followsLink: true);
+}
+
+/// The tip page cannot go while a set of its band runs.
+class SetRuns implements Exception {
+  const SetRuns();
+}
+
+/// Whether a set of band [bandId] of [repo] runs on any device, by the server's
+/// word: this device may not have heard of it. Throws without an answer.
+Future<bool> _setRuns(ProviderContainer container, AccountDataRepository repo,
+    String bandId) async {
+  // No other band can be open while a set runs here.
+  if (container.read(liveSessionProvider) != null) return true;
+  if (repo is! FirestoreRepository) return false;
+  final set = await container
+      .read(setOnServerProvider)(repo.uid)
+      .timeout(kTransactionPatience);
+  return liveBandId(set) == bandId;
 }
 
 /// Band [bandId] of [repo] gets a new page in place of [lost], which takes no
@@ -443,9 +469,12 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
       final signedIn = await ensureSignedIn(context, ref);
       if (!mounted) return;
       if (signedIn) {
-        setState(() => _error = s.t(e is RelayNetworkException
-            ? 'stripe.error.no_connection'
-            : 'settings.error_server'));
+        setState(() => _error = switch (e) {
+              SetRuns() => s.t('settings.relay_method.set_runs', named),
+              _ when e is RelayNetworkException || isConnectionTrouble(e) =>
+                s.t('stripe.error.no_connection'),
+              _ => s.t('settings.error_server'),
+            });
       }
       if (value == null) {
         _unfinished = app;

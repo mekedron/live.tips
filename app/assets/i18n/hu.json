@@ -417,6 +417,7 @@
   "settings.relay_method.paste_tooltip": "Beillesztés",
   "settings.relay_method.remove_button": "{method} eltávolítása",
   "settings.relay_method.save_button": "Mentés",
+  "settings.relay_method.set_runs": "Egy fellépés zajlik. Előbb állítsd le, aztán távolítsd el ezt: {method}.",
   "settings.requests.card_failed": "A borravalóoldalad még nem mutat dalokat: a kártyás fizetést nem sikerült beállítani. Vedd ki a pipát innen: „{card}”, majd tedd vissza.",
   "settings.requests.no_method": "A borravalóoldalad még nem mutat dalokat: pipálj ki itt egy fizetési módot. Ha itt adsz hozzá egyet: {settings}, azt ezen az oldalon is pipáld ki.",
   "settings.security.intro": "Minden készülék, amely be van jelentkezve ebbe a fiókba. A profilok, a borravalók és az előzmények mindegyikre szinkronizálódnak — ezért egy fiókban heverő régi telefont érdemes levenni a listáról.",

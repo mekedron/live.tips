@@ -432,6 +432,7 @@
   "settings.relay_method.paste_tooltip": "Líma",
   "settings.relay_method.remove_button": "Fjarlægja {method}",
   "settings.relay_method.save_button": "Vista",
+  "settings.relay_method.set_runs": "Sett er í gangi. Stöðvaðu það fyrst og fjarlægðu svo {method}.",
   "settings.requests.card_failed": "Þjórfjársíðan þín sýnir engin lög enn: ekki tókst að setja upp kortagreiðslu. Taktu hakið af „{card}“ og settu það svo aftur á.",
   "settings.requests.no_method": "Þjórfjársíðan þín sýnir engin lög enn: hakaðu við greiðsluleið hér. Ef þú bætir henni við í {settings} skaltu líka haka við hana hér.",
   "settings.security.intro": "Öll tæki sem eru innskráð á þennan aðgang. Prófílar, þjórfé og saga samstillast í þau öll — svo það borgar sig að taka gamlan síma ofan í skúffu af listanum.",

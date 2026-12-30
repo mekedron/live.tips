@@ -636,6 +636,7 @@
   "settings.relay_method.paste_tooltip": "Paste",
   "settings.relay_method.remove_button": "Remove {method}",
   "settings.relay_method.save_button": "Save",
+  "settings.relay_method.set_runs": "A set is running. Stop it first, then remove {method}.",
   "settings.requests.add_song": "Add a song",
   "settings.requests.card_failed": "Your tip page shows no songs yet: the card payment could not be set up. Untick {card}, then tick it again.",
   "settings.requests.currency_excluded_mobilepay": "MobilePay requests need a EUR tip page.",

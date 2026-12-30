@@ -432,6 +432,7 @@
   "settings.relay_method.paste_tooltip": "Yapıştır",
   "settings.relay_method.remove_button": "{method} kaldır",
   "settings.relay_method.save_button": "Kaydet",
+  "settings.relay_method.set_runs": "Bir set sürüyor. Önce onu durdur, sonra şunu kaldır: {method}.",
   "settings.requests.card_failed": "Bahşiş sayfan henüz şarkı göstermiyor: kartla ödeme ayarlanamadı. “{card}” işaretini kaldır, sonra yeniden işaretle.",
   "settings.requests.no_method": "Bahşiş sayfan henüz şarkı göstermiyor: burada bir ödeme yöntemi işaretle. {settings} içinde bir tane eklersen onu burada da işaretle.",
   "settings.security.intro": "Bu hesapta oturum açmış tüm cihazlar. Profiller, bahşişler ve geçmiş hepsine eşitlenir — bu yüzden çekmecedeki eski bir telefonu listeden çıkarmaya değer.",

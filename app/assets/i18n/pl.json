@@ -432,6 +432,7 @@
   "settings.relay_method.paste_tooltip": "Wklej",
   "settings.relay_method.remove_button": "Usuń {method}",
   "settings.relay_method.save_button": "Zapisz",
+  "settings.relay_method.set_runs": "Trwa sesja. Najpierw ją zatrzymaj, potem usuń {method}.",
   "settings.requests.card_failed": "Twoja strona napiwków nie pokazuje jeszcze piosenek: nie udało się ustawić płatności kartą. Odznacz „{card}”, a potem zaznacz ponownie.",
   "settings.requests.no_method": "Twoja strona napiwków nie pokazuje jeszcze piosenek: zaznacz tutaj metodę płatności. Jeśli dodasz ją w sekcji {settings}, zaznacz ją także tutaj.",
   "settings.security.intro": "Każde urządzenie zalogowane na to konto. Profile, napiwki i historia synchronizują się na wszystkie — więc stary telefon w szufladzie warto usunąć z listy.",
