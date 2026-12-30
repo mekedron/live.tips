@@ -85,10 +85,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _setGoal(int minor) {
     if (minor <= 0) return;
     // Persist so the next night starts from tonight's number.
-    final app = ref.read(appStateProvider);
     ref
         .read(appStateProvider.notifier)
-        .updateBand(app.band.copyWith(lastGoalMinor: minor));
+        .updateBand((band) => band.copyWith(lastGoalMinor: minor));
   }
 
   Future<void> _editGoal(String currency) async {
@@ -1094,7 +1093,6 @@ class _QrModeToggle extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final band = ref.watch(appStateProvider.select((s) => s.band));
     final mode = ref.watch(appStateProvider.select((s) => s.effectiveQrMode));
     return LtSegmented<QrMode>(
       values: QrMode.values,
@@ -1102,7 +1100,7 @@ class _QrModeToggle extends ConsumerWidget {
       labelOf: (m) => m.label,
       onChanged: (m) => ref
           .read(appStateProvider.notifier)
-          .updateBand(band.copyWith(qrMode: m)),
+          .updateBand((band) => band.copyWith(qrMode: m)),
     );
   }
 }

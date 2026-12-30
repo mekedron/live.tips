@@ -1004,12 +1004,13 @@ class FirestoreRepository implements AccountDataRepository {
 
   @override
   Future<void> saveBandSettings(String accountId, BandSettings band) {
-    _mirrorFor(accountId).bandSettings = band;
-    // BandSettings serializes every key unconditionally, so a nested merge
-    // IS a wholesale replace here — no deletion bookkeeping needed. Only the
-    // currency of the song prices is left out when it is not known, and stays.
+    final mirror = _mirrorFor(accountId);
+    final changes = band.changesFrom(readBandSettings(accountId));
+    mirror.bandSettings = band;
+    // A nested merge: what is left out stays as the account has it. This device
+    // may not have heard of the newest change of another one.
     return _bandDoc(accountId).set({
-      'bandSettings': band.toJson(),
+      if (changes.isNotEmpty) 'bandSettings': changes,
       'updatedAtMs': _nowMs,
     }, SetOptions(merge: true));
   }

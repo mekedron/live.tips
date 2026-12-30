@@ -73,13 +73,12 @@ class PosterScreen extends ConsumerWidget {
         AppShellScope.of(context)?.isRail ??
         (MediaQuery.sizeOf(context).width >= kRailBreakpoint);
 
-    // Reads fresh state at call time: the customize sheet outlives this
-    // build, and consecutive edits must not clobber each other.
+    // Hands over the change alone: the customize sheet outlives this build,
+    // and consecutive edits must not clobber each other.
     void updatePoster(PosterSettings Function(PosterSettings) update) {
-      final current = ref.read(appStateProvider).band;
       ref
           .read(appStateProvider.notifier)
-          .updateBand(current.copyWith(poster: update(current.poster)));
+          .updateBand((band) => band.copyWith(poster: update(band.poster)));
     }
 
     // Theme · Format · Customize — one plain select list, mirroring the

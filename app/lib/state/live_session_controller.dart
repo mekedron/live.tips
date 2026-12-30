@@ -179,7 +179,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     session.requestsOpenAtMs = _pressedAt(session);
     unawaited(ref
         .read(appStateProvider.notifier)
-        .updateBand(app.band.copyWith(lastGoalMinor: goalMinor)));
+        .updateBand((band) => band.copyWith(lastGoalMinor: goalMinor)));
     await _begin(session, mode: SessionStartMode.fresh);
   }
 
@@ -671,7 +671,6 @@ class LiveSessionController extends Notifier<LiveState?> {
     // Under the Auto vessel the capacity IS the goal — the edit moves both
     // (and lowering it can instantly owe rollovers).
     // Another device may have changed the vessel, so ask the newest settings.
-    final app = ref.read(appStateProvider);
     final settings = ref.read(appStateProvider.notifier).newestSettings;
     final auto = settings.stage.vessel == JarVessel.auto;
     if (auto) current.session.resize(goalMinor);
@@ -683,7 +682,7 @@ class LiveSessionController extends Notifier<LiveState?> {
     }
     unawaited(ref
         .read(appStateProvider.notifier)
-        .updateBand(app.band.copyWith(lastGoalMinor: goalMinor)));
+        .updateBand((band) => band.copyWith(lastGoalMinor: goalMinor)));
   }
 
   /// The vessel capacity changed mid-set (a stage-look edit while live). The

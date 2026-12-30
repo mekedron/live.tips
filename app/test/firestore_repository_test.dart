@@ -8,7 +8,9 @@ import 'package:live_tips/data/migrations.dart';
 import 'package:live_tips/data/repository/firestore_repository.dart';
 import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/domain/band_account.dart';
+import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/live_session.dart';
+import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/stage_settings.dart';
 import 'package:live_tips/domain/tip.dart';
@@ -224,6 +226,94 @@ void main() {
         reason: 'the cache vouches for what exists; only emptiness needs '
             'the server\'s word');
     expect(repo.listBands().single.name, 'Cached Band');
+  });
+
+  group('a device that has not heard of a change of the band on another one', () {
+    const before = BandSettings(
+      lastGoalMinor: 10000,
+      songRequests: SongRequestSettings(
+        enabled: true,
+        defaultPriceMinor: 500,
+        methods: ['revolut'],
+        songs: [SongEntry(id: 'sng_1', title: 'Wonderwall')],
+        currency: 'usd',
+      ),
+    );
+    late FirestoreRepository repo;
+
+    /// The account has [settings], and this device still has [before].
+    Future<void> changedTo(BandSettings settings) async {
+      Map<String, dynamic> doc(BandSettings settings) => {
+            'name': 'Neon Foxes',
+            'createdAtMs': 1,
+            'bandSettings': settings.toJson(),
+          };
+      repo = makeRepo();
+      await bandDoc().set(doc(settings));
+      await pumpEventQueue();
+      repo.applyBandsSnapshot({_bandId: doc(before)}, fromCache: true);
+      expect(repo.readBandSettings(_bandId).toJson(), before.toJson());
+    }
+
+    Future<BandSettings> stored() async => BandSettings.fromJson(
+        ((await bandDoc().get()).data()!['bandSettings'] as Map).cast());
+    BandSettings songs(BandSettings band,
+            SongRequestSettings Function(SongRequestSettings) change) =>
+        band.copyWith(songRequests: change(band.songRequests));
+
+    test('ticks a method, and the new price stays', () async {
+      final theirs = songs(before, (s) => s.copyWith(defaultPriceMinor: 5900));
+      await changedTo(theirs);
+      await repo.saveBandSettings(
+          _bandId, songs(before, (s) => s.copyWith(methods: ['stripe'])));
+      expect((await stored()).toJson(),
+          songs(theirs, (s) => s.copyWith(methods: ['stripe'])).toJson());
+    });
+
+    test('changes the goal, and the songs stay', () async {
+      final theirs = songs(
+          before,
+          (s) => s.copyWith(defaultPriceMinor: 5900, songs: const [
+                SongEntry(id: 'sng_1', title: 'Wonderwall', priceMinor: 900),
+              ]));
+      await changedTo(theirs);
+      await repo.saveBandSettings(
+          _bandId, before.copyWith(lastGoalMinor: 20000));
+      expect((await stored()).toJson(),
+          theirs.copyWith(lastGoalMinor: 20000).toJson());
+    });
+
+    test('switches the requests on again, with prices in the old currency: '
+        'they are not taken for the new one', () async {
+      await changedTo(songs(
+          before, (s) => s.copyWith(enabled: false, currency: 'nok')));
+      final off = songs(before, (s) => s.copyWith(enabled: false));
+      await repo.saveBandSettings(_bandId, off);
+      await repo.saveBandSettings(_bandId, before);
+      final now = (await stored()).songRequests;
+      expect(now.pricedIn('nok'), isFalse);
+    });
+
+    test('changes the goal before anything was saved for the band, and the '
+        'first songs from there stay', () async {
+      repo = makeRepo();
+      const named = {'name': 'Neon Foxes', 'createdAtMs': 1};
+      await bandDoc().set({
+        ...named,
+        'bandSettings':
+            const BandSettings(songRequests: SongRequestSettings(enabled: true, songs: [
+          SongEntry(id: 'sng_1', title: 'Wonderwall'),
+        ])).toJson(),
+      });
+      await pumpEventQueue();
+      repo.applyBandsSnapshot({_bandId: named}, fromCache: true);
+      await repo.saveBandSettings(
+          _bandId, const BandSettings(lastGoalMinor: 20000));
+      final now = await stored();
+      expect(now.lastGoalMinor, 20000);
+      expect(now.songRequests.enabled, isTrue);
+      expect(now.songRequests.songs.single.title, 'Wonderwall');
+    });
   });
 
   test('accountHasData answers null, not "empty", until every mirror has '

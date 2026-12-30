@@ -419,8 +419,14 @@ void main() {
     });
   }
 
-  for (final what in ['adds a song', 'changes its goal']) {
-    test('a band from before, and a tablet without a network $what: its old '
+  for (final (what, older) in [
+    ('adds a song', false),
+    ('adds a song', true),
+    ('changes its goal', false),
+    ('changes its goal', true),
+  ]) {
+    test('a band from before, and a tablet without a network $what'
+        '${older ? ' in an older app' : ''}: its old '
         'prices do not come back as prices in the new currency', () async {
       final s = await scene();
       await s.forgetPriceCurrency();
@@ -437,9 +443,12 @@ void main() {
       } else {
         await s.phone.container
             .read(appStateProvider.notifier)
-            .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
+            .updateBand((band) => band.copyWith(lastGoalMinor: 20000));
       }
-      final late = (await s.w.bandData())['bandSettings'] as Map;
+      final sent = Map<String, dynamic>.from(
+          (await s.w.bandData())['bandSettings'] as Map);
+      // An older app sends every field, this one leaves out the usual price.
+      final late = older ? BandSettings.fromJson(sent).toJson() : sent;
       await s.w.bandDoc().set(before);
       await pumpEventQueue();
       expect(s.requests.currency, isNull);
@@ -452,10 +461,11 @@ void main() {
       expect(s.page.offers, isTrue);
 
       await s.w.bandDoc().set({
-        'bandSettings': Map<String, dynamic>.from(late),
+        'bandSettings': late,
       }, SetOptions(merge: true));
       await pumpEventQueue();
-      expect(s.requests.defaultPriceMinor, 500);
+      expect(s.requests.currency, 'usd');
+      expect(s.requests.defaultPriceMinor, older ? 500 : 5000);
       await s.phone.stripe.publishSongs(s.repo, band);
       expect(s.phone.app.takesSongRequests, isFalse);
       expect(s.page.offers, isFalse);
@@ -479,7 +489,7 @@ void main() {
 
     await s.phone.container
         .read(appStateProvider.notifier)
-        .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
+        .updateBand((band) => band.copyWith(lastGoalMinor: 20000));
     await pumpEventQueue();
     await s.phone.stripe.publishSongs(s.repo, band);
     await pumpEventQueue();
@@ -509,7 +519,7 @@ void main() {
 
       await s.phone.container
           .read(appStateProvider.notifier)
-          .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
+          .updateBand((band) => band.copyWith(lastGoalMinor: 20000));
       await pumpEventQueue(times: 100);
       final saved = (await s.w.bandData())['bandSettings'] as Map;
       expect(saved['lastGoalMinor'], 20000);
@@ -541,7 +551,7 @@ void main() {
 
     await s.phone.container
         .read(appStateProvider.notifier)
-        .updateBand(s.phone.app.band.copyWith(lastGoalMinor: 20000));
+        .updateBand((band) => band.copyWith(lastGoalMinor: 20000));
     await pumpEventQueue();
     final songs = s.repo.readBandSettings(band).songRequests;
     expect((songs.defaultPriceMinor, songs.currency), (5000, 'nok'));

@@ -746,10 +746,7 @@ void main() {
               'New Name'),
       'a setting changed': (p) => p.container
           .read(appStateProvider.notifier)
-          .updateBand(p.container
-              .read(appStateProvider)
-              .band
-              .copyWith(lastGoalMinor: 4200)),
+          .updateBand((band) => band.copyWith(lastGoalMinor: 4200)),
       'a payment method changed': (p) => p.local.saveRelayJar(
           _first,
           p.local.readRelayJar(_first)!.copyWith(revolutUsername: 'other')),
