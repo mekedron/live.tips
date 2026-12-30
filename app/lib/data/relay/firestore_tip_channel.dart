@@ -183,10 +183,11 @@ class FirestoreTipChannel implements TipChannel {
     } on RelayApiException catch (e) {
       if (generation != _generation) return;
       // A gone jar or a dead secret: terminal, exactly like the WS relay's
-      // 4410/4401 close codes.
-      if (e.isNotFound || e.isAuthError) {
+      // 4410/4401 close codes. Any other refusal can pass, and the tips wait on
+      // the page until then.
+      if (e.losesPage) {
         _goTerminal(RelayHealth.unauthorized);
-      } else if (e.code == 'resource-exhausted') {
+      } else if (e.isDeviceListFull) {
         // The jar's reader list is full (MAX_READER_UIDS on the server) and
         // nothing prunes it except a new link, so the claim will fail the
         // same way forever — retrying would hammer the callable all night
