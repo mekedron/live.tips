@@ -17,6 +17,7 @@ vi.mock("../src/params", async (original) => ({
   TURNSTILE_SECRET: { value: () => "test-secret" },
 }));
 
+import { storeStripeTip } from "../src/stripe-ledger";
 import { tipHandler } from "../src/tip";
 import { bumpJarRequestsForBand } from "../src/tip-destination";
 
@@ -487,14 +488,14 @@ describe("the votes of a set on the fan page", () => {
 
   /** Firestore stores a transaction, but its answer does not reach us. The
    * [before] ones that come first go well. */
-  function loseAnAnswer(before: number) {
+  function loseAnAnswer(before: number, error: Error = Object.assign(new Error("14 UNAVAILABLE"), { code: 14 })) {
     const firestore = Object.getPrototypeOf(db) as typeof db;
     const { runTransaction } = firestore;
     const spy = vi.spyOn(firestore, "runTransaction");
     for (let i = 0; i < before; i++) spy.mockImplementationOnce(runTransaction);
     spy.mockImplementationOnce(async function (this: typeof db, ...args) {
       await runTransaction.apply(this, args);
-      throw Object.assign(new Error("14 UNAVAILABLE"), { code: 14 });
+      throw error;
     });
     return spy;
   }
@@ -526,6 +527,23 @@ describe("the votes of a set on the fan page", () => {
     await bumpJarRequestsForBand(db, uid, A, "s1", 500, Date.now(), "cs_lost");
     expect(spy).toHaveBeenCalledTimes(2);
     expect(await live()).toMatchObject({ songs: { s1: { t: 500, c: 1, s: "q" } }, bumped: ["cs_lost"] });
+  });
+
+  it("the answer to a stored card tip gets lost: tip, vote and notification are there once", async () => {
+    await says({}, { open: true });
+    const hook = await connect(A);
+    const spy = loseAnAnswer(0, new Error("3 INVALID_ARGUMENT: Transaction is invalid or closed."));
+    const tip = {
+      tsMs: NOW - MIN, amountMinor: 500, currency: "eur", name: "", message: "", livemode: false,
+      paymentIntentId: null, inPerson: false, songId: "s1", songTitle: "Hey",
+    };
+    const store = () => storeStripeTip(db, hook.id, { id: "cs_lost", tip, paidAtMs: NOW - MIN }, Date.now());
+    expect(await store()).toBe("stored");
+    expect(spy).toHaveBeenCalledTimes(3); // the tip, its repeat and the vote
+    expect(await store()).toBe("duplicate");
+    expect((await live())["songs"]).toEqual({ s1: { t: 500, c: 1, s: "q" } });
+    expect(await copiesOf("cs_lost")).toEqual([`${A}/${SET}`]);
+    expect(await count(`users/${uid}/notifications`)).toBe(1);
   });
 
   it("card tips, fans' tips and messages at the same moment: every request counts once", async () => {
