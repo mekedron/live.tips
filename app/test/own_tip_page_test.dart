@@ -325,6 +325,27 @@ void main() {
     });
   });
 
+  for (final size in const [Size(390, 844), Size(820, 1180), Size(844, 390)]) {
+    testWidgets('a message leaves "See it as a fan" free: $size',
+        (tester) async {
+      await show(tester, const SizedBox());
+      tester.view.physicalSize = size;
+      // As in the app: its own page, not inside another Scaffold.
+      openTipPage(tester.element(find.byType(Scaffold)));
+      await tester.pumpAndSettle();
+      final fan = find.widgetWithText(LtPrimaryButton, 'See it as a fan');
+      final before = tester.getRect(fan);
+      await tap(tester, find.byType(Switch));
+      expect(find.byType(SnackBar), findsOneWidget);
+      final message = tester.getRect(find.descendant(
+          of: find.byType(SnackBar), matching: find.byType(Material)).first);
+      expect(message.overlaps(tester.getRect(fan)), isFalse);
+      expect(tester.getRect(fan), before);
+      await tap(tester, fan);
+      expect(find.byType(FanViewScreen), findsOneWidget);
+    });
+  }
+
   group('"Delete tip page"', () {
     final delete = find.text('Delete tip page');
     const printed = 'Printed QR codes that open this page stop working.';

@@ -67,9 +67,12 @@ class StartPage extends StatelessWidget {
         child: beside
             ? _beside()
             : pinned
-                ? _pinned(context)
+                ? _scrolling()
                 : _under(),
       ),
+      // Messages of the app float above it.
+      bottomNavigationBar:
+          pinned && !beside && bottom.isNotEmpty ? _bar(context) : null,
     );
   }
 
@@ -103,27 +106,29 @@ class StartPage extends StatelessWidget {
         ),
       );
 
-  Widget _pinned(BuildContext context) {
-    Widget wide(EdgeInsets padding, List<Widget> children) => Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Padding(padding: padding, child: _column(children)),
-          ),
-        );
-    return Column(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            child: wide(const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                [?notice, ?logo, ...top]),
-          ),
+  Widget _scrolling() => SingleChildScrollView(
+        child: _wide(const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            [?notice, ?logo, ...top]),
+      );
+
+  Widget _bar(BuildContext context) => SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Divider(height: 1, thickness: 1, color: context.lt.border),
+            _wide(const EdgeInsets.fromLTRB(20, 12, 20, 8), bottom),
+          ],
         ),
-        Divider(height: 1, thickness: 1, color: context.lt.border),
-        wide(const EdgeInsets.fromLTRB(20, 12, 20, 8), bottom),
-      ],
-    );
-  }
+      );
+
+  Widget _wide(EdgeInsets padding, List<Widget> children) => Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Padding(padding: padding, child: _column(children)),
+        ),
+      );
 
   /// A phone held sideways: what to tap stands next to the text, so that
   /// nobody has to scroll to find it.
