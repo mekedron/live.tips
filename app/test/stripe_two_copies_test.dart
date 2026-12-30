@@ -793,6 +793,49 @@ void main() {
     }
   });
 
+  group('the copy in the account was deleted on another device, and the artist '
+      'taps "Cancel" here:', () {
+    for (final (what, ask) in [
+      ('Delete this profile', askToDelete),
+      ('Disconnect Stripe', askToDisconnect),
+    ]) {
+      testWidgets('after "$what" the next look into the account takes the link '
+          'and the page off', (tester) async {
+        await tester.runAsync(() async {
+          await cutOff();
+          // As the sign-out leaves it: the move does not go on.
+          await phone.local.clearCloudUploadPending();
+          await openWithout();
+          await w.bandDoc().delete();
+        });
+        await ask(tester);
+        await tester.tap(find.descendant(
+            of: find.byType(AlertDialog), matching: find.text('Cancel')));
+        await settle(tester);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(phone.local.accountsWithCopy(band), {uid});
+        expect(phone.app.tipJar?.paymentLinkId, tip);
+        expect([on(tip), on(song)], [true, true]);
+
+        await tester.pumpWidget(const SizedBox());
+        await tester.runAsync(() async {
+          await restart();
+          await phone.container
+              .read(accountsDirectoryProvider.notifier)
+              .setActive(uid);
+          await pumpEventQueue(times: 60);
+          await openWithout();
+        });
+        expect(phone.app.tipJar, isNull);
+        expect(phone.app.relayJar, isNull);
+        expect(phone.local.readStripeDeviceState(band).replacedLinks,
+            containsAll([tip, song]),
+            reason: 'its own now, to be switched off');
+        expect(phone.container.read(relayLinkNoticeProvider), page.tipUrl);
+      });
+    }
+  });
+
   group('the QR code of the profile went with the copy in the account:', () {
     final card = find.text(_t('home.reprint.no_link'));
 
@@ -903,6 +946,19 @@ void main() {
       await askToDisconnect(tester);
       expect(find.text(_t('settings.stripe_key.disconnect_body_in_account')),
           findsOneWidget);
+    });
+
+    testWidgets('nobody can ask the account', (tester) async {
+      await tester.runAsync(() async {
+        await cutOff();
+        await signOut();
+      });
+      await askToDisconnect(tester);
+      expect(
+          find.text(_t('settings.stripe_key.disconnect_body_not_checked')
+              .replaceAll('{name}', 'Neon Foxes')),
+          findsOneWidget);
+      expect(find.textContaining('stays as it is'), findsNothing);
     });
 
     testWidgets('the account may have only a part', (tester) async {

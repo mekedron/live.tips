@@ -136,20 +136,29 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
   Future<void> _disconnect() async {
     final app = ref.read(appStateProvider);
     setState(() => _busy = true);
-    final (:copy, :unsure) = await ref
-        .read(profileSaveProvider.notifier)
-        .copyOfEarlierMove(app.accountId);
+    final keeper = ref.read(profileSaveProvider.notifier);
+    final (:copy, :unsure, :gone) =
+        await keeper.copyOfEarlierMove(app.accountId);
     if (!mounted) return;
     setState(() => _busy = false);
-    final inAccount = copy != AccountCopy.none;
+    final name = app.displayName.isEmpty
+        ? context.s.t('settings.main.this_profile_fallback')
+        : app.displayName;
 
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(context.s.t('settings.stripe_key.disconnect_title')),
-        content: Text(context.s.t(inAccount
-            ? 'settings.stripe_key.disconnect_body_in_account'
-            : 'settings.stripe_key.disconnect_body')),
+        // That the account keeps its link is said only when our server has just
+        // confirmed the copy there.
+        content: Text(switch (copy) {
+          AccountCopy.none =>
+            context.s.t('settings.stripe_key.disconnect_body'),
+          AccountCopy.unknown => context.s.t(
+              'settings.stripe_key.disconnect_body_not_checked',
+              {'name': name}),
+          _ => context.s.t('settings.stripe_key.disconnect_body_in_account'),
+        }),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -181,6 +190,7 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       _error = null;
     });
     try {
+      await keeper.forgetCopies(app.accountId, gone);
       // The links go off while there is still a key to do it with.
       final cleanUp = await keys.cleanUpFor(app.accountId, unsure: unsure);
       if (!cleanUp.all.isEmpty) {

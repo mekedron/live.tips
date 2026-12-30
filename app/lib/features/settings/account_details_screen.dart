@@ -154,14 +154,13 @@ class _AccountDetailsScreenState extends ConsumerState<_AccountDetailsPage> {
     // Deleting takes the account's copy along only when "Save your profile" put
     // it there. One that an earlier move left behind stays in the account.
     final inAccount = cloud || copy == AccountCopy.there;
-    // Read first: a note that turns out to be old goes with the question.
     final movedBefore = ref
         .read(localStoreProvider)
         .accountsWithCopy(app.accountId)
         .isNotEmpty;
     // A copy is promised only when our server has just confirmed it.
-    final (copy: earlier, :unsure) = inAccount
-        ? (copy: AccountCopy.none, unsure: false)
+    final (copy: earlier, :unsure, :gone) = inAccount
+        ? (copy: AccountCopy.none, unsure: false, gone: const <String>{})
         : await keeper.copyOfEarlierMove(app.accountId);
     if (!mounted) return;
     final accountKeeps = earlier == AccountCopy.there;
@@ -169,7 +168,8 @@ class _AccountDetailsScreenState extends ConsumerState<_AccountDetailsPage> {
     final notConfirmed = !inAccount && !accountKeeps && movedBefore;
     // Gathered now: the key goes with the profile.
     final keys = ref.read(stripeKeyProvider.notifier);
-    var cleanUp = await keys.cleanUpFor(app.accountId, unsure: unsure);
+    var cleanUp =
+        await keys.cleanUpFor(app.accountId, unsure: unsure, gone: gone);
     if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -216,6 +216,8 @@ class _AccountDetailsScreenState extends ConsumerState<_AccountDetailsPage> {
       );
       return;
     }
+    // From here on the profile lets go.
+    await keeper.forgetCopies(app.accountId, gone);
     final attempt = await leftovers.begin(StripeLeaving.profile, [cleanUp]);
     if (!cloud) {
       await keys.leavePage(data, app.accountId,

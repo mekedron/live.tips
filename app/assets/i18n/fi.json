@@ -496,6 +496,7 @@
   "settings.stripe_key.default_thanks": "Kiitos! 💛",
   "settings.stripe_key.disconnect_body": "Poistaa Stripe-avaimen ja tippilinkin tältä tililtä tällä laitteella. Stripe-tilisi ja sen maksut säilyvät Stripessä — voit yhdistää avaimen uudelleen milloin tahansa.",
   "settings.stripe_key.disconnect_body_in_account": "Tämä poistaa Stripe-avaimen ja tippilinkin tällä laitteella olevasta kopiosta. Tililläsi oleva kopio pysyy ennallaan, samoin sen tippilinkki. Voit yhdistää Stripen uudelleen milloin tahansa.",
+  "settings.stripe_key.disconnect_body_not_checked": "Tämä poistaa Stripe-avaimen ja tippilinkin tältä laitteelta. Emme voi tarkistaa, onko {name} myös tililläsi. Voit yhdistää Stripen uudelleen milloin tahansa.",
   "settings.stripe_key.disconnect_button": "Katkaise Stripe",
   "settings.stripe_key.disconnect_confirm": "Katkaise",
   "settings.stripe_key.disconnect_title": "Katkaistaanko Stripe?",

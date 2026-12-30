@@ -522,6 +522,7 @@
   "settings.stripe_key.default_thanks": "Takk fyrir! 💛",
   "settings.stripe_key.disconnect_body": "Fjarlægir Stripe-lykilinn og þjórféhlekkinn af þessum reikningi í þessu tæki. Stripe-reikningurinn þinn og greiðslur hans haldast í Stripe — þú getur tengt lykil aftur hvenær sem er.",
   "settings.stripe_key.disconnect_body_in_account": "Þetta fjarlægir Stripe-lykilinn og þjórféhlekkinn úr afritinu í þessu tæki. Afritið á aðgangnum þínum helst óbreytt og þjórféhlekkur þess líka. Þú getur tengt Stripe aftur hvenær sem er.",
+  "settings.stripe_key.disconnect_body_not_checked": "Þetta fjarlægir Stripe-lykilinn og þjórféhlekkinn úr þessu tæki. Við getum ekki athugað hvort {name} er líka á aðgangnum þínum. Þú getur tengt Stripe aftur hvenær sem er.",
   "settings.stripe_key.disconnect_button": "Aftengja Stripe",
   "settings.stripe_key.disconnect_confirm": "Aftengja",
   "settings.stripe_key.disconnect_title": "Aftengja Stripe?",

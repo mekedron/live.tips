@@ -2451,15 +2451,18 @@ final activeSessionProvider = StreamProvider<ActiveSessionInfo?>((ref) {
 ///
 /// While "Save your profile" brings the band into an account that is signed in
 /// here, that one does not count: whatever is done to the band here is done there
-/// as well.
+/// as well. Nor do the accounts [gone]
+/// ([ProfileSaveNotifier.copyOfEarlierMove]).
 final accountCopyProvider =
-    Provider<OtherCopy Function(String bandId)>((ref) => (bandId) {
+    Provider<OtherCopy Function(String bandId, {Set<String> gone})>(
+        (ref) => (bandId, {gone = const {}}) {
           final local = ref.read(localStoreProvider);
           final into = local.readSentProfile(bandId)?.uid;
           final follows = into != null &&
               ref.read(authControllerProvider.notifier).signedInAs(into) !=
                   null;
-          return local.accountCopy(bandId, besides: follows ? into : null);
+          return local.accountCopy(bandId,
+              besides: {if (follows) into, ...gone});
         });
 
 /// How long the deletion of an account waits for [setOnServerProvider].

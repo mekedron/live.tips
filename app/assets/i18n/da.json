@@ -522,6 +522,7 @@
   "settings.stripe_key.default_thanks": "Tak! 💛",
   "settings.stripe_key.disconnect_body": "Fjerner Stripe-nøglen og drikkepengelinket fra denne konto på denne enhed. Din Stripe-konto og dens betalinger bliver i Stripe — du kan forbinde en nøgle igen når som helst.",
   "settings.stripe_key.disconnect_body_in_account": "Dette fjerner Stripe-nøglen og drikkepengelinket fra kopien på denne enhed. Kopien på din konto bliver, som den er, og det gør dens drikkepengelink også. Du kan altid forbinde Stripe igen.",
+  "settings.stripe_key.disconnect_body_not_checked": "Dette fjerner Stripe-nøglen og drikkepengelinket fra denne enhed. Vi kan ikke tjekke, om {name} også findes på din konto. Du kan altid forbinde Stripe igen.",
   "settings.stripe_key.disconnect_button": "Afbryd Stripe",
   "settings.stripe_key.disconnect_confirm": "Afbryd",
   "settings.stripe_key.disconnect_title": "Afbryd Stripe?",

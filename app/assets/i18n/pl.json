@@ -522,6 +522,7 @@
   "settings.stripe_key.default_thanks": "Dziękuję! 💛",
   "settings.stripe_key.disconnect_body": "Usuwa klucz Stripe i link do napiwków z tego konta na tym urządzeniu. Twoje konto Stripe i jego płatności pozostają w Stripe — możesz w każdej chwili podłączyć klucz ponownie.",
   "settings.stripe_key.disconnect_body_in_account": "To usunie klucz Stripe i link do napiwków z kopii na tym urządzeniu. Kopia na Twoim koncie pozostanie bez zmian, tak samo jej link do napiwków. Stripe możesz połączyć ponownie w każdej chwili.",
+  "settings.stripe_key.disconnect_body_not_checked": "To usunie klucz Stripe i link do napiwków z tego urządzenia. Nie możemy sprawdzić, czy {name} jest też na Twoim koncie. Stripe możesz połączyć ponownie w każdej chwili.",
   "settings.stripe_key.disconnect_button": "Rozłącz Stripe",
   "settings.stripe_key.disconnect_confirm": "Rozłącz",
   "settings.stripe_key.disconnect_title": "Rozłączyć Stripe?",

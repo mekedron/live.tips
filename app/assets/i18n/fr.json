@@ -496,6 +496,7 @@
   "settings.stripe_key.default_thanks": "Merci ! 💛",
   "settings.stripe_key.disconnect_body": "Supprime la clé Stripe et le lien de pourboire de ce compte sur cet appareil. Votre compte Stripe et ses paiements restent dans Stripe — vous pouvez reconnecter une clé à tout moment.",
   "settings.stripe_key.disconnect_body_in_account": "Cela retire la clé Stripe et le lien de pourboire de la copie sur cet appareil. La copie dans votre compte reste telle quelle, avec son lien de pourboire. Vous pouvez reconnecter Stripe à tout moment.",
+  "settings.stripe_key.disconnect_body_not_checked": "Cela retire la clé Stripe et le lien de pourboire de cet appareil. Nous ne pouvons pas vérifier si {name} est aussi dans votre compte. Vous pouvez reconnecter Stripe à tout moment.",
   "settings.stripe_key.disconnect_button": "Déconnecter Stripe",
   "settings.stripe_key.disconnect_confirm": "Déconnecter",
   "settings.stripe_key.disconnect_title": "Déconnecter Stripe ?",

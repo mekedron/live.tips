@@ -540,18 +540,22 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
 
   /// Whether an account still has profile [bandId] that an earlier move took
   /// there, and whether one of them could not be asked ([unsure]). Only our
-  /// server knows: the note of the move can be old. It goes when it is.
-  Future<({AccountCopy copy, bool unsure})> copyOfEarlierMove(
+  /// server knows: the note of the move can be old. The accounts whose note is
+  /// ([gone]) keep it until the artist has confirmed ([forgetCopies]). After a
+  /// "Cancel" the profile goes on, and with the note this phone sees later that
+  /// its link and its page went with the account's copy.
+  Future<({AccountCopy copy, bool unsure, Set<String> gone})> copyOfEarlierMove(
       String bandId) async {
     final whole = _local.accountsThatTookAll(bandId);
     final found = <AccountCopy>{};
+    final gone = <String>{};
     for (final uid in _local.accountsWithCopy(bandId)) {
       final copy = (await _copyIn(uid, bandId)).copy;
-      final gone =
-          copy == AccountCopy.none && !_local.isOnItsWay(uid, bandId);
-      if (gone) await _local.forgetCopyIn(uid, bandId);
+      if (copy == AccountCopy.none && !_local.isOnItsWay(uid, bandId)) {
+        gone.add(uid);
+      }
       found.add(switch (copy) {
-        _ when gone => AccountCopy.none,
+        _ when gone.contains(uid) => AccountCopy.none,
         AccountCopy.there when whole.contains(uid) => AccountCopy.there,
         AccountCopy.there => AccountCopy.part,
         _ => AccountCopy.unknown,
@@ -563,7 +567,16 @@ class ProfileSaveNotifier extends Notifier<ProfileSave?> {
               .firstOrNull ??
           AccountCopy.none,
       unsure: found.contains(AccountCopy.unknown),
+      gone: gone,
     );
+  }
+
+  /// The artist has confirmed that profile [bandId] of this phone lets go of
+  /// what it uses. The accounts [gone] have no copy of it any more.
+  Future<void> forgetCopies(String bandId, Set<String> gone) async {
+    for (final uid in gone) {
+      await _local.forgetCopyIn(uid, bandId);
+    }
   }
 
   Future<({AccountCopy copy, String account})> _copyIn(

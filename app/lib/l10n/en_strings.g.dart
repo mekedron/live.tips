@@ -835,6 +835,7 @@ const Map<String, String> kEnStrings = {
   "settings.stripe_key.default_thanks": "Thank you! 💛",
   "settings.stripe_key.disconnect_body": "Removes the Stripe key and tip link from this account. Your Stripe account and its payments stay in Stripe — you can reconnect a key any time.",
   "settings.stripe_key.disconnect_body_in_account": "This removes the Stripe key and the tip link from the copy on this device. The copy in your account stays as it is, and so does its tip link. You can connect Stripe again any time.",
+  "settings.stripe_key.disconnect_body_not_checked": "This removes the Stripe key and the tip link from this device. We cannot check whether {name} is in your account, too. You can connect Stripe again any time.",
   "settings.stripe_key.disconnect_button": "Disconnect Stripe",
   "settings.stripe_key.disconnect_confirm": "Disconnect",
   "settings.stripe_key.disconnect_title": "Disconnect Stripe?",

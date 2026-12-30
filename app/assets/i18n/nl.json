@@ -522,6 +522,7 @@
   "settings.stripe_key.default_thanks": "Bedankt! 💛",
   "settings.stripe_key.disconnect_body": "Verwijdert de Stripe-sleutel en fooienlink van dit account op dit apparaat. Je Stripe-account en de betalingen ervan blijven in Stripe — je kunt wanneer je wilt een sleutel opnieuw koppelen.",
   "settings.stripe_key.disconnect_body_in_account": "Dit haalt de Stripe-sleutel en de fooilink uit de kopie op dit apparaat. De kopie in je account blijft zoals die is, en de fooilink daarvan ook. Je kunt Stripe altijd opnieuw koppelen.",
+  "settings.stripe_key.disconnect_body_not_checked": "Dit haalt de Stripe-sleutel en de fooilink van dit apparaat. We kunnen niet nagaan of {name} ook in je account staat. Je kunt Stripe altijd opnieuw koppelen.",
   "settings.stripe_key.disconnect_button": "Stripe loskoppelen",
   "settings.stripe_key.disconnect_confirm": "Loskoppelen",
   "settings.stripe_key.disconnect_title": "Stripe loskoppelen?",

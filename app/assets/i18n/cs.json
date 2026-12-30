@@ -522,6 +522,7 @@
   "settings.stripe_key.default_thanks": "Děkuju! 💛",
   "settings.stripe_key.disconnect_body": "Odebere Stripe klíč a odkaz na spropitné z tohoto účtu na tomto zařízení. Tvůj Stripe účet a jeho platby zůstávají ve Stripe — klíč můžeš kdykoli znovu připojit.",
   "settings.stripe_key.disconnect_body_in_account": "Odebere klíč Stripe a odkaz na spropitné z kopie na tomto zařízení. Kopie ve tvém účtu zůstane, jak je, i se svým odkazem na spropitné. Stripe můžeš kdykoli znovu připojit.",
+  "settings.stripe_key.disconnect_body_not_checked": "Odebere klíč Stripe a odkaz na spropitné z tohoto zařízení. Nemůžeme ověřit, jestli máš {name} i ve svém účtu. Stripe můžeš kdykoli znovu připojit.",
   "settings.stripe_key.disconnect_button": "Odpojit Stripe",
   "settings.stripe_key.disconnect_confirm": "Odpojit",
   "settings.stripe_key.disconnect_title": "Odpojit Stripe?",

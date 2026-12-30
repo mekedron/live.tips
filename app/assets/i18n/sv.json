@@ -522,6 +522,7 @@
   "settings.stripe_key.default_thanks": "Tack! 💛",
   "settings.stripe_key.disconnect_body": "Tar bort Stripe-nyckeln och dricks-länken från detta konto på den här enheten. Ditt Stripe-konto och dess betalningar stannar i Stripe — du kan koppla en nyckel igen när som helst.",
   "settings.stripe_key.disconnect_body_in_account": "Detta tar bort Stripe-nyckeln och dricks-länken från kopian på den här enheten. Kopian i ditt konto blir kvar som den är, och det blir dess dricks-länk också. Du kan koppla Stripe igen när som helst.",
+  "settings.stripe_key.disconnect_body_not_checked": "Detta tar bort Stripe-nyckeln och dricks-länken från den här enheten. Vi kan inte kontrollera om {name} också finns i ditt konto. Du kan koppla Stripe igen när som helst.",
   "settings.stripe_key.disconnect_button": "Koppla från Stripe",
   "settings.stripe_key.disconnect_confirm": "Koppla från",
   "settings.stripe_key.disconnect_title": "Koppla från Stripe?",

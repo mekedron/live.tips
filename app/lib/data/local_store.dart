@@ -1222,11 +1222,12 @@ class LocalStore {
       };
 
   /// What the copy of band [bandId] in an account uses, for the profile without
-  /// one. The account [besides] does not count. Everything in the app but the
-  /// upload asks [accountCopyProvider], which knows that one.
-  OtherCopy accountCopy(String bandId, {String? besides}) {
-    final copies = {..._accountCopies(bandId)}..remove(besides);
-    final accounts = accountsWithCopy(bandId)..remove(besides);
+  /// one. The accounts [besides] do not count. Everything in the app but the
+  /// upload asks [accountCopyProvider], which knows them.
+  OtherCopy accountCopy(String bandId, {Set<String> besides = const {}}) {
+    final copies = {..._accountCopies(bandId)}
+      ..removeWhere((uid, _) => besides.contains(uid));
+    final accounts = accountsWithCopy(bandId)..removeAll(besides);
     final saved = _savedInto(bandId);
     return OtherCopy(
       uses: {for (final copy in copies.values) ...copy.uses},
@@ -1468,7 +1469,6 @@ class LocalStore {
     await forgetInAccount(uid, bandId);
   }
 
-  /// Account [uid] is deleted, maybe by another device: that goes for every
   /// Where the QR code of band [bandId] of the profile without an account
   /// leads: the page or the tip link, as [AppState.activeQrUrl] picks them.
   ({String id, String url})? _qrTarget(String bandId) {
@@ -1483,6 +1483,7 @@ class LocalStore {
     };
   }
 
+  /// Account [uid] is deleted, maybe by another device: that goes for every
   /// band here.
   Future<void> letGoOfAccount(String uid) async {
     for (final band

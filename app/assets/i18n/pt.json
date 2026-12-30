@@ -522,6 +522,7 @@
   "settings.stripe_key.default_thanks": "Obrigado! 💛",
   "settings.stripe_key.disconnect_body": "Remove a chave do Stripe e o link de gorjetas desta conta neste dispositivo. A tua conta Stripe e os seus pagamentos ficam no Stripe — podes voltar a ligar uma chave a qualquer momento.",
   "settings.stripe_key.disconnect_body_in_account": "Isto retira a chave do Stripe e o link de gorjetas da cópia neste dispositivo. A cópia na tua conta fica como está, e o seu link de gorjetas também. Podes voltar a ligar o Stripe quando quiseres.",
+  "settings.stripe_key.disconnect_body_not_checked": "Isto retira a chave do Stripe e o link de gorjetas deste dispositivo. Não conseguimos verificar se {name} também está na tua conta. Podes voltar a ligar o Stripe quando quiseres.",
   "settings.stripe_key.disconnect_button": "Desligar Stripe",
   "settings.stripe_key.disconnect_confirm": "Desligar",
   "settings.stripe_key.disconnect_title": "Desligar Stripe?",

@@ -1201,11 +1201,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
 
   /// The other copy of band [bandId] of [data] on this device, if there is one.
   /// Every path that switches a link off or deletes a page asks it first.
-  OtherCopy _otherCopy(AccountDataRepository data, String bandId) {
+  OtherCopy _otherCopy(AccountDataRepository data, String bandId,
+      {Set<String> gone = const {}}) {
     final local = ref.read(localStoreProvider);
     return data is FirestoreRepository
         ? local.copyWithoutAccount(bandId)
-        : ref.read(accountCopyProvider)(bandId);
+        : ref.read(accountCopyProvider)(bandId, gone: gone);
   }
 
   List<String> _replacedLinks(String bandId) =>
@@ -3089,10 +3090,12 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
   /// Without an account nothing the account's copy uses is in it, and a link in
   /// doubt is only listed ([OtherCopy]). Everything the account's copy uses is
   /// in doubt when nobody could say whether it is still there ([unsure],
-  /// [ProfileSaveNotifier.copyOfEarlierMove]). The band is one of [data], or of
-  /// what is open.
+  /// [ProfileSaveNotifier.copyOfEarlierMove]). The accounts [gone] have none any
+  /// more. The band is one of [data], or of what is open.
   Future<StripeCleanUp> cleanUpFor(String bandId,
-      {AccountDataRepository? data, bool unsure = false}) async {
+      {AccountDataRepository? data,
+      bool unsure = false,
+      Set<String> gone = const {}}) async {
     final AccountDataRepository repo =
         data ?? ref.read(accountDataRepositoryProvider);
     final name = repo
@@ -3107,16 +3110,17 @@ class StripeKeyController extends Notifier<StripeCheckVerdict?> {
           requests: null, all: StripeLeftovers(bandName: name));
     }
     return _cleanUpOfBand(repo, bandId, name, _stripeHere(repo, bandId),
-        unsure: unsure);
+        unsure: unsure, gone: gone);
   }
 
-  Future<StripeCleanUp> _cleanUpOfBand(AccountDataRepository repo, String bandId,
-      String name, StripeBand band, {bool unsure = false}) async {
+  Future<StripeCleanUp> _cleanUpOfBand(
+      AccountDataRepository repo, String bandId, String name, StripeBand band,
+      {bool unsure = false, Set<String> gone = const {}}) async {
     final (:connection, tipJar: jar, :settings) = band;
     final notes = ref.read(localStoreProvider).readStripeDeviceState(bandId);
     final songLinks = settings.songRequests.stripeLinkTargets;
     // The second ones when a change of the Stripe account is not finished.
-    final known = _otherCopy(repo, bandId);
+    final known = _otherCopy(repo, bandId, gone: gone);
     final copy = unsure ? known.unconfirmed : known;
     // An account lets go of all its links, whoever else has them.
     final spares = repo is FirestoreRepository ? const OtherCopy() : copy;

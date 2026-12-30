@@ -522,6 +522,7 @@
   "settings.stripe_key.default_thanks": "Teşekkürler! 💛",
   "settings.stripe_key.disconnect_body": "Stripe anahtarını ve bahşiş bağlantısını bu cihazdaki bu hesaptan kaldırır. Stripe hesabın ve ödemeleri Stripe'ta kalır — istediğin zaman yeni bir anahtar bağlayabilirsin.",
   "settings.stripe_key.disconnect_body_in_account": "Bu işlem, Stripe anahtarını ve bahşiş bağlantısını bu cihazdaki kopyadan kaldırır. Hesabındaki kopya ve onun bahşiş bağlantısı olduğu gibi kalır. Stripe'ı istediğin zaman yeniden bağlayabilirsin.",
+  "settings.stripe_key.disconnect_body_not_checked": "Bu işlem, Stripe anahtarını ve bahşiş bağlantısını bu cihazdan kaldırır. {name} hesabında da var mı, kontrol edemiyoruz. Stripe'ı istediğin zaman yeniden bağlayabilirsin.",
   "settings.stripe_key.disconnect_button": "Stripe bağlantısını kes",
   "settings.stripe_key.disconnect_confirm": "Bağlantıyı kes",
   "settings.stripe_key.disconnect_title": "Stripe bağlantısı kesilsin mi?",

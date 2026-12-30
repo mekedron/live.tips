@@ -522,6 +522,7 @@
   "settings.stripe_key.default_thanks": "¡Gracias! 💛",
   "settings.stripe_key.disconnect_body": "Elimina de este dispositivo la clave de Stripe y el enlace de propinas de esta cuenta. Tu cuenta de Stripe y sus pagos se quedan en Stripe: puedes reconectar una clave cuando quieras.",
   "settings.stripe_key.disconnect_body_in_account": "Esto quita la clave de Stripe y el enlace de propinas de la copia de este dispositivo. La copia de tu cuenta se queda como está, y su enlace de propinas también. Puedes volver a conectar Stripe cuando quieras.",
+  "settings.stripe_key.disconnect_body_not_checked": "Esto quita la clave de Stripe y el enlace de propinas de este dispositivo. No podemos comprobar si {name} también está en tu cuenta. Puedes volver a conectar Stripe cuando quieras.",
   "settings.stripe_key.disconnect_button": "Desconectar Stripe",
   "settings.stripe_key.disconnect_confirm": "Desconectar",
   "settings.stripe_key.disconnect_title": "¿Desconectar Stripe?",

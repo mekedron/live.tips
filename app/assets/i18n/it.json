@@ -496,6 +496,7 @@
   "settings.stripe_key.default_thanks": "Grazie! 💛",
   "settings.stripe_key.disconnect_body": "Rimuove la chiave Stripe e il link per le mance da questo account su questo dispositivo. Il tuo account Stripe e i suoi pagamenti restano su Stripe — puoi ricollegare una chiave quando vuoi.",
   "settings.stripe_key.disconnect_body_in_account": "Questo toglie la chiave Stripe e il link per le mance dalla copia su questo dispositivo. La copia nel tuo account resta com'è, e anche il suo link per le mance. Puoi ricollegare Stripe quando vuoi.",
+  "settings.stripe_key.disconnect_body_not_checked": "Questo toglie la chiave Stripe e il link per le mance da questo dispositivo. Non possiamo verificare se {name} è anche nel tuo account. Puoi ricollegare Stripe quando vuoi.",
   "settings.stripe_key.disconnect_button": "Disconnetti Stripe",
   "settings.stripe_key.disconnect_confirm": "Disconnetti",
   "settings.stripe_key.disconnect_title": "Disconnettere Stripe?",
