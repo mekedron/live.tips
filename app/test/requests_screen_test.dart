@@ -54,6 +54,9 @@ class _FakeCoordinator implements SessionCoordinator {
   bool get passesOnTips => false;
 
   @override
+  bool get endReached => true;
+
+  @override
   bool get serverComputesRequestTotals => false;
 
   @override

@@ -147,6 +147,30 @@ void main() {
     }
   });
 
+  for (final revoked in [true, false]) {
+    accountTest(
+        revoked
+            ? '"Revoke" on a device that only joined ends the set of a leader '
+                'without internet: the page is closed'
+            : '"Stop" on a device that only joined, while the leader has no '
+                'internet, closes the page', (w, p) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final b = await w.device('dev_b');
+      await b.join();
+      a.firestore.offline();
+      p.heard.clear();
+      // The sign-in still works while the app ends the set.
+      if (revoked) {
+        await b.controller.accountSignedOut(uid, open: true);
+      } else {
+        await b.stop();
+      }
+      expect((await w.liveData())['active'], isFalse);
+      expect(p.open['jar_1'], isFalse);
+    });
+  }
+
   group('the app itself notices that the artist signed this device out', () {
     for (final joined in [true, false]) {
       accountTest(

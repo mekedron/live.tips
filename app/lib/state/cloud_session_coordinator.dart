@@ -160,6 +160,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
   bool _sawOwnSession = false;
   bool _disposed = false;
   bool _stopping = false;
+  bool _endReached = false;
   bool _takingOver = false;
   bool _polling = false;
   int _skipTicks = 0;
@@ -1335,6 +1336,9 @@ class CloudSessionCoordinator implements SessionCoordinator {
   bool get serverComputesRequestTotals => true;
 
   @override
+  bool get endReached => _endReached;
+
+  @override
   Future<void> stop(LiveSession session, {bool durable = false}) async {
     if (_stopping) {
       if (durable) await _saveStopped(session);
@@ -1363,7 +1367,6 @@ class CloudSessionCoordinator implements SessionCoordinator {
           _bandId, session, _isLeader ? _source.cursor : null);
     }
 
-    var reached = false;
     try {
       await transact<void>(_db, [_liveDoc], (tx, docs) {
         // Flip only OUR session's doc: a stale-lease successor may already
@@ -1378,11 +1381,11 @@ class CloudSessionCoordinator implements SessionCoordinator {
           // Nothing tries again after a durable stop, so it waits as long as a
           // sign-out waits for it.
           patience: durable ? const Duration(seconds: 20) : kTransactionPatience);
-      reached = true;
+      _endReached = true;
     } catch (e) {
       debugPrint('cloud session: stop transaction failed: ${e.runtimeType}');
     }
-    if (reached) await _collectLastTips(session);
+    if (_endReached) await _collectLastTips(session);
     if (!durable) {
       // The settler writes the final list, which IS the history entry — no
       // repository append, or the night doubles.
