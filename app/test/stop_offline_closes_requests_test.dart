@@ -94,6 +94,25 @@ void main() {
       expect(a.store.readPagesToClose(), isEmpty);
     });
 
+    accountTest('of a set that a closed device led, when that is over', (w, p)
+        async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final b = await w.device('dev_b');
+      await b.join();
+      a.close();
+      b.firestore.offline();
+      await b.stop();
+      b.firestore.online();
+      await w.wait(_aWhile);
+      expect(p.open['jar_1'], isTrue);
+      await w.live.update({'leaderLeaseUntilMs': 1});
+      await w.wait(_aWhile);
+      expect((await w.liveData())['active'], isFalse);
+      expect(p.open['jar_1'], isFalse);
+      expect(b.store.readPagesToClose(), isEmpty);
+    });
+
     accountTest('a page that cannot be reached holds up neither the end of the '
         'set nor its tips', (w, p) async {
       final a = await stoppedOffline(w, p);

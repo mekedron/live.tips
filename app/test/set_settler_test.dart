@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -207,6 +208,94 @@ void main() {
       await w.wait();
       expect(a.prefs.values.keys.where((k) => k.contains(id)), isEmpty);
       expect((await w.setData(id))!['endedAt'], isNotNull);
+    });
+  });
+
+  group('a stop without internet while another device leads', () {
+    /// B has joined the set of A, and is stopped when it has no internet.
+    Future<(Device, Device, String)> stoppedOnB(OfflineWorld w,
+        {required bool aIsClosed}) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final id = a.stage!.session.id;
+      final b = await w.device('dev_b');
+      await b.join();
+      if (aIsClosed) a.close();
+      b.firestore.offline();
+      await b.stop();
+      return (a, b, id);
+    }
+
+    /// Nobody has shown up again.
+    Future<void> timeRunsOut(OfflineWorld w) async {
+      await w.live.update({'leaderLeaseUntilMs': 1});
+      await w.wait(_retry);
+    }
+
+    for (final restart in [false, true]) {
+      offlineTest(
+          'ends the set when that one was closed before'
+          '${restart ? ', also after a restart' : ''}', (w) async {
+        var (_, b, id) = await stoppedOnB(w, aIsClosed: true);
+        final end = b.store.readStoppedSets().single.session.endedAt!;
+        b.firestore.online();
+        await w.wait(_retry);
+        expect((await w.liveData())['active'], isTrue,
+            reason: 'nobody knows yet whether it is still there');
+        expect(b.store.readStoppedSets(), hasLength(1));
+        if (restart) {
+          b = await b.restart('dev_b');
+          unawaited(settlerOf(b).run());
+        }
+        await timeRunsOut(w);
+        expect((await w.liveData())['active'], isFalse);
+        expect((await w.setData(id))!['endedAt'], end.millisecondsSinceEpoch);
+        expect(b.store.readStoppedSets(), isEmpty);
+      });
+    }
+
+    offlineTest('leaves the set alone when that one still plays it', (w) async {
+      final (a, b, id) = await stoppedOnB(w, aIsClosed: false);
+      b.firestore.online();
+      await w.wait(_retry * 2);
+      expect(b.store.readStoppedSets(), isEmpty);
+      expect((await w.liveData())['active'], isTrue);
+      expect((await w.setData(id))!['endedAt'], isNull);
+      expect(a.stage!.session.id, id);
+    });
+
+    offlineTest('leaves the set alone when that one played it long after the '
+        'stop', (w) async {
+      final (_, b, _) = await stoppedOnB(w, aIsClosed: true);
+      await w.live.update({
+        'leaderLeaseUntilMs': DateTime.now()
+            .add(const Duration(minutes: 2))
+            .millisecondsSinceEpoch,
+      });
+      b.firestore.online();
+      await w.wait(_retry);
+      expect(b.store.readStoppedSets(), isEmpty);
+      expect((await w.liveData())['active'], isTrue);
+    });
+
+    offlineTest('"Join" leads back into the set meanwhile, and its "Stop" to a '
+        'new one at once', (w) async {
+      final (_, b, id) = await stoppedOnB(w, aIsClosed: true);
+      b.firestore.online();
+      await w.wait(_retry);
+      expect(b.container.read(leftSetsProvider), isEmpty,
+          reason: 'the bar with "Join" is there');
+      await b.join();
+      expect(b.stage!.session.id, id);
+      expect(b.store.readStoppedSets(), isEmpty);
+      await timeRunsOut(w);
+      expect(b.stage!.session.id, id);
+      expect((await w.liveData())['active'], isTrue);
+
+      await b.stop();
+      expect((await w.liveData())['active'], isFalse);
+      await b.goLive();
+      expect(b.stage!.session.id, isNot(id));
     });
   });
 
@@ -461,6 +550,8 @@ void main() {
             .millisecondsSinceEpoch,
       });
       await signInAgain(w, a);
+      await w.live.update({'leaderLeaseUntilMs': FieldValue.increment(4000)});
+      await w.wait(_retry);
       expect((await w.liveData())['active'], isTrue);
       expect((await w.setData(id))!['endedAt'], isNull);
       expect(a.store.readStoppedSets(), isEmpty);

@@ -137,8 +137,8 @@ class SessionEvents {
   final void Function() onLeadershipTaken;
 }
 
-/// The account did not answer, so the set that was discarded here stays
-/// discarded and cannot be joined yet.
+/// The account did not answer, so the set that was stopped or discarded here
+/// stays so and cannot be joined yet.
 class DiscardStandsException implements Exception {
   const DiscardStandsException();
 }
