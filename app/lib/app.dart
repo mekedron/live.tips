@@ -12,6 +12,7 @@ import 'features/account/deep_link_gate.dart';
 import 'features/account/device_session_guard.dart';
 import 'features/account/other_tabs_guard.dart';
 import 'features/account/redirect_sign_in_gate.dart';
+import 'features/account/sign_out_flow_gate.dart';
 import 'features/first_start/start_welcome_screen.dart';
 import 'features/live/stage/stage_overlay.dart';
 import 'features/notifications/push_token_guard.dart';
@@ -107,8 +108,10 @@ class LiveTipsApp extends ConsumerWidget {
               child: PushTokenGuard(
                 child: DeepLinkGate(
                   child: RedirectSignInGate(
-                    child: StripeKeyGuard(
-                      child: StripeLeftoversHost(child: RootGate()),
+                    child: SignOutFlowGate(
+                      child: StripeKeyGuard(
+                        child: StripeLeftoversHost(child: RootGate()),
+                      ),
                     ),
                   ),
                 ),

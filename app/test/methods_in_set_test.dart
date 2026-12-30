@@ -34,7 +34,7 @@ import 'helpers.dart';
 /// be reached, and Settings tells the truth about Stripe.
 
 const _maya = AuthUser(
-    uid: 'maya', kind: AccountKind.google, providers: [AccountKind.google]);
+    uid: 'maya', kind: AccountKind.google, methods: [kGoogleMethod]);
 const _band = 'band_1';
 final _link = tipLink('https://buy.stripe.com/test_own');
 const _page = RelayJar(

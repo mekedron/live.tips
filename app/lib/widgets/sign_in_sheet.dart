@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme.dart';
 import '../data/firebase/auth_service.dart';
+import '../domain/app_account.dart';
 import '../domain/pending_redirect.dart';
 import '../l10n/app_localizations.dart';
 import '../state/auth_providers.dart';
 import '../state/new_flow.dart';
+import 'account_mark.dart';
 import 'legal_notice.dart';
 
 /// The shared sign-in entry point: the account switcher's "Sign in to another
@@ -72,8 +74,8 @@ class _SignInSheet extends ConsumerWidget {
                 style: outfitStyle(18, c.text, weight: FontWeight.w700),
               ),
             ),
-            _ProviderRow(
-              leading: Icon(Icons.apple, size: 22, color: c.text),
+            SignInRow(
+              leading: const AccountMark(AccountKind.apple),
               label: context.s.t('widgets.account_switcher.sign_in_apple'),
               enabled: !auth.busy,
               onTap: () => _attempt(
@@ -81,11 +83,8 @@ class _SignInSheet extends ConsumerWidget {
                   () => controller.signInWithApple(
                       origin: origin, termsLanguage: lang)),
             ),
-            _ProviderRow(
-              leading: Text(
-                'G',
-                style: outfitStyle(17, c.text, weight: FontWeight.w800),
-              ),
+            SignInRow(
+              leading: const AccountMark(AccountKind.google),
               label: context.s.t('widgets.account_switcher.sign_in_google'),
               enabled: !auth.busy,
               onTap: () => _attempt(
@@ -96,7 +95,7 @@ class _SignInSheet extends ConsumerWidget {
             // The new flow makes no guests: a profile without a sign-in stays
             // on the phone.
             if (!ref.watch(newFlowProvider))
-              _ProviderRow(
+              SignInRow(
                 leading: Icon(Icons.person_outline_rounded, size: 22, color: c.text),
                 label: context.s.t('onboarding.account_step.guest'),
                 subtitle: context.s.t('onboarding.account_step.guest_subtitle'),
@@ -140,8 +139,9 @@ class _SignInSheet extends ConsumerWidget {
 }
 
 /// One sign-in option in the sheet: round soft badge + label.
-class _ProviderRow extends StatelessWidget {
-  const _ProviderRow({
+class SignInRow extends StatelessWidget {
+  const SignInRow({
+    super.key,
     required this.leading,
     required this.label,
     this.subtitle,
@@ -170,16 +170,7 @@ class _ProviderRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: c.accentSoft,
-                    shape: BoxShape.circle,
-                  ),
-                  child: leading,
-                ),
+                RoundBadge(child: leading),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
