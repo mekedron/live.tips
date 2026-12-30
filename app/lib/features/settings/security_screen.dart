@@ -329,9 +329,10 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
       debugPrint('running set not read: ${e.runtimeType}');
       // The sign-in is too old for the server, as it is for the deletion.
       final stale = e is FirebaseException && e.code == 'permission-denied';
-      return stale && !again
-          ? 'settings.sign_in_methods.delete_stale'
-          : 'settings.sign_in_methods.delete_unchecked';
+      if (!stale) return 'settings.sign_in_methods.delete_unchecked';
+      return again
+          ? 'settings.sign_in_methods.delete_failed'
+          : 'settings.sign_in_methods.delete_stale';
     }
   }
 
