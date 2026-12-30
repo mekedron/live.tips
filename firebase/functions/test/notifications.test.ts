@@ -455,9 +455,9 @@ describe("sendTipPushHandler: the fan-out", () => {
 describe("sendTestPushHandler: one real push to the caller's own device", () => {
   const DEVICE = `users/${UID}/devices/dev_self`;
 
-  function call(deviceId = "dev_self") {
+  function call(deviceId = "dev_self", token: Doc = {}) {
     return sendTestPushHandler({
-      auth: { uid: UID },
+      auth: { uid: UID, token },
       data: { deviceId },
     } as never);
   }
@@ -474,6 +474,19 @@ describe("sendTestPushHandler: one real push to the caller's own device", () => 
       body: "Wenn du das liest, erreichen Trinkgelder dieses Gerät.",
     });
     expect((msg["data"] as Doc)["kind"]).toBe("test");
+  });
+
+  it("a session that was signed out from another device is refused before the quota is counted", async () => {
+    docs.set(DEVICE, { fcmToken: "tok_self" });
+    docs.set(`users/${UID}/private/security`, { sessionsValidAfterMs: NOW, seenRequiredAfterMs: NOW });
+    quotaMock.mockClear();
+
+    await expect(call("dev_self", { auth_time: NOW / 1000 - 60 })).rejects.toMatchObject({ code: "unauthenticated" });
+    expect(quotaMock).not.toHaveBeenCalled();
+    expect(sendSingleMock).not.toHaveBeenCalled();
+
+    expect(await call("dev_self", { auth_time: NOW / 1000 + 60, seenValidAfterMs: NOW })).toEqual({ sent: true });
+    expect(quotaMock).toHaveBeenCalledTimes(1);
   });
 
   it("a device that never enabled push answers no-token instead of throwing", async () => {

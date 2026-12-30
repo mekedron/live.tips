@@ -42,6 +42,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import type { MulticastMessage } from "firebase-admin/messaging";
 import type { CallableRequest } from "firebase-functions/v2/https";
 import { HttpsError } from "firebase-functions/v2/https";
+import { requireFreshSession } from "./devices";
 import { fcm } from "./fcm";
 import { dataObject, requireUid } from "./jars";
 import { pushStrings } from "./push-strings";
@@ -327,6 +328,7 @@ export async function sendTestPushHandler(
     throw new HttpsError("invalid-argument", "deviceId is required");
   }
   const firestore = db();
+  await requireFreshSession(firestore, uid, request);
   const allowed = await bumpQuota(
     firestore,
     `test-push-${uid}`,

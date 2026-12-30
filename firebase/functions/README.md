@@ -99,7 +99,9 @@ retentionState/{collection}      server-only: how far the 24-month scrub has
     opened before they existed.
 - Callables: `createJar`, `claimJar`, `updateJarProfile`, `deleteJar`,
   `rotateJarSecret`, `jarSeen`. All require Firebase Auth (anonymous ok);
-  update/delete/seen accept owner-uid OR the jar secret.
+  update/delete/seen accept owner-uid OR the jar secret. `createJar` and
+  `claimJar` with `owned: true` ask `requireFreshSession`, like the owner path of the
+  others.
 - Device linking (QR handshake, see `src/linkcodes.ts` for the lifecycle):
   `createLinkCode` (auth, NON-anonymous) → `{code, expiresAtMs}`;
   `redeemLinkCode {code, deviceName, devicePlatform}` (no auth, IP-limited)
