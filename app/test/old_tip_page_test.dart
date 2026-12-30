@@ -141,6 +141,9 @@ class _World {
 
   /// What the server refuses to do now.
   final down = <String>{};
+
+  /// Pages that have another secret by now.
+  final refuses = <String>{};
   final secure = FakeSecureStore({
     '${SecureStore.kRelaySecretBase}_$kTestAccountId': 'sec_jar_1',
   });
@@ -164,6 +167,9 @@ class _World {
       };
     }
     if (!pages.contains(jarId)) throw FakeFunctionsException('not-found');
+    if (refuses.contains(jarId)) {
+      throw FakeFunctionsException('permission-denied');
+    }
     if (args['secret'] != 'sec_$jarId') {
       throw FakeFunctionsException('unauthenticated');
     }
@@ -530,6 +536,159 @@ void main() {
     await w.app.read(appStateProvider.notifier).removeAccount(kTestAccountId);
     expect(w.pages, isEmpty);
     await w.close(tester);
+  });
+
+  group('the band is deleted while its page cannot be:', () {
+    Future<_World> deleted(WidgetTester tester) async {
+      final w = _World();
+      await w.start();
+      await w.open(tester);
+      w.down.add('deleteJar jar_1');
+      expect(
+          await w.app
+              .read(appStateProvider.notifier)
+              .removeAccount(kTestAccountId),
+          isTrue);
+      await w.settle(tester);
+      expect(w.store.hasBand(kTestAccountId), isFalse);
+      expect(w.store.accountHasData(kTestAccountId), isFalse);
+      expect(w.pages, {'jar_1'});
+      return w;
+    }
+
+    Future<void> expectGone(WidgetTester tester, _World w) async {
+      expect(w.pages, isEmpty);
+      expect(w.store.readOldTipPages(), isEmpty);
+      expect(await w.secure.readRelaySecret('jar_1'), isNull);
+      expect(await w.secure.readRelaySecret(kTestAccountId), isNull);
+      await w.close(tester);
+    }
+
+    testWidgets('it goes when the internet is back', (tester) async {
+      final w = await deleted(tester);
+      w.down.clear();
+      await tester.pump(const Duration(minutes: 1));
+      await w.settle(tester);
+      await expectGone(tester, w);
+    });
+
+    testWidgets('it goes after a restart', (tester) async {
+      final w = await deleted(tester);
+      await w.close(tester);
+      await w.open(tester);
+      expect(w.pages, {'jar_1'});
+      await w.close(tester);
+      w.down.clear();
+      await w.open(tester);
+      await expectGone(tester, w);
+    });
+
+    testWidgets('it goes while an account is open', (tester) async {
+      final w = await deleted(tester);
+      await w.app.read(accountsDirectoryProvider.notifier).setActive(_maya.uid);
+      await w.settle(tester);
+      w.down.clear();
+      await tester.pump(const Duration(minutes: 1));
+      await w.settle(tester);
+      await expectGone(tester, w);
+    });
+
+    testWidgets('it stays online when it turns out that an account uses it',
+        (tester) async {
+      final w = await deleted(tester);
+      await w.db.doc('users/${_maya.uid}/bands/acc_there').set(
+          {'name': 'Maya', 'createdAtMs': 1, 'relayJar': _page.toJson()});
+      await w.app.read(accountsDirectoryProvider.notifier).setActive(_maya.uid);
+      w.down.clear();
+      await tester.pump(const Duration(minutes: 1));
+      await w.settle(tester);
+      expect(w.pages, {'jar_1'});
+      expect(w.store.readOldTipPages(), isEmpty);
+      await w.close(tester);
+    });
+
+    testWidgets('a page that refuses the secret is not asked again',
+        (tester) async {
+      final w = _World();
+      await w.start();
+      await w.open(tester);
+      w.refuses.add('jar_1');
+      await w.app.read(appStateProvider.notifier).removeAccount(kTestAccountId);
+      await w.settle(tester);
+      expect(w.store.readOldTipPages(), isEmpty);
+      expect(w.secure.values, isEmpty);
+      await w.close(tester);
+    });
+
+    testWidgets('an old page that waited for its tips goes later, too',
+        (tester) async {
+      final w = _World();
+      await w.start();
+      await w.open(tester);
+      await w.goLive(tester);
+      w.down.addAll(['claimJar jar_1', 'deleteJar jar_1', 'deleteJar jar_2']);
+      await w.newLink(tester);
+      await w.set.stop();
+      await w.app.read(appStateProvider.notifier).removeAccount(kTestAccountId);
+      await w.settle(tester);
+      expect(w.pages, {'jar_1', 'jar_2'});
+      w.down.clear();
+      await tester.pump(const Duration(minutes: 1));
+      await w.settle(tester);
+      await expectGone(tester, w);
+      expect(w.store.readRelayHistory(kTestAccountId), isEmpty);
+    });
+
+    testWidgets('an old page of a band that has moved into an account goes '
+        'later', (tester) async {
+      final w = _World();
+      await w.start();
+      await w.open(tester);
+      await w.goLive(tester);
+      w.down.addAll(['claimJar jar_1', 'deleteJar jar_1']);
+      await w.newLink(tester);
+      await w.set.stop();
+      await w.db.doc('users/${_maya.uid}/bands/$kTestAccountId').set({
+        'name': 'Maya',
+        'createdAtMs': 1,
+        'relayJar': w.store.readRelayJar(kTestAccountId)!.toJson(),
+      });
+      await w.store.saveAccountsRegistry(
+          const AccountsRegistry(accounts: [], activeId: ''));
+      await w.store.wipeAccount(kTestAccountId);
+      await w.app.read(accountsDirectoryProvider.notifier).setActive(_maya.uid);
+      await w.settle(tester);
+      expect(w.repo.listBands(), hasLength(1));
+      expect(
+          await w.app
+              .read(appStateProvider.notifier)
+              .removeAccount(kTestAccountId),
+          isTrue);
+      await w.settle(tester);
+      expect(w.pages, {'jar_1'});
+      w.down.clear();
+      await tester.pump(const Duration(minutes: 1));
+      await w.settle(tester);
+      await expectGone(tester, w);
+    });
+
+    testWidgets('a page that an account uses is not remembered',
+        (tester) async {
+      final w = _World();
+      await w.start();
+      await w.store.noteAccountCopy('uid_other', kTestAccountId,
+          tipJar: null, links: const [], page: 'jar_1', confirmed: true);
+      await w.open(tester);
+      w.down.add('deleteJar jar_1');
+      await w.app.read(appStateProvider.notifier).removeAccount(kTestAccountId);
+      await w.settle(tester);
+      w.down.clear();
+      await tester.pump(const Duration(minutes: 5));
+      await w.settle(tester);
+      expect(w.pages, {'jar_1'});
+      expect(w.store.readOldTipPages(), isEmpty);
+      await w.close(tester);
+    });
   });
 
   group('the account has the band and its page, too:', () {

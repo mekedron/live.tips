@@ -13,6 +13,8 @@ import '../../state/providers.dart';
 import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
+import '../../widgets/page_task.dart';
+import '../account/signed_out_dialog.dart';
 import '../stripe/stripe_connected_view.dart';
 import '../stripe/stripe_key_form.dart';
 import '../stripe/stripe_widgets.dart';
@@ -31,6 +33,7 @@ class ConnectScreen extends ConsumerStatefulWidget {
 
 class _ConnectScreenState extends ConsumerState<ConnectScreen> {
   final _keyController = TextEditingController();
+  final _task = PageTask();
   bool _busy = false;
   String? _error;
   KeyCheckResult? _checks;
@@ -69,6 +72,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
       _checks = null;
     });
     if (formatError != null) return;
+    // The account could not keep the new link.
+    if (!await ensureSignedIn(context, ref) || !mounted) return;
 
     // Taken now: the artist can go back and open another band before Stripe has
     // answered.
@@ -167,7 +172,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                   _error = null;
                   _checks = null;
                 }),
-                onSubmitted: _verifyAndConnect,
+                onSubmitted: () => _task.run(context, _verifyAndConnect),
               ),
               // Buttons live below the card — matching the Revolut / MobilePay
               // steps — so the layout reads the same across every method.
@@ -175,7 +180,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
               LtPrimaryButton(
                 label: s.t('settings.stripe_key.verify_connect'),
                 busy: _busy,
-                onPressed: _verifyAndConnect,
+                onPressed: () => _task.run(context, _verifyAndConnect),
               ),
               const SizedBox(height: 6),
             ],

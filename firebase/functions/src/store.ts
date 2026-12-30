@@ -13,6 +13,7 @@ import {
   getFirestore,
 } from "firebase-admin/firestore";
 import { sha256Hex } from "./auth";
+import { replaceUnchanged, transactOnBusy } from "./busy";
 import type { LinkCodeStatus } from "./linkcodes";
 import type { JarProfile, RequestsConfig, RequestsLive, StripeLinkCurrency, SuggestedAmounts, TipRequest } from "./types";
 
@@ -372,12 +373,12 @@ export async function bumpQuota(
   ttlMs: number,
 ): Promise<boolean> {
   const ref = firestore.collection("rateLimits").doc(key);
-  return firestore.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
+  return transactOnBusy(firestore, async (tx) => {
+    const snap = await ref.get();
     const data = snap.data() as { hourBucket?: number; count?: number } | undefined;
     const count = data && data.hourBucket === bucket ? (data.count ?? 0) : 0;
     if (count >= limit) return false;
-    tx.set(ref, {
+    replaceUnchanged(tx, snap, {
       hourBucket: bucket,
       count: count + 1,
       expiresAt: Timestamp.fromMillis(Date.now() + ttlMs),

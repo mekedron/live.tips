@@ -519,6 +519,13 @@ class AccountSessions {
     'invalid-user-token',
   };
 
+  /// Whether the session of [uid] here is over, by the server's word. False
+  /// when there is none, and without an answer.
+  Future<bool> isOver(String uid) async {
+    final session = _sessions[uid];
+    return session != null && await _isOver(session);
+  }
+
   /// Whether [session] is over, by the server's word: the app itself may hear
   /// of it an hour later. Without an answer the session goes on.
   Future<bool> _isOver(AccountSession session) async {
