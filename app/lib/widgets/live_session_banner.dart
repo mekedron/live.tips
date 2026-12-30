@@ -15,15 +15,25 @@ import '../state/set_settler.dart';
 /// allowed even mid-guard). THE one join road: the banner and the Requests
 /// tab's inline affordance both walk it, so "Join" means the same thing
 /// wherever it is offered. Returns false when the switch or the join was
-/// refused; navigation (or not) stays the caller's business.
+/// refused; navigation (or not) stays the caller's business. When the account
+/// did not answer, the artist reads here that it has to be tried again.
 Future<bool> joinActiveSession(WidgetRef ref, ActiveSessionInfo info) async {
   final app = ref.read(appStateProvider);
+  final messenger = ScaffoldMessenger.of(ref.context);
+  final refused = ref.context.s.t('settings.error_server');
   if (info.bandId != app.accountId) {
     final switched =
         await ref.read(appStateProvider.notifier).switchAccount(info.bandId);
     if (!switched) return false;
   }
-  return ref.read(liveSessionProvider.notifier).join(info);
+  try {
+    return await ref.read(liveSessionProvider.notifier).join(info);
+  } on DiscardStandsException {
+    if (messenger.mounted) {
+      messenger.showSnackBar(SnackBar(content: Text(refused)));
+    }
+    return false;
+  }
 }
 
 /// "Live session running in {band} — Join": shown across the shell when the
@@ -73,7 +83,7 @@ class _LiveSessionBannerState extends ConsumerState<LiveSessionBanner> {
     final info = ref.watch(activeSessionProvider).value;
     if (info == null || !info.active) return const SizedBox.shrink();
     // Stopped here, and the account has not heard of it yet.
-    if (ref.watch(stoppedSetsProvider).contains(info.sessionId)) {
+    if (ref.watch(leftSetsProvider).contains(info.sessionId)) {
       return const SizedBox.shrink();
     }
     // A session on THIS device — attached to the remote one or running its

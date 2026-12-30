@@ -28,6 +28,19 @@ class RelayApiException implements Exception {
   bool get isAuthError =>
       code == 'unauthenticated' || code == 'permission-denied';
 
+  /// `claimJar` refused the secret. A sign-in that is refused has the same code
+  /// and can pass, so only the message tells the two apart.
+  bool get isWrongSecret =>
+      code == 'unauthenticated' && message == 'unauthorized';
+
+  /// `claimJar` would give the same answer for ever: the page is gone, or the
+  /// secret is wrong.
+  bool get losesPage => isNotFound || isWrongSecret;
+
+  /// Too many devices read the page. An answer of `claimJar` alone: elsewhere
+  /// the code means a rate limit, which passes.
+  bool get isDeviceListFull => code == 'resource-exhausted';
+
   /// The jar is gone (or its id is malformed — the server deliberately
   /// answers both the same way, so ids can't be enumerated).
   bool get isNotFound => code == 'not-found';
@@ -285,11 +298,8 @@ class RelayClient {
         try {
           await claimJar(jarId: jarId, secret: secret);
         } on RelayApiException catch (e) {
-          // A wrong secret is `permission-denied` elsewhere. Here only the
-          // message tells it from a refused sign-in, which can pass.
-          if (e.code != 'unauthenticated' || e.message != 'unauthorized') {
-            rethrow;
-          }
+          // A wrong secret is `permission-denied` elsewhere.
+          if (!e.isWrongSecret) rethrow;
           throw RelayApiException(
               code: 'permission-denied', message: e.message);
         }

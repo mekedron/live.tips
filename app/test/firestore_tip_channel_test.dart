@@ -372,15 +372,56 @@ void main() {
     expect(statuses.last, RelayHealth.down);
   });
 
-  for (final code in ['not-found', 'unauthenticated']) {
-    test('a claim refused with $code is terminal: unauthorized, never listened',
-        () async {
+  for (final (code, message) in passingRefusals) {
+    test('a claim refused with $code "$message" is down and tried again, and '
+        'the tips that waited on the page arrive once', () async {
+      final db = FakeFirebaseFirestore();
+      var refusals = 2;
+      final (channel: channel, backend: backend) = _channel(
+        db,
+        backend: FakeCallables({
+          'claimJar': (_) {
+            if (refusals-- > 0) throw FakeFunctionsException(code, message);
+            return const {};
+          },
+        }),
+        backoff: (_) => Duration.zero,
+      );
+      addTearDown(channel.dispose);
+
+      final statuses = <RelayHealth>[];
+      final tips = <Tip>[];
+      channel.status.listen(statuses.add);
+      channel.tips.listen(tips.add);
+      await db.collection(_path).doc('t_1').set(_pendingTip());
+      await db.collection(_path).doc('t_2').set(_pendingTip());
+      channel.start();
+      for (var i = 0; i < 10; i++) {
+        await Future<void>.delayed(Duration.zero);
+        await pumpEventQueue();
+      }
+
+      expect(statuses,
+          [RelayHealth.connecting, RelayHealth.down, RelayHealth.ok]);
+      expect(backend.names, List.filled(3, 'claimJar'));
+      expect(tips, hasLength(2));
+      expect(tips.map((tip) => tip.id).toSet(), hasLength(2));
+      expect((await db.collection(_path).get()).docs, isEmpty);
+    });
+  }
+
+  for (final (code, message) in [
+    ('not-found', 'not found'),
+    ('unauthenticated', 'unauthorized'),
+  ]) {
+    test('a claim refused with $code "$message" is terminal: unauthorized, '
+        'never listened', () async {
       final db = FakeFirebaseFirestore();
       var listens = 0;
       final (channel: channel, backend: _) = _channel(
         db,
         backend: FakeCallables({
-          'claimJar': (_) => throw FakeFunctionsException(code),
+          'claimJar': (_) => throw FakeFunctionsException(code, message),
         }),
         watch: () {
           listens++;
