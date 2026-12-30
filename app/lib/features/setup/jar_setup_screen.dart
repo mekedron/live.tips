@@ -136,8 +136,8 @@ class _JarSetupScreenState extends ConsumerState<JarSetupScreen> {
       requests = await keys.requestsForTipLink(requests, _repo, _bandId,
           using: (now) => key = now);
       if (!mounted) return;
-      // It can have ended since the tap.
-      if (!await ensureSignedIn(context, ref) || !mounted) return;
+      // It can have ended without this device knowing.
+      if (!await ensureSignedIn(context, ref, asks: true) || !mounted) return;
       if (requests == null) {
         if (_keyWorks) {
           // It could not be read just now.

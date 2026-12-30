@@ -14,6 +14,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/page_task.dart';
+import '../account/signed_out_dialog.dart';
 import '../stripe/stripe_connected_view.dart';
 import '../stripe/stripe_key_form.dart';
 import '../stripe/stripe_widgets.dart';
@@ -71,6 +72,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
       _checks = null;
     });
     if (formatError != null) return;
+    // The account could not keep the new link.
+    if (!await ensureSignedIn(context, ref) || !mounted) return;
 
     // Taken now: the artist can go back and open another band before Stripe has
     // answered.

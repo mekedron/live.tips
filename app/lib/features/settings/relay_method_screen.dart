@@ -20,6 +20,7 @@ import '../../widgets/legal_notice.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/page_task.dart';
 import '../../widgets/provider_terms_warning.dart';
+import '../account/signed_out_dialog.dart';
 import '../onboarding/relay_setup_screen.dart'
     show parseRelayMethodValue, relayMethodHint;
 
@@ -380,6 +381,9 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
       return;
     }
 
+    // The account could not keep the change.
+    if (!await ensureSignedIn(context, ref) || !mounted) return;
+
     // Clearing the last method retires the whole tip page — confirm first.
     if (retires) {
       final ok = await _confirmed(
@@ -430,14 +434,19 @@ class _RelayMethodScreenState extends ConsumerState<RelayMethodScreen> {
       }
       _finish(s.t('settings.relay_method.$done', named));
     } on BandGone {
-      // Deleted meanwhile, and its page with it.
+      // Deleted meanwhile, and its page with it. Or the sign-in has ended.
+      if (mounted) await ensureSignedIn(context, ref);
     } catch (e) {
       // What the server says is for the log.
       debugPrint('tip page not changed: $e');
       if (!mounted) return;
-      setState(() => _error = s.t(e is RelayNetworkException
-          ? 'stripe.error.no_connection'
-          : 'settings.error_server'));
+      final signedIn = await ensureSignedIn(context, ref);
+      if (!mounted) return;
+      if (signedIn) {
+        setState(() => _error = s.t(e is RelayNetworkException
+            ? 'stripe.error.no_connection'
+            : 'settings.error_server'));
+      }
       if (value == null) {
         _unfinished = app;
         _showStored();

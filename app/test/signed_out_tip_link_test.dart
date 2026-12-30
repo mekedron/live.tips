@@ -1,4 +1,5 @@
-import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth, UserInfo;
+import 'package:firebase_auth/firebase_auth.dart'
+    show FirebaseAuth, FirebaseAuthException, UserInfo;
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,7 +10,11 @@ import 'package:live_tips/data/firebase/auth_service.dart';
 import 'package:live_tips/data/relay/relay_client.dart';
 import 'package:live_tips/domain/app_account.dart';
 import 'package:live_tips/domain/relay_jar.dart';
+import 'package:live_tips/domain/tip_method.dart';
 import 'package:live_tips/features/home/home_screen.dart';
+import 'package:live_tips/features/onboarding/connect_screen.dart';
+import 'package:live_tips/features/settings/relay_method_screen.dart';
+import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/setup/jar_setup_screen.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/notifications_providers.dart';
@@ -41,7 +46,7 @@ void main() {
           auth: MockFirebaseAuth(
               // A slot of a new sign-in is empty.
               signedIn: name == 'acct_slot_0',
-              mockUser: MockUser(uid: StripeWorld.uid, providerData: [
+              mockUser: _Artist([
                 UserInfo.fromJson(const {
                   'providerId': 'google.com',
                   'uid': 'g',
@@ -52,6 +57,11 @@ void main() {
       closeApp: (_) async {},
     );
   }
+
+  /// The server ends the sign-in, and this device does not hear of it.
+  void endUnheard(_Scene s) =>
+      (s.sessions.sessionFor(StripeWorld.uid)!.auth.currentUser! as _Artist)
+          .over = true;
 
   /// What was changed at Stripe since [from].
   List<String> changes(StripeWorld w, int from) => [
@@ -288,6 +298,19 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('it has ended and only the server knows: no link is made',
+      (tester) async {
+    final s = await home(tester, stripe: true);
+    await tap(tester, newLink);
+    final before = s.w.stripe.requests.length;
+    endUnheard(s);
+    await tap(tester, find.byType(LtPrimaryButton).last);
+    expect(signedOut, findsOneWidget);
+    expect(live, findsNothing);
+    expect(changes(s.w, before), isEmpty);
+    await close(tester);
+  });
+
   testWidgets('two taps in one instant make one link, and keep it on',
       (tester) async {
     final s = await home(tester, stripe: true, page: const Text('Home'));
@@ -308,6 +331,62 @@ void main() {
     expect(s.w.stripe.links[link]!['active'], isTrue);
     await close(tester);
   });
+
+  for (final (name, page) in [
+    ('Settings', const StripeKeyScreen()),
+    ('the first setup', const ConnectScreen()),
+  ]) {
+    testWidgets('a key in $name makes no link', (tester) async {
+      final s = await home(tester, stripe: true, page: page);
+      final other = fakeKey('wxyz');
+      s.w.stripe.allow(other);
+      await end(tester, s);
+      final before = s.w.stripe.requests.length;
+      await tester.enterText(find.byType(TextField).last, other);
+      await tap(tester, find.byType(LtPrimaryButton).last);
+      expect(signedOut, findsOneWidget);
+      expect(changes(s.w, before), isEmpty);
+      await close(tester);
+    });
+  }
+
+  testWidgets('"Disconnect Stripe" takes nothing off', (tester) async {
+    final s = await home(tester, stripe: true, page: const StripeKeyScreen());
+    await end(tester, s);
+    final link = s.phone.app.tipJar!.paymentLinkId;
+    final before = s.w.stripe.requests.length;
+    await tap(tester, find.text('Disconnect Stripe'));
+    expect(signedOut, findsOneWidget);
+    expect(changes(s.w, before), isEmpty);
+    expect(s.phone.app.tipJar?.paymentLinkId, link);
+    await close(tester);
+  });
+
+  for (final before in [true, false]) {
+    testWidgets(
+        'a payment method is not saved, and the artist reads why: it ended '
+        '${before ? 'before' : 'during'} the save', (tester) async {
+      final s = await home(tester,
+          stripe: false,
+          page: const RelayMethodScreen(method: TipMethod.revolut));
+      if (before) {
+        await end(tester, s);
+      } else {
+        s.pages.routes['updateJarProfile'] = (_) {
+          s.sessions.sessionFor(StripeWorld.uid)!.auth.signOut().ignore();
+          throw const RelayApiException(
+              code: 'unauthenticated', message: 'the sign-in is over');
+        };
+      }
+      await tester.enterText(find.byType(TextField), 'newfoxes');
+      await tap(tester, find.text('Save'));
+      expect(signedOut, findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(s.phone.app.relayJar!.revolutUsername, 'foxes');
+      expect(s.pages.names.contains('updateJarProfile'), !before);
+      await close(tester);
+    });
+  }
 
   testWidgets('a guest reads what is left to do', (tester) async {
     final s = await home(tester, stripe: false, guest: true);
@@ -335,6 +414,20 @@ typedef _Scene = ({
   AccountSessions sessions,
   FakeCallables pages,
 });
+
+// ignore: must_be_immutable
+class _Artist extends MockUser {
+  _Artist(List<UserInfo> providers)
+      : super(uid: StripeWorld.uid, providerData: providers);
+
+  /// The server has ended the sign-in.
+  bool over = false;
+
+  @override
+  Future<String> getIdToken([bool forceRefresh = false]) async => over
+      ? throw FirebaseAuthException(code: 'user-disabled')
+      : 'token';
+}
 
 /// The same artist signs in again.
 class _AsBefore extends AuthService {

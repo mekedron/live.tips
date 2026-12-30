@@ -11,6 +11,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../state/stripe_leftovers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/page_task.dart';
+import '../account/signed_out_dialog.dart';
 import '../stripe/stripe_settings_view.dart';
 import '../stripe/stripe_widgets.dart';
 
@@ -66,6 +67,9 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       _checks = null;
     });
     if (formatError != null) return;
+    // An account whose sign-in has ended is served by this page, too, and could
+    // not keep the new link.
+    if (!await ensureSignedIn(context, ref) || !mounted) return;
 
     // Taken now: the artist can leave this page and open another band before
     // Stripe has answered.
@@ -125,6 +129,8 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
   /// Those that could not be switched off are listed for the artist
   /// ([StripeLeftoversNotifier]). The Stripe account itself is untouched.
   Future<void> _disconnect() async {
+    // The account would keep it.
+    if (!await ensureSignedIn(context, ref) || !mounted) return;
     final app = ref.read(appStateProvider);
     final inAccount =
         ref.read(localStoreProvider).accountCopy(app.accountId).exists;

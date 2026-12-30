@@ -7,14 +7,29 @@ import '../../state/auth_providers.dart';
 import '../../state/ended_account.dart';
 import '../../state/live_session_controller.dart';
 import '../../state/providers.dart';
+import '../../state/venue_providers.dart';
 import '../../widgets/profile_switcher.dart';
 
 /// Whether something that the open account has to keep may go on. When its
 /// sign-in has ended, the artist reads that instead, with the way back in, and
 /// starts again after it: another account can be open by then.
-Future<bool> ensureSignedIn(BuildContext context, WidgetRef ref) async {
-  final account = ref.read(endedAccountProvider);
-  if (account == null || ref.read(appStateProvider).demo) return true;
+///
+/// This device can hear of the end an hour late. With [asks] the account is
+/// asked, for what cannot be taken back. Without an answer the work goes on.
+Future<bool> ensureSignedIn(BuildContext context, WidgetRef ref,
+    {bool asks = false}) async {
+  if (ref.read(appStateProvider).demo) return true;
+  var ended = ref.read(endedAccountProvider);
+  if (ended == null && asks && !ref.read(venueModeActiveProvider)) {
+    final open = ref.read(accountsDirectoryProvider).active;
+    if (!open.isLocal &&
+        await ref.read(accountSessionsProvider).isOver(open.id)) {
+      ended = open;
+    }
+    if (!context.mounted) return false;
+  }
+  if (ended == null) return true;
+  final account = ended;
   final s = context.s;
   final guest = account.kind == AccountKind.anonymous;
   final live = ref.read(liveSessionProvider) != null;
