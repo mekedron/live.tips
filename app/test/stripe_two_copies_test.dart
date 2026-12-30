@@ -30,6 +30,7 @@ import 'package:live_tips/features/stripe/stripe_leaving.dart';
 import 'package:live_tips/l10n/en_strings.g.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
+import 'package:live_tips/state/profile_save.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/seen_ping.dart';
 import 'package:live_tips/state/stripe_key_controller.dart';
@@ -931,6 +932,33 @@ void main() {
       expect(phone.app.activeQrUrl, isNull);
       expect(phone.container.read(relayLinkNoticeProvider), page.tipUrl);
     });
+  });
+
+  testWidgets('the app closes during a disconnect that nobody could check: the '
+      'list stays, and so do the links', (tester) async {
+    await tester.runAsync(() async {
+      await cutOff();
+      await signOut();
+      final (:copy, :unsure, gone: _) = await phone.container
+          .read(profileSaveProvider.notifier)
+          .copyOfEarlierMove(band);
+      expect((copy, unsure), (AccountCopy.unknown, true));
+      final cleanUp = await phone.stripe.cleanUpFor(band, unsure: unsure);
+      await phone.container
+          .read(stripeLeftoversProvider.notifier)
+          .begin(StripeLeaving.disconnect, [cleanUp]);
+      cleanUp.requests?.close();
+      await restart();
+    });
+    await show(tester, const Scaffold());
+    await tester.runAsync(
+        () => phone.container.read(stripeLeftoversProvider.notifier).show());
+    await settle(tester);
+    expect(phone.local.readTipJar(band), isNull);
+    expect([on(tip), on(song)], [true, true]);
+    final left = phone.container.read(stripeLeftoversProvider).single.left;
+    expect({for (final link in left.linkList) (link.id, link.inAccount)},
+        {(tip, true), (song, true)});
   });
 
   group('the questions say no more than what happens:', () {

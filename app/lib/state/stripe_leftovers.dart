@@ -134,7 +134,13 @@ class StripeLeftoversNotifier extends Notifier<List<KeptLeftovers>> {
         _local.accountHasToo(bandId)) {
       return nothing;
     }
-    final cleanUp = await keys.cleanUpFor(bandId, data: repo);
+    // The list doubts a link that the notes say an account uses: nobody could
+    // ask that account when the artist confirmed. The doubt stays.
+    final noted = ref.read(accountCopyProvider)(bandId).uses;
+    final cleanUp = await keys.cleanUpFor(bandId,
+        data: repo,
+        unsure: kept.left.linkList
+            .any((link) => link.inAccount && noted.contains(link.id)));
     if (!ref.mounted) {
       cleanUp.requests?.close();
       return nothing;
