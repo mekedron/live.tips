@@ -1313,12 +1313,18 @@ class AppStateNotifier extends Notifier<AppState> {
     }
   }
 
-  /// Dismisses the "your tip page link changed, please reprint" notice.
+  /// Dismisses the notice about printed QR codes, whichever it is.
   Future<void> dismissRelayLinkNotice() async {
     final accountId = state.accountId;
     await ref
         .read(accountDataRepositoryProvider)
         .clearRelayLinkReplaced(accountId);
+    final local = ref.read(localStoreProvider);
+    final inAccount =
+        ref.read(accountDataRepositoryProvider) is FirestoreRepository;
+    if (local.readOldQr(accountId, inAccount: inAccount) != null) {
+      await local.clearOldQr(accountId);
+    }
     ref.read(_relayLinkWritesProvider.notifier).bump();
   }
 
@@ -2759,22 +2765,33 @@ bool watchHasStoredTips(WidgetRef ref) {
 final _relayLinkWritesProvider =
     NotifierProvider<RepoRevisionNotifier, int>(RepoRevisionNotifier.new);
 
-/// The old tip URL of the active band's auto-replaced tip page, or of the one
-/// that went with the account's copy, or null when there's nothing to warn
-/// about. Home and the setup show a "please reprint" card
+/// The old tip URL of the active band's auto-replaced tip page, or null
+/// when there's nothing to warn about. Home shows a "please reprint" card
 /// while this is set; [AppStateNotifier.dismissRelayLinkNotice] clears it.
 class RelayLinkNoticeNotifier extends Notifier<String?> {
   @override
   String? build() {
     ref.watch(_relayLinkWritesProvider);
-    // Also when the QR code of the open band goes ([LocalStore.letGoInAccount]).
-    final (accountId, _) = ref
-        .watch(appStateProvider.select((s) => (s.accountId, s.activeQrUrl)));
+    final accountId =
+        ref.watch(appStateProvider.select((s) => s.accountId));
     return ref
         .read(accountDataRepositoryProvider)
         .readRelayLinkReplaced(accountId);
   }
 }
+
+/// Whether the printed QR codes of the active band are out of date because it
+/// let go of its link or its page ([LocalStore.readOldQr]). Nobody knows whether
+/// they still work: there may be no key to switch the link off, or no answer.
+final oldQrNoticeProvider = Provider<bool>((ref) {
+  ref.watch(_relayLinkWritesProvider);
+  final (accountId, url) = ref
+      .watch(appStateProvider.select((s) => (s.accountId, s.activeQrUrl)));
+  final old = ref.watch(localStoreProvider).readOldQr(accountId,
+      inAccount:
+          ref.watch(accountDataRepositoryProvider) is FirestoreRepository);
+  return old != null && old != url;
+});
 
 final relayLinkNoticeProvider =
     NotifierProvider<RelayLinkNoticeNotifier, String?>(

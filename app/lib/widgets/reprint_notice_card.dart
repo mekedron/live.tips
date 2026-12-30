@@ -6,11 +6,11 @@ import '../l10n/app_localizations.dart';
 import '../state/providers.dart';
 import 'qr_card.dart';
 
-/// Warns the artist that printed QR codes point at a dead link, and stays until
-/// it is dismissed. The keep-alive had to replace the tip page: then it offers
-/// the fresh QR to reprint. Or the link went with the account's copy of the
-/// profile, and there is no new one yet: then it stands above the setup. Renders
-/// nothing when there's no notice.
+/// Asks the artist to print the QR code again, and stays until it is dismissed.
+/// The keep-alive had to replace a dead tip page ([relayLinkNoticeProvider]). Or
+/// the link went with the account's copy of the profile ([oldQrNoticeProvider]):
+/// that one may still work, and while there is no new one the card stands above
+/// the setup. Renders nothing when there's no notice.
 class ReprintNoticeCard extends ConsumerWidget {
   const ReprintNoticeCard(
       {super.key, this.padding = const EdgeInsets.only(top: 14)});
@@ -19,8 +19,10 @@ class ReprintNoticeCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final oldUrl = ref.watch(relayLinkNoticeProvider);
-    if (oldUrl == null) return const SizedBox.shrink();
+    final outOfDate = ref.watch(oldQrNoticeProvider);
+    if (!outOfDate && ref.watch(relayLinkNoticeProvider) == null) {
+      return const SizedBox.shrink();
+    }
     final c = context.lt;
     final url = ref.watch(appStateProvider).activeQrUrl;
 
@@ -42,15 +44,17 @@ class ReprintNoticeCard extends ConsumerWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    context.s.t(url == null
-                        ? 'home.reprint.no_link'
-                        : 'home.reprint.title'),
+                    context.s.t(!outOfDate
+                        ? 'home.reprint.title'
+                        : url == null
+                            ? 'home.reprint.no_link'
+                            : 'home.reprint.new_link'),
                     style: outfitStyle(14, c.text, weight: FontWeight.w700),
                   ),
                 ),
               ],
             ),
-            if (url != null) ...[
+            if (!outOfDate) ...[
               const SizedBox(height: 8),
               Text(
                 context.s.t('home.reprint.body'),

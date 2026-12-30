@@ -126,6 +126,7 @@ class LocalStore {
   static const kRelaySeenAtBase = 'relay_seen_at_v1';
   static const kRelayHistoryBase = 'relay_history_v1';
   static const kRelayLinkReplacedBase = 'relay_link_replaced_v1';
+  static const kOldQrBase = 'old_qr_v1';
   static const kRelayLinkPendingBase = 'relay_link_pending_v1';
   static const kBandSettingsBase = 'band_settings_v1';
   static const kTipsPresentedAtBase = 'tips_presented_at_v1';
@@ -169,6 +170,7 @@ class LocalStore {
     kRelaySeenAtBase,
     kRelayHistoryBase,
     kRelayLinkReplacedBase,
+    kOldQrBase,
     kRelayLinkPendingBase,
     kBandSettingsBase,
     kTipsPresentedAtBase,
@@ -259,11 +261,12 @@ class LocalStore {
           .any((base) => _prefs.containsKey(accountKey(base, accountId)));
 
   /// What an account's band keeps on this phone, too, under the same id: a set
-  /// that was cut off, and the note that the QR code is a new one.
+  /// that was cut off, and the notes that a printed QR code is an old one.
   static const _staysHere = [
     kActiveSessionBase,
     kActiveCursorBase,
     kRelayLinkReplacedBase,
+    kOldQrBase,
   ];
 
   /// Removes every local blob belonging to [accountId]. [moved] says that the
@@ -1463,7 +1466,8 @@ class LocalStore {
     final gone = _accountCopies(bandId)[uid]?.uses ?? const <String>{};
     if (_qrTarget(bandId) case (:final id, :final url) when gone.contains(id)) {
       // First: without the link nobody could tell any more.
-      await writeRelayLinkReplaced(bandId, url);
+      await _setString(accountKey(kOldQrBase, bandId),
+          jsonEncode({'uid': uid, 'id': id, 'url': url}));
     }
     await _stopUsing(bandId, gone);
     await forgetInAccount(uid, bandId);
@@ -1648,10 +1652,34 @@ class LocalStore {
     ]);
   }
 
-  /// The tip URL of a jar that stopped working and was auto-replaced, or went
-  /// with the account's copy of the band ([letGoInAccount]), kept until the
-  /// artist dismisses the "please reprint" notice. Null when there is nothing to
-  /// warn about.
+  /// Where the printed QR code of band [bandId] led before the band let go of it
+  /// with an account's copy ([letGoInAccount]), kept until the artist dismisses
+  /// the notice. Null while another account uses that link or page, or may use
+  /// it: the code still works then. An account with a copy of its own
+  /// ([inAccount]) has nothing to do with it, until the band moves there.
+  String? readOldQr(String bandId, {required bool inAccount}) {
+    if (!_owned(bandId) ||
+        inAccount && (readAccountsRegistry()?.contains(bandId) ?? false)) {
+      return null;
+    }
+    return switch (_readMap(accountKey(kOldQrBase, bandId))) {
+      {
+        'uid': final String uid,
+        'id': final String id,
+        'url': final String url,
+      }
+          when !accountCopy(bandId, besides: {uid}).spares(id) =>
+        url,
+      _ => null,
+    };
+  }
+
+  Future<void> clearOldQr(String bandId) =>
+      _prefs.remove(accountKey(kOldQrBase, bandId));
+
+  /// The tip URL of a jar that stopped working and was auto-replaced, kept
+  /// until the artist dismisses the "please reprint" notice. Null when there
+  /// is nothing to warn about.
   String? readRelayLinkReplaced(String accountId) => _owned(accountId)
       ? _getString(accountKey(kRelayLinkReplacedBase, accountId))
       : null;

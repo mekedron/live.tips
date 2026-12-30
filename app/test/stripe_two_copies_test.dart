@@ -834,7 +834,7 @@ void main() {
         expect(phone.local.readStripeDeviceState(band).replacedLinks,
             containsAll([tip, song]),
             reason: 'its own now, to be switched off');
-        expect(phone.container.read(relayLinkNoticeProvider), page.tipUrl);
+        expect(phone.container.read(oldQrNoticeProvider), isTrue);
       });
     }
   });
@@ -842,8 +842,10 @@ void main() {
   group('the QR code of the profile went with the copy in the account:', () {
     final card = find.text(_t('home.reprint.no_link'));
 
-    Future<void> goneWithAccount({QrMode qr = QrMode.connected}) async {
+    Future<void> goneWithAccount(
+        {QrMode qr = QrMode.connected, bool stripeAnswers = true}) async {
       await cutOff();
+      w.stripe.offline = !stripeAnswers;
       await phone.local.clearCloudUploadPending();
       await phone.local.saveBandSettings(
           band,
@@ -881,7 +883,7 @@ void main() {
       await tester.tap(find.text('Dismiss'));
       await settle(tester);
       expect(card, findsNothing);
-      expect(phone.local.readRelayLinkReplaced(band), isNull);
+      expect(phone.local.readOldQr(band, inAccount: false), isNull);
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -901,21 +903,75 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('with a new link the card offers its QR code', (tester) async {
+    // Nobody could switch the old link off, so neither text may say that it is
+    // dead.
+    testWidgets('while the old link is still on, both texts are true',
+        (tester) async {
       await tester.runAsync(() async {
-        await goneWithAccount();
-        await ownLinks();
+        await goneWithAccount(qr: QrMode.stripe, stripeAnswers: false);
       });
+      expect(on(tip), isTrue);
       await showRoot(tester);
+      expect(card, findsOneWidget);
+      expect(find.textContaining('no longer'), findsNothing);
+
+      w.stripe.offline = false;
+      await tester.runAsync(ownLinks);
+      w.stripe.links[tip]!['active'] = true;
+      await settle(tester);
       expect(card, findsNothing);
-      expect(find.text(_t('home.reprint.title')), findsOneWidget);
+      expect(find.text(_t('home.reprint.new_link')), findsOneWidget);
       expect(find.text(_t('home.reprint.show_qr')), findsOneWidget);
+      // Only where the app itself replaced a dead page.
+      expect(find.text(_t('home.reprint.title')), findsNothing);
+      expect(find.text(_t('home.reprint.body')), findsNothing);
       await tester.pumpWidget(const SizedBox());
     });
 
+    for (final (how, confirmed) in [
+      ('uses', true),
+      ('may use', false),
+    ]) {
+      for (final (what, qr) in [
+        ('link', QrMode.stripe),
+        ('page', QrMode.connected),
+      ]) {
+        test('no word while a second account $how the $what, and its own Home '
+            'says nothing either', () async {
+          await cutOff();
+          await phone.local.clearCloudUploadPending();
+          await phone.local.saveBandSettings(
+              band, phone.local.readBandSettings(band).copyWith(qrMode: qr));
+          await phone.local.noteAccountCopy('uid_second', band,
+              tipJar: w.jar(tip),
+              links: [tip, song],
+              page: 'jar_1',
+              confirmed: confirmed);
+          await w.bandDoc().delete();
+          await pumpEventQueue(times: 60);
+          await openWithout();
+          await phone.stripe.check();
+          await pumpEventQueue(times: 60);
+          expect(phone.app.activeQrUrl, isNull);
+          expect(on(tip), isTrue);
+          expect(pages, contains('jar_1'));
+          expect(phone.container.read(oldQrNoticeProvider), isFalse);
+          expect(phone.local.readOldQr(band, inAccount: true), isNull);
+
+          // The second account deletes its copy, too: now the code is old.
+          await phone.local.letGoInAccount('uid_second', band);
+          phone.container.invalidate(oldQrNoticeProvider);
+          expect(phone.container.read(oldQrNoticeProvider), isTrue);
+          expect(phone.local.readOldQr(band, inAccount: true), isNull,
+              reason: 'an account with a copy of its own');
+        });
+      }
+    }
+
     test('the QR code led to the tip link', () async {
       await goneWithAccount(qr: QrMode.stripe);
-      expect(phone.container.read(relayLinkNoticeProvider), w.jar(tip).url);
+      expect(phone.container.read(oldQrNoticeProvider), isTrue);
+      expect(phone.local.readOldQr(band, inAccount: false), w.jar(tip).url);
     });
 
     test('no word when the QR code leads to a page of its own', () async {
@@ -935,20 +991,20 @@ void main() {
       await openWithout();
       expect(phone.app.tipJar, isNull, reason: 'the link of the account');
       expect(phone.app.relayJar?.jarId, 'jar_own');
-      expect(phone.container.read(relayLinkNoticeProvider), isNull);
+      expect(phone.container.read(oldQrNoticeProvider), isFalse);
     });
 
     test('also when the whole account is deleted', () async {
       await cutOff();
       await openWithout();
-      expect(phone.container.read(relayLinkNoticeProvider), isNull);
+      expect(phone.container.read(oldQrNoticeProvider), isFalse);
       await phone.container.read(stripeKeyProvider.notifier).leaveAccount(uid);
       await pumpEventQueue(times: 60);
       await notifier().switchAccount('acc_second');
       await notifier().switchAccount(band);
       await pumpEventQueue(times: 60);
       expect(phone.app.activeQrUrl, isNull);
-      expect(phone.container.read(relayLinkNoticeProvider), page.tipUrl);
+      expect(phone.container.read(oldQrNoticeProvider), isTrue);
     });
   });
 
