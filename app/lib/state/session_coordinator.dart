@@ -334,6 +334,10 @@ abstract interface class SessionCoordinator {
   /// when the [stop] fails before that.
   Future<bool> get endReached;
 
+  /// Whether another device was in the set when this one last heard of it. It
+  /// goes on there if this device cannot end it any more.
+  bool get othersThere;
+
   /// Redials push feeds immediately (the app returned to the foreground).
   void reconnectNow();
 
@@ -524,6 +528,9 @@ class LocalSessionCoordinator implements SessionCoordinator {
   // there is no queue between this device and it.
   @override
   Future<bool> get endReached => Future.value(_stopped);
+
+  @override
+  bool get othersThere => false;
 
   @override
   Future<void> stop(LiveSession session, {bool durable = false}) async {

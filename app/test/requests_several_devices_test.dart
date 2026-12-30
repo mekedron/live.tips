@@ -17,6 +17,7 @@ import 'package:live_tips/features/settings/song_requests_screen.dart';
 import 'package:live_tips/features/shell/app_shell.dart';
 import 'package:live_tips/state/cloud_session_coordinator.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/set_settler.dart';
 
 import 'helpers.dart';
 import 'offline_world.dart';
@@ -713,6 +714,90 @@ void main() {
         expect(out.stage, isNull);
         expect(p.open['jar_1'], joined);
         if (joined) expect(p.heard.where((m) => m['open'] == false), isEmpty);
+      });
+    }
+
+    accountTest('where it leads a set that another device has joined: the page '
+        'stays open, and that device closes it with its "Stop"', (w, p) async {
+      final a = await w.device('dev_a', ownSession: true);
+      await a.goLive();
+      final b = await w.device('dev_b');
+      await b.join();
+      await w.wait(const Duration(seconds: 10));
+      p.heard.clear();
+      a.signInEnds();
+      await a.controller
+          .accountSignedOut(uid, open: true)
+          .catchError((Object _) {});
+      await w.wait(const Duration(seconds: 40));
+      expect(a.stage, isNull);
+      expect(b.stage?.session.requestsOpen, isTrue);
+      expect(p.heard.where((m) => m['open'] == false), isEmpty);
+      expect(p.open['jar_1'], isTrue);
+      await b.stop();
+      expect(p.open['jar_1'], isFalse);
+    });
+
+    accountTest('where it leads a set that another device has left long ago: the '
+        'page is closed', (w, p) async {
+      final a = await w.device('dev_a', ownSession: true);
+      await a.goLive();
+      await w.live.update({
+        'watchers.dev_b': DateTime.now()
+            .subtract(const Duration(minutes: 10))
+            .millisecondsSinceEpoch,
+      });
+      await w.wait();
+      a.signInEnds();
+      await a.controller
+          .accountSignedOut(uid, open: true)
+          .catchError((Object _) {});
+      await w.wait(const Duration(seconds: 40));
+      expect(p.open['jar_1'], isFalse);
+    });
+
+    accountTest('where it leads a set that another device has joined, and the '
+        'end still gets through: the page is closed', (w, p) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final b = await w.device('dev_b');
+      await b.join();
+      await a.controller.accountSignedOut(uid, open: true);
+      await w.wait();
+      expect(b.stage, isNull);
+      expect(p.open['jar_1'], isFalse);
+    });
+
+    for (final playsOn in [true, false]) {
+      accountTest(
+          'and the artist signs in there again: the page '
+          '${playsOn ? 'stays open while the other device plays' : 'is closed '
+              'when the other device was closed, too'}', (w, p) async {
+        var a = await w.device('dev_a', ownSession: true);
+        await a.goLive();
+        final b = await w.device('dev_b');
+        await b.join();
+        await w.wait(const Duration(seconds: 10));
+        a.signInEnds();
+        await a.controller
+            .accountSignedOut(uid, open: true)
+            .catchError((Object _) {});
+        await w.wait(const Duration(seconds: 5));
+        if (!playsOn) b.close();
+        a = await a.restart('dev_a');
+        unawaited(a.container.read(setSettlerProvider).run());
+        await w.wait(const Duration(seconds: 40));
+        expect(p.open['jar_1'], isTrue, reason: 'nobody knows yet');
+        if (playsOn) {
+          await b.stop();
+        } else {
+          await w.live.update({
+            'leaderLeaseUntilMs': 1,
+            'watchers.dev_b': 1,
+          });
+        }
+        await w.wait(const Duration(seconds: 40));
+        expect(p.open['jar_1'], isFalse);
       });
     }
   });

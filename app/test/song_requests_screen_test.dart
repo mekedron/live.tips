@@ -572,6 +572,9 @@ class _FakeCoordinator implements SessionCoordinator {
   Future<bool> get endReached async => true;
 
   @override
+  bool get othersThere => false;
+
+  @override
   bool get serverComputesRequestTotals => false;
 
   @override

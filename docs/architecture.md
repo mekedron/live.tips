@@ -518,6 +518,8 @@ A set starts, runs and stops without the server, and is put right when it is bac
   repeats the close (`app/lib/state/tip_page_closer.dart`) at the same moments as above. It does not
   wait for the set, nor the set for it. Each try looks up which page the band has now, and in an
   account asks the server whether a set of the band runs on another device: then it keeps silent. A
+  leader that is signed out from elsewhere cannot end its set any more. If another device was in the
+  set when it last heard of it (`othersThere`), it leaves the page open and the record waits. A
   page that is gone counts as closed. After 12 hours the server has closed the page by itself, and
   the record goes. The close names its set (`closeOf`), so the server ignores it when a newer set of
   the account has the page. A page without an account knows no names of sets. There the first word of
