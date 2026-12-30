@@ -85,16 +85,12 @@ class LinkCode {
 /// A sign-in method that is gone. The kind is null for a password or the like.
 typedef RemovedMethod = ({AccountKind? kind, String? email});
 
-/// What the kill switch gives back: how many devices it flagged, and this
-/// device's own way back in.
+/// What the kill switch gives back, above all this device's own way back in.
 class RevokedSessions {
   const RevokedSessions(
-      {required this.revokedCount,
-      this.token,
+      {this.token,
       this.unfinished = false,
       this.removed = const []});
-
-  final int revokedCount;
 
   /// A step got no answer or an error on the server, so another device may not
   /// have been reached. The switch has to be pulled again, with the new session.
@@ -332,7 +328,6 @@ class LinkCodeService {
     });
     final token = data['token'] as String?;
     return RevokedSessions(
-      revokedCount: (data['revokedCount'] as num?)?.toInt() ?? 0,
       token: token == null || token.isEmpty ? null : token,
       unfinished: data['unfinished'] == true,
       removed: [

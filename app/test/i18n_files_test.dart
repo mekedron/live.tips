@@ -55,6 +55,15 @@ void main() {
     }
   });
 
+  test('every language says how "Sign out everywhere else" ended, and no number',
+      () {
+    for (final locale in kAppLocales) {
+      expect(read(locale.code)['settings.security.sign_out_others_done'],
+          allOf(isNotEmpty, isNot(matches(r'[{\d]'))),
+          reason: locale.code);
+    }
+  });
+
   test('every text the code names is there', () {
     final named = RegExp(r"""\bs?\.?t\(\s*'([a-z_]+(?:\.[a-z0-9_]+)+)'""");
     final missing = <String>{

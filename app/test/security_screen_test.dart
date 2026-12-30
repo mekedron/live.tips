@@ -56,8 +56,7 @@ class RecordingLinkCodeService extends LinkCodeService {
     revokedAllFor = currentDeviceId;
     kept = keep;
     removed = remove;
-    return RevokedSessions(
-        revokedCount: 2, token: mintedToken, unfinished: unfinished);
+    return RevokedSessions(token: mintedToken, unfinished: unfinished);
   }
 }
 
@@ -544,7 +543,7 @@ void main() {
         reason: 'no sheet, no redirect — nothing for the artist to cancel');
     expect(auth.signOuts, 0);
     expect(auth.user?.uid, 'uid_1');
-    expect(find.text('Signed out 2 other device(s).'), findsOneWidget);
+    expect(find.text('Only this device is signed in now.'), findsOneWidget);
     expect(find.text("Casey's iPhone"), findsOneWidget,
         reason: 'still on the security screen, still signed in');
   });
@@ -614,7 +613,7 @@ void main() {
     expect(auth.tokens, ['token-for-uid_1']);
     expect(auth.providerSignIns, 0);
     expect(auth.user?.uid, 'uid_1');
-    expect(find.text('Signed out 2 other device(s).'), findsOneWidget);
+    expect(find.text('Only this device is signed in now.'), findsOneWidget);
 
     // #32's door is still there: linking is how a guest gets back in on a NEW
     // device, it just is not a prerequisite for the kill switch any more.
@@ -646,7 +645,7 @@ void main() {
       await signOutOthers();
       expect(auth.tokens, ['token-for-uid_1']);
       expect(unfinished, findsOneWidget);
-      expect(find.textContaining('Signed out 2'), findsNothing);
+      expect(find.textContaining('Only this device'), findsNothing);
       service.unfinished = false;
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
@@ -659,7 +658,7 @@ void main() {
       expect(auth.tokens, hasLength(2));
       expect(auth.providerSignIns, 0);
       expect(unfinished, findsNothing);
-      expect(find.text('Signed out 2 other device(s).'), findsOneWidget);
+      expect(find.text('Only this device is signed in now.'), findsOneWidget);
     });
   }
 

@@ -99,8 +99,6 @@ Future<bool> showSignOutOthersResult(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (revoked.revokedCount > 0)
-              fact('sign_out_others.done_count', '${revoked.revokedCount}'),
             for (final (:kind, :email) in result.removed)
               fact('sign_out_others.done_removed',
                   methodLine(context, kind, email)),
@@ -119,8 +117,7 @@ Future<bool> showSignOutOthersResult(
     );
     return false;
   }
-  return snack(s.t('settings.security.sign_out_others_done',
-      {'count': '${revoked.revokedCount}'}));
+  return snack(s.t('settings.security.sign_out_others_done'));
 }
 
 /// One thing that is done, or is about to be, in a dialog about the sign-out.
