@@ -373,4 +373,85 @@ void main() {
     expect(now.currency, before.currency);
     await stop(tester, phone);
   });
+
+  group('"Disconnect Stripe"', () {
+    Future<void> disconnect(WidgetTester tester, ProviderContainer on) async {
+      await show(tester, on, const StripeKeyScreen());
+      await tap(tester, find.text('Disconnect Stripe'));
+      await tap(tester, answer('Disconnect anyway'));
+    }
+
+    testWidgets('waits for the end of a set whose QR code opens Stripe',
+        (tester) async {
+      await seed(link: _link);
+      final tablet = await device(tester, 'tablet');
+      final phone = await device(tester, 'phone');
+      await start(tester, tablet);
+      expect(tablet.read(appStateProvider).activeQrUrl, _link.url);
+      await disconnect(tester, phone);
+      expect(disconnected, isEmpty);
+      expect(find.text(_running('Stripe')), findsOneWidget);
+      expect(phone.read(appStateProvider).tipJar, isNotNull);
+
+      await stop(tester, tablet);
+      await tap(tester, find.text('Disconnect Stripe'));
+      await tap(tester, answer('Disconnect anyway'));
+      expect(disconnected, [_band]);
+      expect(phone.read(appStateProvider).tipJar, isNull);
+    });
+
+    testWidgets('waits on the device of the set, without an account',
+        (tester) async {
+      await store.saveTipJar(kTestAccountId, _link);
+      final phone = await device(tester, 'phone', account: false, more: [
+        initialApiKeyProvider.overrideWithValue('rk_${'test'}_1234567890wxyz'),
+      ]);
+      await start(tester, phone);
+      await show(tester, phone, const StripeKeyScreen());
+      await tap(tester, find.text('Disconnect Stripe'));
+      await tap(tester, answer('Disconnect'));
+      expect(find.text(_running('Stripe')), findsOneWidget);
+      expect(phone.read(appStateProvider).activeQrUrl, _link.url);
+      await stop(tester, phone);
+    });
+
+    testWidgets('does nothing without a word from the server', (tester) async {
+      await seed(link: _link);
+      final phone = await device(tester, 'phone', more: [noAnswer()]);
+      await disconnect(tester, phone);
+      expect(disconnected, isEmpty);
+      expect(
+          find.text('Stripe was not disconnected. Check the network, then try '
+              'again.'),
+          findsOneWidget);
+    });
+
+    testWidgets('waits, too, when the tip page has no other way to pay',
+        (tester) async {
+      await seed(
+          link: _link,
+          page: RelayJar.fromJson(_page.toJson()..remove('revolutUsername')));
+      final tablet = await device(tester, 'tablet');
+      final phone = await device(tester, 'phone');
+      await start(tester, tablet);
+      expect(tablet.read(appStateProvider).activeQrUrl, _page.tipUrl);
+      await disconnect(tester, phone);
+      expect(disconnected, isEmpty);
+      expect(find.text(_running('Stripe')), findsOneWidget);
+      await stop(tester, tablet);
+    });
+
+    testWidgets('works during a set whose QR code opens the tip page',
+        (tester) async {
+      await seed(link: _link, page: _page);
+      final tablet = await device(tester, 'tablet');
+      final phone = await device(tester, 'phone');
+      await start(tester, tablet);
+      await disconnect(tester, phone);
+      expect(disconnected, [_band]);
+      expect(tablet.read(appStateProvider).activeQrUrl, _page.tipUrl);
+      expect(deleted, isEmpty);
+      await stop(tester, tablet);
+    });
+  });
 }

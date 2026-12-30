@@ -227,7 +227,7 @@ Future<String> changeRelayMethod(
   }, followsLink: true);
 }
 
-/// The tip page cannot go while a set of its band runs.
+/// What the QR code of a set opens cannot go while the set runs.
 class SetRuns implements Exception {
   const SetRuns();
 }
@@ -243,6 +243,20 @@ Future<bool> _setRuns(ProviderContainer container, AccountDataRepository repo,
       .read(setOnServerProvider)(repo.uid)
       .timeout(kTransactionPatience);
   return liveBandId(set) == bandId;
+}
+
+/// Stripe is about to be disconnected from the band of [app] in [repo], and its
+/// tip link goes off. Throws [SetRuns] when a set of the band runs on any device
+/// and nobody could pay behind its QR code then: the code opens that link, or a
+/// tip page without another way to pay. Throws, too, when nobody can say.
+Future<void> keepTipLinkOfSet(ProviderContainer container,
+    AccountDataRepository repo, AppState app) async {
+  final link = app.tipJar?.url;
+  if (link == null || app.tipLinkOff) return;
+  final lastOnPage = app.relayJar != null &&
+      _noneSet(_valuesAfter(app.relayJar, TipMethod.stripe, null));
+  if (app.activeQrUrl != link && !lastOnPage) return;
+  if (await _setRuns(container, repo, app.accountId)) throw const SetRuns();
 }
 
 /// Band [bandId] of [repo] gets a new page in place of [lost], which takes no

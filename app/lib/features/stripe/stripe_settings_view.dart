@@ -11,6 +11,7 @@ import '../../state/stripe_key_controller.dart';
 import '../../state/venue_providers.dart';
 import '../../widgets/lt_ui.dart';
 import '../../widgets/page_task.dart';
+import '../settings/relay_method_screen.dart' show SetRuns;
 import 'stripe_connected_view.dart';
 import 'stripe_get_key_screen.dart';
 import 'stripe_key_form.dart';
@@ -65,6 +66,12 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(context.s.t('settings.stripe_key.disconnected_snack'))));
       Navigator.of(context).pop();
+    } on SetRuns {
+      if (mounted) {
+        setState(() => _error = context.s
+            .t('settings.relay_method.set_runs', {'method': 'Stripe'}));
+        _showError();
+      }
     } catch (e) {
       if (mounted) {
         setState(() {

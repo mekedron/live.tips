@@ -14,6 +14,7 @@ import '../../widgets/page_task.dart';
 import '../account/signed_out_dialog.dart';
 import '../stripe/stripe_settings_view.dart';
 import '../stripe/stripe_widgets.dart';
+import 'relay_method_screen.dart' show SetRuns, keepTipLinkOfSet;
 
 /// Connects or replaces the Stripe restricted key for the active band, from
 /// Settings. It's deliberately minimal: the name, currency and thank-you
@@ -173,6 +174,8 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       _error = null;
     });
     try {
+      await keepTipLinkOfSet(
+          ProviderScope.containerOf(context, listen: false), repo, app);
       // The links go off while there is still a key to do it with.
       final cleanUp = await keys.cleanUpFor(app.accountId);
       if (!cleanUp.all.isEmpty) {
@@ -201,6 +204,11 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       }
       // After the page has closed: this opens the list.
       if (attempt != null) await leftovers.unclear(attempt, ask: false);
+    } on SetRuns {
+      if (mounted) {
+        setState(() => _error = context.s
+            .t('settings.relay_method.set_runs', {'method': 'Stripe'}));
+      }
     } catch (_) {
       if (attempt != null) await leftovers.unclear(attempt, ask: false);
       if (mounted) {
