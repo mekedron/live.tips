@@ -166,6 +166,23 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final notifier = ref.read(appStateProvider.notifier);
     final keys = ref.read(stripeKeyProvider.notifier);
     final data = ref.read(accountDataRepositoryProvider);
+    if (cloud) {
+      // This device may not have heard of a set that shows the tip page.
+      String? refusal;
+      try {
+        final set = await ref.read(setOnServerProvider)(profile.id);
+        if (liveBandId(set) != null) {
+          refusal = 'settings.main.stop_session_remove_profile';
+        }
+      } catch (e) {
+        debugPrint('running set not read: ${e.runtimeType}');
+        refusal = 'settings.main.delete_offline_snack';
+      }
+      if (refusal != null) {
+        messenger.showSnackBar(SnackBar(content: Text(s.t(refusal))));
+        return;
+      }
+    }
     final attempt = await leftovers.begin(StripeLeaving.profile, [cleanUp]);
     if (!cloud) {
       await keys.leavePage(data, app.accountId, gone: cleanUp.linkIds, using: cleanUp.requests);

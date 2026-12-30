@@ -17,12 +17,14 @@ import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/stripe_connection.dart';
 import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/domain/tip_method.dart';
+import 'package:live_tips/features/settings/account_details_screen.dart';
 import 'package:live_tips/features/settings/relay_method_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/shell/app_shell.dart';
 import 'package:live_tips/state/auth_providers.dart';
 import 'package:live_tips/state/live_session_controller.dart';
 import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/state/session_coordinator.dart';
 
 import 'helpers.dart';
 
@@ -452,6 +454,58 @@ void main() {
       expect(tablet.read(appStateProvider).activeQrUrl, _page.tipUrl);
       expect(deleted, isEmpty);
       await stop(tester, tablet);
+    });
+  });
+
+  group('deleting the profile asks the server', () {
+    Future<void> delete(WidgetTester tester, ProviderContainer on) async {
+      await show(tester, on, const AccountDetailsScreen());
+      await tap(tester, find.text('Delete this profile'));
+      await tester.enterText(
+          find.descendant(
+              of: find.byType(AlertDialog), matching: find.byType(TextField)),
+          'DELETE');
+      await tester.pump();
+      await tap(
+          tester,
+          find.descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(FilledButton)));
+    }
+
+    /// This device was cut off, and has not heard of any set.
+    Override deaf() => activeSessionProvider
+        .overrideWith((ref) => Stream<ActiveSessionInfo?>.value(null));
+
+    for (final (what, more, text) in [
+      (
+        'about a set it has not heard of',
+        <Override>[],
+        'Stop the live session before removing a profile.'
+      ),
+      (
+        'and deletes nothing without an answer',
+        [noAnswer()],
+        "Can't delete this profile right now — its cloud data is unreachable. "
+            'Nothing was deleted; try again online.'
+      ),
+    ]) {
+      testWidgets(what, (tester) async {
+        await seed(page: _page);
+        await setElsewhere(tester, _band);
+        final phone = await device(tester, 'phone', more: [deaf(), ...more]);
+        await delete(tester, phone);
+        expect(deleted, isEmpty);
+        expect(find.text(text), findsOneWidget);
+        expect(phone.read(appStateProvider).relayJar?.jarId, 'jar_1');
+      });
+    }
+
+    testWidgets('and goes on without a set', (tester) async {
+      await seed(page: _page);
+      final phone = await device(tester, 'phone', more: [deaf()]);
+      await delete(tester, phone);
+      expect(deleted, ['jar_1']);
     });
   });
 }
