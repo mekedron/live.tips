@@ -1,8 +1,8 @@
 ---
 title: Adatvédelmi tájékoztató
 description: A live.tips nem helyez el saját sütiket, nincsenek benne hirdetések és webhelyeken átívelő nyomkövetés, csak alapvető, sütimentes látogatottsági statisztika, és fiók nélkül is működik. Ha úgy döntesz, hogy bejelentkezel, itt pontosan leírjuk, mi tárolódik, hol, ki által és mennyi ideig.
-updated: 2026-12-28
-updated_label: Utoljára frissítve 2026. december 28-án
+updated: 2026-12-30
+updated_label: Utoljára frissítve 2026. december 30-án
 ---
 
 A live.tips egy nyílt forráskódú borravalós persely előadóknak. **Nikita Rabykin**
@@ -190,6 +190,7 @@ is beleértve. Ami benne van:
 | Az éppen futó **élő munkamenet** | hogy egy második képernyő is csatlakozhasson a ma esti fellépéshez |
 | A **készülékeid** — a név, amit mindegyik ad magának („Nikita iPhone-ja"), a platformja és a modellje, a felület nyelve, hogy helyszíni közös készülék-e, mely zenekarokhoz van rajta Stripe-kulcs, és annak a kulcsnak az utolsó négy karaktere, be tud-e olvasni egy kódot, a rá történt legutóbbi kulcsátvitel azonosítója, mikor láttuk először és utoljára, és (ha bekapcsoltad az értesítéseket) egy **push token** | hogy a Beállítások → Biztonság fel tudja sorolni őket, hogy az alkalmazás meg tudja mondani neked, hol van a kulcsod, hogy át tudja vinni a kulcsot egy másik készülékre, hogy egy értesítés a megfelelő nyelven a megfelelő készülékre érkezzen, és vissza tudj vonni egyet |
 | Egy kis **profildokumentum** — a választott fióknév, az, hogy melyik szolgáltatót használtad, a feltételek melyik változatát fogadtad el, milyen nyelven és mikor, valamint hogy az alkalmazás mikor mutatta meg neked először a feltételek változását | hogy a fiókváltó fel tudja címkézni, és hogy tudjuk, mely feltételek vonatkoznak rád |
+| A **megtartott bejelentkezési módok**, amelyeket legutóbb itt választottál ki: „Sign out everywhere else” — az azonosító, amelyet a Google vagy az Apple adott a fiókodnak, és hogy mióta érvényes | hogy csak ezek nyithassák meg a fiókodat |
 | Egy **értesítési lista** — a közelmúltbeli borravalók és dalkérések felső korláttal ellátott listája, amelyek akkor érkeztek, amikor nem futott fellépés | hogy utólag át tudd nézni, mi maradt le |
 
 És most a lényeg, kertelés nélkül: **fiók nélkül, kizárólag Stripe használatával a rajongó neve

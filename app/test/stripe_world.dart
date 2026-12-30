@@ -737,7 +737,7 @@ class StripeWorld {
                   uid: uid,
                   kind: guest ? AccountKind.anonymous : AccountKind.google,
                   displayName: 'Casey',
-                  providers: guest ? const [] : const [AccountKind.google]))),
+                  methods: guest ? const [] : const [kGoogleMethod]))),
       firestoreProvider.overrideWithValue(through ?? db),
       deviceIdProvider.overrideWithValue(id),
       accountStandingProvider.overrideWithValue((uid) => standing(uid, id)),

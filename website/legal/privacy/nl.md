@@ -1,8 +1,8 @@
 ---
 title: Privacybeleid
 description: live.tips plaatst zelf geen cookies, heeft geen advertenties en geen tracking over websites heen, alleen eenvoudige bezoekstatistieken zonder cookies, en werkt helemaal zonder account. Kies je er toch voor om in te loggen, dan staat hier precies wat er wordt bewaard, waar, door wie, en hoe lang.
-updated: 2026-12-28
-updated_label: Laatst bijgewerkt op 28 december 2026
+updated: 2026-12-30
+updated_label: Laatst bijgewerkt op 30 december 2026
 ---
 
 live.tips is een open-source fooienpot voor artiesten. Hij wordt beheerd door **Nikita Rabykin**, een
@@ -185,6 +185,7 @@ Daarin staat:
 | De **live sessie** die op dit moment loopt | zodat een tweede scherm kan aanhaken bij de set van vanavond |
 | Je **apparaten** — de naam die elk zichzelf geeft ("Nikita's iPhone"), het platform en het model, de interfacetaal, of het een apparaat van een locatie is, voor welke bands het een Stripe-sleutel heeft en de laatste vier tekens van die sleutel, of het een code kan scannen, de id van de laatste overdracht van een sleutel ernaartoe, wanneer het voor het eerst en het laatst is gezien, en (als je meldingen hebt aangezet) een **pushtoken** | zodat Instellingen → Beveiliging ze kan opsommen, zodat de app je kan vertellen waar je sleutel is, zodat de app de sleutel naar een ander apparaat kan overzetten, zodat een melding het juiste apparaat in de juiste taal bereikt, en zodat jij er een kunt intrekken |
 | Een klein **profieldocument** — de accountnaam die je koos, welke aanbieder je gebruikte, welke versie van de voorwaarden je hebt aanvaard, in welke taal en wanneer, en wanneer de app je voor het eerst een wijziging ervan liet zien | zodat de accountwisselaar het kan labelen, en zodat we weten welke voorwaarden voor jou gelden |
+| De **inlogmethoden die je hebt gehouden** toen je ze voor het laatst koos in "Sign out everywhere else" — de id die Google of Apple aan je account gaf, en sinds wanneer die geldt | zodat alleen deze je account kunnen openen |
 | Een **belfeed** — een begrensde lijst van recente fooien en verzoeknummers die binnenkwamen terwijl er geen set liep | zodat je kunt bijlezen wat je hebt gemist |
 
 En nu het belangrijke deel, ronduit: **zonder account en met alleen Stripe bereiken de naam en

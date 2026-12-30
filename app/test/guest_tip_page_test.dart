@@ -27,7 +27,7 @@ const _guest = AuthUser(uid: 'uid_guest', kind: AccountKind.anonymous);
 const _google = AuthUser(
     uid: 'uid_google',
     kind: AccountKind.google,
-    providers: [AccountKind.google]);
+    methods: [kGoogleMethod]);
 
 Map<String, dynamic> _jarJson(String jarId) => {
       'jarId': jarId,

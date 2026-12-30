@@ -14,6 +14,7 @@ import 'package:live_tips/data/firebase/link_codes.dart';
 import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/secure_store.dart';
 import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/sign_in_method.dart';
 import 'package:live_tips/domain/stripe_leftovers.dart';
 import 'package:live_tips/features/account/device_session_guard.dart';
 import 'package:live_tips/features/settings/scan_device_screen.dart';
@@ -39,6 +40,9 @@ class RecordingLinkCodeService extends LinkCodeService {
   /// (#34). Null models a server that mints none — the revoke still happened.
   String? mintedToken = 'token-for-uid_1';
 
+  List<SignInMethod>? kept;
+  List<SignInMethod>? removed;
+
   /// Whether the server could not finish every step.
   bool unfinished = false;
 
@@ -46,8 +50,12 @@ class RecordingLinkCodeService extends LinkCodeService {
   Future<void> revokeDevice(String deviceId) async => revoked.add(deviceId);
 
   @override
-  Future<RevokedSessions> revokeAllOtherDevices(String currentDeviceId) async {
+  Future<RevokedSessions> revokeAllOtherDevices(String currentDeviceId,
+      {List<SignInMethod> keep = const [],
+      List<SignInMethod> remove = const []}) async {
     revokedAllFor = currentDeviceId;
+    kept = keep;
+    removed = remove;
     return RevokedSessions(
         revokedCount: 2, token: mintedToken, unfinished: unfinished);
   }
@@ -134,7 +142,11 @@ Future<(RecordingLinkCodeService, WatchingAuthService)> _pump(
   final service = RecordingLinkCodeService();
   // The re-entry resolves to the SAME account it revoked for: same uid, same
   // kind, a session that is simply new.
-  final casey = AuthUser(uid: 'uid_1', kind: kind, displayName: 'Casey');
+  final casey = AuthUser(
+      uid: 'uid_1',
+      kind: kind,
+      displayName: 'Casey',
+      methods: [if (kind == AccountKind.google) kGoogleMethod]);
   final auth = WatchingAuthService(
     user: casey,
     nextUser: casey,
@@ -322,7 +334,7 @@ Future<_DeleteHarness> _pumpDelete(
     kind: AccountKind.google,
     displayName: 'Casey',
     email: 'casey@example.com',
-    providers: [AccountKind.google],
+    methods: [kGoogleMethod],
   );
   await seededStore(bandName: 'The Midnight Foxes');
   final localStore = _SlowStore(await SharedPreferences.getInstance());
@@ -518,12 +530,13 @@ void main() {
       ],
     );
 
-    await tester.tap(find.text('Sign out everywhere else'));
-    await tester.pumpAndSettle();
+    await askToSignOutOthers(tester, tester.pumpAndSettle);
     await tester.tap(find.widgetWithText(FilledButton, 'Sign out others'));
     await tester.pumpAndSettle();
 
     expect(service.revokedAllFor, 'dev_a');
+    expect(service.kept, [kGoogleMethod]);
+    expect(service.removed, isEmpty);
     // The session is re-seated with the server's token, and NOTHING asked a
     // provider for anything.
     expect(auth.tokens, ['token-for-uid_1']);
@@ -551,8 +564,7 @@ void main() {
       devices: [_device(id: 'dev_a', name: "Casey's iPhone", isCurrent: true)],
     );
 
-    await tester.tap(find.text('Sign out everywhere else'));
-    await tester.pumpAndSettle();
+    await askToSignOutOthers(tester, tester.pumpAndSettle);
     await tester.tap(find.widgetWithText(FilledButton, 'Sign out others'));
     await tester.pumpAndSettle();
 
@@ -594,8 +606,7 @@ void main() {
     );
     expect(button.onPressed, isNotNull);
 
-    await tester.tap(find.text('Sign out everywhere else'));
-    await tester.pumpAndSettle();
+    await askToSignOutOthers(tester, tester.pumpAndSettle);
     await tester.tap(find.widgetWithText(FilledButton, 'Sign out others'));
     await tester.pumpAndSettle();
 
@@ -624,12 +635,9 @@ void main() {
             _device(id: 'dev_a', name: 'This phone', isCurrent: true),
             _device(id: 'dev_b', name: 'Old Pixel', platform: 'android'),
           ]);
-      final unfinished = find.text('Not every device was reached. You are '
-          'still signed in here. Tap "Sign out everywhere else" again to '
-          'finish.');
+      final unfinished = find.text('Not finished yet');
       Future<void> signOutOthers() async {
-        await tester.tap(find.text('Sign out everywhere else'));
-        await tester.pumpAndSettle();
+        await askToSignOutOthers(tester, tester.pumpAndSettle);
         await tester.tap(find.widgetWithText(FilledButton, 'Sign out others'));
         await tester.pumpAndSettle();
       }
@@ -639,11 +647,15 @@ void main() {
       expect(auth.tokens, ['token-for-uid_1']);
       expect(unfinished, findsOneWidget);
       expect(find.textContaining('Signed out 2'), findsNothing);
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-
       service.unfinished = false;
-      await signOutOthers();
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      if (kind == AccountKind.google) {
+        await tester.tap(find.text('Continue'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign out others'));
+      await tester.pumpAndSettle();
       expect(auth.tokens, hasLength(2));
       expect(auth.providerSignIns, 0);
       expect(unfinished, findsNothing);

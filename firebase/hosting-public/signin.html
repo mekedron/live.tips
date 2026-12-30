@@ -30,9 +30,14 @@
                  (linkWithRedirect), so the uid keeps everything it owns
   Return leg (no fragment; the request is stashed in sessionStorage, which
   is first-party here and survives the provider round trip):
-    #signin={v, state, token?, error?} appended to `return` —
-    token = signed in, error = failed, neither = backed out on the
-    provider's page.
+    #signin={v, state, token?, linkedId?, mintError?, error?} appended to
+    `return` — token = signed in, error = failed, neither = backed out on the
+    provider's page. After a link:
+    - linkedId   the id of the Google or Apple account that THIS trip linked.
+                 The app never takes it from the account, where another device
+                 may have linked something else meanwhile
+    - mintError  why no new token was made. `token` is then the linkToken
+                 the app sent: the link is done, and the session it had is good
 -->
 <style>
   html, body { height: 100%; margin: 0; }
@@ -170,22 +175,42 @@ function finish(req, extra) {
   location.replace(allowedReturn(req.return).href + "#signin=" + payload);
 }
 
+// Why a callable refused: our own reason when it gives one.
+const reasonOf = (e) => e?.details?.reason || e?.code || "auth/internal-error";
+
+// The id of the account that was just linked, from the session of the link.
+async function linkedIdOf(result, name) {
+  const providerId = name === "apple" ? "apple.com" : "google.com";
+  try {
+    const { claims } = await result.user.getIdTokenResult();
+    const id = claims?.firebase?.identities?.[providerId]?.[0];
+    if (id) return id;
+  } catch {}
+  return result.user.providerData?.find((p) => p.providerId === providerId)?.uid;
+}
+
 async function returnLeg(req) {
   const auth = await freshAuth();
+  let linked; // set once the link is done: from there on it is no failure
   try {
     const result = await getRedirectResult(auth);
     if (!result || !result.user) {
       finish(req, {}); // backed out on the provider's page — not an error
       return;
     }
+    if (req.linkToken) {
+      const linkedId = await linkedIdOf(result, req.provider);
+      linked = linkedId ? { linkedId } : {};
+    }
     const mint = httpsCallable(getFunctions(auth.app, REGION), "mintSessionToken");
     const res = await mint();
     const token = res?.data?.token;
     await signOut(auth);
-    finish(req, token ? { token } : { error: "auth/internal-error" });
+    if (!token) throw { code: "auth/internal-error" };
+    finish(req, { token, ...linked });
   } catch (e) {
     try { await signOut(auth); } catch {}
-    finish(req, { error: e?.code || "auth/internal-error" });
+    finish(req, linked ? { token: req.linkToken, ...linked, mintError: reasonOf(e) } : { error: reasonOf(e) });
   }
 }
 

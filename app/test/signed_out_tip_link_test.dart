@@ -624,6 +624,6 @@ class _AsBefore extends AuthService {
     return const AuthUser(
         uid: StripeWorld.uid,
         kind: AccountKind.google,
-        providers: [AccountKind.google]);
+        methods: [kGoogleMethod]);
   }
 }

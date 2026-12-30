@@ -1,8 +1,8 @@
 ---
 title: Zásady ochrany osobních údajů
 description: live.tips nenastavuje žádné vlastní cookies, nemá žádné reklamy a žádné sledování napříč weby, jen základní statistiky návštěvnosti bez cookies, a funguje i úplně bez účtu. Pokud se rozhodnete přihlásit, tady je přesně to, co se ukládá, kde, kým a jak dlouho.
-updated: 2026-12-28
-updated_label: Naposledy aktualizováno 28. prosince 2026
+updated: 2026-12-30
+updated_label: Naposledy aktualizováno 30. prosince 2026
 ---
 
 live.tips je open-source kasička na spropitné pro umělce. Provozuje ji **Nikita Rabykin**,
@@ -182,6 +182,7 @@ nikomu jinému** — žádný jiný účet ho nepřečte, hádání URL v to po�
 | **Živé vystoupení**, které právě běží | aby se druhá obrazovka mohla připojit k dnešnímu setu |
 | Vaše **zařízení** — jméno, které si každé z nich dá („Nikitův iPhone“), jeho platforma a model, jazyk jeho rozhraní, zda jde o sdílené zařízení podniku, pro které kapely drží klíč ke Stripe a poslední čtyři znaky toho klíče, zda umí naskenovat kód, id posledního přesunu klíče na něj, kdy bylo poprvé a naposledy vidět, a (pokud jste zapnuli oznámení) **push token** | aby je Nastavení → Zabezpečení mohlo vypsat, aby vám aplikace mohla říct, kde váš klíč je, aby mohla klíč přesunout na jiné zařízení, aby oznámení dorazilo na správné zařízení ve správném jazyce a abyste některé mohli odvolat |
 | Malý **dokument profilu** — jméno účtu, které jste si zvolili, přes kterého poskytovatele jste se přihlásili, kterou verzi podmínek jste přijali, v jakém jazyce a kdy, a kdy vám aplikace poprvé ukázala jejich změnu | aby ho přepínač účtů uměl označit a abychom mohli určit, které podmínky pro vás platí |
+| **Způsoby přihlášení, které jste si nechali,** když jste je naposledy vybírali v „Sign out everywhere else“ — id, které vašemu účtu dal Google nebo Apple, a od kdy to platí | aby váš účet mohly otevřít jen ony |
 | **Kanál u zvonku** — omezený seznam nedávného spropitného a žádostí o písničky, které dorazily, když neběžel žádný set | abyste dohnali, co vám uteklo |
 
 A teď to podstatné, natvrdo: **bez účtu a jen se Stripem se jméno a vzkaz fanouška nikdy

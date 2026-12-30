@@ -1,8 +1,8 @@
 ---
 title: Polityka prywatności
 description: live.tips nie ustawia własnych plików cookie, nie ma reklam ani śledzenia między stronami, a jedynie podstawowe statystyki odwiedzin bez plików cookie, i działa całkowicie bez konta. Jeśli zdecydujesz się zalogować, oto dokładnie co jest przechowywane, gdzie, przez kogo i jak długo.
-updated: 2026-12-28
-updated_label: Ostatnia aktualizacja 28 grudnia 2026
+updated: 2026-12-30
+updated_label: Ostatnia aktualizacja 30 grudnia 2026
 ---
 
 live.tips to otwartoźródłowy słoik na napiwki dla artystów. Prowadzi go **Nikita Rabykin**,
@@ -192,6 +192,7 @@ innemu** — żadne inne konto nie może go odczytać, także przez zgadywanie a
 | **Sesja na żywo**, która trwa właśnie teraz | żeby drugi ekran mógł dołączyć do dzisiejszego koncertu |
 | Twoje **urządzenia** — nazwa, którą każde sobie nadaje („iPhone Nikity”), jego platforma i model, jego język interfejsu, czy jest wspólnym urządzeniem lokalu, dla których zespołów przechowuje klucz Stripe i cztery ostatnie znaki tego klucza, czy potrafi zeskanować kod, identyfikator ostatniego przeniesienia klucza na nie, kiedy zostało zobaczone pierwszy i ostatni raz oraz (jeśli włączyłeś powiadomienia) **token push** | żeby Ustawienia → Bezpieczeństwo mogły je wypisać, żeby aplikacja mogła Ci powiedzieć, gdzie jest Twój klucz, żeby mogła przenieść klucz na inne urządzenie, żeby powiadomienie trafiło do właściwego urządzenia we właściwym języku i żebyś mógł któreś unieważnić |
 | Niewielki **dokument profilu** — wybrana nazwa konta, użyty dostawca logowania, zaakceptowana wersja warunków, język i czas ich akceptacji oraz to, kiedy aplikacja po raz pierwszy pokazała Ci ich zmianę | żeby przełącznik kont mógł je podpisać i żebyśmy mogli ustalić, które warunki Cię obowiązują |
+| **Zachowane sposoby logowania** z ostatniego wyboru w „Sign out everywhere else” — identyfikator, który Google lub Apple nadał Twojemu kontu, oraz to, od kiedy obowiązuje | żeby tylko one mogły otworzyć Twoje konto |
 | **Kanał dzwonka** — ograniczona lista ostatnich napiwków i próśb o piosenki, które przyszły, gdy nie trwał żaden koncert | żebyś mógł nadrobić to, co Cię ominęło |
 
 A teraz rzecz najważniejsza, wprost: **bez konta i tylko ze Stripe imię i wiadomość fana nigdy

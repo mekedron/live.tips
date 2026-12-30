@@ -49,7 +49,7 @@ const _songs = SongRequestSettings(
 );
 
 const _maya = AuthUser(
-    uid: 'uid_maya', kind: AccountKind.google, providers: [AccountKind.google]);
+    uid: 'uid_maya', kind: AccountKind.google, methods: [kGoogleMethod]);
 
 typedef _Docs = QuerySnapshot<Map<String, dynamic>>;
 

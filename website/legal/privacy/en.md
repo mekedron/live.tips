@@ -1,8 +1,8 @@
 ---
 title: Privacy Policy
 description: live.tips sets no cookies of its own, has no ads and no cross-site tracking, only basic cookie-free visit statistics, and works with no account at all. If you choose to sign in, here is exactly what gets stored, where, by whom, and for how long.
-updated: 2026-12-28
-updated_label: Last updated 28 December 2026
+updated: 2026-12-30
+updated_label: Last updated 30 December 2026
 ---
 
 live.tips is an open-source tip jar for performers. It is run by **Nikita Rabykin**, an
@@ -182,6 +182,7 @@ Inside it:
 | The **live session** running right now | so a second screen can join tonight's set |
 | Your **devices** — the name each one gives itself ("Nikita's iPhone"), its platform and model, its interface language, whether it is a venue device, for which bands it holds a Stripe key and the last four characters of that key, whether it can scan a code, the id of the last key move to it, when it was first and last seen, and (if you turned notifications on) a **push token** | so Settings → Security can list them, so the app can tell you where your key is, so it can move the key to another device, so a notification reaches the right device in the right language, and so you can revoke one |
 | A small **profile document** — the account name you chose, which provider you used, which version of the terms you accepted, in which language and when, and when the app first showed you a change to them | so the account switcher can label it, and so we can tell which terms apply to you |
+| The **sign-in methods you kept** the last time you chose them in "Sign out everywhere else" — the id Google or Apple gave your account, and since when it counts | so that only these can open your account |
 | A **bell feed** — a capped list of recent tips and song requests that arrived while no set was running | so you can catch up on what you missed |
 
 Now the important part, plainly: **with no account and only Stripe, a fan's name and message

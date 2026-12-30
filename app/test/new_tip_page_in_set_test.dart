@@ -30,7 +30,7 @@ import 'offline_world.dart'
 /// like the old one did, and shows what fans have asked for so far.
 
 const _maya = AuthUser(
-    uid: uid, kind: AccountKind.google, providers: [AccountKind.google]);
+    uid: uid, kind: AccountKind.google, methods: [kGoogleMethod]);
 const _band = 'band_1';
 const _songs = SongRequestSettings(
   enabled: true,

@@ -18,6 +18,7 @@ import '../domain/live_session.dart';
 import '../domain/news.dart';
 import '../domain/other_copy.dart';
 import '../domain/pending_redirect.dart';
+import '../domain/sign_out_note.dart';
 import '../domain/relay_jar.dart';
 import '../domain/stripe_device_state.dart';
 import '../domain/song_request_settings.dart';
@@ -674,6 +675,40 @@ class LocalStore {
 
   Future<void> clearPendingRedirect() async {
     await _prefs.remove(_kPendingRedirect);
+  }
+
+  // --- "Sign out everywhere else" that is not finished ---
+
+  static String _signOutNote(String uid) => 'sign_out_note_v1_$uid';
+  static const _kSignOutPress = 'sign_out_press_v1';
+
+  SignOutNote? readSignOutNote(String uid) =>
+      _readJson(_signOutNote(uid), SignOutNote.fromJson);
+
+  Future<void> saveSignOutNote(String uid, SignOutNote note) =>
+      _setString(_signOutNote(uid), jsonEncode(note.toJson()));
+
+  Future<void> clearSignOutNote(String uid) => _prefs.remove(_signOutNote(uid));
+
+  SignOutPress? readSignOutPress() =>
+      _readJson(_kSignOutPress, SignOutPress.fromJson);
+
+  Future<void> saveSignOutPress(SignOutPress press) =>
+      _setString(_kSignOutPress, jsonEncode(press.toJson()));
+
+  /// Forgets the press for account [uid], and with it the email it names.
+  Future<void> clearSignOutPress(String uid) async {
+    if (readSignOutPress()?.uid == uid) await _prefs.remove(_kSignOutPress);
+  }
+
+  T? _readJson<T>(String key, T Function(Map<String, dynamic>) fromJson) {
+    final raw = _getShared(key);
+    if (raw == null) return null;
+    try {
+      return fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// The local profiles [uid] was already offered the local→cloud upload

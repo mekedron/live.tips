@@ -26,7 +26,7 @@ const _secret = 'sec_foxes';
 const _google = AuthUser(
     uid: 'uid_google',
     kind: AccountKind.google,
-    providers: [AccountKind.google]);
+    methods: [kGoogleMethod]);
 
 const _page = RelayJar(
   jarId: _jarId,
