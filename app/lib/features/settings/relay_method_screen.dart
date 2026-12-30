@@ -330,11 +330,16 @@ Future<bool> deleteTipPage(
   final notifier = ref.read(appStateProvider.notifier);
   final client = ref.read(relayClientProvider);
   final copyOf = ref.read(accountCopyProvider);
+  final local = ref.read(localStoreProvider);
   return ref.read(stripeKeyProvider.notifier).changeTipPage(
-      repo, app.accountId, (page, secret, _) async {
+      repo, app.accountId, (page, secret, link) async {
     if (page == null) return true;
-    final opensNow = app.band.qrMode == QrMode.stripe &&
-        repo.readBandSettings(app.accountId).qrMode == QrMode.connected;
+    // It was switched on, or was on and its cards came back.
+    final cardsNow = link != null &&
+        !local.readOffTipLinks().contains(link.paymentLinkId);
+    final opensNow =
+        repo.readBandSettings(app.accountId).qrMode == QrMode.connected &&
+            (app.band.qrMode == QrMode.stripe || !app.takesCards && cardsNow);
     if (page.hasMethods || opensNow) return false;
     if (await _setRuns(ref, repo, app.accountId)) throw const SetRuns();
     // The account's copy goes on with a page it uses, or may use.

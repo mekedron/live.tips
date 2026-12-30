@@ -408,14 +408,18 @@ void main() {
       });
     }
 
-    for (final (what, page, band) in [
-      ('added Revolut', _withRevolut, _off),
-      ('switched it on', _page, const BandSettings()),
+    for (final (what, had, before, page, band) in [
+      ('added Revolut', _link, _off, _withRevolut, _off),
+      ('switched it on', _link, _off, _page, const BandSettings()),
+      ('connected Stripe', null, const BandSettings(), _page,
+          const BandSettings()),
     ]) {
       testWidgets('leaves a page alone when another device $what meanwhile',
           (tester) async {
-        await show(tester, const TipPageScreen(), page: _page, band: _off);
+        await show(tester, const TipPageScreen(),
+            link: had, page: _page, band: before);
         await tap(tester, delete);
+        await store.saveTipJar(kTestAccountId, _link);
         await store.saveRelayJar(kTestAccountId, page);
         await store.saveBandSettings(kTestAccountId, band);
         await tap(tester, find.text('Delete'));
@@ -424,6 +428,17 @@ void main() {
         expect(find.text('Tip page deleted'), findsNothing);
       });
     }
+
+    testWidgets('goes when Stripe came back and the switch is off',
+        (tester) async {
+      await show(tester, const TipPageScreen(),
+          link: null, page: _page, band: _off);
+      await tap(tester, delete);
+      await store.saveTipJar(kTestAccountId, _link);
+      await tap(tester, find.text('Delete'));
+      expect(named('deleteJar'), hasLength(1));
+      expect(store.readRelayJar(kTestAccountId), isNull);
+    });
   });
 
   group('another method', () {
