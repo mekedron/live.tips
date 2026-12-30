@@ -471,6 +471,8 @@ A set starts, runs and stops without the server, and is put right when it is bac
   claim again on every poll tick. Only a missing connection opens the stage. A refusal does not.
   The claim installs the set's own doc in the same transaction, so a set without a doc is one the
   account never heard of. When another set runs by then, this one ends where that one began.
+  Except when that one was stopped or discarded here and still waits for a sign of life from the
+  device that led it: then this set goes on, and tries the claim again until that is known.
 - **"Stop"** first writes a `StoppedSet` into the device's storage. `SetSettler`
   (`app/lib/state/set_settler.dart`) works through them right after a stop, at the start of the
   app, before "Go live" and every 30 s: it ends the set, writes the final list, calls `settleSet`

@@ -507,6 +507,7 @@ class CloudSessionCoordinator implements SessionCoordinator {
         // apart, because the tabs of a browser share it.
         return _Refused(
           bandId: data?['bandId'] as String? ?? _bandId,
+          sessionId: docSessionId ?? '',
           startedAtMs: startedAtMs,
           newer: newer,
           seen: seen,
@@ -569,6 +570,12 @@ class CloudSessionCoordinator implements SessionCoordinator {
       final claim = await _claim(session, mode, kTransactionPatience);
       if (_disposed) return;
       switch (claim) {
+        // A set that was stopped or discarded here, and waits for a sign of life
+        // from the device that led it. This one goes on until that is known: it
+        // is refused when the other one plays on, and otherwise its turn comes.
+        case _Refused(:final sessionId)
+            when _settler.stoppedHere(_uid, sessionId):
+          return;
         case _Refused(:final startedAtMs, :final newer, :final seen):
           _teardown();
           await _giveUp(session, startedAtMs, seen: seen);
@@ -1732,12 +1739,16 @@ class _Won extends _Claim {
 class _Refused extends _Claim {
   const _Refused({
     required this.bandId,
+    required this.sessionId,
     required this.startedAtMs,
     required this.newer,
     required this.seen,
   });
 
   final String bandId;
+
+  /// The set that runs.
+  final String sessionId;
   final int startedAtMs;
 
   /// It began after ours.

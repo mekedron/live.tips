@@ -113,6 +113,26 @@ void main() {
       expect(b.store.readPagesToClose(), isEmpty);
     });
 
+    accountTest('but not when a new set runs by then', (w, p) async {
+      final a = await w.device('dev_a');
+      await a.goLive();
+      final b = await w.device('dev_b');
+      await b.join();
+      a.close();
+      b.firestore.offline();
+      await b.stop();
+      await b.goLive();
+      final id = b.stage!.session.id;
+      b.firestore.online();
+      await w.wait(_aWhile);
+      await w.live.update({'leaderLeaseUntilMs': 1});
+      await w.wait(_aWhile);
+      expect((await w.liveData())['sessionId'], id);
+      expect(p.open['jar_1'], isTrue);
+      expect(p.resetBy['jar_1'], id);
+      expect(b.store.readPagesToClose(), isEmpty);
+    });
+
     accountTest('a page that cannot be reached holds up neither the end of the '
         'set nor its tips', (w, p) async {
       final a = await stoppedOffline(w, p);
