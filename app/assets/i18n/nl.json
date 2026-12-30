@@ -439,6 +439,7 @@
   "settings.sign_in_methods.delete_dialog_body_moved": "Voorgoed verwijderd:\n• elk profiel en de instellingen ervan\n• je fooienpagina's — de tip.live.tips-links werken niet meer\n• je fooiengeschiedenis en eerdere sessies{key}\n• elk apparaat dat hier is ingelogd, en het account zelf\n\nWat blijft: je betalingen, uitbetalingen en klanten staan in JOUW Stripe-account. Ze zijn van jou, en we laten ze daar. Technische registraties van de verwijdering blijven een paar dagen, en eventuele databaseback-ups tot ze verlopen.",
   "settings.sign_in_methods.delete_dialog_key": "de Stripe-sleutel op dit apparaat en de meldingen van Stripe aan live.tips",
   "settings.sign_in_methods.delete_failed": "We konden niet nagaan of je account is verwijderd. Maak verbinding met internet en open live.tips opnieuw. Als je account er nog is, verwijder het dan nog een keer.",
+  "settings.sign_in_methods.delete_unchecked": "Je account is niet verwijderd, omdat we niet konden nagaan of er nog een set bezig is. Controleer je internetverbinding en probeer het opnieuw.",
   "settings.stage.capacity_save": "Opslaan",
   "settings.stage.capacity_sheet_title": "Hoeveel vult één pot?",
   "settings.stage.capacity_subtitle": "Met zoveel geld is hij vol",

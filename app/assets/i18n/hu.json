@@ -414,6 +414,7 @@
   "settings.security.reauth_failed_unfinished": "Nem sikerült minden készüléket elérni, és ez a készülék nem tudott újra bejelentkezni. Koppints erre: „Try again”.",
   "settings.sign_in_methods.delete_dialog_body": "Véglegesen törlődik:\n• minden profil és a beállításai\n• a borravalóoldalaid — a tip.live.tips-linkek nem működnek tovább\n• a borravaló-előzményeid és a korábbi munkameneteid\n• a nálunk lévő Stripe-kulcs és a Stripe-fiókodhoz általunk hozzáadott webhook\n• minden itt bejelentkezett készülék és maga a fiók\n\nAmi marad: a fizetéseid, a kifizetéseid és az ügyfeleid a SAJÁT Stripe-fiókodban vannak. Ezek a tieid, és ott hagyjuk őket. A törlés technikai bejegyzései néhány napig megmaradnak, az esetleges adatbázis-mentések pedig a lejáratukig.",
   "settings.sign_in_methods.delete_failed": "Nem tudtuk ellenőrizni, hogy a fiókod törlődött-e. Csatlakozz az internethez, és nyisd meg újra a live.tips alkalmazást. Ha a fiókod még megvan, töröld újra.",
+  "settings.sign_in_methods.delete_unchecked": "A fiókodat nem töröltük, mert nem tudtuk ellenőrizni, hogy fut-e még fellépés. Ellenőrizd az internetkapcsolatodat, majd próbáld újra.",
   "settings.stage.capacity_save": "Mentés",
   "settings.stage.capacity_sheet_title": "Mennyi tölt meg egy edényt?",
   "settings.stage.capacity_subtitle": "Ennyi pénztől telik meg",

@@ -439,6 +439,7 @@
   "settings.sign_in_methods.delete_dialog_body_moved": "Navždy se smaže:\n• všechny profily a jejich nastavení\n• tvoje stránky se spropitným — odkazy tip.live.tips přestanou fungovat\n• historie spropitného a minulá vystoupení{key}\n• všechna zařízení, která jsou tu přihlášená, a samotný účet\n\nCo zůstává: tvoje platby, výplaty a zákazníci jsou ve TVÉM účtu Stripe. Jsou tvoje a necháváme je tam. Technické záznamy o smazání zůstávají několik dní a případné zálohy databáze, dokud nevyprší.",
   "settings.sign_in_methods.delete_dialog_key": "klíč ke Stripe na tomto zařízení a hlášení Stripe pro live.tips",
   "settings.sign_in_methods.delete_failed": "Nepodařilo se nám zjistit, jestli byl tvůj účet smazán. Připoj se k internetu a otevři live.tips znovu. Pokud tam tvůj účet pořád je, smaž ho ještě jednou.",
+  "settings.sign_in_methods.delete_unchecked": "Tvůj účet nebyl smazán, protože se nám nepodařilo zjistit, jestli ještě neběží nějaký set. Zkontroluj připojení k internetu a zkus to znovu.",
   "settings.stage.capacity_save": "Uložit",
   "settings.stage.capacity_sheet_title": "Kolik naplní jednu nádobu?",
   "settings.stage.capacity_subtitle": "Kolik peněz ji naplní",

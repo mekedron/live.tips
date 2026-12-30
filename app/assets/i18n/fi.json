@@ -414,6 +414,7 @@
   "settings.security.reauth_failed_unfinished": "Kaikkia laitteita ei tavoitettu, eikä tämä laite pystynyt kirjautumaan uudelleen. Napauta ”Try again”.",
   "settings.sign_in_methods.delete_dialog_body": "Poistetaan lopullisesti:\n• kaikki profiilit ja niiden asetukset\n• tippisivusi — tip.live.tips-linkit lakkaavat toimimasta\n• tippihistoriasi ja menneet sessiosi\n• hallussamme oleva Stripe-avain ja webhook, jonka lisäsimme Stripe-tilillesi\n• kaikki täällä kirjautuneet laitteet ja itse tili\n\nMitä jää: maksusi, tilityksesi ja asiakkaasi ovat OMALLA Stripe-tililläsi. Ne ovat sinun, ja jätämme ne sinne. Poiston tekniset tiedot säilyvät muutaman päivän ja mahdolliset tietokannan varmuuskopiot, kunnes ne vanhenevat.",
   "settings.sign_in_methods.delete_failed": "Emme voineet tarkistaa, poistettiinko tilisi. Yhdistä internetiin ja avaa live.tips uudelleen. Jos tilisi on vielä olemassa, poista se uudelleen.",
+  "settings.sign_in_methods.delete_unchecked": "Tiliäsi ei poistettu, koska emme voineet tarkistaa, onko setti vielä käynnissä. Tarkista internetyhteytesi ja yritä uudelleen.",
   "settings.stage.capacity_save": "Tallenna",
   "settings.stage.capacity_sheet_title": "Paljonko yksi astia vetää?",
   "settings.stage.capacity_subtitle": "Näin paljon rahaa täyttää sen",

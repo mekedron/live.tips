@@ -414,6 +414,7 @@
   "settings.security.reauth_failed_unfinished": "Non tutti i dispositivi sono stati raggiunti e questo dispositivo non è riuscito ad accedere di nuovo. Tocca «Try again».",
   "settings.sign_in_methods.delete_dialog_body": "Cancellati, per sempre:\n• ogni profilo e le sue impostazioni\n• le tue pagine delle mance — i link tip.live.tips smettono di funzionare\n• la cronologia delle mance e le sessioni passate\n• la chiave Stripe in nostro possesso e il webhook che abbiamo aggiunto al tuo account Stripe\n• ogni dispositivo che ha effettuato l'accesso qui, e l'account stesso\n\nCosa resta: i tuoi pagamenti, versamenti e clienti si trovano nel TUO account Stripe. Sono tuoi, e li lasciamo lì. Le registrazioni tecniche della cancellazione restano per qualche giorno, e gli eventuali backup del database fino alla loro scadenza.",
   "settings.sign_in_methods.delete_failed": "Non siamo riusciti a verificare se il tuo account è stato eliminato. Connettiti a internet e riapri live.tips. Se il tuo account c'è ancora, eliminalo di nuovo.",
+  "settings.sign_in_methods.delete_unchecked": "Il tuo account non è stato eliminato, perché non siamo riusciti a verificare se un set è ancora in corso. Controlla la connessione a internet e riprova.",
   "settings.stage.capacity_save": "Salva",
   "settings.stage.capacity_sheet_title": "Quanto riempie un recipiente?",
   "settings.stage.capacity_subtitle": "Quanti soldi servono per riempirlo",
