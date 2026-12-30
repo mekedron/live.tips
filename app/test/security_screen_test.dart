@@ -971,6 +971,31 @@ void main() {
       });
     }
 
+    for (final (code, message) in [
+      (
+        'permission-denied',
+        'Your account was not deleted, because you signed in too long ago. '
+            'Sign in again, then delete it.'
+      ),
+      (
+        'unavailable',
+        'Your account was not deleted, because we could not check whether a '
+            'set is still running. Check your internet, then try again.'
+      ),
+    ]) {
+      testWidgets('the server answers with $code', (tester) async {
+        final answer = Completer<Map<String, dynamic>?>();
+        final harness = await deleteAfterOldNews(tester, answer.future);
+        answer.completeError(
+            FirebaseException(plugin: 'cloud_firestore', code: code));
+        await tester.pumpAndSettle();
+        expect(find.text(message), findsOneWidget);
+        expect(harness.account.calls, 0);
+        expect(harness.store.readStripeLeftovers(), isEmpty);
+        await close(tester);
+      });
+    }
+
     testWidgets('another one starts while the server is asked',
         (tester) async {
       final answer = Completer<Map<String, dynamic>?>();

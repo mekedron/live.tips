@@ -746,7 +746,7 @@ const Map<String, String> kEnStrings = {
   "settings.sign_in_methods.delete_dialog_key": "the Stripe key on this device, and Stripe's reports to live.tips",
   "settings.sign_in_methods.delete_failed": "We could not check whether your account was deleted. Connect to the internet and open live.tips again. If your account is still there, delete it again.",
   "settings.sign_in_methods.delete_header": "Delete this account",
-  "settings.sign_in_methods.delete_stale": "This session is too old to delete an account. Sign in again, then try.",
+  "settings.sign_in_methods.delete_stale": "Your account was not deleted, because you signed in too long ago. Sign in again, then delete it.",
   "settings.sign_in_methods.delete_stripe_leftover": "One webhook endpoint could not be removed from your Stripe account (its key may already be revoked). Delete it in your Stripe dashboard.",
   "settings.sign_in_methods.delete_title": "Delete this account?",
   "settings.sign_in_methods.delete_type_to_confirm": "Type {word} to confirm.",
