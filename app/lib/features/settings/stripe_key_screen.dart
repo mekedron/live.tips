@@ -329,6 +329,19 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
               busy: _removing,
             ),
           ],
+          // The old flow shows it below the field.
+          if (newFlow && _error != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              _error!,
+              style: TextStyle(
+                fontFamily: kFontBody,
+                fontSize: 13,
+                height: 1.45,
+                color: context.lt.danger,
+              ),
+            ),
+          ],
           if (_checks != null) ...[
             const SizedBox(height: 14),
             StripeCheckList(_checks!),
