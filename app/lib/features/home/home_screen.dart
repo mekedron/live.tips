@@ -101,13 +101,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _startSession() async {
     // The switch only exists while the feature is enabled; with it disabled
     // the controller's default (off) is the truth.
-    final requestsEnabled =
-        ref.read(appStateProvider).takesSongRequests;
+    final app = ref.read(appStateProvider);
+    final requestsEnabled = app.takesSongRequests;
+    // The new flow has no switch where no page shows the songs.
+    final noPage = ref.read(newFlowProvider) && !app.offersSongs;
     try {
       await ref.read(screenAwakeProvider).during(
             () => ref.read(liveSessionProvider.notifier).start(
                   goalMinor: _goalMinor,
-                  requestsOpen: requestsEnabled ? _takeRequests : null,
+                  requestsOpen: noPage
+                      ? false
+                      : requestsEnabled
+                          ? _takeRequests
+                          : null,
                 ),
           );
     } on SessionAlreadyActiveException catch (e) {

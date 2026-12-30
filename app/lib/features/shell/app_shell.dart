@@ -168,8 +168,19 @@ class _AppShellState extends ConsumerState<AppShell> {
     // everyone else keeps yesterday's nav. Selection survives the filter:
     // `tab` falls back to Home when the current tab leaves the set.
     final newFlow = ref.watch(newFlowProvider);
-    final requestsEnabled = ref.watch(appStateProvider
-        .select((s) => newFlow ? s.offersSongs : s.takesSongRequests));
+    final takesRequests =
+        ref.watch(appStateProvider.select((s) => s.takesSongRequests));
+    // Fans may have paid for songs before the page went away in a set.
+    final requestsInSet = newFlow &&
+        ref.watch(liveSessionProvider.select((live) =>
+            live != null &&
+            (live.session.requestsOpen ||
+                takesRequests &&
+                    live.session.tips.any((tip) => tip.songId != null))));
+    final requestsEnabled = requestsInSet ||
+        (newFlow
+            ? ref.watch(appStateProvider.select((s) => s.offersSongs))
+            : takesRequests);
     // Show the full nav while resolving too: a resolving shell almost always
     // lands connected (you don't reach AppShell resolving a profile with no
     // bands — that routes to the picker), so keeping the full bar avoids
@@ -182,6 +193,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         : [
             ShellTab.home,
             if (watchHasStoredTips(ref)) ShellTab.history,
+            if (requestsInSet) ShellTab.requests,
             ShellTab.settings,
           ];
     final tab = tabs.contains(_tab) ? _tab : ShellTab.home;

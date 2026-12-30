@@ -1,17 +1,26 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
+import 'package:live_tips/data/local_store.dart';
 import 'package:live_tips/data/tip_channel.dart';
+import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/live_session.dart';
+import 'package:live_tips/domain/relay_jar.dart';
 import 'package:live_tips/domain/song_request_settings.dart';
 import 'package:live_tips/domain/tip.dart';
+import 'package:live_tips/domain/tip_jar.dart';
 import 'package:live_tips/domain/tip_method.dart';
+import 'package:live_tips/features/live/stage/stage_resolver.dart';
 import 'package:live_tips/features/requests/requests_screen.dart';
+import 'package:live_tips/features/shell/app_shell.dart';
 import 'package:live_tips/l10n/app_localizations.dart';
 import 'package:live_tips/state/live_session_controller.dart';
+import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/state/session_coordinator.dart';
 
@@ -401,5 +410,132 @@ void main() {
           tester.getTopLeft(find.text('Hey Jude')).dy,
       isTrue,
     );
+  });
+
+  group('the tab', () {
+    /// The app of a band with cards, and with Revolut when [page].
+    Future<void> open(WidgetTester tester,
+        {required bool page, NewFlow flow = NewFlow.everyone}) async {
+      final store = await seededStore(accountValues: {
+        LocalStore.kTipJarBase: jsonEncode(const TipJar(
+          productId: 'prod_1',
+          priceId: 'price_1',
+          paymentLinkId: 'plink_1',
+          url: 'https://buy.stripe.com/test_tippage',
+          currency: 'eur',
+          displayName: 'The Midnight Foxes',
+          livemode: false,
+        ).toJson()),
+        if (page)
+          LocalStore.kRelayJarBase: jsonEncode(const RelayJar(
+            jarId: 'jar_1',
+            tipUrl: 'https://tip.live.tips/t/jar_1',
+            artistName: 'The Midnight Foxes',
+            currency: 'eur',
+            revolutUsername: 'foxy',
+            createdAtMs: 1,
+          ).toJson()),
+      });
+      await store.saveBandSettings(
+          kTestAccountId,
+          const BandSettings(
+              songRequests: SongRequestSettings(
+                  enabled: true,
+                  currency: 'eur',
+                  methods: ['revolut', 'stripe'],
+                  songs: [SongEntry(id: 'sng_1', title: 'Wonderwall')])));
+      container = ProviderContainer(overrides: [
+        localStoreProvider.overrideWithValue(store),
+        secureStoreProvider.overrideWithValue(FakeSecureStore()),
+        relayClientProvider
+            .overrideWithValue(fakeRelayClient(FakeCallables({}))),
+        if (page) initialRelaySecretProvider.overrideWithValue('sec'),
+        initialApiKeyProvider.overrideWithValue('rk_${'test'}_0123456789abcd'),
+        newFlowReleaseProvider.overrideWithValue(flow),
+        stageCapabilityProvider.overrideWithValue(false),
+        sessionCoordinatorFactoryProvider.overrideWithValue((e) {
+          events = e;
+          return _FakeCoordinator();
+        }),
+      ]);
+      addTearDown(container.dispose);
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          localizationsDelegates: kTestL10nDelegates,
+          locale: const Locale('en'),
+          theme: buildLightTheme(),
+          home: const AppShell(),
+        ),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> removeRevolut(WidgetTester tester) async {
+      await container.read(appStateProvider.notifier).clearRelayJar(
+          container.read(accountDataRepositoryProvider), kTestAccountId);
+      await tester.pumpAndSettle();
+      expect(container.read(appStateProvider).relayJar, isNull);
+    }
+
+    final live = liveSessionProvider;
+    final tab = find.text('Requests');
+
+    for (final paused in [false, true]) {
+      testWidgets(
+          'stays when Revolut goes in a set${paused ? ' that is paused' : ''}',
+          (tester) async {
+        await open(tester, page: true);
+        await container.read(live.notifier).start(goalMinor: 10000);
+        events.onTips([request('1', 500, currency: 'eur')]);
+        if (paused) container.read(live.notifier).setRequestsOpen(false);
+        await tester.pumpAndSettle();
+        await removeRevolut(tester);
+        expect(tab, findsOneWidget);
+        if (!paused) {
+          await tester.tap(tab);
+          await tester.pumpAndSettle();
+          expect(find.text('Wonderwall'), findsOneWidget);
+        }
+
+        await container.read(live.notifier).stop();
+        await tester.pumpAndSettle();
+        expect(tab, findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+
+    testWidgets('goes with Revolut when no set is running', (tester) async {
+      await open(tester, page: true);
+      expect(tab, findsOneWidget);
+      await removeRevolut(tester);
+      expect(tab, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('does not come with a set from Home with only Stripe',
+        (tester) async {
+      await open(tester, page: false);
+      expect(tab, findsNothing);
+      await tester.tap(find.text('Go live'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(container.read(live)!.session.requestsOpen, isFalse);
+      Navigator.of(tester.element(find.byType(AppShell, skipOffstage: false)))
+          .popUntil((route) => route.isFirst);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(tab, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('is there for artists of today, as before', (tester) async {
+      await open(tester, page: false, flow: NewFlow.off);
+      expect(tab, findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }
