@@ -56,6 +56,8 @@ const _late = 'Stripe has not reached us yet';
 
 String _running(String method) =>
     'A set is running. Stop it first, then remove $method.';
+const _runningStripe =
+    'A set is running. Stop it first, then disconnect Stripe.';
 
 void main() {
   late FakeFirebaseFirestore db;
@@ -392,7 +394,7 @@ void main() {
       expect(tablet.read(appStateProvider).activeQrUrl, _link.url);
       await disconnect(tester, phone);
       expect(disconnected, isEmpty);
-      expect(find.text(_running('Stripe')), findsOneWidget);
+      expect(find.text(_runningStripe), findsOneWidget);
       expect(phone.read(appStateProvider).tipJar, isNotNull);
 
       await stop(tester, tablet);
@@ -412,7 +414,7 @@ void main() {
       await show(tester, phone, const StripeKeyScreen());
       await tap(tester, find.text('Disconnect Stripe'));
       await tap(tester, answer('Disconnect'));
-      expect(find.text(_running('Stripe')), findsOneWidget);
+      expect(find.text(_runningStripe), findsOneWidget);
       expect(phone.read(appStateProvider).activeQrUrl, _link.url);
       await stop(tester, phone);
     });
@@ -439,21 +441,80 @@ void main() {
       expect(tablet.read(appStateProvider).activeQrUrl, _page.tipUrl);
       await disconnect(tester, phone);
       expect(disconnected, isEmpty);
-      expect(find.text(_running('Stripe')), findsOneWidget);
+      expect(find.text(_runningStripe), findsOneWidget);
       await stop(tester, tablet);
     });
 
-    testWidgets('works during a set whose QR code opens the tip page',
+    testWidgets('waits, too, when the QR code opens a tip page with Revolut',
         (tester) async {
       await seed(link: _link, page: _page);
       final tablet = await device(tester, 'tablet');
       final phone = await device(tester, 'phone');
       await start(tester, tablet);
       await disconnect(tester, phone);
-      expect(disconnected, [_band]);
-      expect(tablet.read(appStateProvider).activeQrUrl, _page.tipUrl);
-      expect(deleted, isEmpty);
+      expect(disconnected, isEmpty);
+      expect(find.text(_runningStripe), findsOneWidget);
       await stop(tester, tablet);
+    });
+
+    // The stage goes on with what it had when the set began, and this device
+    // knows only what the profile has now.
+    Future<void> change(WidgetTester tester, Map<String, Object?> data) async {
+      await tester.runAsync(
+          () => db.doc('users/${_maya.uid}/bands/$_band').update(data));
+      await settle(tester);
+    }
+
+    testWidgets('waits when Revolut came during the set', (tester) async {
+      await seed(link: _link);
+      final tablet = await device(tester, 'tablet');
+      final phone = await device(tester, 'phone');
+      await start(tester, tablet);
+      await change(tester, {
+        'relayJar': _page.toJson(),
+        'bandSettings': const BandSettings(qrMode: QrMode.connected).toJson(),
+      });
+      expect(phone.read(appStateProvider).activeQrUrl, _page.tipUrl);
+      expect(tablet.read(appStateProvider).tipJar?.url, _link.url);
+      await disconnect(tester, phone);
+      expect(disconnected, isEmpty);
+      expect(find.text(_runningStripe), findsOneWidget);
+      await stop(tester, tablet);
+    });
+
+    testWidgets('waits when the QR code was switched to the tip page during '
+        'the set', (tester) async {
+      await seed(link: _link, page: _page);
+      await change(tester, {
+        'bandSettings': const BandSettings(qrMode: QrMode.stripe).toJson(),
+      });
+      final tablet = await device(tester, 'tablet');
+      final phone = await device(tester, 'phone');
+      await start(tester, tablet);
+      expect(tablet.read(appStateProvider).activeQrUrl, _link.url);
+      await change(tester, {
+        'bandSettings': const BandSettings(qrMode: QrMode.connected).toJson(),
+      });
+      expect(phone.read(appStateProvider).activeQrUrl, _page.tipUrl);
+      await disconnect(tester, phone);
+      expect(disconnected, isEmpty);
+      expect(find.text(_runningStripe), findsOneWidget);
+      await stop(tester, tablet);
+    });
+
+    testWidgets('waits when another device removed Revolut and this one is in '
+        'the set', (tester) async {
+      await seed(link: _link, page: _page);
+      final phone = await device(tester, 'phone');
+      await start(tester, phone);
+      await change(tester, {
+        'relayJar': (_page.toJson()..remove('revolutUsername')),
+      });
+      expect(phone.read(appStateProvider).relayJar?.hasRevolut, isTrue);
+      await disconnect(tester, phone);
+      expect(disconnected, isEmpty);
+      expect(find.text(_runningStripe), findsOneWidget);
+      await stop(tester, phone);
     });
   });
 

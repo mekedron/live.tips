@@ -509,6 +509,7 @@
   "settings.stripe_key.disconnect_body": "Entfernt den Stripe-Schlüssel und den Trinkgeld-Link dieses Kontos von diesem Gerät. Dein Stripe-Konto und seine Zahlungen bleiben in Stripe — du kannst jederzeit wieder einen Schlüssel verbinden.",
   "settings.stripe_key.disconnect_body_in_account": "Das entfernt den Stripe-Schlüssel und den Trinkgeld-Link aus der Kopie auf diesem Gerät. Die Kopie in deinem Konto bleibt, wie sie ist, und ihr Trinkgeld-Link auch. Du kannst Stripe jederzeit wieder verbinden.",
   "settings.stripe_key.disconnect_button": "Stripe trennen",
+  "settings.stripe_key.set_runs": "Ein Set läuft. Stoppe es zuerst und trenne dann Stripe.",
   "settings.stripe_key.disconnect_confirm": "Trennen",
   "settings.stripe_key.disconnect_title": "Stripe trennen?",
   "settings.stripe_key.disconnected_snack": "Stripe getrennt",

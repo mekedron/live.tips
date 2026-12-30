@@ -851,6 +851,7 @@ const Map<String, String> kEnStrings = {
   "settings.stripe_key.paste_tooltip": "Paste",
   "settings.stripe_key.replace_warning": "A new key also creates a new tip link. Printed QR codes with the old Stripe link stop working.",
   "settings.stripe_key.replaced_snack": "New key saved. Your tip link is new too.",
+  "settings.stripe_key.set_runs": "A set is running. Stop it first, then disconnect Stripe.",
   "settings.stripe_key.step1": "Tap “Open Stripe” and sign in. Everything is already filled in.",
   "settings.stripe_key.step2": "Tap “Create key”. You do not need to change anything.",
   "settings.stripe_key.step3": "Copy the key, come back and paste it below. Stripe shows it only once.",

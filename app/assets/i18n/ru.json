@@ -509,6 +509,7 @@
   "settings.stripe_key.disconnect_body": "Удаляет ключ Stripe и ссылку для чаевых из этого аккаунта на этом устройстве. Ваш аккаунт Stripe и его платежи остаются в Stripe — вы можете снова подключить ключ в любой момент.",
   "settings.stripe_key.disconnect_body_in_account": "Это уберёт ключ Stripe и ссылку для чаевых из копии на этом устройстве. Копия в вашем аккаунте останется как есть, и её ссылка для чаевых тоже. Подключить Stripe снова можно в любой момент.",
   "settings.stripe_key.disconnect_button": "Отключить Stripe",
+  "settings.stripe_key.set_runs": "Сейчас идёт сет. Сначала остановите его, затем отключите Stripe.",
   "settings.stripe_key.disconnect_confirm": "Отключить",
   "settings.stripe_key.disconnect_title": "Отключить Stripe?",
   "settings.stripe_key.disconnected_snack": "Stripe отключён",

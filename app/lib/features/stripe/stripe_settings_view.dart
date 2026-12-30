@@ -68,8 +68,8 @@ class _StripeSettingsViewState extends ConsumerState<StripeSettingsView> {
       Navigator.of(context).pop();
     } on SetRuns {
       if (mounted) {
-        setState(() => _error = context.s
-            .t('settings.relay_method.set_runs', {'method': 'Stripe'}));
+        setState(
+            () => _error = context.s.t('settings.stripe_key.set_runs'));
         _showError();
       }
     } catch (e) {

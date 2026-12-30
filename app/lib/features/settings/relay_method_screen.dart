@@ -246,16 +246,12 @@ Future<bool> _setRuns(ProviderContainer container, AccountDataRepository repo,
 }
 
 /// Stripe is about to be disconnected from the band of [app] in [repo], and its
-/// tip link goes off. Throws [SetRuns] when a set of the band runs on any device
-/// and nobody could pay behind its QR code then: the code opens that link, or a
-/// tip page without another way to pay. Throws, too, when nobody can say.
+/// tip link goes off. Throws [SetRuns] when a set of the band runs on any device:
+/// its stage can show that link, whatever the QR code of this device opens.
+/// Throws, too, when nobody can say.
 Future<void> keepTipLinkOfSet(ProviderContainer container,
     AccountDataRepository repo, AppState app) async {
-  final link = app.tipJar?.url;
-  if (link == null || app.tipLinkOff) return;
-  final lastOnPage = app.relayJar != null &&
-      _noneSet(_valuesAfter(app.relayJar, TipMethod.stripe, null));
-  if (app.activeQrUrl != link && !lastOnPage) return;
+  if (app.tipJar == null || app.tipLinkOff) return;
   if (await _setRuns(container, repo, app.accountId)) throw const SetRuns();
 }
 

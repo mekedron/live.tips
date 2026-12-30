@@ -206,8 +206,8 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
       if (attempt != null) await leftovers.unclear(attempt, ask: false);
     } on SetRuns {
       if (mounted) {
-        setState(() => _error = context.s
-            .t('settings.relay_method.set_runs', {'method': 'Stripe'}));
+        setState(
+            () => _error = context.s.t('settings.stripe_key.set_runs'));
       }
     } catch (_) {
       if (attempt != null) await leftovers.unclear(attempt, ask: false);

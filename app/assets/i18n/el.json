@@ -483,6 +483,7 @@
   "settings.stripe_key.disconnect_body": "Αφαιρεί το κλειδί Stripe και τον σύνδεσμο φιλοδωρημάτων από αυτόν τον λογαριασμό σε αυτή τη συσκευή. Ο λογαριασμός Stripe σου και οι πληρωμές του μένουν στο Stripe — μπορείς να ξανασυνδέσεις ένα κλειδί όποτε θες.",
   "settings.stripe_key.disconnect_body_in_account": "Αυτό αφαιρεί το κλειδί Stripe και τον σύνδεσμο φιλοδωρημάτων από το αντίγραφο σε αυτή τη συσκευή. Το αντίγραφο στον λογαριασμό σου μένει όπως είναι, μαζί με τον σύνδεσμό του. Μπορείς να συνδέσεις ξανά το Stripe όποτε θέλεις.",
   "settings.stripe_key.disconnect_button": "Αποσύνδεση Stripe",
+  "settings.stripe_key.set_runs": "Ένα σετ είναι σε εξέλιξη. Σταμάτησέ το πρώτα και μετά αποσύνδεσε το Stripe.",
   "settings.stripe_key.disconnect_confirm": "Αποσύνδεση",
   "settings.stripe_key.disconnect_title": "Αποσύνδεση Stripe;",
   "settings.stripe_key.disconnected_snack": "Το Stripe αποσυνδέθηκε",

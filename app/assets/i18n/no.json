@@ -509,6 +509,7 @@
   "settings.stripe_key.disconnect_body": "Fjerner Stripe-nøkkelen og tipslenken fra denne kontoen på denne enheten. Stripe-kontoen din og betalingene dens blir værende i Stripe — du kan koble til en nøkkel når som helst.",
   "settings.stripe_key.disconnect_body_in_account": "Dette fjerner Stripe-nøkkelen og tipslenken fra kopien på denne enheten. Kopien i kontoen din blir som den er, og det gjør tipslenken dens også. Du kan koble til Stripe igjen når som helst.",
   "settings.stripe_key.disconnect_button": "Koble fra Stripe",
+  "settings.stripe_key.set_runs": "Et sett pågår. Stopp det først, og koble så fra Stripe.",
   "settings.stripe_key.disconnect_confirm": "Koble fra",
   "settings.stripe_key.disconnect_title": "Koble fra Stripe?",
   "settings.stripe_key.disconnected_snack": "Stripe frakoblet",

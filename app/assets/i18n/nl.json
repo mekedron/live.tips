@@ -509,6 +509,7 @@
   "settings.stripe_key.disconnect_body": "Verwijdert de Stripe-sleutel en fooienlink van dit account op dit apparaat. Je Stripe-account en de betalingen ervan blijven in Stripe — je kunt wanneer je wilt een sleutel opnieuw koppelen.",
   "settings.stripe_key.disconnect_body_in_account": "Dit haalt de Stripe-sleutel en de fooilink uit de kopie op dit apparaat. De kopie in je account blijft zoals die is, en de fooilink daarvan ook. Je kunt Stripe altijd opnieuw koppelen.",
   "settings.stripe_key.disconnect_button": "Stripe loskoppelen",
+  "settings.stripe_key.set_runs": "Er is een set bezig. Stop die eerst en koppel dan Stripe los.",
   "settings.stripe_key.disconnect_confirm": "Loskoppelen",
   "settings.stripe_key.disconnect_title": "Stripe loskoppelen?",
   "settings.stripe_key.disconnected_snack": "Stripe losgekoppeld",

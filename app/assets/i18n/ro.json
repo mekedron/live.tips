@@ -483,6 +483,7 @@
   "settings.stripe_key.disconnect_body": "Elimină cheia Stripe și linkul de bacșiș din acest cont de pe acest dispozitiv. Contul tău Stripe și plățile lui rămân în Stripe — poți reconecta o cheie oricând.",
   "settings.stripe_key.disconnect_body_in_account": "Aceasta scoate cheia Stripe și linkul pentru bacșiș din copia de pe acest dispozitiv. Copia din contul tău rămâne așa cum este, la fel și linkul ei pentru bacșiș. Poți conecta din nou Stripe oricând.",
   "settings.stripe_key.disconnect_button": "Deconectează Stripe",
+  "settings.stripe_key.set_runs": "Un set este în desfășurare. Oprește-l mai întâi, apoi deconectează Stripe.",
   "settings.stripe_key.disconnect_confirm": "Deconectează",
   "settings.stripe_key.disconnect_title": "Deconectezi Stripe?",
   "settings.stripe_key.disconnected_snack": "Stripe deconectat",
