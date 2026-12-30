@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_tips/core/theme.dart';
 import 'package:live_tips/data/local_store.dart';
+import 'package:live_tips/data/stripe/stripe_connector.dart';
 import 'package:live_tips/domain/app_settings.dart';
 import 'package:live_tips/domain/band_settings.dart';
 import 'package:live_tips/domain/relay_jar.dart';
@@ -27,8 +29,10 @@ import 'package:live_tips/features/settings/stage_preview_screen.dart';
 import 'package:live_tips/features/settings/stripe_key_screen.dart';
 import 'package:live_tips/features/settings/suggested_amounts_screen.dart';
 import 'package:live_tips/features/setup/jar_setup_screen.dart';
+import 'package:live_tips/features/stripe/stripe_widgets.dart';
 import 'package:live_tips/features/tip_page/tip_page_screen.dart';
 import 'package:live_tips/l10n/app_locale.dart';
+import 'package:live_tips/l10n/app_localizations.dart';
 import 'package:live_tips/state/new_flow.dart';
 import 'package:live_tips/state/providers.dart';
 import 'package:live_tips/widgets/lt_ui.dart';
@@ -95,7 +99,7 @@ void main() {
     NewFlow release = NewFlow.everyone,
     bool webView = true,
     Size size = const Size(700, 1800),
-    Locale locale = const Locale('en'),
+    AppLocalizations? texts,
     double text = 1,
   }) async {
     tester.view
@@ -133,9 +137,12 @@ void main() {
         }),
       ],
       child: MaterialApp(
-        localizationsDelegates: kTestL10nDelegates,
+        localizationsDelegates: [
+          if (texts != null) _Loaded(texts),
+          ...kTestL10nDelegates,
+        ],
         supportedLocales: [for (final l in kAppLocales) l.locale],
-        locale: locale,
+        locale: texts?.locale ?? const Locale('en'),
         theme: buildLightTheme(),
         home: Scaffold(body: home),
       ),
@@ -259,6 +266,60 @@ void main() {
       expect(find.text('Create new tip link'), findsNothing);
       await show(tester, const SettingsScreen(), demo: true);
       expect(find.text('Your tip page'), findsNothing);
+    });
+  });
+
+  group('a text that names the way', () {
+    for (final (release, key, note) in [
+      (
+        NewFlow.everyone,
+        'stripe.error.account_page',
+        'To show them, choose “All methods” in “Your tip page”.',
+      ),
+      (
+        NewFlow.off,
+        'stripe.error.account',
+        'To show them, choose “All methods” above the QR code in “Home”.',
+      ),
+    ]) {
+      testWidgets('names the one that is there: ${release.name}',
+          (tester) async {
+        await show(tester, const SuggestedAmountsScreen(),
+            cards: true,
+            revolut: true,
+            band: const BandSettings(qrMode: QrMode.stripe),
+            release: release);
+        expect(find.textContaining(note), findsOneWidget);
+        final s = tester.element(find.byType(SuggestedAmountsScreen)).s;
+        final newFlow = release == NewFlow.everyone;
+        expect(
+            stripeConnectError(
+                s, const StripeConnectException(StripeConnectFailure.account),
+                newFlow: newFlow),
+            s.t(key));
+        expect(
+            stripeConnectError(
+                s, const StripeConnectException(StripeConnectFailure.invalid),
+                newFlow: newFlow),
+            s.t('stripe.error.invalid'));
+      });
+    }
+
+    testWidgets('says "Cards only" in the language of the app',
+        (tester) async {
+      final fi = (await tester.runAsync(
+          () => AppLocalizations.load(const Locale('fi'))))!;
+      for (final release in [NewFlow.everyone, NewFlow.off]) {
+        await show(
+            tester,
+            release == NewFlow.off ? const HomeScreen() : const TipPageScreen(),
+            cards: true,
+            revolut: true,
+            release: release,
+            texts: fi);
+        expect(find.text('Cards only'), findsNothing);
+        expect(find.text(fi.t('enum.qr_mode.stripe')), findsOneWidget);
+      }
     });
   });
 
@@ -521,6 +582,8 @@ void main() {
 
   for (final code in ['de', 'el', 'fr', 'hu', 'pl', 'tr']) {
     testWidgets('the screens fit a narrow phone in "$code"', (tester) async {
+      final texts = await tester
+          .runAsync(() => AppLocalizations.load(Locale(code)));
       for (final screen in const [
         HomeScreen(),
         TipPageScreen(),
@@ -532,11 +595,28 @@ void main() {
               cards: true,
               revolut: true,
               size: size,
-              locale: Locale(code),
+              texts: texts,
               text: 0.6);
+          expect(find.byWidget(screen), findsOneWidget);
           expect(tester.takeException(), isNull, reason: '$screen $size');
         }
       }
     });
   }
+}
+
+/// Texts read before the test: a widget test cannot wait for their file.
+class _Loaded extends LocalizationsDelegate<AppLocalizations> {
+  const _Loaded(this.texts);
+
+  final AppLocalizations texts;
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<AppLocalizations> load(Locale locale) => SynchronousFuture(texts);
+
+  @override
+  bool shouldReload(_Loaded old) => false;
 }

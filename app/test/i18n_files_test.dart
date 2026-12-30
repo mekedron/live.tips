@@ -40,6 +40,38 @@ void main() {
     });
   }
 
+  test('every language has the texts about the tip page and the fan view', () {
+    final keys = [
+      for (final key in en.keys)
+        if (key.startsWith(RegExp(r'tip_page\.|fan_view\.')) ||
+            const {
+              'setup.leave_body_page',
+              'settings.amounts.note_cards_only',
+              'settings.stage.quality_slow',
+            }.contains(key))
+          key,
+    ];
+    expect(keys, hasLength(21));
+    for (final locale in kAppLocales) {
+      expect({for (final key in keys) if (!read(locale.code).containsKey(key)) key},
+          isEmpty,
+          reason: locale.code);
+    }
+  });
+
+  test('every language names "Your tip page" where the new flow leads there',
+      () {
+    for (final locale in kAppLocales) {
+      final texts = read(locale.code);
+      for (final MapEntry(:key, :value) in texts.entries) {
+        if (RegExp(r'^(stripe|setup)\..*_page$').hasMatch(key)) {
+          expect(value, contains(texts['home.tip_page_title']),
+              reason: '${locale.code} $key');
+        }
+      }
+    }
+  });
+
   test('every language says that the totals in History count sets only', () {
     for (final locale in kAppLocales) {
       expect(read(locale.code)['history.stats_note'], isNotEmpty,

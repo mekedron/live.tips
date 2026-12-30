@@ -116,7 +116,10 @@ class _LocalStripeKeyScreenState extends ConsumerState<_LocalStripeKeyScreen> {
     } on BandGone {
       // Deleted meanwhile, and nothing was made for it.
     } catch (e) {
-      if (mounted) setState(() => _error = stripeConnectError(context.s, e));
+      if (mounted) {
+        setState(() => _error = stripeConnectError(
+            context.s, e, newFlow: ref.read(newFlowProvider)));
+      }
     } finally {
       probe.close();
       if (mounted) setState(() => _busy = false);
