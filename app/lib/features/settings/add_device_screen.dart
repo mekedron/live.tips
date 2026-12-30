@@ -46,6 +46,10 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
   /// "Sign it in" got no clear answer. The device may be in, so nothing here
   /// may say that it is not: only the code itself can tell.
   bool _unsure = false;
+
+  /// The server said yes to "Sign it in". The news of the code itself can come
+  /// much later.
+  bool _confirmed = false;
   Timer? _ticker;
   Duration _remaining = Duration.zero;
 
@@ -69,6 +73,7 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
       _denied = false;
       _tooLate = false;
       _unsure = false;
+      _confirmed = false;
       _confirming = false;
       _code = null;
       _codeStream = null;
@@ -128,7 +133,7 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
     setState(() => _confirming = true);
     try {
       await ref.read(accountLinkCodesProvider)(_uid).confirmLinkCode(code);
-      if (shown()) _unsure = false;
+      if (shown()) _confirmed = true;
     } on LinkCodeError catch (e) {
       if (!shown()) return;
       setState(() {
@@ -198,8 +203,11 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
           // The server lets nobody in after the time is up, not even a device
           // that was confirmed. That it did just before can be heard late.
           _ when _expired => _expiredCard(context),
-          LinkCodeStatus.claimed => _claimedCard(context, code, state!),
-          LinkCodeStatus.confirmed => _waitingCard(context),
+          LinkCodeStatus.claimed when !_confirmed =>
+            _claimedCard(context, code, state!),
+          LinkCodeStatus.claimed ||
+          LinkCodeStatus.confirmed =>
+            _waitingCard(context),
           LinkCodeStatus.expired => _expiredCard(context),
           _ => _qrCard(context, code),
         };

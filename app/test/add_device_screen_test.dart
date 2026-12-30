@@ -241,6 +241,38 @@ void main() {
       });
     }
 
+    for (final again in [false, true]) {
+      testWidgets(
+          'a yes to the ${again ? 'second' : 'first'} tap ends the question, '
+          'also when the news of the code is late', (tester) async {
+        final service = again
+            ? await lost(tester, LinkCodeErrorKind.network)
+            : await _pump(tester);
+        service
+          ..refuses = null
+          ..push(state(LinkCodeStatus.claimed));
+        await tester.pump();
+        await tester.pump();
+        await confirm(tester);
+
+        // Neither button is there to say "expired" or "denied" of a device
+        // that is being let in.
+        for (var i = 0; i < 2; i++) {
+          expect(find.textContaining('Confirmed. Finishing'), findsOneWidget);
+          expect(find.text('Sign it in'), findsNothing);
+          expect(find.text("That's not me"), findsNothing);
+          // The old news once more.
+          service.push(state(LinkCodeStatus.claimed));
+          await tester.pump();
+          await tester.pump();
+        }
+        service.push(state(LinkCodeStatus.used));
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('Device let in'), findsOneWidget);
+      });
+    }
+
     testWidgets('the device was let in all the same, and the screen says so',
         (tester) async {
       final service = await lost(tester, LinkCodeErrorKind.network);
