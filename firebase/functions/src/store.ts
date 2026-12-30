@@ -2,8 +2,9 @@
 /// Durable Objects. One doc per jar (~1 KB of profile plus counters), a hashed
 /// secret in a private subcollection, and — only while the artist's screen is
 /// away — the handful of tips that have not reached it yet. Keeps NO tip
-/// history: a pending tip is deleted when the app reads it, and swept unseen
-/// after PENDING_TTL_MS regardless.
+/// history: a pending tip is deleted when the app reads it, moved when the jar
+/// moves into an account whose artist accepted that (waiting-tips.ts), and
+/// swept unseen after PENDING_TTL_MS otherwise.
 
 import { getApps, initializeApp } from "firebase-admin/app";
 import {
@@ -114,6 +115,9 @@ export interface JarDoc {
    * (the app's transport uid never claims ownership; a guest account does).
    */
   bandId?: string | null;
+  /** When the page went from one account to another; absent when it never did.
+   * Tips that waited on it before that are not the new account's. */
+  ownerSinceMs?: number;
   readerUids: string[];
   createdAtMs: number;
   lastSeenDay: number;

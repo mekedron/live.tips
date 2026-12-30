@@ -18,9 +18,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // ---------------------------------------------------------------------------
 // Module mocks, in the tip.test.ts mold: an in-memory jar behind a fake
-// transaction/batch that keeps the two Firestore semantics that matter here —
-// a transaction reads SERVER truth (not the handler's earlier snapshot), and
-// a batched update() aimed at a missing doc throws the whole commit away.
+// transaction that keeps the two Firestore semantics that matter here — it
+// reads SERVER truth (not the handler's earlier snapshot), and an update()
+// aimed at a missing doc throws.
 
 type Doc = Record<string, unknown>;
 
@@ -50,28 +50,7 @@ function fakeTx() {
     },
     create(ref: unknown, data: Doc) {
       if (ref === rateDocRef) serverRate = data;
-    },
-  };
-}
-
-function fakeBatch() {
-  const ops: { op: "set" | "update" | "delete"; ref: unknown; data?: Doc }[] = [];
-  return {
-    set(ref: unknown, data: Doc) { ops.push({ op: "set", ref, data }); },
-    update(ref: unknown, data: Doc) { ops.push({ op: "update", ref, data }); },
-    delete(ref: unknown) { ops.push({ op: "delete", ref }); },
-    async commit() {
-      // Firestore semantics: ONE update() against a missing doc fails the
-      // whole batch — the 500 this suite pins as fixed.
-      for (const { op, ref } of ops) {
-        if (op === "update" && (ref !== jarDocRef || serverJar === undefined)) {
-          throw new Error("5 NOT_FOUND: no document to update");
-        }
-      }
-      for (const { op, ref, data } of ops) {
-        if (op === "update") Object.assign(serverJar!, data!);
-        if (op === "set" && (ref as Doc)["pending"] === true) pendingWrites.push(data!);
-      }
+      if ((ref as Doc)["pending"] === true) pendingWrites.push(data);
     },
   };
 }
@@ -83,7 +62,6 @@ const firestore = {
       return { ref, exists: data !== undefined, data: () => data };
     }),
   runTransaction: (fn: (tx: ReturnType<typeof fakeTx>) => Promise<unknown>) => fn(fakeTx()),
-  batch: () => fakeBatch(),
 };
 
 vi.mock("../src/store", () => ({
