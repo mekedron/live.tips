@@ -349,7 +349,7 @@ void main() {
 
     await world.container
         .read(authControllerProvider.notifier)
-        .signInWithGoogle(link: true);
+        .signInWithGoogle(linkTo: _guest.uid);
     await tester.pumpAndSettle();
 
     final user = world.container.read(authControllerProvider).user!;

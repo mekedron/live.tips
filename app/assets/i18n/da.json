@@ -443,6 +443,7 @@
   "settings.sign_in_methods.delete_dialog_body_moved": "Slettes for altid:\n• alle profiler og deres indstillinger\n• dine drikkepengesider — tip.live.tips-linkene holder op med at virke\n• din drikkepengehistorik og tidligere sessioner{key}\n• alle enheder, der er logget ind her, og selve kontoen\n\nHvad der bliver: dine betalinger, udbetalinger og kunder ligger på DIN Stripe-konto. De er dine, og vi lader dem blive der. Tekniske registreringer af sletningen bliver i nogle få dage, og eventuelle databasebackups, indtil de udløber.",
   "settings.sign_in_methods.delete_dialog_key": "Stripe-nøglen på denne enhed og Stripes meldinger til live.tips",
   "settings.sign_in_methods.delete_failed": "Vi kunne ikke se, om din konto blev slettet. Opret forbindelse til internettet, og åbn live.tips igen. Hvis din konto stadig er der, så slet den igen.",
+  "settings.sign_in_methods.delete_unchecked": "Din konto blev ikke slettet, fordi vi ikke kunne se, om et sæt stadig er i gang. Tjek din internetforbindelse, og prøv igen.",
   "settings.sign_in_methods.deleted_snack": "Din konto og alt i den er væk.",
   "settings.stage.capacity_save": "Gem",
   "settings.stage.capacity_sheet_title": "Hvor meget fylder én beholder?",

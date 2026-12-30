@@ -734,6 +734,7 @@
   "settings.sign_in_methods.delete_dialog_body_moved": "Deleted, for good:\n• every profile and its settings\n• your tip pages — the tip.live.tips links stop working\n• your tip history and past sessions{key}\n• every device signed in here, and the account itself\n\nWhat stays: your payments, payouts and customers live in YOUR Stripe account. They are yours, and we leave them there. Technical records of the deletion stay for a few days, and any database backups until they expire.",
   "settings.sign_in_methods.delete_dialog_key": "the Stripe key on this device, and Stripe's reports to live.tips",
   "settings.sign_in_methods.delete_failed": "We could not check whether your account was deleted. Connect to the internet and open live.tips again. If your account is still there, delete it again.",
+  "settings.sign_in_methods.delete_unchecked": "Your account was not deleted, because we could not check whether a set is still running. Check your internet, then try again.",
   "settings.sign_in_methods.delete_header": "Delete this account",
   "settings.sign_in_methods.delete_stale": "This session is too old to delete an account. Sign in again, then try.",
   "settings.sign_in_methods.delete_stripe_leftover": "One webhook endpoint could not be removed from your Stripe account (its key may already be revoked). Delete it in your Stripe dashboard.",
