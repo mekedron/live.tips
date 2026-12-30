@@ -282,7 +282,15 @@ class RelayClient {
         jar = await read(jarId);
       } on FirebaseException catch (e) {
         if (e.code != 'permission-denied') rethrow;
-        await claimJar(jarId: jarId, secret: secret);
+        try {
+          await claimJar(jarId: jarId, secret: secret);
+        } on RelayApiException catch (e) {
+          // The server's word for a wrong secret here. Elsewhere it is
+          // `permission-denied`, and `unauthenticated` can pass.
+          if (e.code != 'unauthenticated') rethrow;
+          throw RelayApiException(
+              code: 'permission-denied', message: e.message);
+        }
         jar = await read(jarId);
       }
     } on RelayApiException {
