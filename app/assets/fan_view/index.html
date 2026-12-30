@@ -1,0 +1,1161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-t/eUoEZhtRn0G/v5eaDb5T0YxDG2kQUA0EOGAfOuLSg=' 'sha256-+KOhtt//Z4rNKverdrHo8D3Q9NpEUfmG2PceDg8Ntyg='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<script type="application/json" id="data">null</script>
+<script>"use strict";(()=>{var Q=Object.freeze,Ce=Object.defineProperty;var X=(e,t)=>Q(Ce(e,"raw",{value:Q(t||e.slice())}));var U=["revolut","mobilepay","monzo"],Re={mobilepay:"eur",monzo:"gbp"};function I(e,t){return Re[e]??t}var Ae=(e,t)=>({ok:!1,status:e,error:t});var Ze=new TextEncoder;var Te={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};function L(e){return e.replace(/[&<>"']/g,t=>Te[t]??t)}var w=new Set(["bif","clp","djf","gnf","jpy","kmf","krw","mga","pyg","rwf","ugx","vnd","vuv","xaf","xof","xpf"]),Me={huf:2e3,inr:500,czk:100,mxn:100,thb:100,sek:50,nok:50,dkk:50,hkd:50,pln:20,ron:20,brl:20,myr:20,aed:20,ils:20};function G(e){return w.has(e)?500:(Me[e]??5)*100}function W(e){if(w.has(e))return[500,1e3,2e3];let t=G(e);return[t*2/5,t,t*2]}var $e=2e3,Pe=1e8;function Z(e){return{min:w.has(e)?1:100,max:Math.min(G(e)*$e,Pe)}}var et=Ae(409,"price_changed");function ee(e,t){return t==="revolut"&&e.methods.revolutUsername?`https://revolut.me/${encodeURIComponent(e.methods.revolutUsername)}`:t==="mobilepay"&&e.methods.mobilepayBoxId?`https://qr.mobilepay.fi/box/${encodeURIComponent(e.methods.mobilepayBoxId)}/pay-in`:t==="monzo"&&e.methods.monzoUsername?`https://monzo.me/${encodeURIComponent(e.methods.monzoUsername)}`:null}var R=class{constructor(t){this.value=t}value;toString(){return this.value}};function c(e){return new R(e)}function te(e){return e==null||e===!1||e===!0?"":e instanceof R?e.value:Array.isArray(e)?e.map(te).join(""):typeof e=="number"?String(e):L(e)}function a(e,...t){let n=e[0];for(let i=0;i<t.length;i++)n+=te(t[i])+e[i+1];return new R(n)}var de=`(function () {
+  var main = document.querySelector('main');
+  function id(x) { return document.getElementById(x); }
+  function show(el) { if (el) el.removeAttribute('hidden'); }
+  function hide(el) { if (el) el.setAttribute('hidden', ''); }
+  function isDesktop() { return window.matchMedia('(min-width: 768px)').matches; }
+  function plain(minor, p) {
+    var v = minor / p.factor;
+    return p.factor === 1 || v === Math.round(v) ? String(v) : v.toFixed(2);
+  }
+  // Spaces make a long amount readable. No line breaks inside an amount.
+  function money(minor, p) {
+    var num = plain(minor, p);
+    if (minor / p.factor >= 10000) num = num.replace(/\\B(?=(\\d{3})+(?!\\d))/g, '\\u00a0');
+    return p.symLeads ? p.sym + num : num + '\\u00a0' + p.sym;
+  }
+
+  // What is on offer right now. The server sends the same shapes again with
+  // every answer to /queue, and apply() puts them in place of these.
+  var methods = JSON.parse(main.getAttribute('data-methods'));
+  var reqAttr = main.getAttribute('data-requests');
+  var req = reqAttr ? JSON.parse(reqAttr) : null;
+
+  var card = main.querySelector('.card');
+  var tabsEl = main.querySelector('.tabs');
+  var tabTip = id('tab-tip');
+  var tabReq = id('tab-requests');
+  var progressEl = id('progress');
+  var progSegs = id('prog-segs');
+  var progBack = id('prog-back');
+
+  var detailsEl = id('s-details');
+  var form = detailsEl;
+  var amountEl = id('f-amount');
+  var chipsEl = id('f-chips');
+  var symPre = id('f-sym-pre');
+  var symPost = id('f-sym-post');
+  var ctaEl = id('tip-cta');
+  var tipErrEl = id('tip-error');
+  var methodListEl = id('method-list');
+  var methodInput = id('f-method');
+  var titleEl = id('f-title');
+  var submitEl = id('f-submit');
+  var errEl = id('f-error');
+  var fallbackEl = id('f-fallback');
+  var successEl = id('success');
+
+  // Every step section, and the ordered flows over them. The details step only
+  // exists when a relay method does (card/Stripe never collects a name here).
+  var ALL = ['s-tip', 's-songs', 's-votes', 's-details'];
+  var hasDetails = !!detailsEl;
+  var STEPS = {
+    tip: hasDetails ? ['s-tip', 's-details'] : ['s-tip'],
+    request: hasDetails ? ['s-songs', 's-votes', 's-details'] : ['s-songs', 's-votes']
+  };
+  var flow = 'tip';
+  var stepIdx = 0;
+
+  var current = null;    // pricing of the selected tip method
+  var currentKey = null; // 'card' | 'revolut' | 'mobilepay' | 'monzo'
+  var currentLabel = '';
+  var isCard = false;
+  var changes = { gone: {} }; // what paintChanges() tells the fan
+  var mode = 'tip';      // 'tip' | 'request'
+  var reqSong = null;
+  var votes = 1;
+  var redirected = false;
+  var paintSuccessQueue = function () {};
+  var applyRequests = function () {}; // set below when the page has song requests
+  var told = false;      // the fan sees a message from tell()
+  var toldAt = 0;
+
+  function each(list, fn) { Array.prototype.forEach.call(list, fn); }
+  function visible(el) { return !!el && !el.closest('[hidden]'); }
+  function tell(el, text) {
+    if (!el) return;
+    if (el === tipErrEl) { changes.note = text; paintChanges(); }
+    else { el.textContent = text; show(el); }
+    noticed(el);
+  }
+  function noticed(el) {
+    if (!visible(el)) return;
+    told = true;
+    toldAt = Date.now();
+  }
+  // The message under the button of the tip step. It is built from everything
+  // that changed since the fan last tapped the button:
+  //   gone: payment methods that went away, closed: the song requests did,
+  //   currency: it is another one, reset: and with it the amount,
+  //   card: Stripe no longer gets the amount, note: any other text.
+  function paintChanges() {
+    if (!tipErrEl) return;
+    var text = [];
+    Object.keys(changes.gone).forEach(function (k) {
+      if (!methods[k]) text.push(changes.gone[k] + ' is no longer available here.');
+    });
+    if (text.length && !changes.currency) text.push('Check how you pay before you continue.');
+    if (changes.closed) text.push('Song requests just closed. You can still send a regular tip.');
+    if (changes.currency) text.push('The currency is now ' + current.code + '.');
+    if (changes.reset) text.push('The amount changed to ' + money(readAmount(), current) + '.');
+    if (changes.card && isCard && cardAmount() === null) {
+      text.push('You now enter the amount on the payment page. Check the currency there before you pay.');
+    }
+    if (changes.note) text.push(changes.note);
+    text = text.join(' ');
+    if (tipErrEl.textContent !== text) tipErrEl.textContent = text;
+    (text ? show : hide)(tipErrEl);
+  }
+  // A tap this soon after a notice was meant for what stood there before: a
+  // double tap, or a price that changed under the finger.
+  function unread() { return Date.now() - toldAt < 1000; }
+  function span(className) {
+    var el = document.createElement('span');
+    el.className = className;
+    return el;
+  }
+  // Makes the rows of a payment method list match [rows]. A new row gets
+  // [onClick], the ones from the server already have it.
+  function syncMethodRows(listEl, attr, rows, onClick) {
+    var old = {};
+    each(listEl.querySelectorAll('.method'), function (b) { old[b.getAttribute(attr)] = b; });
+    rows.forEach(function (r) {
+      var b = old[r.key];
+      delete old[r.key];
+      if (!b) {
+        b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'method';
+        b.setAttribute(attr, r.key);
+        var dot = span('radio-dot');
+        dot.setAttribute('aria-hidden', 'true');
+        var copy = span('method-copy');
+        copy.appendChild(span('method-label'));
+        copy.appendChild(span('method-sub'));
+        b.appendChild(dot);
+        b.appendChild(copy);
+        b.addEventListener('click', function () { onClick(b); });
+      }
+      b.setAttribute('data-label', r.name);
+      b.querySelector('.method-label').textContent = r.label;
+      b.querySelector('.method-sub').textContent = r.sub;
+      listEl.appendChild(b);
+    });
+    Object.keys(old).forEach(function (k) { listEl.removeChild(old[k]); });
+  }
+
+  function updateProgress() {
+    var steps = STEPS[flow];
+    if (!progressEl || steps.length <= 1) { hide(progressEl); return; }
+    show(progressEl);
+    progSegs.textContent = '';
+    for (var i = 0; i < steps.length; i++) {
+      var seg = document.createElement('span');
+      seg.className = 'seg' + (i <= stepIdx ? ' on' : '');
+      progSegs.appendChild(seg);
+    }
+    // visibility (not display) so the left arrow keeps its slot on step 1 \u2014
+    // the transparent right mirror then balances it and the segments stay centred.
+    progBack.style.visibility = stepIdx > 0 ? '' : 'hidden';
+  }
+  function renderStep() {
+    ALL.forEach(function (x) { hide(id(x)); });
+    hide(successEl);
+    show(id(STEPS[flow][stepIdx]));
+    updateProgress();
+    window.scrollTo(0, 0);
+  }
+  function goStep(name) {
+    var i = STEPS[flow].indexOf(name);
+    if (i >= 0) { stepIdx = i; renderStep(); }
+  }
+  function setFlow(f) {
+    if (!STEPS[f]) return;
+    flow = f;
+    stepIdx = 0;
+    if (tabTip && tabReq) {
+      var t = f === 'tip';
+      tabTip.classList.toggle('active', t); tabTip.setAttribute('aria-selected', String(t));
+      tabReq.classList.toggle('active', !t); tabReq.setAttribute('aria-selected', String(!t));
+    }
+    renderStep();
+  }
+  if (progBack) progBack.addEventListener('click', function () { if (stepIdx > 0) { stepIdx -= 1; renderStep(); } });
+  if (tabTip) tabTip.addEventListener('click', function () { setFlow('tip'); });
+  if (tabReq) tabReq.addEventListener('click', function () { setFlow('request'); });
+
+  // -------------------------------------------------------------- tip step
+  // What the field says, in minor units: null when it is empty, NaN when it
+  // cannot be read. '19,000' is refused, not taken for 19. The app has the same
+  // rule (suggested_amounts.dart, SuggestedAmounts.parse).
+  function readAmount() {
+    var text = amountEl.value.replace(/\\s/g, '');
+    if (!text) return null;
+    var readable = current.factor === 1 ? /^\\d+$/ : /^\\d+([.,]\\d{1,2})?$/;
+    return readable.test(text) ? Math.round(parseFloat(text.replace(',', '.')) * current.factor) : NaN;
+  }
+  // The amount of the tip. Null when there is none that can be sent, and
+  // amountProblem() says why.
+  function parseAmount() {
+    var a = current ? readAmount() : null;
+    return a !== null && a >= current.min && a <= current.max ? a : null;
+  }
+  function amountProblem() {
+    if (isNaN(readAmount())) {
+      return 'Please type a plain number, without a comma or a dot' + (current.factor === 1 ? '' : ' for thousands') + ', like 2000.';
+    }
+    return 'Please enter an amount from ' + money(current.min, current) + ' to ' + money(current.max, current) + '.';
+  }
+  function refuseAmount() {
+    changes.note = amountProblem();
+    paintChanges();
+    amountEl.focus();
+  }
+  // What Stripe is asked to fill in. Null when the link takes another currency
+  // or Stripe would drop the amount: the button must not promise it then.
+  function cardAmount() {
+    var a = parseAmount();
+    return a !== null && current.cardRange && a >= current.cardRange[0] && a <= current.cardRange[1] ? a : null;
+  }
+  function sizeAmount() {
+    var len = amountEl.value.length || String(amountEl.placeholder).length || 1;
+    amountEl.style.width = (len + 0.5) + 'ch';
+    // A digit is about 0.68 of the font size wide. The sign needs room too.
+    amountEl.style.fontSize = 'min(54px, calc((100vw - 110px) / ' + (len + 0.5) * 0.68 + '))';
+  }
+  function updateCta() {
+    if (!current) return;
+    paintChanges();
+    var a = isCard ? cardAmount() : parseAmount();
+    if (isCard) {
+      ctaEl.textContent = a !== null ? 'Pay ' + money(a, current) + ' with card \u2192' : 'Pay with card \u2192';
+      return;
+    }
+    ctaEl.textContent = a !== null
+      ? 'Tip ' + money(a, current) + ' with ' + currentLabel + ' \u2192'
+      : 'Tip with ' + currentLabel + ' \u2192';
+  }
+  // The fan typed the amount or tapped a button for it.
+  function amountChanged() {
+    changes.reset = false;
+    changes.note = '';
+    sizeAmount();
+    updateCta();
+  }
+  function applySymbol(p) {
+    if (p.symLeads) { symPre.textContent = p.sym; show(symPre); hide(symPost); }
+    else { symPost.textContent = p.sym; show(symPost); hide(symPre); }
+  }
+  function buildChips(p) {
+    chipsEl.textContent = '';
+    p.chips.forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = money(c, p);
+      b.addEventListener('click', function () { amountEl.value = plain(c, p); amountChanged(); });
+      chipsEl.appendChild(b);
+    });
+    var other = document.createElement('button');
+    other.type = 'button';
+    other.className = 'chip other';
+    other.textContent = 'Other';
+    other.addEventListener('click', function () { amountEl.value = ''; amountChanged(); amountEl.focus(); });
+    chipsEl.appendChild(other);
+  }
+  // Takes over the price rules of a method. Never the same number in another
+  // currency: the field gets the middle preset then, as at the start.
+  function usePricing(next) {
+    var changed = !!current && current.code !== next.code;
+    var fill = !current || (changed && amountEl.value.trim());
+    current = next;
+    if (fill) amountEl.value = plain(current.chips[1], current);
+    if (!changed) return;
+    changes.currency = true;
+    changes.reset = !!fill;
+    changes.note = ''; // it named amounts of the currency before
+    amountEl.blur(); // the next key still belongs to the number before
+  }
+  function selectMethod(btn) {
+    changes.note = '';
+    switchMethod(btn);
+    paintMethod();
+  }
+  function switchMethod(btn) {
+    currentKey = btn.getAttribute('data-method');
+    usePricing(methods[currentKey]);
+    isCard = currentKey === 'card';
+    currentLabel = btn.getAttribute('data-label') || '';
+    each(methodListEl.querySelectorAll('.method'), function (m) { m.classList.remove('selected'); });
+    btn.classList.add('selected');
+  }
+  function paintMethod() {
+    applySymbol(current);
+    buildChips(current);
+    amountEl.placeholder = plain(current.chips[1], current);
+    sizeAmount();
+    updateCta();
+  }
+  function openStripe(href) {
+    if (!href) return;
+    if (isDesktop()) {
+      // Not 'noopener': with it the answer is null also when the tab opened,
+      // and a tab that the browser blocked would leave the fan with nothing.
+      var tab = window.open(href, '_blank');
+      if (tab) { tab.opener = null; return; }
+    }
+    location.href = href;
+  }
+
+  // ------------------------------------------------- what the artist changes
+  var methodsApplied = JSON.stringify(methods);
+  function applyMethods(next) {
+    var text = JSON.stringify(next);
+    if (!methodListEl || text === methodsApplied) return;
+    var code = current.code;
+    var promised = isCard ? cardAmount() : null; // the button says 'Pay 8 \u20AC'
+    methods = next;
+    var keys = Object.keys(methods);
+    syncMethodRows(methodListEl, 'data-method', keys.map(function (k) {
+      return { key: k, name: methods[k].name, label: methods[k].label, sub: methods[k].sub };
+    }), selectMethod);
+    fallbackEl.textContent = '';
+    keys.forEach(function (k) {
+      if (k === 'card') return;
+      var a = document.createElement('a');
+      a.href = methods[k].href;
+      a.rel = 'noopener';
+      a.textContent = 'Open ' + methods[k].name;
+      fallbackEl.appendChild(a);
+    });
+
+    var gone = methods[currentKey] ? '' : currentLabel;
+    if (gone) {
+      changes.gone[currentKey] = gone;
+      switchMethod(methodListEl.querySelector('.method'));
+    } else usePricing(methods[currentKey]);
+    var stop = gone || code !== current.code;
+    var dropped = !stop && promised !== null && cardAmount() === null;
+    if (dropped) changes.card = true;
+    // The details step of a song belongs to applyRequests.
+    if (stop && visible(detailsEl) && mode === 'tip') goStep('s-tip');
+    paintMethod();
+    if (stop || dropped) noticed(tipErrEl);
+    methodsApplied = text;
+  }
+  function closeRequests() {
+    if (tabReq) hide(tabReq);
+    if (flow !== 'request') return;
+    setFlow('tip');
+    changes.closed = true;
+    paintChanges();
+    noticed(tipErrEl);
+  }
+  // Questions are numbered: an answer that was overtaken by a newer one is old.
+  var asked = 0, applied = 0;
+  var BROKEN = 'This page could not load the latest prices. Please reload it.';
+  // False when the page failed to take the answer over: it may then show old
+  // prices, which is not the same as having had no answer.
+  function apply(data, number) {
+    if (number < applied) return true;
+    applied = number;
+    try {
+      if (data.offer) applyMethods(data.offer.methods);
+      if (data.open) applyRequests(data);
+      else if (req) closeRequests();
+      return true;
+    } catch (e) {
+      console.error(e);
+      return false;
+    }
+  }
+  // Asks what is on offer now. [then] hears once: 'ok', 'gone' when the page
+  // no longer exists, 'broken' when the page could not take the answer over,
+  // or 'none' when no answer came. Four seconds, because a
+  // browser lets a tap open a new tab for about five.
+  function refresh(then) {
+    var number = ++asked;
+    var timer = setTimeout(function () { end('none'); }, 4000);
+    function end(state) {
+      if (!then) return;
+      var tellIt = then;
+      then = null;
+      clearTimeout(timer);
+      tellIt(state);
+    }
+    fetch(location.pathname.replace(/\\/+$/, '') + '/queue').then(function (res) {
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error('http ' + res.status);
+      return res.json();
+    }).then(function (data) {
+      end(!data ? 'gone' : apply(data, number) ? 'ok' : 'broken');
+    }, function () { end('none'); });
+  }
+  // A card payment leaves for Stripe without passing our server, so the page
+  // asks right before. [picked] is what the fan chose and [price] what it
+  // costs: when either is another one after the answer, the fan has not agreed
+  // to it, and apply() has said what is new. Without an answer the link of the
+  // page is still right: a Stripe link never changes its price or currency.
+  function payByCard(btn, errorEl, paint, picked, price, href) {
+    var before = [picked(), price()].join();
+    btn.disabled = true;
+    btn.textContent = 'One moment\u2026';
+    refresh(function (state) {
+      btn.disabled = false;
+      paint();
+      if ([picked(), price()].join() !== before) return;
+      if (state === 'gone') tell(errorEl, 'This tip page is no longer active. Ask the performer for the current QR code.');
+      else if (state === 'broken') tell(errorEl, BROKEN);
+      else openStripe(href());
+    });
+  }
+  function openDetails(title) {
+    hide(errEl);
+    hide(fallbackEl);
+    titleEl.textContent = title;
+    submitEl.textContent = 'Open ' + currentLabel + ' \u2192';
+    submitEl.disabled = false;
+    goStep('s-details');
+  }
+
+  if (methodListEl) {
+    each(methodListEl.querySelectorAll('.method'), function (btn) {
+      btn.addEventListener('click', function () { selectMethod(btn); });
+    });
+    var firstMethod = methodListEl.querySelector('.method');
+    if (firstMethod) selectMethod(firstMethod);
+    amountEl.addEventListener('input', amountChanged);
+    ctaEl.addEventListener('click', function () {
+      if (unread()) return;
+      changes = { gone: {} };
+      paintChanges();
+      // An empty field may go to Stripe, which asks for the amount.
+      if (isCard ? isNaN(readAmount()) : parseAmount() === null) { refuseAmount(); return; }
+      if (isCard) {
+        var promised = cardAmount();
+        payByCard(ctaEl, tipErrEl, updateCta, function () {
+          return [flow, stepIdx, currentKey, amountEl.value];
+        }, function () { return [current.code, promised !== null && cardAmount() === null]; }, function () {
+          // Stripe fills the amount in; the fan can still change it there.
+          var a = cardAmount();
+          return current.href + (a !== null ? '?prefilled_amount=' + a : '');
+        });
+        return;
+      }
+      mode = 'tip';
+      methodInput.value = currentKey;
+      openDetails('Tip ' + money(parseAmount(), current) + ' with ' + currentLabel);
+    });
+  }
+
+  // ------------------------------------------------------------ details step
+  if (form) {
+    document.addEventListener('visibilitychange', function () {
+      if (redirected && document.visibilityState === 'visible') showSuccess();
+    });
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (unread()) return;
+      hide(errEl);
+      var name = id('f-name').value.trim();
+      if (name.indexOf(':') !== -1) {
+        errEl.textContent = 'Please leave the ":" character out of your name.';
+        show(errEl);
+        return;
+      }
+      var body = { method: methodInput.value, name: name, message: id('f-message').value };
+      if (mode === 'request') {
+        body.songId = reqSong.id;
+        body.votes = votes;
+        // What the title above the form says. The server refuses another price.
+        body.shownAmountMinor = songTotal();
+        body.shownCurrency = req.currency.toLowerCase();
+      } else {
+        var a = parseAmount();
+        if (a === null) { errEl.textContent = amountProblem(); show(errEl); return; }
+        body.amountMinor = a;
+        body.shownCurrency = current.code.toLowerCase();
+      }
+      var tokenEl = form.querySelector('[name="cf-turnstile-response"]');
+      var token = tokenEl ? tokenEl.value : '';
+      if (!token) { errEl.textContent = 'Please complete the verification above.'; show(errEl); return; }
+      body.turnstileToken = token;
+      submitEl.disabled = true;
+      var number = ++asked;
+      fetch(location.pathname.replace(/\\/+$/, '') + '/tips', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body)
+      }).then(function (res) {
+        if (res.ok) return res.json();
+        return res.json().catch(function () { return {}; }).then(function (refusal) {
+          var e = new Error('http ' + res.status);
+          e.refusal = refusal;
+          throw e;
+        });
+      }).then(function (data) {
+        redirected = true;
+        location.href = data.redirectUrl;
+      }).catch(function (e) {
+        submitEl.disabled = false;
+        var refusal = (e && e.refusal) || {};
+        told = false;
+        if (refusal.error === 'requests_closed') closeRequests();
+        // A refusal brings the current offer along.
+        else if (refusal.offer && !apply(refusal, number)) tell(errEl, BROKEN);
+        // Refused before the verification was looked at: it is still good.
+        if (refusal.error === 'price_changed') return;
+        if (!told) {
+          errEl.textContent = 'Something went wrong sending your message. You can still pay directly:';
+          show(errEl);
+          if (mode !== 'request') show(fallbackEl);
+        }
+        if (window.turnstile && window.turnstile.reset) window.turnstile.reset();
+      });
+    });
+  }
+
+  function showSuccess() {
+    if (!successEl) return;
+    var isReq = mode === 'request';
+    id('success-app').textContent = currentLabel || 'the app';
+    id('success-title').textContent = isReq ? 'Request sent!' : 'You tipped!';
+    id('success-icon').textContent = isReq ? '\u266A' : '\u2713';
+    var q = id('success-queue');
+    if (q) { if (isReq && req) { paintSuccessQueue(q); show(q); } else hide(q); }
+    ALL.forEach(function (x) { hide(id(x)); });
+    hide(progressEl);
+    if (tabsEl) hide(tabsEl);
+    show(successEl);
+    successEl.classList.add('confetti-play');
+    setTimeout(function () { successEl.classList.remove('confetti-play'); }, 2600);
+    window.scrollTo(0, 0);
+  }
+  var doneBtn = successEl && successEl.querySelector('[data-done]');
+  if (doneBtn) {
+    doneBtn.addEventListener('click', function () {
+      hide(successEl);
+      if (tabsEl) show(tabsEl);
+      stepIdx = 0;
+      renderStep();
+    });
+  }
+
+  // ------------------------------------------------------------ song requests
+  function songPrice(s) { return s.priceMinor !== undefined ? s.priceMinor : req.defaultPriceMinor; }
+  function songTotal() { return songPrice(reqSong) * votes; }
+  var reqSection = id('requests');
+  if (req && reqSection) {
+    var byId = {};
+    Object.keys(req.queue || {}).forEach(function (k) {
+      var e = req.queue[k];
+      byId[k] = { t: e.t, c: e.c, s: e.s };
+    });
+
+    var songsErrEl = id('songs-error');
+    var reqErrEl = id('req-error');
+    var votesEl = id('r-votes');
+    var totalEl = id('r-total');
+    var songEl = id('r-song');
+    var standingEl = id('r-standing');
+    var rankEl = id('r-rank');
+    var reqMethodListEl = id('req-method-list');
+    var reqContinueEl = id('req-continue');
+    var reqErrEl = id('req-error');
+    var searchEl = id('req-search');
+    var groupUp = id('grp-up');
+    var groupRest = id('grp-rest');
+    var groupDone = id('grp-done');
+    var groupUpTitle = id('grp-up-title');
+    var groupRestTitle = id('grp-rest-title');
+    var reqChoice = null;
+    var NOT_PAYABLE = 'This song cannot be paid for right now. Please pick another one or try again in a minute.';
+
+    // Takes over the song list of the server and gives every song its card.
+    function setSongs(next) {
+      req = next;
+      var old = {};
+      each(reqSection.querySelectorAll('button.song'), function (c) { old[c.getAttribute('data-song')] = c; });
+      req.songs.forEach(function (s, i) {
+        s.idx = i;
+        var cardEl = old[s.id];
+        delete old[s.id];
+        if (!cardEl) {
+          cardEl = document.createElement('button');
+          cardEl.type = 'button';
+          cardEl.className = 'song';
+          cardEl.setAttribute('data-song', s.id);
+          var rank = span('song-rank');
+          rank.setAttribute('aria-hidden', 'true');
+          var copy = span('song-copy');
+          copy.appendChild(span('song-title'));
+          [rank, copy, span('song-standing'), span('song-badge'), span('song-action')]
+            .forEach(function (el) { cardEl.appendChild(el); });
+          cardEl.addEventListener('click', function () { chooseSong(cardEl); });
+          reqSection.appendChild(cardEl);
+        }
+        cardEl.querySelector('.song-title').textContent = s.title;
+        var artist = cardEl.querySelector('.song-artist');
+        if (s.artist && !artist) artist = cardEl.querySelector('.song-copy').appendChild(span('song-artist'));
+        if (artist) artist.textContent = s.artist || '';
+      });
+      Object.keys(old).forEach(function (k) { old[k].parentNode.removeChild(old[k]); });
+    }
+    function isDone(e) { return !!(e && (e.s === 'p' || e.s === 'k')); }
+    // Where THIS song would land if the fan added v votes: 1 + everyone whose
+    // live total still beats the projected one (ties fall to the earlier song).
+    function projectedRank(song, v) {
+      var e0 = byId[song.id];
+      var mine = (e0 ? e0.t : 0) + v * songPrice(song);
+      var rank = 1;
+      req.songs.forEach(function (s) {
+        if (s.id === song.id) return;
+        var e = byId[s.id];
+        if (!e || e.c <= 0 || isDone(e)) return;
+        if (e.t > mine || (e.t === mine && s.idx < song.idx)) rank += 1;
+      });
+      return rank;
+    }
+    function updateRank() {
+      if (!reqSong || !rankEl) return;
+      var proj = projectedRank(reqSong, votes);
+      var top = proj === 1;
+      rankEl.classList.toggle('top', top);
+      rankEl.textContent = '';
+      var lead = document.createElement('span');
+      var num = document.createElement('span');
+      num.className = 'rank-num';
+      num.textContent = '#' + proj;
+      if (top) {
+        lead.textContent = 'Next to play \u2014';
+        rankEl.appendChild(lead);
+        rankEl.appendChild(num);
+      } else {
+        lead.textContent = "You'd be";
+        var tail = document.createElement('span');
+        tail.textContent = 'in the queue';
+        rankEl.appendChild(lead);
+        rankEl.appendChild(num);
+        rankEl.appendChild(tail);
+      }
+    }
+    function rankedUp() {
+      var up = req.songs.filter(function (s) {
+        var e = byId[s.id];
+        return e && e.c > 0 && !isDone(e);
+      });
+      up.sort(function (a, b) { return (byId[b.id].t - byId[a.id].t) || (a.idx - b.idx); });
+      return up;
+    }
+    function songSort(a, b) {
+      var ea = byId[a.id] || { t: 0, c: 0, s: 'q' };
+      var eb = byId[b.id] || { t: 0, c: 0, s: 'q' };
+      var da = isDone(ea), db = isDone(eb);
+      if (da !== db) return da ? 1 : -1;
+      var ha = ea.c > 0, hb = eb.c > 0;
+      if (ha !== hb) return ha ? -1 : 1;
+      if (ea.t !== eb.t) return eb.t - ea.t;
+      return a.idx - b.idx;
+    }
+    function renderSongs() {
+      var q = (searchEl && searchEl.value || '').trim().toLowerCase();
+      var up = rankedUp();
+      var anyUp = false, anyRest = false;
+      req.songs.slice().sort(songSort).forEach(function (s) {
+        var cardEl = reqSection.querySelector('button.song[data-song="' + s.id + '"]');
+        if (!cardEl) return;
+        var e = byId[s.id];
+        var matches = !q || (s.title + ' ' + (s.artist || '')).toLowerCase().indexOf(q) !== -1;
+        if (!matches) { hide(cardEl); return; }
+        show(cardEl);
+        var done = isDone(e);
+        var hasVotes = !!(e && e.c > 0);
+        var standing = cardEl.querySelector('.song-standing');
+        var badge = cardEl.querySelector('.song-badge');
+        var action = cardEl.querySelector('.song-action');
+        var rankNode = cardEl.querySelector('.song-rank');
+        // A played/skipped song can't be donated to \u2014 no clicks, no action.
+        cardEl.classList.toggle('done', done);
+        cardEl.disabled = done;
+        if (hasVotes && !done) {
+          standing.textContent = money(e.t, req) + ' \xB7 ' + e.c + (e.c === 1 ? ' fan' : ' fans');
+          show(standing);
+        } else { standing.textContent = ''; hide(standing); }
+        if (done) { badge.textContent = e.s === 'p' ? 'Played' : 'Skipped'; show(badge); } else hide(badge);
+        if (rankNode) {
+          var rank = hasVotes && !done ? up.indexOf(s) + 1 : 0;
+          rankNode.textContent = rank > 0 ? String(rank) : '';
+        }
+        if (action) {
+          if (done) hide(action);
+          else {
+            show(action);
+            action.textContent = hasVotes ? 'Boost' : 'Request \xB7 ' + money(songPrice(s), req);
+            action.classList.toggle('boost', hasVotes);
+          }
+        }
+        var target = done ? groupDone : (hasVotes ? groupUp : groupRest);
+        if (target) target.appendChild(cardEl);
+        if (target === groupUp) anyUp = true;
+        if (target === groupRest) anyRest = true;
+      });
+      if (groupUpTitle) (anyUp ? show : hide)(groupUpTitle);
+      if (groupRestTitle) (anyRest ? show : hide)(groupRestTitle);
+    }
+    each(reqSection.querySelectorAll('button.song'), function (cardEl) {
+      cardEl.addEventListener('click', function () { chooseSong(cardEl); });
+    });
+    setSongs(req);
+    renderSongs();
+    if (searchEl) searchEl.addEventListener('input', renderSongs);
+
+    function refreshTotal() {
+      votesEl.textContent = votes + (votes === 1 ? ' vote' : ' votes');
+      totalEl.textContent = votes + ' \xD7 ' + money(songPrice(reqSong), req) + ' = ' + money(songTotal(), req);
+      updateRank();
+    }
+    function updateReqContinue() {
+      if (!reqChoice) { reqContinueEl.textContent = 'Continue'; return; }
+      reqContinueEl.textContent = reqChoice.getAttribute('data-reqmethod') === 'stripe'
+        ? 'Pay ' + money(songTotal(), req) + ' with card \u2192'
+        : 'Continue with ' + (reqChoice.getAttribute('data-label') || '') + ' \u2192';
+    }
+    function setVotes(n) {
+      if (!reqSong || n < 1 || n > 50) return;
+      votes = n;
+      hide(reqErrEl);
+      refreshTotal();
+      updateReqContinue();
+    }
+    id('r-minus').addEventListener('click', function () { setVotes(votes - 1); });
+    id('r-plus').addEventListener('click', function () { setVotes(votes + 1); });
+    // The largest number of votes that still fits into one tip.
+    function mostVotes() { return Math.floor(req.max / songPrice(reqSong)); }
+
+    function reqKey() { return reqChoice ? reqChoice.getAttribute('data-reqmethod') : ''; }
+    function chooseReqMethod(btn) {
+      each(reqMethodListEl.querySelectorAll('.method'), function (m) { m.classList.remove('selected'); });
+      if (btn) btn.classList.add('selected');
+      reqChoice = btn;
+    }
+    // Offers the methods this song can be paid with and selects [key], or the
+    // first one when the song has no [key].
+    function offerReqMethods(key) {
+      var stripeRadio = reqMethodListEl.querySelector('[data-reqmethod="stripe"]');
+      if (stripeRadio) (reqSong.stripeUrl ? show : hide)(stripeRadio);
+      chooseReqMethod((key && reqMethodListEl.querySelector('[data-reqmethod="' + key + '"]:not([hidden])')) ||
+        reqMethodListEl.querySelector('.method:not([hidden])'));
+    }
+    function showStanding() {
+      var e = byId[reqSong.id];
+      songEl.textContent = (e && e.c > 0 ? 'Boost ' : 'Request ') + reqSong.title;
+      standingEl.textContent = e && e.c > 0
+        ? 'Currently #' + (rankedUp().indexOf(reqSong) + 1) + ' \xB7 ' + money(e.t, req) + ' from ' + e.c + (e.c === 1 ? ' fan' : ' fans')
+        : 'Be the first to request this song';
+    }
+    function requestTitle() {
+      return reqSong.title + ' \xB7 ' + votes + (votes === 1 ? ' vote' : ' votes') + ' \xB7 ' + money(songTotal(), req);
+    }
+    function findSong(sid) { return req.songs.filter(function (s) { return s.id === sid; })[0] || null; }
+    function chooseSong(cardEl) {
+      if (cardEl.disabled) return;
+      var song = findSong(cardEl.getAttribute('data-song'));
+      if (!song || isDone(byId[song.id])) return; // played/skipped \u2014 not donatable
+      reqSong = song;
+      votes = 1;
+      hide(songsErrEl);
+      hide(reqErrEl);
+      showStanding();
+      offerReqMethods('');
+      refreshTotal();
+      updateReqContinue();
+      goStep('s-votes');
+      if (!reqChoice) tell(reqErrEl, NOT_PAYABLE);
+    }
+    each(reqMethodListEl.querySelectorAll('.method'), function (btn) {
+      btn.addEventListener('click', function () { pickReqMethod(btn); });
+    });
+    function pickReqMethod(btn) {
+      chooseReqMethod(btn);
+      hide(reqErrEl);
+      updateReqContinue();
+    }
+    reqContinueEl.addEventListener('click', function () {
+      if (!reqSong || !reqChoice || unread()) return;
+      hide(reqErrEl);
+      var m = reqKey();
+      if (m === 'stripe') {
+        payByCard(reqContinueEl, reqErrEl, updateReqContinue, function () {
+          return [flow, stepIdx, reqSong && reqSong.id, votes, reqKey()];
+        }, function () { return reqSong && [req.currency, songPrice(reqSong)]; }, function () { return reqSong.stripeUrl; });
+        return;
+      }
+      var most = mostVotes();
+      if (votes > most) {
+        reqErrEl.textContent = 'You can send at most ' + money(req.max, req) + ' at once. Please choose ' +
+          (most === 1 ? '1 vote.' : most + ' votes or fewer.');
+        show(reqErrEl);
+        return;
+      }
+      mode = 'request';
+      currentLabel = reqChoice.getAttribute('data-label') || '';
+      methodInput.value = m;
+      openDetails(requestTitle());
+    });
+
+    paintSuccessQueue = function (el) {
+      el.textContent = '';
+      rankedUp().slice(0, 3).forEach(function (s, i) {
+        var e = byId[s.id];
+        var row = document.createElement('div');
+        row.className = 'sq-row' + (s === reqSong ? ' mine' : '');
+        var rank = document.createElement('span');
+        rank.className = 'sq-rank';
+        rank.textContent = String(i + 1);
+        var name = document.createElement('span');
+        name.className = 'sq-name';
+        name.textContent = s.title + (s.artist ? ' \u2014 ' + s.artist : '');
+        var amt = document.createElement('span');
+        amt.className = 'sq-amt';
+        amt.textContent = money(e.t, req) + ' \xB7 ' + e.c + (e.c === 1 ? ' fan' : ' fans');
+        row.appendChild(rank); row.appendChild(name); row.appendChild(amt);
+        el.appendChild(row);
+      });
+    };
+
+    applyRequests = function (data) {
+      if (tabReq) show(tabReq);
+      changes.closed = false;
+      paintChanges();
+      byId = {};
+      data.songs.forEach(function (s) { byId[s.id] = { t: s.totalMinor, c: s.count, s: s.status }; });
+      var next = data.offer && data.offer.requests;
+      if (!next) { renderSongs(); return; }
+
+      var was = reqSong && { key: reqKey(), price: songPrice(reqSong), currency: req.currency };
+      if (was && reqChoice) was.label = reqChoice.getAttribute('data-label');
+      setSongs(next);
+      syncMethodRows(reqMethodListEl, 'data-reqmethod', req.rows.filter(function (row) {
+        // Every method but the card needs the form, which a page that was
+        // opened with card alone does not have.
+        return hasDetails || row.key === 'stripe';
+      }), pickReqMethod);
+      renderSongs();
+      if (!reqSong) return;
+
+      var atDetails = visible(detailsEl) && mode === 'request';
+      var atSong = atDetails || visible(id('s-votes'));
+      reqSong = findSong(reqSong.id);
+      var over = reqSong && isDone(byId[reqSong.id]);
+      if (!reqSong || (over && atSong)) {
+        var why = !reqSong ? 'is no longer on the list.'
+          : byId[reqSong.id].s === 'p' ? 'was already played.' : 'was skipped.';
+        reqSong = null;
+        chooseReqMethod(null);
+        if (!atSong) return;
+        goStep('s-songs');
+        tell(songsErrEl, 'This song ' + why + ' Please pick another one.');
+        return;
+      }
+      offerReqMethods(was.key);
+      showStanding();
+      refreshTotal();
+      if (!reqContinueEl.disabled) updateReqContinue();
+      if (!atSong) return;
+      if (!was.key && reqChoice) hide(reqErrEl);
+
+      var news = [];
+      var otherMethod = was.key && was.key !== reqKey();
+      if (otherMethod && reqChoice) news.push(was.label + ' is no longer available for this song.');
+      if (was.currency !== req.currency) news.push('The currency is now ' + req.currency + '.');
+      if (was.currency !== req.currency || was.price !== songPrice(reqSong)) {
+        news.push('One vote is now ' + money(songPrice(reqSong), req) + '.');
+      }
+      if (atDetails) {
+        titleEl.textContent = requestTitle();
+        if (otherMethod || votes > mostVotes()) { goStep('s-votes'); atDetails = false; }
+      }
+      if (!reqChoice) {
+        if (was.key || !visible(reqErrEl)) tell(reqErrEl, NOT_PAYABLE);
+      } else if (news.length) {
+        tell(atDetails ? errEl : reqErrEl, news.join(' ') + ' Check the total before you continue.');
+      }
+    };
+    setInterval(function () { if (document.visibilityState === 'visible') refresh(); }, 15000);
+  }
+
+  // A page that was in the background catches up when the fan returns. Pages
+  // without song requests ask only then and before a card payment: every
+  // question is a database read.
+  if (methodListEl || req) {
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') refresh();
+    });
+    // Back from Stripe: some browsers bring the old page back as it was.
+    window.addEventListener('pageshow', function (ev) { if (ev.persisted) refresh(); });
+  }
+
+  renderStep();
+})();`,Le=`
+:root { color-scheme: light dark; --accent: #e8542f; --accent-soft: #fdeee8; --bg: #faf6f1; --fg: #2b2018; --card: #ffffff; --muted: #8a7a6d; --line: #e7ddd3; --live: #7ab77a; --faint: #d8cabb; --field: #f1e9df; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1c1713; --fg: #f3ece4; --card: #292219; --muted: #a2917f; --line: #3d332a; --accent-soft: #3a231b; --faint: #4a3d31; --field: #241d16; } }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { min-height: 100dvh; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px 16px 32px; }
+@media (min-width: 768px) {
+  body { justify-content: center; background: radial-gradient(90% 120% at 50% -20%, #f6ede3 0%, #efe4d6 55%, #e9dccb 100%); padding: 40px 20px; }
+}
+@media (min-width: 768px) and (prefers-color-scheme: dark) {
+  body { background: radial-gradient(90% 120% at 50% -20%, #26201a 0%, #1f1a14 55%, #17130f 100%); }
+}
+main { width: 100%; max-width: 460px; }
+.card { position: relative; background: var(--bg); border-radius: 24px; padding: 0; }
+@media (min-width: 768px) { .card { border: 1px solid var(--line); box-shadow: 0 24px 70px rgba(43,32,24,.18); padding: 28px 28px 26px; } }
+@media (min-width: 768px) and (prefers-color-scheme: dark) { .card { box-shadow: 0 24px 70px rgba(0,0,0,.5); } }
+.hdr { display: flex; align-items: center; gap: 13px; }
+.avatar { width: 48px; height: 48px; flex: 0 0 auto; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; }
+.hdr-info { min-width: 0; }
+h1 { font-size: 18px; font-weight: 800; margin: 0; overflow-wrap: anywhere; }
+.hdr-msg { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+.live { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 1px; }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); display: inline-block; }
+.tabs { display: flex; gap: 4px; background: var(--line); border-radius: 13px; padding: 4px; margin: 18px 0 0; }
+.tab { flex: 1; text-align: center; padding: 10px 0; border-radius: 10px; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; }
+.tab.active { background: var(--card); color: var(--fg); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.tab-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: inline-block; }
+/* Progress bar \u2014 a left chevron, the segments (flex:1), and a transparent
+   mirror of the same chevron on the right. Two equal-width arrows keep the
+   segments centred by pure symmetry \u2014 no absolute positioning, fully fluid. */
+.progress { display: flex; align-items: center; gap: 12px; margin: 8px 0 2px; }
+.prog-arrow { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 22px; padding: 0; color: var(--muted); }
+.prog-back { position: relative; border: 0; background: none; cursor: pointer; }
+/* A ~40x40 square tap target, larger than the SVG, that doesn't grow the flex
+   slot \u2014 so the segments' symmetry is untouched. */
+.prog-back::before { content: ""; position: absolute; inset: -9px -12px; }
+.prog-spacer { visibility: hidden; }
+.prog-segs { display: flex; gap: 6px; flex: 1; min-width: 0; }
+.seg { flex: 1; height: 4px; border-radius: 2px; background: var(--line); transition: background 0.2s; }
+.seg.on { background: var(--accent); }
+.step { margin-top: 18px; }
+.step-title { font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
+.step-sub { font-size: 13px; color: var(--muted); margin: 2px 0 14px; }
+/* Amount */
+.amt-row { display: flex; align-items: baseline; justify-content: center; gap: 3px; }
+.amt-sym { font-size: 34px; font-weight: 800; color: var(--faint); }
+.amt-input { width: 2ch; text-align: center; border: 0; background: transparent; color: var(--fg); font: inherit; font-size: 54px; font-weight: 800; letter-spacing: -0.02em; padding: 0; }
+.amt-input::placeholder { color: var(--faint); }
+.amt-input:focus { outline: none; }
+.chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 20px; }
+.chip { padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; font-weight: 700; font-size: 14px; }
+.chip.other { border-style: dashed; border-color: var(--faint); background: transparent; color: var(--muted); font-weight: 600; }
+/* Method radios */
+.methods { display: flex; flex-direction: column; gap: 9px; }
+.method { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font: inherit; text-decoration: none; cursor: pointer; }
+.method.selected { border: 2px solid var(--accent); padding: 13px 15px; }
+.radio-dot { width: 20px; height: 20px; flex: 0 0 auto; border-radius: 50%; border: 2px solid var(--faint); box-sizing: border-box; }
+.method.selected .radio-dot { border: 6px solid var(--accent); }
+.method-copy { flex: 1; min-width: 0; }
+.method-label { display: block; font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
+.method-sub { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
+.cta { width: 100%; margin-top: 14px; padding: 16px; border: 0; border-radius: 16px; background: var(--accent); color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+.cta:disabled { opacity: 0.6; }
+.tip-error, .field-error { color: #c0392b; margin-top: 10px; font-size: 13px; }
+.fallback a { display: block; margin-top: 8px; color: var(--accent); }
+/* Details step */
+label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 5px; }
+input, textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); color: var(--fg); font: inherit; font-size: 16px; }
+.amt-input { background: transparent; }
+textarea { resize: vertical; min-height: 60px; }
+.turnstile-slot { margin-top: 14px; min-height: 66px; }
+#f-submit { width: 100%; margin-top: 16px; padding: 15px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+#f-submit:disabled { opacity: 0.6; }
+/* Song list */
+.search-wrap { display: flex; align-items: center; gap: 9px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--muted); margin-bottom: 6px; }
+.search-wrap .glass { font-size: 15px; flex: 0 0 auto; }
+#req-search { border: 0; background: none; padding: 0; flex: 1; color: var(--fg); font: inherit; font-size: 16px; }
+#req-search::placeholder { color: var(--muted); }
+.req-hint { color: var(--muted); font-size: 12.5px; margin: 6px 2px 4px; }
+.song-group-title { font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 14px 2px 8px; }
+button.song { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 12px 14px; margin: 8px 0; border-radius: 13px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font: inherit; cursor: pointer; }
+button.song.done { opacity: 0.5; cursor: default; }
+.song-rank { width: 18px; flex: 0 0 auto; font-weight: 800; color: var(--accent); font-size: 15px; text-align: center; }
+.song-copy { flex: 1; min-width: 0; }
+.song-title { display: block; font-weight: 700; font-size: 14.5px; overflow-wrap: anywhere; }
+.song-artist { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.song-standing { color: var(--accent); font-size: 13px; font-weight: 800; white-space: nowrap; text-align: right; }
+.song-badge { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 2px 7px; white-space: nowrap; }
+.song-action { flex: 0 0 auto; padding: 9px 15px; border-radius: 11px; border: 0; background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.song-action.boost { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+/* Votes step */
+.req-standing { display: block; font-size: 13px; color: var(--muted); margin: 2px 0 14px; }
+.stepper { display: flex; align-items: center; gap: 14px; margin: 6px 0 6px; }
+.stepper button { width: 46px; height: 46px; border-radius: 13px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font-size: 22px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+.stepper button:active { background: var(--bg); }
+#r-votes { flex: 1; text-align: center; font-size: 20px; font-weight: 800; }
+#r-total { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+.rank-pill { display: flex; align-items: center; justify-content: center; gap: 7px; text-align: center; margin-bottom: 16px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 800; transition: background 0.15s, color 0.15s; }
+.rank-pill.top { background: var(--accent); color: #fff; }
+.rank-pill .rank-num { font-size: 16px; }
+/* Success */
+#success { text-align: center; padding-top: 8px; }
+.success-icon { width: 76px; height: 76px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 34px; margin: 8px auto 0; box-shadow: 0 10px 30px rgba(232,84,47,.35); }
+.success-title { font-size: 24px; font-weight: 800; margin: 16px 0 4px; }
+.success-msg { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+#success-queue { margin-top: 18px; display: flex; flex-direction: column; gap: 7px; text-align: left; }
+.sq-row { display: flex; align-items: center; gap: 11px; padding: 12px 14px; border-radius: 13px; background: var(--card); border: 1px solid var(--line); }
+.sq-row.mine { border: 2px solid var(--accent); box-shadow: 0 4px 14px rgba(232,84,47,.15); }
+.sq-rank { width: 18px; flex: 0 0 auto; font-weight: 800; font-size: 15px; color: var(--muted); }
+.sq-row.mine .sq-rank { color: var(--accent); }
+.sq-name { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sq-amt { flex: 0 0 auto; font-size: 12.5px; font-weight: 800; color: var(--muted); }
+.sq-row.mine .sq-amt { color: var(--accent); }
+.success-again { width: 100%; margin-top: 18px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; }
+/* Confetti */
+.confetti-piece { position: absolute; pointer-events: none; opacity: 0; border-radius: 2px; }
+.confetti-play .confetti-piece { animation: confetti-fall 1.8s ease-out forwards; }
+@keyframes confetti-fall { 0% { opacity: 1; transform: translateY(0) rotate(0deg); } 100% { opacity: 0; transform: translateY(150px) rotate(150deg); } }
+/* Footer */
+footer { margin: 22px 4px 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); text-align: center; }
+footer a { color: inherit; }
+footer p + p { margin-top: 8px; }
+.notice { margin-top: 14px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.notice a { color: inherit; }
+`,_e={eur:{sym:"\u20AC",leads:!1},gbp:{sym:"\xA3",leads:!0},usd:{sym:"$",leads:!0},aud:{sym:"$",leads:!0},cad:{sym:"$",leads:!0},nzd:{sym:"$",leads:!0},jpy:{sym:"\xA5",leads:!0},cny:{sym:"\xA5",leads:!0},chf:{sym:"CHF",leads:!1},sek:{sym:"kr",leads:!1},nok:{sym:"kr",leads:!1},dkk:{sym:"kr",leads:!1},isk:{sym:"kr",leads:!1},pln:{sym:"z\u0142",leads:!1},czk:{sym:"K\u010D",leads:!1},huf:{sym:"Ft",leads:!1},ron:{sym:"lei",leads:!1},bgn:{sym:"\u043B\u0432",leads:!1},inr:{sym:"\u20B9",leads:!0},brl:{sym:"R$",leads:!0},mxn:{sym:"$",leads:!0},zar:{sym:"R",leads:!0},try:{sym:"\u20BA",leads:!0},ils:{sym:"\u20AA",leads:!0},krw:{sym:"\u20A9",leads:!0}};function Ue(e){return _e[e]??{sym:e.toUpperCase(),leads:!1}}function O(e,t){let n=w.has(e),{sym:i,leads:p}=Ue(e);return{code:e.toUpperCase(),sym:i,symLeads:p,factor:n?1:100,chips:(t==null?void 0:t.currency)===e?t.amounts:W(e),...Z(e)}}var Ie={eur:[100,9e5],usd:[100,9e5],gbp:[100,9e5],chf:[100,9e5],sgd:[100,9e5],cad:[150,9e5],aud:[150,9e5],nzd:[150,9e5],pln:[300,3e6],ron:[400,3e6],brl:[500,3e6],ils:[300,2e6],aed:[300,2e6],dkk:[500,5e6],hkd:[700,6e6],sek:[800,8e6],nok:[900,8e6],mxn:[1500,1e7],czk:[1800,1e7],inr:[7e3,9e7],huf:[25e3,9e7],jpy:[120,9e5]};function Ne(e,t){return t!==void 0&&t.url===e.methods.stripeUrl&&t.currency===e.currency?Ie[e.currency]??null:null}function le(e,t){let n=e/t;return t===1||Number.isInteger(n)?String(n):n.toFixed(2)}function ne(e,t){let n=le(e,t.factor);return e/t.factor>=1e4&&(n=n.replace(/\B(?=(\d{3})+(?!\d))/g,"\xA0")),t.symLeads?`${t.sym}${n}`:`${n}\xA0${t.sym}`}function Oe(e){let n=(e.replace(/^(the|a|an)\s+/i,"").trim()||e.trim()).split(/\s+/).filter(Boolean);return n.length>=2?(([...n[0]][0]??"")+([...n[1]][0]??"")).toUpperCase():[...n[0]??e].slice(0,2).join("").toUpperCase()}var ze=[{l:"18%",t:"6%",w:9,h:15,c:"var(--accent)",r:24},{l:"30%",t:"2%",w:8,h:8,c:"#f2b04c",r:0},{l:"46%",t:"8%",w:9,h:15,c:"var(--live)",r:-32},{l:"60%",t:"2%",w:9,h:9,c:"#5a9bd4",r:0},{l:"74%",t:"7%",w:9,h:15,c:"#d46a9e",r:50},{l:"10%",t:"14%",w:8,h:8,c:"#5a9bd4",r:0},{l:"56%",t:"14%",w:9,h:14,c:"var(--accent)",r:66},{l:"86%",t:"12%",w:8,h:8,c:"#f2b04c",r:0}];function Be(){return a`${ze.map(e=>c(`<span class="confetti-piece" style="left:${e.l};top:${e.t};width:${e.w}px;height:${e.h}px;background:${e.c};transform:rotate(${e.r}deg)"></span>`))}`}var re=c('<svg viewBox="0 0 8 14" width="8" height="14" fill="none" aria-hidden="true"><path d="M6.5 1 1.5 7l5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'),N={revolut:"Revolut",mobilepay:"MobilePay",monzo:"Monzo"},oe={revolut:"Opens the Revolut app to finish",mobilepay:"Opens the MobilePay app to finish",monzo:"Opens the Monzo app to finish"};function se(e,t,n=!1){return a`<button type="button" class="method"${c(` ${e}="${L(t.key)}"`)} data-label="${t.name}"${n?c(" hidden"):""}>
+    <span class="radio-dot" aria-hidden="true"></span>
+    <span class="method-copy"><span class="method-label">${t.label}</span><span class="method-sub">${t.sub}</span></span>
+  </button>`}var ae="Card \xB7 Apple Pay \xB7 Google Pay";function je(e,t,n){return(e==null?void 0:e.enabled)===!0&&((t==null?void 0:t.openUntilMs)??0)>n}function De(e,t,n,i,p){var h;let s=e.currency,m=((h=i.suggestedAmounts)==null?void 0:h.currency)===s?i.suggestedAmounts:null,l=O(s,m),b={};e.methods.stripeUrl&&(b.card={...l,cardRange:Ne(e,i.stripeLink),name:"Card",label:ae,sub:"Opens the secure Stripe payment page",href:e.methods.stripeUrl});for(let r of U){let g=ee(e,r);if(g===null)continue;let v=O(I(r,s),m),y=N[r],A=v.code===l.code?y:`${y} \xB7 ${v.code}`;b[r]={...v,name:y,label:A,sub:oe[r],href:g}}if(!t||!je(t,n,p))return{methods:b};let k=t.methods.includes("stripe"),E=U.filter(r=>{var g;return((g=b[r])==null?void 0:g.code)===l.code&&t.methods.includes(r)}).map(r=>({key:r,name:N[r],label:N[r],sub:oe[r]}));return k&&t.songs.some(r=>r.stripeUrl!==void 0)&&E.push({key:"stripe",name:"Card",label:ae,sub:"On the payment page, set the quantity to your number of votes."}),{methods:b,requests:{currency:l.code,sym:l.sym,symLeads:l.symLeads,factor:l.factor,max:l.max,defaultPriceMinor:t.defaultPriceMinor,rows:E,songs:t.songs.map(r=>({id:r.id,title:r.title,...r.artist!==void 0?{artist:r.artist}:{},...r.priceMinor!==void 0?{priceMinor:r.priceMinor}:{},...k&&r.stripeUrl!==void 0?{stripeUrl:r.stripeUrl}:{}}))}}}var ce="https://live.tips/privacy/",ue="https://live.tips/terms/";function Ye(e){let t=encodeURIComponent("Report a tip page"),n=encodeURIComponent(`Page: ${e}
+
+What is wrong with it:
+`);return`mailto:contact@live.tips?subject=${t}&body=${n}`}function Fe(e,t){let n=e.routed?a`Your tip is kept in the performer's tip history. A name and message you leave are
+    removed from it after 24 months.`:a`Your tip goes to the performer's screen. If the screen is away, the tip waits with
+    us for about an hour and is then deleted. The performer's own device may keep it.`;return a`<footer>
+    <p>${n} A name and message are optional and may be shown on screen in front of the
+    audience.${t?" Card payments are handled by Stripe.":""}</p>
+    <p>Powered by <a href="https://live.tips" rel="noopener">live.tips</a> ·
+    <a href="${ce}" rel="noopener">Privacy</a> ·
+    <a href="${ue}" rel="noopener">Terms</a> ·
+    <a href="${Ye(e.url)}">Report this page</a></p>
+  </footer>`}var ie;function pe(e,t,n,i,p){let s=De(e,n,i,p,Date.now()),m=O(e.currency),l=Object.entries(s.methods).map(([u,_])=>({key:u,..._})),b=l.map(u=>se("data-method",u)),k=l.filter(u=>u.key!=="card"),E=k.map(u=>a`<a href="${u.href}" rel="noopener">Open ${u.name}</a>`),h=k.length>0,r="",g="",v="",y="",A="",q=s.requests;if(q){let u=(i==null?void 0:i.songs)??{},_=q.songs.map((d,o)=>({song:d,idx:o,entry:u[d.id]})).sort((d,o)=>{var M,C,$,P,Y,F,J,K,H,V;let f=((M=d.entry)==null?void 0:M.s)==="p"||((C=d.entry)==null?void 0:C.s)==="k",x=(($=o.entry)==null?void 0:$.s)==="p"||((P=o.entry)==null?void 0:P.s)==="k";if(f!==x)return f?1:-1;let S=(((Y=d.entry)==null?void 0:Y.c)??0)>0,T=(((F=o.entry)==null?void 0:F.c)??0)>0;return S!==T?S?-1:1:(((J=d.entry)==null?void 0:J.t)??0)!==(((K=o.entry)==null?void 0:K.t)??0)?(((H=o.entry)==null?void 0:H.t)??0)-(((V=d.entry)==null?void 0:V.t)??0):d.idx-o.idx}),Ee=0,qe=_.map(({song:d,entry:o})=>{let f=o!==void 0&&(o.s==="p"||o.s==="k"),x=o!==void 0&&o.c>0,S=(o==null?void 0:o.s)==="p"?"Played":(o==null?void 0:o.s)==="k"?"Skipped":"",T=x&&!f?`${ne(o.t,m)} \xB7 ${o.c} ${o.c===1?"fan":"fans"}`:"",M=ne(d.priceMinor??q.defaultPriceMinor,m),C=f?"":x?"Boost":`Request \xB7 ${M}`,$=`song-action${x&&!f?" boost":""}`,P=x&&!f?String(++Ee):"";return a`<button type="button" class="song${f?" done":""}" data-song="${d.id}"${f?c(" disabled"):""}>
+    <span class="song-rank" aria-hidden="true">${P}</span>
+    <span class="song-copy"><span class="song-title">${d.title}</span>${d.artist?a`<span class="song-artist">${d.artist}</span>`:""}</span>
+    <span class="song-standing"${T?"":c(" hidden")}>${T}</span>
+    <span class="song-badge"${S?"":c(" hidden")}>${S}</span>
+    <span class="${$}"${C?"":c(" hidden")}>${C}</span>
+  </button>`}),Se=q.rows.map(d=>se("data-reqmethod",d,d.key==="stripe"));g=a`
+  <section id="s-songs" class="step" hidden>
+    <div class="search-wrap"><span class="glass" aria-hidden="true">⌕</span><input type="text" id="req-search" placeholder="Search songs or artists…" autocomplete="off"></div>
+    <p class="tip-error" id="songs-error" role="alert" hidden></p>
+    <p class="req-hint">Pick a song and chip in — every vote pushes it up the queue.</p>
+    <div id="requests">
+      <p class="song-group-title" id="grp-up-title" hidden>Up next</p>
+      <div id="grp-up"></div>
+      <p class="song-group-title" id="grp-rest-title" hidden>Not requested yet</p>
+      <div id="grp-rest"></div>
+      <div id="grp-done"></div>
+      ${qe}
+    </div>
+  </section>`,v=a`
+  <section id="s-votes" class="step" hidden>
+    <div class="step-title" id="r-song"></div>
+    <div class="req-standing" id="r-standing"></div>
+    <div class="stepper">
+      <button type="button" id="r-minus" aria-label="Fewer votes">−</button>
+      <span id="r-votes">1 vote</span>
+      <button type="button" id="r-plus" aria-label="More votes">＋</button>
+    </div>
+    <p id="r-total" aria-live="polite"></p>
+    <div id="r-rank" class="rank-pill" aria-live="polite"></div>
+    <div class="methods" id="req-method-list" role="radiogroup" aria-label="Payment method">
+      ${Se}
+    </div>
+    <button type="button" class="cta" id="req-continue">Continue</button>
+    <p class="tip-error" id="req-error" role="alert" hidden></p>
+  </section>`,A=a`<div id="success-queue" hidden></div>`,r=a` data-requests="${JSON.stringify({...q,queue:u})}"`,y=a`
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab active" id="tab-tip" role="tab" aria-selected="true">Tip</button>
+    <button type="button" class="tab" id="tab-requests" role="tab" aria-selected="false">Song requests<span class="tab-dot" aria-hidden="true"></span></button>
+  </div>`}let ve=h?a`
+  <section id="s-tip" class="step">
+    <div class="amt-row">
+      <span class="amt-sym" id="f-sym-pre" hidden></span>
+      <input id="f-amount" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="${le(l[0].chips[1],l[0].factor)}" aria-label="Amount">
+      <span class="amt-sym" id="f-sym-post"></span>
+    </div>
+    <div class="chips" id="f-chips"></div>
+    <div class="methods" id="method-list" role="radiogroup" aria-label="Payment method">
+      ${b}
+    </div>
+    <button type="button" class="cta" id="tip-cta">Continue</button>
+    <p class="tip-error" id="tip-error" role="alert" hidden></p>
+  </section>`:"",ye=h?a`
+  <form id="s-details" class="step" hidden>
+    <input type="hidden" id="f-method" value="">
+    <div class="step-title" id="f-title">Send a tip</div>
+    <p class="step-sub">Add a shout-out — it shows on the performer's screen.</p>
+    <label for="f-name">Your name (optional)</label>
+    <input id="f-name" maxlength="40" autocomplete="off" placeholder="Anonymous">
+    <label for="f-message">Message (optional)</label>
+    <textarea id="f-message" maxlength="200" placeholder="You guys rock!"></textarea>
+    <div class="turnstile-slot"><div class="cf-turnstile" data-sitekey="${t}"></div></div>
+    <p class="notice">Name and message are optional and may be shown on screen in front of the audience. Please don't include anything sensitive. <a href="${ce}" target="_blank" rel="noopener">Privacy</a> · <a href="${ue}" target="_blank" rel="noopener">Terms</a></p>
+    <button id="f-submit" type="submit">Open the app →</button>
+    <p class="field-error" id="f-error" role="alert" aria-live="assertive" hidden></p>
+    <div class="fallback" id="f-fallback" role="group" aria-live="polite" hidden>${E}</div>
+  </form>`:"",xe=h?a`
+  <div id="success" class="step" hidden role="status" aria-live="polite">
+    ${Be()}
+    <div class="success-icon" id="success-icon" aria-hidden="true">✓</div>
+    <div class="success-title" id="success-title">You tipped!</div>
+    <p class="success-msg">Your message is on its way to the performer's screen. Finish the payment in <span id="success-app">the app</span> to complete it — you can close this page once you're done.</p>
+    ${A}
+    <button type="button" class="success-again" data-done>Done</button>
+  </div>`:"",we=h?c('<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer><\/script>'):"",ke=h?a`<noscript><p style="margin-top:16px">JavaScript is off — you can still pay directly:</p>${E}</noscript>`:"";return a(ie||(ie=X([`<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>`,` \u2014 tip jar</title>
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
+<style>`,`</style>
+</head>
+<body>
+<main data-methods="`,'"',`>
+  <div class="card">
+    <header class="hdr">
+      <div class="avatar" aria-hidden="true">`,`</div>
+      <div class="hdr-info">
+        <h1>`,`</h1>
+        `,`
+      </div>
+    </header>
+    `,`
+    <div class="progress" id="progress" hidden>
+      <button type="button" class="prog-arrow prog-back" id="prog-back" aria-label="Back">`,`</button>
+      <div class="prog-segs" id="prog-segs"></div>
+      <span class="prog-arrow prog-spacer" aria-hidden="true">`,`</span>
+    </div>
+    `,`
+    `,`
+    `,`
+    `,`
+    `,`
+  </div>
+  `,`
+</main>
+`,`
+`,`
+<script>`,`<\/script>
+</body>
+</html>`])),e.artistName,c(Le),JSON.stringify(s.methods),r,Oe(e.artistName),e.artistName,e.message?a`<div class="hdr-msg">${e.message}</div>`:a`<div class="live"><span class="live-dot"></span>Live now</div>`,y,re,re,ve,g,v,ye,xe,Fe(p,e.methods.stripeUrl!==void 0),ke,we,c(de)).value}var fe=de;var me="#",z="https://nowhere.invalid/";function ge(e){let t=JSON.stringify(e);window.LiveTips?window.LiveTips.postMessage(t):window.parent.postMessage({liveTipsFanView:t},"*")}function Je(e){let t=n=>e.methods.includes(n);return pe({artistName:e.artistName,message:e.message,currency:e.currency,methods:{...t("card")?{stripeUrl:z}:{},...t("revolut")?{revolutUsername:"nobody"}:{},...t("mobilepay")?{mobilepayBoxId:"00000000-0000-0000-0000-000000000000"}:{},...t("monzo")?{monzoUsername:"nobody"}:{}}},"",e.songs??void 0,e.songs?{openUntilMs:Date.now()+864e5,updatedAtMs:0,currency:e.currency,songs:{}}:void 0,{routed:e.routed,url:z,suggestedAmounts:e.amounts,...e.cardCurrency?{stripeLink:{url:z,currency:e.cardCurrency}}:{}})}function Ke(e){let t=new DOMParser().parseFromString(e,"text/html");for(let s of t.querySelectorAll("script, noscript, link, meta"))s.remove();for(let s of t.querySelectorAll("[href]"))s.removeAttribute("href");let n=t.querySelector("main"),i=JSON.parse(n.getAttribute("data-methods"));for(let s of Object.keys(i))i[s].href=me;if(n.setAttribute("data-methods",JSON.stringify(i)),n.hasAttribute("data-requests")){let s=JSON.parse(n.getAttribute("data-requests"));for(let m of s.songs)m.stripeUrl&&(m.stripeUrl=me);n.setAttribute("data-requests",JSON.stringify(s))}let p=t.querySelector(".turnstile-slot");if(p){let s=t.createElement("input");s.type="hidden",s.name="cf-turnstile-response",s.value="passed",p.replaceWith(s)}return t}var j=!1;function he(e){j||(j=!0,document.body.textContent="",ge({step:"end",method:e}))}function He(){return["tip-cta","req-continue"].some(e=>{var t;return(t=document.getElementById(e))==null?void 0:t.disabled})}window.open=()=>null;window.fetch=(e,t)=>{if(/\/tips$/.test(e))he(JSON.parse(t.body).method);else if(He())return he("card"),Promise.resolve({status:404,ok:!1});return new Promise(()=>{})};var D=Ke(Je(JSON.parse(document.getElementById("data").textContent)));document.title=D.title;document.head.append(...D.querySelectorAll("style"));document.body.replaceChildren(...D.body.childNodes);var B=document.getElementById("tab-requests");B&&new MutationObserver(()=>{j||ge({step:B.getAttribute("aria-selected")==="true"?"songs":"tip"})}).observe(B,{attributeFilter:["aria-selected"]});var be=document.createElement("script");be.textContent=fe;document.body.append(be);})();</script>
+</body>
+</html>

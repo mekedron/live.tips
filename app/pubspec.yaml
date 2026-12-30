@@ -114,6 +114,9 @@ flutter:
     - assets/i18n/
     # The embedded tip-jar stage library (built from /renderer — see its README).
     - assets/stage/
+    # The tip page as a fan sees it (built from /firebase/functions, see its
+    # README: "See it as a fan").
+    - assets/fan_view/
     # Unicode font for PDF poster generation (core/poster) — loaded as raw
     # bytes via rootBundle, not through a Flutter TextStyle, so no
     # `flutter.fonts` entry is needed.
