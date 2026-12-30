@@ -103,6 +103,7 @@ class AccountSessions {
     required Future<void> Function(Map<String, String>) saveSlots,
     List<String>? Function()? readUncleared,
     Future<void> Function(List<String>)? saveUncleared,
+    String? Function()? readReserved,
     this.maxAccounts = 5,
     Future<SessionHandles> Function(String appName)? openApp,
     Future<void> Function(String appName)? closeApp,
@@ -112,6 +113,7 @@ class AccountSessions {
         _saveSlots = saveSlots,
         _readUncleared = readUncleared ?? (() => const []),
         _saveUncleared = saveUncleared ?? ((_) async {}),
+        _readReserved = readReserved ?? (() => null),
         _openApp = openApp,
         _closeApp = closeApp;
 
@@ -129,6 +131,10 @@ class AccountSessions {
   /// Null on a device that never cleared one.
   final List<String>? Function() _readUncleared;
   final Future<void> Function(List<String>) _saveUncleared;
+
+  /// The app that a sign-in on another page comes back to ([reopen]). Another
+  /// tab of this browser may have left for it.
+  final String? Function() _readReserved;
   final Future<SessionHandles> Function(String appName)? _openApp;
   final Future<void> Function(String appName)? _closeApp;
 
@@ -468,12 +474,14 @@ class AccountSessions {
     await _clearingLeftCopies;
     // Never a name this run has already closed: the SDK keeps deleted apps in
     // its registry and hands them back, dead ([_retired]). Nor one that still
-    // holds the copy of another account, or a session that failed to open.
+    // holds the copy of another account, or a session that failed to open. Nor
+    // the one a sign-in on another page comes back to.
     final used = {
       ..._sessions.values.map((s) => s.appName),
       ..._readSlots().values,
       ..._retired,
       ...?_readUncleared(),
+      ?_readReserved(),
     };
     var k = 0;
     while (used.contains('$_slotPrefix$k')) {

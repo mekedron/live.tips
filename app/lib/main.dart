@@ -141,6 +141,7 @@ Future<void> main() async {
           saveSlots: localStore.saveAccountSessionSlots,
           readUncleared: localStore.readUnclearedCopies,
           saveUncleared: localStore.saveUnclearedCopies,
+          readReserved: () => localStore.readPendingRedirect()?.appName,
         );
   sessions.disableFirestorePersistence = deviceKind == DeviceKind.venue;
   await sessions.restore();

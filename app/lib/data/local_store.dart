@@ -641,7 +641,7 @@ class LocalStore {
   static const _kPendingRedirect = 'pending_redirect_v1';
 
   PendingRedirect? readPendingRedirect() {
-    final raw = _getString(_kPendingRedirect);
+    final raw = _getShared(_kPendingRedirect);
     if (raw == null) return null;
     try {
       return PendingRedirect.fromJson(jsonDecode(raw) as Map<String, dynamic>);
