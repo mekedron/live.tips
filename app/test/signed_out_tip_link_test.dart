@@ -1,0 +1,325 @@
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth, UserInfo;
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:live_tips/core/theme.dart';
+import 'package:live_tips/data/firebase/account_sessions.dart';
+import 'package:live_tips/data/firebase/auth_service.dart';
+import 'package:live_tips/data/relay/relay_client.dart';
+import 'package:live_tips/domain/app_account.dart';
+import 'package:live_tips/domain/relay_jar.dart';
+import 'package:live_tips/features/home/home_screen.dart';
+import 'package:live_tips/features/setup/jar_setup_screen.dart';
+import 'package:live_tips/state/auth_providers.dart';
+import 'package:live_tips/state/notifications_providers.dart';
+import 'package:live_tips/state/providers.dart';
+import 'package:live_tips/widgets/lt_ui.dart';
+
+import 'helpers.dart';
+import 'stripe_world.dart';
+
+/// TIP-148: the account's sign-in has ended by itself. It could not keep a new
+/// link, so none is made, and the artist reads what to do.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final key = fakeKey('abcd');
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 8; i++) {
+      await tester.runAsync(() => pumpEventQueue(times: 30));
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+  }
+
+  AccountSessions session() {
+    var slots = {StripeWorld.uid: 'acct_slot_0'};
+    return AccountSessions(
+      readSlots: () => slots,
+      saveSlots: (next) async => slots = Map.of(next),
+      openApp: (name) async => SessionHandles(
+          auth: MockFirebaseAuth(
+              // A slot of a new sign-in is empty.
+              signedIn: name == 'acct_slot_0',
+              mockUser: MockUser(uid: StripeWorld.uid, providerData: [
+                UserInfo.fromJson(const {
+                  'providerId': 'google.com',
+                  'uid': 'g',
+                  'isAnonymous': false,
+                  'isEmailVerified': true,
+                }),
+              ]))),
+      closeApp: (_) async {},
+    );
+  }
+
+  /// What was changed at Stripe since [from].
+  List<String> changes(StripeWorld w, int from) => [
+        for (final request in w.stripe.requests.skip(from))
+          if (request.method != 'GET') '${request.method} ${request.path}',
+      ];
+
+  /// Home of an artist with a Stripe link, or with a tip page. Riverpod's debug
+  /// check refuses a [page] that is covered during a sign-in and wakes up later.
+  Future<_Scene> home(WidgetTester tester,
+      {required bool stripe,
+      bool guest = false,
+      Widget page = const HomeScreen()}) async {
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final sessions = session();
+    final w = StripeWorld()..stripe.allow(key);
+    final pages = FakeCallables({
+      'createJar': (_) => const {
+            'jarId': 'jar_2',
+            'secret': 's2',
+            'tipUrl': 'https://tip.live.tips/t/jar_2',
+          },
+    });
+    late StripeDevice phone;
+    await tester.runAsync(() async {
+      await sessions.restore();
+      await w.addBand();
+      phone = await w.device(guest: guest, sessions: sessions, also: [
+        relayClientProvider.overrideWithValue(fakeRelayClient(pages)),
+        slotAuthServiceFactoryProvider.overrideWith((ref) => _AsBefore.new),
+      ]);
+      if (stripe) {
+        await phone.stripe.connect(key, draft: StripeDevice.draft);
+      } else {
+        await phone.container.read(appStateProvider.notifier).setRelayJar(
+            phone.container.read(accountDataRepositoryProvider),
+            StripeWorld.band,
+            const RelayJar(
+                jarId: 'jar_1',
+                tipUrl: 'https://tip.live.tips/t/jar_1',
+                artistName: 'Neon Foxes',
+                currency: 'eur',
+                revolutUsername: 'foxes',
+                createdAtMs: 1),
+            's1');
+      }
+      await pumpEventQueue();
+    });
+    // The bell on Home would wake this up inside of a frame.
+    phone.container.listen(unreadNotificationsProvider, (_, _) {});
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: phone.container,
+      child: MaterialApp(
+        localizationsDelegates: kTestL10nDelegates,
+        theme: buildLightTheme(),
+        home: Scaffold(body: page),
+      ),
+    ));
+    await settle(tester);
+    return (w: w, phone: phone, sessions: sessions, pages: pages);
+  }
+
+  Future<void> end(WidgetTester tester, _Scene s) async {
+    await tester.runAsync(
+        () => s.sessions.sessionFor(StripeWorld.uid)!.auth.signOut());
+    await settle(tester);
+  }
+
+  Future<void> tap(WidgetTester tester, Finder what) async {
+    await tester.tap(what);
+    await settle(tester);
+  }
+
+  Future<void> close(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
+  }
+
+  final newLink = find.text('Create new tip link').last;
+  final newPage = find.text('New tip page link').last;
+  final signedOut = find.text('You are signed out');
+  final live = find.text('Your tip link is live!');
+
+  testWidgets('"Create new tip link" asks for the sign-in, and then makes one',
+      (tester) async {
+    final s = await home(tester, stripe: true);
+    final before = s.w.stripe.requests.length;
+    final old = s.phone.app.tipJar!.paymentLinkId;
+    await end(tester, s);
+    await tap(tester, newLink);
+    expect(signedOut, findsOneWidget);
+    expect(find.byType(JarSetupScreen), findsNothing);
+    await tap(tester, find.text('Cancel'));
+    expect(signedOut, findsNothing);
+    expect(changes(s.w, before), isEmpty);
+
+    await tap(tester, newLink);
+    await tap(tester, find.text('Sign in with Google'));
+    expect(s.sessions.isSignedIn(StripeWorld.uid), isTrue);
+    await tap(tester, newLink);
+    await tap(tester, find.byType(LtPrimaryButton).last);
+    expect(live, findsOneWidget);
+    await tap(tester, find.text('Done'));
+    expect(find.byType(JarSetupScreen), findsNothing);
+    final link = s.phone.app.tipJar!.paymentLinkId;
+    expect(link, isNot(old));
+    expect(s.w.stripe.links[link]!['active'], isTrue);
+    await close(tester);
+  });
+
+  testWidgets('the sign-in ends while the steps are open', (tester) async {
+    final s = await home(tester, stripe: true);
+    await tap(tester, newLink);
+    final before = s.w.stripe.requests.length;
+    await end(tester, s);
+    await tap(tester, find.byType(LtPrimaryButton).last);
+    expect(signedOut, findsOneWidget);
+    expect(live, findsNothing);
+    expect(changes(s.w, before), isEmpty);
+    await close(tester);
+  });
+
+  testWidgets('it ends while Stripe is asked about the key', (tester) async {
+    final s = await home(tester, stripe: true);
+    await tap(tester, newLink);
+    final before = s.w.stripe.requests.length;
+    var asked = false;
+    s.w.stripe.fails = (path, _) {
+      if (!asked) {
+        s.sessions.sessionFor(StripeWorld.uid)!.auth.signOut().ignore();
+      }
+      asked = true;
+      return false;
+    };
+    await tap(tester, find.byType(LtPrimaryButton).last);
+    expect(asked, isTrue);
+    expect(signedOut, findsOneWidget);
+    expect(changes(s.w, before), isEmpty);
+    await close(tester);
+  });
+
+  testWidgets('it ends before "Done": the new link stays on, and the band gets '
+      'it after the sign-in', (tester) async {
+    final s = await home(tester, stripe: true, page: const Text('Home'));
+    tester.state<NavigatorState>(find.byType(Navigator)).push(
+        MaterialPageRoute<void>(
+            builder: (_) => const JarSetupScreen(recreate: true)));
+    await settle(tester);
+    await tap(tester, find.byType(LtPrimaryButton).last);
+    expect(live, findsOneWidget);
+    final before = s.w.stripe.requests.length;
+    await end(tester, s);
+    await tap(tester, find.text('Done'));
+    expect(signedOut, findsOneWidget);
+    expect(changes(s.w, before), isEmpty);
+
+    await tap(tester, find.text('Sign in with Google'));
+    await tap(tester, find.text('Done'));
+    expect(find.byType(JarSetupScreen), findsNothing);
+    final link = s.phone.app.tipJar!.paymentLinkId;
+    expect(s.w.stripe.links[link]!['active'], isTrue);
+    expect(link, s.w.stripe.links.keys.last);
+    await close(tester);
+  });
+
+  testWidgets('"New tip page link" asks for the sign-in', (tester) async {
+    final s = await home(tester, stripe: false);
+    await end(tester, s);
+    await tap(tester, newPage);
+    expect(signedOut, findsOneWidget);
+    await tap(tester, find.text('Cancel'));
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(s.pages.names, isNot(contains('createJar')));
+    await close(tester);
+  });
+
+  testWidgets('it ends while "New tip page link?" is open', (tester) async {
+    final s = await home(tester, stripe: false);
+    await tap(tester, newPage);
+    await end(tester, s);
+    await tap(tester, find.byType(FilledButton).last);
+    expect(signedOut, findsOneWidget);
+    expect(s.pages.names, isNot(contains('createJar')));
+    await close(tester);
+  });
+
+  testWidgets('it turns out to have ended while the new page is made',
+      (tester) async {
+    final s = await home(tester, stripe: false);
+    s.pages.routes['createJar'] = (_) {
+      s.sessions.sessionFor(StripeWorld.uid)!.auth.signOut().ignore();
+      throw const RelayApiException(
+          code: 'unauthenticated', message: 'the sign-in is no longer good');
+    };
+    await tap(tester, newPage);
+    await tap(tester, find.byType(FilledButton).last);
+    expect(s.pages.names, contains('createJar'));
+    expect(signedOut, findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(s.phone.app.relayJar!.jarId, 'jar_1');
+    await close(tester);
+  });
+
+  testWidgets('it ends while "Done" gives the band the new link: the link '
+      'stays on', (tester) async {
+    final s = await home(tester, stripe: true, page: const Text('Home'));
+    tester.state<NavigatorState>(find.byType(Navigator)).push(
+        MaterialPageRoute<void>(
+            builder: (_) => const JarSetupScreen(recreate: true)));
+    await settle(tester);
+    await tap(tester, find.byType(LtPrimaryButton).last);
+    expect(live, findsOneWidget);
+    final before = s.w.stripe.requests.length;
+    var asked = false;
+    s.w.stripe.fails = (path, _) {
+      if (!asked) {
+        s.sessions.sessionFor(StripeWorld.uid)!.auth.signOut().ignore();
+      }
+      return asked = true;
+    };
+    await tap(tester, find.text('Done'));
+    expect(asked, isTrue);
+    expect(signedOut, findsOneWidget);
+    expect(changes(s.w, before), isEmpty);
+    await close(tester);
+  });
+
+  testWidgets('a guest reads what is left to do', (tester) async {
+    final s = await home(tester, stripe: false, guest: true);
+    await end(tester, s);
+    await tap(tester, newPage);
+    expect(find.text('This guest profile is closed'), findsOneWidget);
+    await tap(tester, find.text('Remove it and start new'));
+    expect(find.byTooltip('Remove from this device'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('signed in, nothing asks', (tester) async {
+    final s = await home(tester, stripe: false);
+    await tap(tester, newPage);
+    await tap(tester, find.byType(FilledButton).last);
+    expect(signedOut, findsNothing);
+    expect(s.pages.names, contains('createJar'));
+    await close(tester);
+  });
+}
+
+typedef _Scene = ({
+  StripeWorld w,
+  StripeDevice phone,
+  AccountSessions sessions,
+  FakeCallables pages,
+});
+
+/// The same artist signs in again.
+class _AsBefore extends AuthService {
+  _AsBefore(FirebaseAuth super.auth) : _slot = auth;
+
+  final FirebaseAuth _slot;
+
+  @override
+  Future<AuthUser?> signInWithGoogle({bool link = false}) async {
+    await _slot.signInWithCustomToken('t');
+    return const AuthUser(
+        uid: StripeWorld.uid,
+        kind: AccountKind.google,
+        providers: [AccountKind.google]);
+  }
+}
