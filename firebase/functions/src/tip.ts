@@ -304,6 +304,7 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
     // already spent. The worker had all of this for free inside the DO's
     // single-threaded lock; the transaction restores it.
     const sig = dedupeSignature(tipRequest);
+    const requestId = randomUUID();
     const outcome = await transactOnBusy(firestore, async (tx) => {
       const snaps = await firestore.getAll(ref, jarRateRef(firestore, jarId));
       const [jarSnap, rateSnap] = [snaps[0]!, snaps[1]!];
@@ -314,6 +315,10 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
       const rate = (rateSnap.data() as RateDoc | undefined) ?? {
         minute: 0, minuteCount: 0, hour: 0, hourCount: 0, recentSigs: [],
       };
+      // Stored already, only the answer got lost: this is the repeat of
+      // transactOnBusy, not a second tip. It counts nothing again.
+      const own = rate.recentSigs.find((r) => r.id === requestId);
+      if (own) return own.sig === sig ? ("ok" as const) : ("duplicate" as const);
       const ts = Date.now();
       const minute = Math.floor(ts / 60_000);
       const hour = Math.floor(ts / 3_600_000);
@@ -326,12 +331,13 @@ export async function tipHandler(req: Request, res: Response): Promise<void> {
       const duplicate = rate.recentSigs.some((r) => r.sig === sig);
       rate.minuteCount += 1;
       rate.hourCount += 1;
+      // A duplicate leaves no signature: the window runs from the first tip.
+      rate.recentSigs.push({ sig: duplicate ? "" : sig, tsMs: ts, id: requestId });
       if (!duplicate) {
         // Where the tip belongs is read through the transaction, unlike the
         // page: fans do not write it, so they do not wait for each other there,
         // and the set cannot end before the tip is stored in it.
         const place = routed && await routedTipRef(firestore, routed.uid, routed.bandId, routed.tip.id, now, tx);
-        rate.recentSigs.push({ sig, tsMs: ts });
         const today = Math.floor(ts / DAY_MS);
         // Deliberately NOT lastSeenDay/expiresAt: a fan tip is not the
         // artist. The worker bumped the 90-day clock only while the artist's

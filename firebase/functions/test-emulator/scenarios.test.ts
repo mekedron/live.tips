@@ -8,7 +8,7 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore, Timestamp, type DocumentData } from "firebase-admin/firestore";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../src/turnstile", () => ({ verifyTurnstile: async () => true }));
 vi.mock("../src/params", async (original) => ({
@@ -482,6 +482,41 @@ describe("the votes of a set on the fan page", () => {
       await says({ s1: { t: 300, c: 1, s: "q" } });
       expect((await live())["songs"]).toEqual({ s1: { t: 300, c: 1, s: "q" } });
     }
+  });
+
+  /** Firestore stores a transaction, but its answer does not reach us. The
+   * [before] ones that come first go well. */
+  function loseAnAnswer(before: number) {
+    const firestore = Object.getPrototypeOf(db) as typeof db;
+    const { runTransaction } = firestore;
+    const spy = vi.spyOn(firestore, "runTransaction");
+    for (let i = 0; i < before; i++) spy.mockImplementationOnce(runTransaction);
+    spy.mockImplementationOnce(async function (this: typeof db, ...args) {
+      await runTransaction.apply(this, args);
+      throw Object.assign(new Error("14 UNAVAILABLE"), { code: 14 });
+    });
+    return spy;
+  }
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("the answer to a fan's tip gets lost: tip, vote and notification are there once", async () => {
+    await says({}, { open: true });
+    const spy = loseAnAnswer(1); // the first transaction is the quota of the Wi-Fi
+    await tipPage("1", "s1");
+    expect(spy).toHaveBeenCalledTimes(3);
+    expect((await live())["songs"]).toEqual({ s1: { t: 300, c: 1, s: "q" } });
+    expect(await count(`users/${uid}/bands/${A}/sessions/${SET}/tips`)).toBe(1);
+    expect(await count(`users/${uid}/notifications`)).toBe(1);
+    expect(await data(`jars/${page}/private/rate`)).toMatchObject({ minuteCount: 1, hourCount: 1 });
+  });
+
+  it("and on a page without an account the tip waits for the artist, once", async () => {
+    await jar().update({ ownerUid: null, bandId: null, "requestsLive.openUntilMs": Date.now() + 60 * MIN });
+    const spy = loseAnAnswer(1);
+    await tipPage("1", "s1");
+    expect(spy).toHaveBeenCalledTimes(3);
+    expect(await count(`jars/${page}/pendingTips`)).toBe(1);
+    expect((await jar().get()).get("tipsTotal")).toBe(1);
   });
 
   it("card tips, fans' tips and messages at the same moment: every request counts once", async () => {
