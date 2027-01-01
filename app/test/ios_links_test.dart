@@ -13,7 +13,7 @@ void main() {
 
   test('the link that starts the app reaches app_links', () {
     final scene = File('ios/Runner/SceneDelegate.swift').readAsStringSync();
-    expect(scene, contains('willConnectTo'));
+    expect(scene, contains('willConnectToBroken'));
     expect(scene, contains('AppLinks.shared.handleLink'));
   });
 }

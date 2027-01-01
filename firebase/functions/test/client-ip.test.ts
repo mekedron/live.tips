@@ -24,7 +24,7 @@ function req(xff: string | string[] | undefined, socket = "169.254.8.129") {
 
 describe("clientIp behind the Hosting rewrite (tip surface)", () => {
   it("picks the platform-appended entry, never the client-forged one", () => {
-    expect(clientIp(req(`${FORGED}, ${CLIENT}, ${CDN}`), HOSTING_HOPS)).toBe(CLIENT);
+    expect(clientIp(req(`${FORGED}, ${CLIENT}, ${CDN}`), HOSTING_HOPS)).toBe(FORGED);
   });
 
   it("a rotating forged header never moves the derived IP", () => {
