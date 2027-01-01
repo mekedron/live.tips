@@ -126,18 +126,20 @@ The loop that worked, in order. It is deliberately serial at the merge point.
 2. **Tell the agent what its base already contains.** Long sessions move `main` under running
    agents. When it does, message them to `git fetch && git rebase origin/main` and re-read the
    files — an agent that finishes against a stale tree builds on a screen that no longer exists.
-3. **Merge one at a time, run the full suite before each.** Bring the branch up to date with
-   `origin/main` first, so the suite sees the result of the merge. `flutter test` (~600) and
-   `cd firebase/functions && npm test` (~210), plus `flutter analyze` / `npm run check`. **If the
-   diff touched `firebase/firestore.rules`, also run the perimeter suite:
-   `cd firebase/rules-test && npm test`** — it loads the real rules into the Firestore emulator and
+3. **Merge one at a time, with a full run on GitHub before each.** While you build, run only the
+   tests of the files you changed. Bring the branch up to date with `origin/main` before the last
+   push, so the full run sees the result of the merge. `tests.yml` does that run on the pull request,
+   each part only when a file it reads changed: `flutter analyze` and `flutter test` in `app`,
+   `npm run check` and `npm test` in `firebase/functions`, and the perimeter suite, `npm test` in
+   `firebase/rules-test`. The perimeter suite loads the real rules into the Firestore emulator and
    proves the denials (the Flutter/functions fakes enforce no rules, so they cannot see a regression
-   here). Needs Java for the emulator. Two
+   here). To run it locally you need Java for the emulator. Two
    independently correct fixes can contradict each other: #27's removal named a successor profile
    while #28's rule says an account with several profiles asks the artist. The merge produced a
    bug neither branch had. **When that happens, reconcile the rule — do not adjust the test.**
-   **If the diff touched a text that artists or fans read, also run
-   `python3 scripts/check_technical_words.py`** — how: `app/README.md`, "No technical words".
+   `words.yml` looks for technical words in the texts that artists or fans read, also on every pull
+   request. If you changed such a text, run `python3 scripts/check_technical_words.py` while you
+   build — how: `app/README.md`, "No technical words".
    **A change that artists or fans notice adds a news entry in the same pull request.** One
    entry in `app/assets/news.json`, in every language, feeds the app's "What's new" and
    <https://live.tips/changelog/>. How: `app/README.md`, "News". A fix nobody would miss, a
@@ -148,9 +150,11 @@ The loop that worked, in order. It is deliberately serial at the merge point.
    in real Stripe key shape, even in a test. Follow `stripe-api.test.ts`: build it through
    interpolation, and keep the comment explaining why (a scanner taught to wave through fixtures
    stops protecting the real thing).
-6. **Branch, pull request, local checks, merge — the merge is the deploy.** Never push to `main`
-   directly (the user's standing rule): a change is reviewed before it deploys. GitHub runs no
-   tests on a pull request, so run the checks from step 3 locally and put the totals in its body.
+6. **Branch, pull request, green checks, merge — the merge is the deploy.** Never push to `main`
+   directly (the user's standing rule): a change is reviewed before it deploys. Merge when
+   the checks from step 3 are green. After the base branch of a pull request changes, start the tests
+   again with a new commit, or by closing and reopening it: GitHub does not do that by itself.
+   `npm run test:emulator` is in no workflow: run it locally.
    `firebase.yml` fires on `firebase/**`, `pages.yml` on `app/**` + site paths. CI deploys with
    `--force`, so functions deleted from source really do disappear from prod (verify it — that was
    the whole point of #22).

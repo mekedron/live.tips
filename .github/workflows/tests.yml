@@ -1,0 +1,150 @@
+name: Tests
+
+# Runs the tests of a pull request: the app, the functions and the Firestore
+# rules. Each part runs only when a file it reads has changed. The lists are in
+# the job "changes": a test that starts to read a file elsewhere in the
+# repository needs that path added there.
+#
+# The code of a pull request is not trusted. Nothing here has a secret, and no
+# cache or file is handed to another workflow.
+#
+# Not covered: `npm run test:emulator` in firebase/functions. It runs by hand.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+      functions: ${{ steps.diff.outputs.functions }}
+      rules: ${{ steps.diff.outputs.rules }}
+    steps:
+      # GitHub checks out the merge of the pull request into its base branch. The
+      # first parent of that merge is the base, so two commits are enough.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      # pages.yml builds the live app. The tests have to use the same Flutter.
+      - name: Compare the Flutter version with pages.yml
+        run: |
+          set -euo pipefail
+          value() { sed -n "s/^ *$1: *//p" ".github/workflows/$2"; }
+          failed=0
+          for name in FLUTTER_VERSION FLUTTER_SHA256; do
+            live="$(value "$name" pages.yml)"
+            tests="$(value "$name" tests.yml)"
+            if [ -z "$live" ]; then
+              echo "::error file=.github/workflows/pages.yml::$name was not found in pages.yml. Correct the step in tests.yml that compares it."
+              failed=1
+            elif [ "$live" != "$tests" ]; then
+              echo "::error file=.github/workflows/tests.yml::$name is '$tests' in tests.yml and '$live' in pages.yml. Correct tests.yml: it has to match pages.yml, which builds the live app."
+              failed=1
+            fi
+          done
+          exit "$failed"
+
+      - name: Find the parts that changed
+        id: diff
+        run: |
+          set -euo pipefail
+          part() {
+            local name="$1" status=0
+            shift
+            git diff --quiet HEAD^1 HEAD -- .github/workflows/tests.yml "$@" || status=$?
+            case "$status" in
+              0) echo "$name=false" ;;
+              1) echo "$name=true" ;;
+              *) return "$status" ;;
+            esac | tee -a "$GITHUB_OUTPUT"
+          }
+          part app app website/i18n/strings
+          part functions firebase/functions firebase/hosting-public
+          part rules firebase/rules-test firebase/firestore.rules firebase/firestore.indexes.json firebase/firebase.json
+
+  app:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The same version and checksum as in pages.yml. The job "changes" compares them.
+      FLUTTER_VERSION: 3.41.9
+      FLUTTER_SHA256: cf2631dde02570733921a530f47a96abe896b5e334682d2743c29530ea88bb2e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Flutter
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 3 --output flutter.tar.xz \
+            "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
+          echo "${FLUTTER_SHA256}  flutter.tar.xz" | sha256sum --check
+          tar -xJf flutter.tar.xz
+          rm flutter.tar.xz
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - run: flutter pub get --enforce-lockfile
+        working-directory: app
+      - run: flutter analyze --no-pub
+        working-directory: app
+      # Without this flag Flutter uses only half of the cores.
+      - run: flutter test --no-pub --concurrency=4
+        working-directory: app
+
+  functions:
+    needs: changes
+    if: needs.changes.outputs.functions == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+          package-manager-cache: false
+      - run: npm ci
+        working-directory: firebase/functions
+      - run: npm run check
+        working-directory: firebase/functions
+      - run: npm test
+        working-directory: firebase/functions
+
+  rules:
+    needs: changes
+    if: needs.changes.outputs.rules == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+          package-manager-cache: false
+      # The Firestore emulator that runs the rules tests is a Java process.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: npm ci
+        working-directory: firebase/rules-test
+      - run: npm test
+        working-directory: firebase/rules-test
