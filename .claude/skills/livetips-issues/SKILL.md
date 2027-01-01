@@ -148,9 +148,10 @@ The loop that worked, in order. It is deliberately serial at the merge point.
    in real Stripe key shape, even in a test. Follow `stripe-api.test.ts`: build it through
    interpolation, and keep the comment explaining why (a scanner taught to wave through fixtures
    stops protecting the real thing).
-6. **Branch, pull request, local checks, merge — the merge is the deploy.** Never push to `main`
-   directly (the user's standing rule): a change is reviewed before it deploys. GitHub runs no
-   tests on a pull request, so run the checks from step 3 locally and put the totals in its body.
+6. **Branch, pull request, green checks, merge — the merge is the deploy.** Never push to `main`
+   directly (the user's standing rule): a change is reviewed before it deploys. `tests.yml` runs the
+   checks from step 3 on the pull request, each part only when a file it reads changed. Merge when
+   they are green. It does not run `npm run test:emulator`: run that locally.
    `firebase.yml` fires on `firebase/**`, `pages.yml` on `app/**` + site paths. CI deploys with
    `--force`, so functions deleted from source really do disappear from prod (verify it — that was
    the whole point of #22).
