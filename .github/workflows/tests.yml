@@ -36,6 +36,25 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
+      # pages.yml builds the live app. The tests have to use the same Flutter.
+      - name: Compare the Flutter version with pages.yml
+        run: |
+          set -euo pipefail
+          value() { sed -n "s/^ *$1: *//p" ".github/workflows/$2"; }
+          failed=0
+          for name in FLUTTER_VERSION FLUTTER_SHA256; do
+            live="$(value "$name" pages.yml)"
+            tests="$(value "$name" tests.yml)"
+            if [ -z "$live" ]; then
+              echo "::error file=.github/workflows/pages.yml::$name was not found in pages.yml. Correct the step in tests.yml that compares it."
+              failed=1
+            elif [ "$live" != "$tests" ]; then
+              echo "::error file=.github/workflows/tests.yml::$name is '$tests' in tests.yml and '$live' in pages.yml. Correct tests.yml: it has to match pages.yml, which builds the live app."
+              failed=1
+            fi
+          done
+          exit "$failed"
+
       - name: Find the parts that changed
         id: diff
         run: |
@@ -60,7 +79,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # The same version and checksum as in pages.yml.
+      # The same version and checksum as in pages.yml. The job "changes" compares them.
       FLUTTER_VERSION: 3.41.9
       FLUTTER_SHA256: cf2631dde02570733921a530f47a96abe896b5e334682d2743c29530ea88bb2e
     steps:
