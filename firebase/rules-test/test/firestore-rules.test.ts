@@ -181,7 +181,7 @@ describe("owner access: A's own doors are open (not welded shut)", () => {
   it("refuses a plaintext Stripe key from its own owner, without blocking the rest of the doc", async () => {
     const secrets = doc(authed(UID_A), A_BAND_SECRET);
     await assertFails(setDoc(secrets, { stripeKey: "k1", relaySecret: "r" }));
-    await assertFails(setDoc(secrets, { relaySecret: "r" }));
+    await assertSucceeds(setDoc(secrets, { relaySecret: "r" }));
     await assertFails(setDoc(secrets, { stripeKey: "k1" }, { merge: true }));
 
     // A key from before, not sealed yet: the neighbours stay writable, the key
